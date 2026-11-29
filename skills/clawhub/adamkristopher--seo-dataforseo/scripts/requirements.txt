@@ -1,0 +1,3 @@
+# Exact versions, checked Nov 28, 2026. Update deliberately, then re-check with pip-audit.
+dataforseo-client==1.0.48
+python-dotenv==1.2.4
