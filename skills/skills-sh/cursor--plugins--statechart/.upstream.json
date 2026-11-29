@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/cursor/plugins/statechart",
+  "repo": "cursor/plugins",
+  "skillId": "statechart",
+  "branch": "main",
+  "pushedAt": "2026-11-29T06:38:13Z",
+  "contentHash": "6549e512aa97aed7bb34b75d0710fb8aec10d8b86c5d31bc900c8c5fc2645ac9",
+  "fetchedAt": "2026-11-29T16:20:28.703Z"
+}
