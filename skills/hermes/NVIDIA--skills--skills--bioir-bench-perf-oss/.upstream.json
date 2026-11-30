@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/bioir-bench-perf-oss",
+  "identifier": "NVIDIA/skills/skills/bioir-bench-perf-oss",
+  "repo": "NVIDIA/skills",
+  "path": "skills/bioir-bench-perf-oss",
+  "branch": "main",
+  "pushedAt": "2026-11-30T20:01:06Z",
+  "contentHash": "2787e45faadf35881012c875b3e89624568cd0dfc3dce9dcba0c871415312ac7",
+  "fetchedAt": "2026-11-30T20:19:41.713Z"
+}
