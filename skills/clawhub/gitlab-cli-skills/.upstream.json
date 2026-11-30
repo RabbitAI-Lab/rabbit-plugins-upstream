@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/gitlab-cli-skills",
   "slug": "gitlab-cli-skills",
   "ownerHandle": null,
-  "version": "1.13.18",
-  "updatedAt": 1784901349649,
-  "contentHash": "96a0685f7b41ca8b839f72a6bf965dfdbca53bf0fe46b61633b957dee80969e3",
-  "fetchedAt": "2026-07-26T18:05:08.531Z"
+  "version": "1.13.42",
+  "updatedAt": 1795993894138,
+  "contentHash": "ff60b7c5bb377df4b7555ef7a6d2da98116d83fb51d50197215fb60c5ec2fb1a",
+  "fetchedAt": "2026-11-30T20:40:29.631Z"
 }

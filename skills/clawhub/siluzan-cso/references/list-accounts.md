@@ -8,7 +8,8 @@
 
 | 用户意图                                 | 命令                                                                                   |
 | ---------------------------------------- | -------------------------------------------------------------------------------------- |
-| 查所有账号总览（粉丝/播放/获赞横向对比） | `siluzan-cso list-accounts`                                                            |
+| 账号列表明细（每个账号一行，含视频数和帖文数） | `siluzan-cso list-accounts`                                                            |
+| 全公司账号总览累计（账号数、总播放、图文阅读） | `siluzan-cso report overview`                                                          |
 | 按平台筛选账号                           | `siluzan-cso list-accounts --media-type <平台>`                                        |
 | 按名称搜索账号                           | `siluzan-cso list-accounts --name "账号名"`                                            |
 | 获取账号完整字段（用于发布配置或脚本）   | `siluzan-cso list-accounts --json-out ./snap-cso`                                      |
@@ -48,9 +49,13 @@
 | `externalMediaAccountTokenId` | 发布配置 `accounts[].externalMediaAccountTokenId`（UUID 格式）         |
 | `invalidOAuthToken`           | `true` 表示 Token 已失效，需重新授权（参见 `references/authorize.md`） |
 | `expiresOn`                   | Token 到期时间                                                         |
-| `overview.fansCount`          | 当前粉丝数                                                             |
-| `overview.videoCount`         | 发布作品总数                                                           |
-| `overview.playCount`          | 历史总播放数                                                           |
+| `overview.fansCount`          | 当前累计粉丝数                                                         |
+| `overview.videoCount`         | 累计视频数                                                             |
+| `overview.playCount`          | 累计视频播放数。不是本期播放量，也不是帖文阅读数                       |
+| `overview.postCount`          | 累计帖文数                                                             |
+| `overview.postViewCount`      | 累计帖文阅读数。不是本期阅读数                                         |
+| `overview.postDiggCount`      | 累计帖文获赞数                                                         |
+| `overview.postCommentCount`   | 累计帖文评论数                                                         |
 
 ---
 
@@ -79,7 +84,9 @@ siluzan-cso list-accounts --state abnormal
 
 - 用户要找一个具体账号时，**优先用 `--name` + `--media-type` 双重过滤**，通常可直接得到唯一结果。
 - 找到账号后，`entityId` + `externalMediaAccountTokenId` + `mediaCustomerId` 即可直接填入发布配置，无需再次询问用户。
-- 账号 `overview` 字段已包含粉丝数/播放数等基本数据，找到账号后无需再单独调用 `report fetch`。
+- 每一行的 `overview` 是这个账号自己的累计。视频看 `videoCount` / `playCount`，图文看 `postCount` / `postViewCount`。权限范围内的合计用 `report overview`，不要把当前页 overview 加总。
+- `total` 与网页账号列表同一数据权限（账号列表菜单）。这是当前用户能管理的账号，不限于本人名下那几条。
+- 本期阅读数、本期获赞数、本期播放量用 `report period`，参见 `references/report.md`。
 - `invalidOAuthToken: true` 的账号需先重新授权，再发布（参见 `references/authorize.md`）。
 
 ---

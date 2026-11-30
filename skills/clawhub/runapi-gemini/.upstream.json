@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/runapi-gemini",
   "slug": "runapi-gemini",
   "ownerHandle": null,
-  "version": "0.2.11",
-  "updatedAt": 1784761756124,
-  "contentHash": "94de61de67228f7e21ee40ad08cbf020e738f678b8c15a1ee0e8471c16721da1",
-  "fetchedAt": "2026-07-26T18:07:41.221Z"
+  "version": "0.3.0",
+  "updatedAt": 1796036170600,
+  "contentHash": "3ed3218e7a1a8e44ae4507c22b0d299c360621dbb9d5ea9d685f160d4a99f378",
+  "fetchedAt": "2026-11-30T20:38:55.534Z"
 }

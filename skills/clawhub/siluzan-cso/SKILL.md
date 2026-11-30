@@ -27,7 +27,7 @@ metadata:
     发布,publish,上传,upload,封面,extract-cover,截取封面,任务,task,重试,失败,
     账号分组,运营账号,媒体账号,OAuth,authorize,list-accounts,绑定,授权过期,Token失效,
     评论区,回复文案,页面链接,web-pages,任务管理,
-    RAG,知识库,rag,素材库,绩效,粉丝,播放,report,planning,内容规划,站内信
+    RAG,知识库,rag,素材库,绩效,粉丝,播放,本期,阅读数,账号数据,账号总览,总视频数,总播放量,图文,report,planning,内容规划,站内信
   not_for: >-
     广告账户,广告投放,余额,消耗,统计,开户,关键词出价,Google Ads,Bing Ads,Yandex,TSO,siluzan-tso,MCC,BC,BM;
     海外 B2B 社媒贴文/Caption（走 overseas-b2b-social-post）
@@ -43,6 +43,8 @@ compatibility: Requires siluzan-cso-cli installed and authenticated via `siluzan
 ---
 
 # siluzan-cso
+
+成稿语言跟用户本轮用语：用户用英文或明确要求英文时，文案、口播、Caption 用英文；否则中文。不另建一套英文 Skill。
 
 ## 一键安装
 
@@ -65,7 +67,7 @@ Windows 注意：部分 Agent 客户端通过 PowerShell / cmd 代执行命令�
 
 ## 可执行的操作范围
 
-- **只读**：查询媒体账号列表、账号分组、运营报表、发布任务状态、人设列表、RAG 知识库检索、AI 内容规划详情
+- **只读**：查询媒体账号列表、账号分组、账号数据本期增量、运营报表、发布任务状态、人设列表、RAG 知识库检索、AI 内容规划详情
 - **写入**（需用户确认）：上传素材、提交发布任务、创建/更新账号分组、生成 AI 内容规划、站内信回复
 - **本地文件操作**：`extract-cover` 在本地截取视频帧并输出图片文件；`workflow validate` 在本地校验文案文件（字数限制 / 内部内容泄漏）；`init` 将 Skill 文件写入 AI 助手目录
 
@@ -77,7 +79,7 @@ Windows 注意：部分 Agent 客户端通过 PowerShell / cmd 代执行命令�
 | ------------------------- | ------------------------------------------------------------ |
 | `SILUZAN_API_KEY`         | 从环境变量读取 API Key（优先级高于 config.json，CI/CD 推荐） |
 | `SILUZAN_AUTH_TOKEN`      | 从环境变量读取 JWT Token（优先级高于 config.json）           |
-| `SILUZAN_DATA_PERMISSION` | 从环境变量读取数据权限标识（优先级高于 config.json）         |
+| `SILUZAN_DATA_PERMISSION` | 显式指定 Datapermission。未设置时，CLI 从权限菜单的账号列表读取，与网页账号管理同一范围 |
 
 ---
 
@@ -90,6 +92,8 @@ Windows 注意：部分 Agent 客户端通过 PowerShell / cmd 代执行命令�
 
 两类流程同属 CSO 业务。**海外 B2B 社媒贴文/Caption** 为独立 skill `overseas-b2b-social-post`，不在本包内。
 
+内容生成仍先进入 `three-lib-content-workflow/content-writer.workflow.md`。该工作流负责读取 `references/platforms/platform-rules.md` 并加载当前平台唯一对应的规则；平台规则与三库是两个独立输入，三库策略只能在平台规则边界内使用。
+
 ## 命令索引
 
 | 命令                                                                               | 作用                                                                                                                                                                                                   | 详细文档                      |
@@ -99,7 +103,7 @@ Windows 注意：部分 Agent 客户端通过 PowerShell / cmd 代执行命令�
 | `siluzan-cso init`                                                                 | Skill 文件初始化（写入 AI 助手目录）                                                                                                                                                                   | `references/setup.md`         |
 | `siluzan-cso update`                                                               | 更新 CLI 版本并刷新 Skill 文件                                                                                                                                                                         | `references/setup.md`         |
 | `siluzan-cso authorize --media-type <平台>`                                        | 发起媒体账号 OAuth 授权                                                                                                                                                                                | `references/authorize.md`     |
-| `siluzan-cso list-accounts`                                                        | 列出媒体账号，获取账号 ID / 数据总览                                                                                                                                                                   | `references/list-accounts.md` |
+| `siluzan-cso list-accounts`                                                        | 账号列表明细，获取账号 ID。单行里的视频数和帖文数是该账号累计，不是全公司合计                                                                                                                         | `references/list-accounts.md` |
 | `siluzan-cso persona list`                                                         | 拉取 CSO 人设列表。**请先阅读详细文档，规范操作，避免误用。**                                                                                                                                          | `references/persona.md`       |
 | `siluzan-cso rag list`                                                             | 列出知识库文件夹；`--rag-only` 仅已建索引；`--folder-id` 查指定文件夹下的子库                                                                                                                          | `references/rag.md`           |
 | `siluzan-cso rag query`                                                            | 知识库向量检索；**`--partition wiki` 或 `default`**（默认 `default`；写稿与须贴库作答时优先 **wiki**，不足再 **default**）；`-q` 含空白时多词分检合并；`--folder-id` / `--tags` 见 `references/rag.md` | `references/rag.md`           |
@@ -108,7 +112,10 @@ Windows 注意：部分 Agent 客户端通过 PowerShell / cmd 代执行命令�
 | `siluzan-cso extract-cover -f <video> -p <平台>`                                   | 从视频截取封面帧                                                                                                                                                                                       | `references/extract-cover.md` |
 | `siluzan-cso publish -c config.json`                                               | 提交多平台发布任务                                                                                                                                                                                     | `references/publish.md`       |
 | `siluzan-cso task list/detail/item`                                                | 查看任务状态 / 处理失败 / 重试                                                                                                                                                                         | `references/task.md`          |
-| `siluzan-cso report fetch --media <平台>`                                          | 运营报表（核心指标 / 视频排行 / 趋势）                                                                                                                                                                 | `references/report.md`        |
+| `siluzan-cso report overview`                                                      | 账号总览累计（账号数、总粉丝、视频和图文分开）。不是本期增量，也不是列表当前页相加                                                                                                                     | `references/report.md`        |
+| `siluzan-cso report period`                                                    | 账号数据本期增量（本期阅读数 / 本期获赞数 / 本期播放量）                                                                                                                                               | `references/report.md`        |
+| `siluzan-cso report fetch --media <平台>`                                          | 绩效报表拉数（核心指标 / 视频排行 / 趋势）。不是本期卡片                                                                                                                                               | `references/report.md`        |
+| `siluzan-cso report render --data <json> --snapshot-dir <目录>`                    | 绩效报表固定 HTML。版式在模板里，不重写网页                                                                                                                                                           | `references/report.md`        |
 | `siluzan-cso planning ...`                                                         | AI 内容规划：生成、监控、详情、导出                                                                                                                                                                    | `references/planning.md`      |
 | —（网页端）                                                                        | CSO web端全部页面 URL                                                                                                                                                                                  | `references/web-pages.md`     |
 
@@ -124,7 +131,9 @@ Windows 注意：部分 Agent 客户端通过 PowerShell / cmd 代执行命令�
 | 截取视频封面                                                                                                 | `references/extract-cover.md`                                                      |
 | 文案写完落盘后校验字数 / 检查内部内容泄漏                                                                    | `references/validate-content.md`                                                   |
 | 查发布记录 / 处理失败                                                                                        | `references/task.md`                                                               |
-| 查账号数据 / 运营报表                                                                                        | `references/report.md`                                                             |
+| 查账号总览累计（账号数、总视频数、总粉丝数、总播放量、图文阅读）                                         | `references/report.md`（`report overview`）                                            |
+| 查本期账号数据（本期阅读数、本期获赞数、本期播放量）                                                     | `references/report.md`（`report period`）                                              |
+| 查绩效报表 / 作品排行 / 粉丝趋势，或要一份固定版式的绩效报表                                                 | `references/report.md`（`report fetch`，固定版式再 `report render`）                   |
 | 查找账号 ID 或账号详情                                                                                       | `references/list-accounts.md`                                                      |
 | 账号 Token 失效 / 重新授权                                                                                   | `references/authorize.md`                                                          |
 | 管理账号分组                                                                                                 | `references/account-group.md`                                                      |
@@ -133,6 +142,7 @@ Windows 注意：部分 Agent 客户端通过 PowerShell / cmd 代执行命令�
 | 拉取人设 / styleGuide（写稿前）/ 保存人设                                                                    | `references/persona.md`                                                            |
 | 写稿时检索素材库 RAG 片段（三库拆素材等）                                                                    | `references/rag.md`                                                                |
 | 选题 / 三库拆解 / 口播或视频脚本 / 公众号文章 / **单轨或多轨成稿** / 改稿润色 / 人设卡 / 反推人设 / 审稿打分 | `three-lib-content-workflow/content-writer.workflow.md`（多轨 → `multi-track.md`） |
+| 写稿时识别并加载当前平台规则                                                                                 | `references/platforms/platform-rules.md`                                           |
 
 ---
 
@@ -143,7 +153,10 @@ publish ──需要账号字段──► list-accounts
 publish ──需要素材 ID──► upload ──需要封面──► extract-cover
 publish ──提交后查状态──► task ──失败重授权──► authorize
 
-report ──需要 mediaCustomerId──► list-accounts
+report overview ──账号总览累计──► getOverviewSummary
+report period ──本期增量──► GetIncrementalData
+report fetch ──绩效报表──► list-accounts（只要 mediaCustomerId）
+report render ──固定 HTML──► report fetch --json-out
 account-group ──需要 mediaCustomerId──► list-accounts
 
 rag query ──需要知识库 ID──► rag list（按用户意图自动选择）
@@ -242,7 +255,7 @@ siluzan-cso rag query -q "产品 卖点 故事" --tags "产品资产库" --parti
 
 - 主动更新（详情请读取 `references/setup.md`）。
 - **破坏性操作必须用户确认**：涉及写入/修改/删除的操作（发布、上传、分组变更等），执行前必须明确告知用户操作内容并获得确认。
-- **只读操作可自主执行**：查询类命令（`list-accounts`、`report fetch`、`task list`、`config show` 等）可直接执行，无需额外确认。
+- **只读操作可自主执行**：查询类命令（`list-accounts`、`report period`、`report fetch`、`task list`、`config show` 等）可直接执行，无需额外确认。
 - 禁止提供虚假信息，比如web端连接就必须确认 `references/web-pages.md` 中存在才能提供给用户
 
 ---
