@@ -1,6 +1,6 @@
 ---
 name: open-data-hub-cli
-description: Query Open Data Hub/NOI Techpark data through `odh`: Tourism, Mobility, traffic, A22, parking, EV charging, STA GTFS, and transit.
+description: Query Open Data Hub (NOI Techpark) APIs via `odh`: South Tyrol traffic, A22, parking, EV charging availability, Tourism, STA GTFS timetables, and GTFS-RT.
 homepage: https://github.com/galjos/odh-cli
 metadata:
   {
@@ -11,9 +11,16 @@ metadata:
         "install":
           [
             {
+              "id": "brew",
+              "kind": "brew",
+              "formula": "galjos/odh/odh",
+              "bins": ["odh"],
+              "label": "Install odh CLI (Homebrew)",
+            },
+            {
               "id": "go",
               "kind": "go",
-              "module": "github.com/galjos/odh-cli/cmd/odh@v0.4.0",
+              "module": "github.com/galjos/odh-cli/cmd/odh@v0.7.3",
               "bins": ["odh"],
               "label": "Install odh CLI (go)",
             },
@@ -22,129 +29,82 @@ metadata:
   }
 ---
 
-# Open Data Hub CLI
+# Open Data Hub CLI (`odh`)
 
-Use `odh` instead of scraping Open Data Hub pages. Most practical data is South Tyrol / Autonomous Province of Bolzano; verify record-level location from coordinates, origin, or metadata.
+Use `odh` (or its read-only MCP server `odh mcp serve`) instead of scraping Open Data Hub pages. Most datasets center on South Tyrol / Bolzano—verify geography from returned coordinates, origin, or metadata.
 
-## Setup
+Requires `odh v0.7.3`+ (`brew install galjos/odh/odh` or `go install github.com/galjos/odh-cli/cmd/odh@v0.7.3`). For Italian fuel prices or OSM EV charger plug/tariff info, use `pitstop` if installed.
+
+## Rules
+
+- Add `--json` (or `--format json`) before parsing output; curated commands (`traffic`, `a22 status`, `transit`, `tourism types`, `mobility types`, `mobility datatypes`) default to table.
+- `stdout` is data, `stderr` is diagnostics; exit `2` = bad invocation, exit `1` = runtime failure.
+- Put global `--timeout` *before* the subcommand (`odh --timeout 20s traffic today --source content --json`). `odh doctor --timeout 10s` is a local flag.
+- Run `odh <command> --help` when unsure of flags. Discover IDs, origins, datatypes, zones, and stops before filtering.
+- Report returned `source`, `source_detail`, `endpoint`, `warnings`, and `coverage` (`result_truncated`, `upstream_may_have_more`). Never infer provenance or treat empty/stale feeds as "clear."
+
+## Health & Discovery
 
 ```bash
 odh version
 odh doctor --timeout 10s
-```
-
-Need `odh v0.4.0+` for the current command contracts, dataset guidance, source/provenance fields, traffic helpers, GTFS/transit, filtered latest measurements, comma-safe `--param`, `transit journey --with-realtime`, and MCP server mode.
-
-Preferred manual install options:
-
-```bash
-go install github.com/galjos/odh-cli/cmd/odh@v0.4.0
-brew install galjos/odh/odh
-```
-
-Agent hosts can also use the declared OpenClaw Go installer metadata in this skill. If running from the source repo, use `./odh`.
-
-Agent hosts that prefer MCP over shell commands can run the same curated surface as Model Context Protocol tools with `odh mcp serve`; tool outputs follow the same JSON contracts and warnings as the CLI.
-
-## Output Rules
-
-- Curated commands may default to table. Add `--json` or `--format json` before parsing output.
-- This applies especially to `traffic`, `a22 status`, `transit`, `tourism types`, `mobility types`, and `mobility datatypes`.
-- Treat stderr as diagnostics, not data.
-- Nonzero exit means failure. Exit `2` usually means bad invocation.
-- For bounded agent loops, put the global timeout before the subcommand, for example `odh --timeout 20s traffic today --area bozen-unterland --json`.
-- When unsure about command shape, run `odh <command> --help`; current help includes task-focused examples.
-- Prefer discovery commands before guessing provider names, data types, stop IDs, or zone IDs.
-- Prefer returned `source`, `source_detail`, `endpoint`, `archive`, `realtime`, and `warnings` fields over inferred provenance.
-- Stable curated JSON fields are documented in `docs/json-contracts.md` in the repo.
-
-## Discovery
-
-```bash
-odh apis
 odh datasets guide "ev charging availability" --format json
 odh datasets search parking
+odh apis
 odh openapi mobility
-odh openapi tourism
-odh mobility types --kind station
+odh mobility types --kind station --json
 odh mobility origins --station-type ParkingStation
 odh mobility datatypes --station-type TrafficSensor --origin A22 --limit 1000 --json
+odh call tourism /v1/ODHActivityPoi --param pagesize=1 --param fields=Detail.en.Title,GpsInfo
 ```
 
-For unfamiliar data questions, run `odh datasets guide <topic> --format json` first and follow its `discovery`, `verify`, and `caveats` fields before choosing lower-level commands.
+- Start unfamiliar questions with `odh datasets guide <topic> --format json` and follow its `discovery`, `verify`, and `caveats`.
+- Always run `odh mobility origins --station-type <type>` before `--origin`. Note `--origin` filters locally after fetching; use `--where 'sorigin.eq."..."'` for server-side filtering.
+- `mobility origins|stations|datatypes|events` emit a truncation warning whenever `--limit` fills—raise `--limit` until that warning clears before claiming completeness.
+- `--param` on `odh call` is repeatable and preserves commas.
 
-Always run `odh mobility origins --station-type <type>` before filtering any query with `--origin`, even when the origin seems obvious (A22, ALPERIA, PROVINCE_BZ): origin names are upstream vocabulary, and a catalogued origin or datatype is not proof that open measurement rows exist.
-
-Use `odh call <api> <path> --param key=value` for known endpoints. `--param` is repeatable and values may contain commas.
-
-## Traffic
-
-Roadworks, closures, and road events:
+## Traffic & A22
 
 ```bash
+odh traffic today --source content --json
+odh traffic today --source content --area pustertal --json
+odh traffic search radroute --today --source content --json
 odh traffic zones --json
 odh traffic categories --json
-odh traffic today --area ueberetsch-unterland --type roadworks --json
-odh traffic search badia --today --zone-id 6 --json
-odh traffic today --near 46.42,11.25 --radius 15km --json
-```
-
-Prefer `traffic` over raw `mobility events --origin PROVINCE_BZ`. Surface stale/source warnings. Do not present stale open-ended rows as confirmed current closures.
-
-A22:
-
-```bash
 odh a22 status --limit 10 --json
-odh mobility events --origin A22 --latest --limit 20
 ```
 
-`a22 status` is current/live-oriented. Do not infer live incidents from `TrafficForecast`. For past local A22 incidents, say ODH/A22 live feeds may not retain history and use dated external sources if needed.
+- **Use `--source content` for current South Tyrol road notices.** Default `--source odh` reads a frozen Mobility Timeseries feed (empty or stale rows never mean roads are clear; state the newest row date).
+- Under `--source content`: `--road` and `--type bike` exit `2` (use `--search` or `--near` instead). `zone_id`, `zone`, `zone_it`, `road`, `road_name`, `severity`, and `series_id` are omitted; an absent `end` (`event.get("end")`) means open; `--include-expired` shows ended notices; `stale` only means unchanged for 30 days. `--zone-id`/`--area` match by 2 km coordinate inference (surface the unassignable count warning; phrase as "in that area", and use `--search` for a specific village).
+- **A22:** `a22 status` inspects a Timeseries event feed plus `TrafficForecast` (neither is a live incident bulletin). For current notices use `odh call tourism /v1/Announcement --param source=a22 --param rawsort=-LastChange`; for live traffic level inspect `LinkStation` (`lds_leggeri_desc`, `lds_pesanti_desc`). Past A22 incidents are not archived here.
 
-## Mobility Measurements
+## Mobility & Tourism Quality Gates
 
-For current availability, discover origin/datatype first, then filter freshness:
+Run diagnostics first for EV availability, parking forecasts, and Tourism events:
 
 ```bash
-odh diagnostics ev-charging --origin ALPERIA --fresh-within 24h
+odh diagnostics ev-charging --origin <ORIGIN> --fresh-within 24h
 odh diagnostics parking-forecasts --origin "Municipality Merano" --fresh-within 2h --forecast-minutes 60
-odh mobility latest --station-type ParkingStation --data-type free --origin "Municipality Merano" --active --fresh-within 2h --sort newest --request-limit 10000 --limit 10 --format table
-```
-
-Raw latest rows can contain stale inactive stations. Surface `warnings`. If diagnostics says `current_only`, report current occupancy but not stale forecasts.
-
-Tourism events:
-
-```bash
+odh mobility latest --station-type ParkingStation --data-type free --origin "Municipality Merano" --active --fresh-within 2h --sort newest --request-limit 10000 --limit 10 --json
 odh diagnostics tourism-events --date 2026-05-18 --limit 20
 odh tourism poi --limit 1 --seed 42 --fields Detail.en.Title,GpsInfo
 ```
 
-Check `date_status`, `location_status`, and `GpsInfo` before making “near me today” claims.
+- `EChargingStation` includes mostly non-South-Tyrol (Swiss) live rows—verify `scoordinate` before local claims.
+- `diagnostics parking-forecasts`: `current` is `free_spaces`, `forecast` is `occupied_vehicles`. If verdict is `current_only`, omit forecasts.
+- Tourism events: verify `date_status`, `location_status`, and `GpsInfo` before "near me today" claims.
 
 ## Transit
 
 ```bash
 odh gtfs datasets
 odh gtfs realtime --dataset sta-time-tables --feed trip-updates --limit 5
-odh transit stops search merano --limit 10
+odh transit stops search merano --limit 10 --json
 odh transit departures --stop-id <stop_id> --date 2026-05-16 --around 13:00 --mode train --json
 odh transit trip --from-stop-id <from_id> --to-stop-id <to_id> --date 2026-05-16 --time 13:00 --mode train --json
 odh transit journey --from-stop-id <from_id> --to-stop-id <to_id> --date 2026-05-16 --time 13:00 --max-transfers 3 --with-realtime --json
 odh transit delay-stats --from auer --to brenner --time 14:05 --weekday saturday --json
 ```
 
-Use stop IDs when names are ambiguous. `journey --with-realtime` annotates static routes with current GTFS-RT; it does not live-reroute. Missing realtime entities do not prove on-time service. Historical delay probability is unsupported without archived GTFS-RT; use `delay-stats` and do not guess.
-
-## Evals
-
-```bash
-scripts/run-agent-evals.sh
-```
-
-Use `evals/agent/tasks.json` for manual scoring and `evals/agent/recipes.json` as machine-readable command recipes. Use evals to decide if repeated failures need docs, skill guidance, agent reasoning, or a narrow CLI feature.
-
-## References
-
-- https://opendatahub.com/api/
-- https://docs.opendatahub.com/en/latest/datasets.html
-- https://docs.opendatahub.com/en/latest/howto/mobility/getstarted.html
+- Resolve ambiguous station names via `transit stops search` and pass exact stop/parent IDs.
+- `journey --with-realtime` annotates static routes with GTFS-RT; it does not live-reroute, and missing realtime entities do not prove on-time service. Historical delay probabilities are unsupported (`delay-stats` reports `supported: false`)—do not guess.

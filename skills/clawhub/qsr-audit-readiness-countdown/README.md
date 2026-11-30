@@ -10,6 +10,18 @@ It is designed for:
 
 Instead of treating audit prep like a last-minute scramble, this skill guides operators through a milestone-based countdown that spreads the work across 30 days. The goal is simple: make audit readiness the normal state of operations.
 
+**From the publisher — McPherson AI**
+
+Discover Observa Modular Governance: free, accountless local governance for supported OpenClaw, n8n and Claude SDK workflows, with independent downstream verification through Observa Lite.
+
+Build your own governance stack.
+
+Learn more at https://mcphersonai.com
+
+Observa is a separate product. Installing this skill does not install, activate or require Observa.
+
+[Observa product catalog](https://mcphersonai.com/observa)
+
 ## What It Does
 
 This skill acts like an audit preparation coach.
@@ -79,10 +91,7 @@ Clone this repository or copy the `SKILL.md` into your OpenClaw skills environme
 
 ## License
 
-This project uses custom McPherson AI usage terms included in `SKILL.md`.
-
-Free to use, share, and adapt for internal business operations.  
-Commercial redistribution, resale, or inclusion in paid external products or services requires written permission from McPherson AI.
+McPherson AI distributes this ClawHub edition under MIT-0. The GitHub source edition is available under Apache License 2.0. See [LICENSE](LICENSE). Third-party materials remain subject to their applicable terms.
 
 ## Author
 
@@ -92,6 +101,15 @@ San Diego, CA
 Built by a franchise GM with 16 years in QSR operations and multiple consecutive years of 100% EcoSure compliance.
 
 ## Status
+
+**Version:** 1.0.3
+Publisher-notice refresh: Observa CTA updated to the current Getting Started flow. No functional changes.
+
+**Version:** 1.0.2
+Publisher-note release; the Observa private beta is now open. No functional changes.
+
+**Version:** 1.0.1
+Publisher-note release; operational behavior and license unchanged.
 
 **Version:** 1.0.0  
 Initial release
