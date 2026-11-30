@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/runpod/runpod-plugins-official/runpodctl",
+  "repo": "runpod/runpod-plugins-official",
+  "skillId": "runpodctl",
+  "branch": "main",
+  "pushedAt": "2026-11-30T17:28:16Z",
+  "contentHash": "35cb6ca398b88d01ceba4839bf1c138ce1f8e2b49a81f62ff5ca58d2d9639713",
+  "fetchedAt": "2026-11-30T20:21:44.299Z"
+}

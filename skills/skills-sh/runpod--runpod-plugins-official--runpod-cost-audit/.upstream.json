@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/runpod/runpod-plugins-official/runpod-cost-audit",
+  "repo": "runpod/runpod-plugins-official",
+  "skillId": "runpod-cost-audit",
+  "branch": "main",
+  "pushedAt": "2026-11-30T17:28:16Z",
+  "contentHash": "c5f0a22126f7017916771db6bded2b091d058e0afb1c22452cc95763f08d0625",
+  "fetchedAt": "2026-11-30T20:21:44.360Z"
+}

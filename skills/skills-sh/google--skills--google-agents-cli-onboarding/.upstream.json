@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/google-agents-cli-onboarding",
+  "repo": "google/skills",
+  "skillId": "google-agents-cli-onboarding",
+  "branch": "main",
+  "pushedAt": "2026-11-30T19:02:45Z",
+  "contentHash": "b6c7fa834d89abccb81b22e83641d4843fdb6104017b742d2bb2ef3794e68dea",
+  "fetchedAt": "2026-11-30T20:21:35.678Z"
+}
