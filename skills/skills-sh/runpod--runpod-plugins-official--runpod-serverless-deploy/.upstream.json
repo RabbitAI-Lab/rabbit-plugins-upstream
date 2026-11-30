@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/runpod/runpod-plugins-official/runpod-serverless-deploy",
+  "repo": "runpod/runpod-plugins-official",
+  "skillId": "runpod-serverless-deploy",
+  "branch": "main",
+  "pushedAt": "2026-11-30T17:28:16Z",
+  "contentHash": "f8ab607740d387ffffa22aa09b578009c182cfda84c891005e8b530f4eabfe9e",
+  "fetchedAt": "2026-11-30T20:21:44.362Z"
+}
