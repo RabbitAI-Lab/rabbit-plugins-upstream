@@ -1,0 +1,35 @@
+{
+  "name": "industrial-drawing-reader",
+  "slug": "industrial-drawing-reader",
+  "displayName": "工业图纸识图（P&ID MVP）",
+  "version": "0.1.4",
+  "description": "本机工业 P&ID 识图，消费 cad-contract/v1，不调用云端。",
+  "author": "lis",
+  "license": "CC-BY-NC-SA-4.0",
+  "platforms": [
+    "macos",
+    "linux",
+    "windows"
+  ],
+  "install_layout": "cad-file-reader 与本技能同级；可用 CAD_SKILL_DIR 覆盖。Windows 用 scripts\\*.cmd（完整包）；SkillHub 轻量包按平台规则不含批处理文件，改用 py -3 scripts\\pid_pipeline.py",
+  "dependencies": [
+    "cad-file-reader >= 0.54.4",
+    "lis-skill-bus >= 0.1.14",
+    "image-ocr"
+  ],
+  "entry_points": {
+    "run_pid": "scripts/run_pid.sh",
+    "demo": "scripts/demo.sh",
+    "validate": "scripts/pid_validate.sh",
+    "run_pid_windows": "scripts/run_pid.cmd",
+    "demo_windows": "scripts/demo.cmd",
+    "validate_windows": "scripts/pid_validate.cmd",
+    "bus_run": "lis-skill-bus:integration/industrial_bus_run.sh"
+  },
+  "schemas": [
+    "schemas/pid-v0.schema.json"
+  ],
+  "rules": [
+    "rules/pid_symbols.json"
+  ]
+}

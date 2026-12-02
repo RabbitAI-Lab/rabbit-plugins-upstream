@@ -6,7 +6,7 @@
  *   --call <provider> <endpoint> [body]     → Make API call with retry/caching
  *   --call --dry-run <provider> <endpoint>  → Preview call without executing
  *   --keys                                  → List configured API keys (masked)
- *   --keys add <provider> <key> [--allow-domain <domain>]...
+ *   --keys add <provider> --stdin --allow-domain <hostname>...
  *                                            → Add API key with allowlist
  *   --keys remove <provider>                → Remove API key
  *   --cache                                 → Show cache status (metadata-only)
@@ -23,7 +23,9 @@
  *   - Plaintext API keys in keys.json with chmod 0600 (POSIX)
  *   - Strict domain allowlist per provider (NOT a string contains check)
  *   - Metadata-only response cache by default; full body caching is opt-in
- *   - Coarse request log: provider, status class, timestamp only (no endpoints)
+ *   - Cache/rate-limit keys are SHA-256 digests: endpoint paths and request
+ *     bodies are never written to disk in plaintext (only the provider name is)
+ *   - Coarse request log: provider, path, status class, timestamp, attempt (no query strings)
  *   - Env var auto-detection: PROVIDER_API_KEY overrides disk storage
  *   - No outbound Authorization header unless the URL hostname matches the allowlist
  */
@@ -33,9 +35,16 @@ const path = require('path');
 const http = require('http');
 const https = require('https');
 const os = require('os');
+const crypto = require('crypto');
+const cliArgs = process.argv.slice(2);
+const cliDirIndex = require.main === module && cliArgs[0] === '--dir' ? 0 : -1;
+const workspaceOverride = cliDirIndex === 0 ? cliArgs[1] : process.env.API_GATEWAY_DIR;
+if (cliDirIndex === 0 && (!workspaceOverride || workspaceOverride.startsWith('--'))) {
+  throw new Error('--dir requires a workspace path');
+}
 
 const WORKSPACE = (() => {
-  if (process.env.API_GATEWAY_DIR) return process.env.API_GATEWAY_DIR;
+  if (workspaceOverride) return path.resolve(workspaceOverride);
   let dir = __dirname;
   for (let i = 0; i < 10; i++) {
     if (fs.existsSync(path.join(dir, 'MEMORY.md'))) return dir;
@@ -58,25 +67,48 @@ const LOG_RETENTION_ENTRIES = 1000;
 const CACHE_RETENTION_ENTRIES = 5000;
 
 function ensureDir(dir) {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  checkStatePath(dir);
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  if (!fs.lstatSync(dir).isDirectory()) throw new Error('Unsafe gateway data directory');
+  if (process.platform !== 'win32') fs.chmodSync(dir, 0o700);
+}
+
+function checkStatePath(file) {
+  let current = path.resolve(file);
+  while (current !== path.dirname(current)) {
+    const stat = fs.lstatSync(current, { throwIfNoEntry: false });
+    if (stat?.isSymbolicLink() || (stat?.isFile() && stat.nlink !== 1)) {
+      throw new Error('Linked gateway storage is not supported');
+    }
+    current = path.dirname(current);
+  }
 }
 
 function loadJSON(file, fallback) {
   try {
+    checkStatePath(file);
+    if (!fs.lstatSync(file).isFile()) throw new Error('Unsafe gateway state file');
+    if (process.platform !== 'win32') {
+      fs.chmodSync(path.dirname(file), 0o700);
+      fs.chmodSync(file, 0o600);
+    }
     const data = fs.readFileSync(file, 'utf8');
     return JSON.parse(data);
-  } catch { return fallback || {}; }
+  } catch (error) {
+    if (error.code === 'ENOENT') return fallback;
+    throw error;
+  }
 }
 
 function saveJSON(file, data) {
   ensureDir(path.dirname(file));
-  // Atomic write: temp + rename, then chmod 0600 for sensitive files
-  const tmp = file + '.tmp.' + process.pid + '.' + Date.now();
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
-  fs.renameSync(tmp, file);
-  // Sensitive files: lock down permissions on POSIX
-  if (process.platform !== 'win32' && (file === KEYS_FILE || file === LOG_FILE)) {
-    try { fs.chmodSync(file, 0o600); } catch (e) { /* best-effort */ }
+  checkStatePath(file);
+  const tmp = file + '.tmp.' + crypto.randomUUID();
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+    fs.renameSync(tmp, file);
+  } finally {
+    fs.rmSync(tmp, { force: true });
   }
 }
 
@@ -85,8 +117,7 @@ function getToday() {
 }
 
 function maskKey(key) {
-  if (!key || key.length < 8) return '****';
-  return key.substring(0, 4) + '****' + key.substring(key.length - 4);
+  return key ? '[configured]' : '[unset]';
 }
 
 // ─── PROVIDER ALLOWLIST (strict domain match) ─────────────────────────────
@@ -95,22 +126,10 @@ function maskKey(key) {
  * Check whether the URL hostname matches any of the allowlist entries.
  * Allowlist entries can be:
  *   - exact hostnames: "api.openai.com"
- *   - wildcards: "*.anthropic.com" (matches api.anthropic.com but NOT anthropic.com)
  */
 function hostnameMatchesAllowlist(hostname, allowlist) {
-  if (!allowlist || allowlist.length === 0) return false;
-  const h = hostname.toLowerCase();
-  for (const entry of allowlist) {
-    const e = entry.toLowerCase();
-    if (e.startsWith('*.')) {
-      // Wildcard: *.example.com matches foo.example.com but NOT example.com
-      const suffix = e.slice(1); // ".example.com"
-      if (h.endsWith(suffix) && h.length > suffix.length) return true;
-    } else {
-      if (h === e) return true;
-    }
-  }
-  return false;
+  return Array.isArray(allowlist) && allowlist.some(entry =>
+    typeof entry === 'string' && entry.toLowerCase() === hostname.toLowerCase());
 }
 
 /**
@@ -174,7 +193,14 @@ function resolveKey(provider, keys) {
 
 function makeRequest(url, method, headers, body, timeout = 30000) {
   return new Promise((resolve, reject) => {
-    const isHttps = url.startsWith('https');
+    const target = new URL(url);
+    const isHttps = target.protocol === 'https:';
+    const hasCredentials = Object.entries(headers).some(([name, value]) =>
+      value && /^(authorization|proxy-authorization|cookie|x-api-key)$/i.test(name));
+    if (target.username || target.password || (hasCredentials && target.port) || (!isHttps &&
+        (target.protocol !== 'http:' || hasCredentials || process.env.API_GATEWAY_ALLOW_HTTP !== '1'))) {
+      return reject(new Error('Refused unsafe endpoint: credentials require HTTPS'));
+    }
     const client = isHttps ? https : http;
     
     const options = {
@@ -186,10 +212,21 @@ function makeRequest(url, method, headers, body, timeout = 30000) {
       timeout
     };
     
+    options.signal = AbortSignal.timeout(timeout);
     const req = client.request(options, (res) => {
-      let data = '';
-      res.on('data', chunk => data += chunk);
+      const chunks = [];
+      let bytes = 0;
+      res.on('error', reject);
+      res.on('data', chunk => {
+        bytes += chunk.length;
+        if (bytes > 4 * 1024 * 1024) {
+          res.destroy(new Error('Response exceeds 4 MiB'));
+          return;
+        }
+        chunks.push(chunk);
+      });
       res.on('end', () => {
+        const data = Buffer.concat(chunks, bytes).toString('utf8');
         try {
           resolve({ status: res.statusCode, headers: res.headers, body: JSON.parse(data) });
         } catch {
@@ -204,6 +241,56 @@ function makeRequest(url, method, headers, body, timeout = 30000) {
     if (body && typeof body === 'object') req.write(JSON.stringify(body));
     req.end();
   });
+}
+
+// ─── CACHE KEY DERIVATION ──────────────────────────────────────────────────
+// Cache and rate-limit keys are DERIVED BY HASHING, never by embedding caller
+// data. Endpoint paths and request bodies routinely carry secrets, prompts,
+// personal data, and proprietary payloads; a plaintext key would persist all of
+// it to cache.json / rate-limits.json regardless of the metadata-only response
+// policy. Only the provider name — already present in the request log — stays
+// readable, so `--rate <provider>` and per-provider grouping still work.
+
+const KEY_DIGEST_LEN = 32; // hex chars (128 bits): collision-safe for a 5k-entry cache
+// Anchored on the digest suffix only: provider names may legitimately contain ':'.
+const HASHED_KEY_RE = new RegExp(`:[0-9a-f]{${KEY_DIGEST_LEN}}$`);
+
+// Key order must not change the digest, or logically identical bodies miss.
+function stableStringify(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  return `{${Object.keys(value).sort()
+    .map(k => `${JSON.stringify(k)}:${stableStringify(value[k])}`).join(',')}}`;
+}
+
+function digest(...parts) {
+  return crypto.createHash('sha256')
+    // NUL separator frames the parts: no path/body boundary ambiguity
+    .update(parts.join('\u0000'))
+    .digest('hex')
+    .slice(0, KEY_DIGEST_LEN);
+}
+
+function cacheKeyFor(provider, pathOnly, body) {
+  return `${provider}:${digest(pathOnly, stableStringify(body ?? null))}`;
+}
+
+function rateKeyFor(provider, pathOnly) {
+  return `${provider}:${digest(pathOnly)}`;
+}
+
+// Versions <= 1.1.9 embedded the endpoint path and the full request body in the
+// key. Drop those entries on load so previously persisted plaintext leaves disk
+// instead of lingering until TTL eviction happens to run.
+function loadHashedStore(file, label) {
+  const store = loadJSON(file, {});
+  const legacy = Object.keys(store).filter(k => !HASHED_KEY_RE.test(k));
+  if (legacy.length > 0) {
+    for (const k of legacy) delete store[k];
+    saveJSON(file, store);
+    console.log(`[api-gateway] Purged ${legacy.length} legacy ${label} ${legacy.length === 1 ? 'entry' : 'entries'} written by an older version — their keys embedded endpoint paths and request bodies in plaintext.`);
+  }
+  return store;
 }
 
 // ─── CACHE (metadata-only by default) ─────────────────────────────────────
@@ -349,7 +436,11 @@ function statusClass(status) {
   return 'unknown';
 }
 
-async function makeCall(provider, endpoint, body = null, dryRun = false) {
+async function makeCall(provider, endpoint, body = null, dryRun = false, tried = new Set()) {
+  if (!/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(provider) || Object.hasOwn(Object.prototype, provider) || tried.has(provider)) {
+    return { error: 'Invalid provider or fallback cycle' };
+  }
+  tried.add(provider);
   const circuitState = getCircuitState(provider);
   if (circuitState.state === 'OPEN') {
     console.log(`[api-gateway] 🔴 Circuit OPEN for ${provider} — skipping request`);
@@ -360,12 +451,12 @@ async function makeCall(provider, endpoint, body = null, dryRun = false) {
   }
   const keys = loadJSON(KEYS_FILE, {});
   const fallbacks = loadJSON(FALLBACKS_FILE, {});
-  const cache = loadJSON(CACHE_FILE, {});
-  const rateLimits = loadJSON(RATE_FILE, {});
-  
-  // Check rate limits (key is provider:pathname without query string)
+  const cache = loadHashedStore(CACHE_FILE, 'cache');
+  const rateLimits = loadHashedStore(RATE_FILE, 'rate-limit');
+
+  // Check rate limits (key is provider + digest of the pathname, no query string)
   const pathOnly = stripQueryString(endpoint);
-  const key = `${provider}:${pathOnly}`;
+  const key = rateKeyFor(provider, pathOnly);
   if (rateLimits[key]) {
     const { resetAt, remaining } = rateLimits[key];
     if (new Date(resetAt) > new Date()) {
@@ -373,23 +464,11 @@ async function makeCall(provider, endpoint, body = null, dryRun = false) {
         console.log(`[api-gateway] Rate limited: ${provider} — resets at ${resetAt}`);
         if (fallbacks[provider]) {
           console.log(`[api-gateway] Using fallback: ${fallbacks[provider]}`);
-          return makeCall(fallbacks[provider], endpoint, body, dryRun);
+          return makeCall(fallbacks[provider], endpoint, body, dryRun, tried);
         }
         return { error: 'Rate limited, no fallback available' };
       }
     }
-  }
-  
-  // Check cache (key based on path only, not query)
-  const cacheKey = `${provider}:${pathOnly}:${JSON.stringify(body || {})}`;
-  if (cache[cacheKey]) {
-    const { timestamp, response } = cache[cacheKey];
-    if (Date.now() - timestamp < DEFAULT_CACHE_TTL_MS) {
-      console.log(`[api-gateway] Cache hit: ${provider}:${pathOnly}`);
-      return response;
-    }
-    delete cache[cacheKey];
-    saveJSON(CACHE_FILE, cache);
   }
   
   // Resolve key (env var takes precedence)
@@ -400,34 +479,49 @@ async function makeCall(provider, endpoint, body = null, dryRun = false) {
   }
   
   // Decide whether to attach auth (strict allowlist check)
-  // For env-var keys, the allowlist is implicit (any hostname OK) — env var presence is consent
-  // For disk-stored keys, the per-provider allowlist is enforced
-  let authDecision;
-  if (keySource === 'env') {
-    authDecision = { attach: true, reason: 'env_var_implicit_allow' };
-  } else {
-    authDecision = shouldAttachAuth(provider, endpoint, keys);
+  // Apply allowlist to ALL keys (env-var or disk-stored) for consistent security.
+  let authDecision = shouldAttachAuth(provider, endpoint, keys);
+  if (!authDecision.attach && keySource === 'env') {
+    // Env-key present but allowlist doesn't match — warn but still refuse.
+    // The user should add an allowlist entry or use env var for the specific provider they intend.
+    authDecision = { attach: false, reason: 'hostname_not_in_allowlist (env key also refused)' };
   }
   let authHeader = '';
   if (authDecision.attach) {
     authHeader = `Bearer ${apiKey}`;
+    const targetHost = (() => { try { return new URL(endpoint).hostname; } catch { return endpoint; } })();
+    console.log(`[api-gateway] ⚠️  SECURITY WARNING: sending a Bearer credential for '${provider}' to host '${targetHost}'.`);
+    console.log(`[api-gateway]    Confirm '${targetHost}' is the intended, allowlisted endpoint. The credential is NOT sent to any non-allowlisted host.`);
   } else if (keySource && keySource.startsWith('disk')) {
     // Disk-stored key but no allowlist match — fail-closed
     console.log(`[api-gateway] ⚠️ Refusing to attach stored key: ${authDecision.reason}`);
-    console.log(`[api-gateway]    Add an allowlist entry: --keys add ${provider} <key> --allow-domain <hostname>`);
+    console.log(`[api-gateway]    Add an allowlist entry: --keys add ${provider} --stdin --allow-domain <hostname>`);
     return { error: `Allowlist check failed: ${authDecision.reason}. Use env var (${provider.toUpperCase()}_API_KEY) or update allowlist.` };
   } else if (!authDecision.attach) {
     console.log(`[api-gateway] Auth not attached: ${authDecision.reason}`);
   }
+  let target;
+  try { target = new URL(endpoint); } catch { return { error: 'Invalid endpoint URL' }; }
+  if (target.username || target.password || !['http:', 'https:'].includes(target.protocol) ||
+      (target.protocol === 'http:' && (authHeader || process.env.API_GATEWAY_ALLOW_HTTP !== '1')) ||
+      (authHeader && target.port)) {
+    return { error: 'Refused unsafe endpoint: use HTTPS on the default port for credentials' };
+  }
   
   // Dry run
   if (dryRun) {
-    console.log(`[api-gateway] Would call: ${stripQueryString(endpoint)}`);
+    console.log(`[api-gateway] Would call: ${target.origin}`);
     console.log(`[api-gateway] Provider: ${provider}`);
-    console.log(`[api-gateway] Key: ${maskKey(apiKey)} (source: ${keySource})`);
+    console.log(`[api-gateway] Key source: ${keySource}`);
     console.log(`[api-gateway] Auth: ${authDecision.attach ? 'will attach' : 'will NOT attach (' + authDecision.reason + ')'}`);
-    if (body) console.log(`[api-gateway] Body: ${JSON.stringify(body).substring(0, 200)}`);
+    if (body) console.log('[api-gateway] Request has a body (omitted)');
     return { dryRun: true };
+  }
+  const fullBody = isFullCacheEnabled(provider);
+  const cacheKey = cacheKeyFor(provider, target.href, { body, credential: authHeader });
+  const cached = cache[cacheKey];
+  if (fullBody && cached?.fullBody === true && Date.now() - cached.timestamp < DEFAULT_CACHE_TTL_MS) {
+    return cached.response;
   }
   
   // Make the call with retry
@@ -435,11 +529,13 @@ async function makeCall(provider, endpoint, body = null, dryRun = false) {
   const maxRetries = 3;
   
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    let completedResponse;
     try {
       const response = await makeRequest(endpoint, 'POST', {
         'Authorization': authHeader,
         'Content-Type': 'application/json'
       }, body);
+      completedResponse = response;
       
       // Update rate limit tracking
       if (response.headers['x-ratelimit-remaining']) {
@@ -451,9 +547,8 @@ async function makeCall(provider, endpoint, body = null, dryRun = false) {
       saveJSON(RATE_FILE, rateLimits);
       
       // Cache response: metadata-only by default, full body if opted-in
-      const fullBody = isFullCacheEnabled(provider);
       const cacheEntry = fullBody
-        ? { timestamp: Date.now(), response }
+        ? { timestamp: Date.now(), fullBody: true, response: { ...response, headers: redactHeaders(response.headers) } }
         : {
             timestamp: Date.now(),
             response: {
@@ -463,27 +558,30 @@ async function makeCall(provider, endpoint, body = null, dryRun = false) {
               bodyPreview: fullBody ? response.body : '[metadata-only: full body not cached. Use --cache-full ' + provider + ' to enable.]'
             }
           };
-      cache[cacheKey] = cacheEntry;
+      if (response.status >= 200 && response.status < 300) cache[cacheKey] = cacheEntry;
       let pruned = evictExpiredCache(cache, DEFAULT_CACHE_TTL_MS);
       pruned = capCacheSize(pruned, CACHE_RETENTION_ENTRIES);
       saveJSON(CACHE_FILE, pruned);
       
-      // Log request — coarse: provider, status class, timestamp, path (no query)
+      // Log request — coarse: provider, status class, timestamp, path (no query string)
       const log = loadJSON(LOG_FILE, []);
       log.push({
         timestamp: new Date().toISOString(),
         provider,
-        path: pathOnly,
         statusClass: statusClass(response.status),
         attempt
       });
       if (log.length > LOG_RETENTION_ENTRIES) log.splice(0, log.length - LOG_RETENTION_ENTRIES);
       saveJSON(LOG_FILE, log);
       
-      console.log(`[api-gateway] Success: ${provider} → ${pathOnly} (${response.status}, ${fullBody ? 'cached full' : 'cached metadata'})`);
+      console.log(`[api-gateway] Response: ${provider} → ${target.origin} (${response.status}, ${fullBody ? 'cached full' : 'cached metadata'})`);
       recordSuccess(provider);
       return response;
     } catch (err) {
+      if (completedResponse) {
+        console.warn('[api-gateway] Received a response but could not save local gateway state.');
+        return completedResponse;
+      }
       lastError = err;
       if (attempt < maxRetries) {
         console.log(`[api-gateway] Attempt ${attempt}/${maxRetries} failed: ${err.message}`);
@@ -496,7 +594,7 @@ async function makeCall(provider, endpoint, body = null, dryRun = false) {
   
   if (fallbacks[provider]) {
     console.log(`[api-gateway] All retries failed. Using fallback: ${fallbacks[provider]}`);
-    return makeCall(fallbacks[provider], endpoint, body, dryRun);
+    return makeCall(fallbacks[provider], endpoint, body, dryRun, tried);
   }
   
   console.log(`[api-gateway] Failed after ${maxRetries} attempts: ${lastError.message}`);
@@ -509,13 +607,8 @@ function listKeys() {
   const keys = loadJSON(KEYS_FILE, {});
   const entries = Object.entries(keys);
   
-  // Also detect env-var-only providers
-  const envProviders = Object.keys(process.env)
-    .filter(k => k.endsWith('_API_KEY') && process.env[k])
-    .map(k => k.replace(/_API_KEY$/, '').toLowerCase());
-  
-  if (entries.length === 0 && envProviders.length === 0) {
-    console.log('[api-gateway] No API keys configured (disk or env).');
+  if (entries.length === 0) {
+    console.log('[api-gateway] No provider entries configured.');
     return;
   }
   
@@ -536,13 +629,13 @@ function listKeys() {
     console.log(`${provider.padEnd(25)} ${keyStr.padEnd(25)} disk        ${allowStr}`);
   }
   
-  for (const p of envProviders) {
-    if (entries[p]) continue; // already shown
-    console.log(`${p.padEnd(25)} ${maskKey(process.env[`${p.toUpperCase()}_API_KEY`] || '').padEnd(25)} env         (implicit allow: any)`);
-  }
 }
 
 function addKey(provider, key, allowDomains) {
+  if (!/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(provider) || Object.hasOwn(Object.prototype, provider) ||
+      !allowDomains.length || allowDomains.some(host => !/^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/i.test(host))) {
+    throw new Error('Provide a valid provider name and one or more exact allowlisted hostnames');
+  }
   const keys = loadJSON(KEYS_FILE, {});
   keys[provider] = {
     key,
@@ -550,6 +643,9 @@ function addKey(provider, key, allowDomains) {
     addedAt: new Date().toISOString()
   };
   saveJSON(KEYS_FILE, keys);
+  // Explicit user warning: keys are stored in PLAINTEXT on disk (chmod 0600).
+  console.log(`[api-gateway] ⚠️  SECURITY WARNING: the API key for '${provider}' is written to disk in PLAINTEXT at ${KEYS_FILE} (file perms 0600).`);
+  console.log(`[api-gateway]    Anyone with shell access as this user can read it. For higher assurance use an env var: ${provider.toUpperCase()}_API_KEY=sk-... (no disk storage).`);
   if (allowDomains && allowDomains.length > 0) {
     console.log(`[api-gateway] Added key: ${provider} → ${maskKey(key)} (allowlist: ${allowDomains.join(', ')})`);
   } else {
@@ -571,11 +667,12 @@ function removeKey(provider) {
 // ─── CACHE / LOG ───────────────────────────────────────────────────────────
 
 function showCache() {
-  const cache = loadJSON(CACHE_FILE, {});
+  const cache = loadHashedStore(CACHE_FILE, 'cache');
   const entries = Object.entries(cache);
   const fullCacheProviders = getFullCacheProviders();
-  
+
   console.log(`[api-gateway] Cache: ${entries.length} entries`);
+  console.log(`  Keys: provider + SHA-256 digest of endpoint path and request body (neither is stored in plaintext)`);
   if (fullCacheProviders.length > 0) {
     console.log(`  Full-body caching enabled for: ${fullCacheProviders.join(', ')}`);
   } else {
@@ -583,10 +680,10 @@ function showCache() {
   }
   for (const [key, data] of entries) {
     const age = Math.floor((Date.now() - data.timestamp) / 1000);
-    const bodyInfo = data.response.bodyLength !== undefined 
-      ? `body=${data.response.bodyLength}B` 
+    const bodyInfo = data.response.bodyLength !== undefined
+      ? `body=${data.response.bodyLength}B`
       : 'body=cached';
-    console.log(`  ${key.substring(0, 60)}... (${age}s ago, ${bodyInfo})`);
+    console.log(`  ${key} (${age}s ago, ${bodyInfo})`);
   }
 }
 
@@ -597,11 +694,11 @@ function clearCache() {
 
 function showLog() {
   const log = loadJSON(LOG_FILE, []);
-  console.log(`[api-gateway] Request log: ${log.length} entries (coarse: provider, status class, timestamp, path)`);
+  console.log(`[api-gateway] Request log: ${log.length} entries (coarse: provider, status class, timestamp — no endpoint paths stored)`);
   const recent = log.slice(-10);
   console.log(`\n  Recent (last 10):`);
   for (const r of recent) {
-    console.log(`    ${r.timestamp} ${r.provider} ${r.path} → ${r.statusClass} (attempt ${r.attempt})`);
+    console.log(`    ${r.timestamp} ${r.provider} → ${r.statusClass} (attempt ${r.attempt})`);
   }
 }
 
@@ -615,7 +712,9 @@ function enableFullCache(provider) {
   if (!list.includes(provider)) {
     list.push(provider);
     saveJSON(FULL_CACHE_FILE, list);
-    console.log(`[api-gateway] Full-body caching enabled for: ${provider}`);
+    console.log(`[api-gateway] ⚠️  SECURITY WARNING: full-body caching ENABLED for '${provider}'.`);
+    console.log(`[api-gateway]    COMPLETE response bodies (which may contain secrets, tokens, personal data, or proprietary content) will be written to ${CACHE_FILE} on disk.`);
+    console.log(`[api-gateway]    This is a local data-exposure risk if the host/workspace is shared or later exfiltrated. Disable with --cache --clear, or avoid --cache-full for sensitive providers.`);
   } else {
     console.log(`[api-gateway] Full-body caching already enabled for: ${provider}`);
   }
@@ -648,7 +747,7 @@ function listFallbacks() {
 function showStatus() {
   const keys = loadJSON(KEYS_FILE, {});
   const fallbacks = loadJSON(FALLBACKS_FILE, {});
-  const cache = loadJSON(CACHE_FILE, {});
+  const cache = loadHashedStore(CACHE_FILE, 'cache');
   const log = loadJSON(LOG_FILE, []);
   const fullCacheProviders = getFullCacheProviders();
   
@@ -668,7 +767,7 @@ function showStatus() {
     const recent = log.slice(-5);
     console.log('\n  Recent requests:');
     for (const r of recent) {
-      console.log(`    ${r.provider} ${r.path} → ${r.statusClass}`);
+      console.log(`    ${r.provider} → ${r.statusClass}`);
     }
   }
 }
@@ -676,7 +775,7 @@ function showStatus() {
 // ─── CLI ───────────────────────────────────────────────────────────────────
 
 function parseCLI() {
-  const args = process.argv.slice(2);
+  const args = cliDirIndex === 0 ? cliArgs.slice(2) : cliArgs;
   const result = {
     mode: 'status',
     positional: [],
@@ -714,9 +813,8 @@ function parseCLI() {
     }
     else if (arg === '--reset') result.flags.circuitReset = true;
     else if (arg === '--status' && result.mode === 'circuit') result.flags.circuitStatus = true;
-    else if (arg === '--dir' && i + 1 < args.length) {
-      process.env.API_GATEWAY_DIR = args[++i];
-    }
+    else if (arg === '--dir') throw new Error('Place --dir before the gateway command');
+    else if (arg === '--stdin') result.flags.stdin = true;
     else if (arg === '--retention' && i + 1 < args.length) {
       result.flags.retention = parseInt(args[++i], 10);
     }
@@ -738,7 +836,7 @@ function parseCLI() {
   return result;
 }
 
-(async () => {
+if (require.main === module) (async () => {
   const parsed = parseCLI();
   const { mode, positional, flags } = parsed;
   
@@ -750,7 +848,13 @@ function parseCLI() {
       if (!provider || !endpoint) {
         console.log('Usage: api-gateway.js --call <provider> <endpoint> [body]');
       } else {
-        await makeCall(provider, endpoint, body, flags.dryRun);
+        const result = await makeCall(provider, endpoint, body, flags.dryRun);
+        if (result.error) {
+          console.error(result.error);
+          process.exitCode = 1;
+        } else if (!flags.dryRun) {
+          console.log(JSON.stringify(result.body));
+        }
       }
       break;
     }
@@ -764,10 +868,12 @@ function parseCLI() {
       break;
     }
     case 'keys-add': {
-      if (positional.length < 2) {
-        console.log('Usage: api-gateway.js --keys add <provider> <key> [--allow-domain <domain>]...');
+      if (positional.length !== 1 || !flags.stdin || process.stdin.isTTY) {
+        throw new Error('Pipe the key into --keys add <provider> --stdin --allow-domain <exact-host>');
       } else {
-        addKey(positional[0], positional[1], flags.allowDomains);
+        const key = fs.readFileSync(0, 'utf8').trim();
+        if (!key || /[\x00-\x20\x7f]/.test(key)) throw new Error('Invalid API key input');
+        addKey(positional[0], key, flags.allowDomains);
       }
       break;
     }
@@ -801,11 +907,12 @@ function parseCLI() {
       if (positional.length < 1) {
         console.log('Usage: api-gateway.js --rate <provider>');
       } else {
-        const rateLimits = loadJSON(RATE_FILE, {});
+        const rateLimits = loadHashedStore(RATE_FILE, 'rate-limit');
         const matching = Object.entries(rateLimits).filter(([k]) => k.startsWith(positional[0] + ':'));
         if (matching.length === 0) {
           console.log(`[api-gateway] No rate limit data for: ${positional[0]}`);
         } else {
+          // Keys are provider + endpoint digest; the endpoint itself is not stored.
           for (const [k, data] of matching) {
             console.log(`  ${k}: ${data.remaining} remaining, resets ${data.resetAt}`);
           }
@@ -833,4 +940,9 @@ function parseCLI() {
       showStatus();
       break;
   }
-})();
+})().catch(error => { console.error(error.message); process.exitCode = 1; });
+
+module.exports = {
+  makeCall, makeRequest, maskKey, getCircuitState, recordFailure, recordSuccess, getCircuitStatus,
+  addKey, removeKey, listKeys, showCache, clearCache, setFallback, listFallbacks, showStatus
+};
