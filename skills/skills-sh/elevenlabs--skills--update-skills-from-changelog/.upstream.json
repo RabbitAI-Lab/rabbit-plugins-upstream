@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/elevenlabs/skills/update-skills-from-changelog",
+  "repo": "elevenlabs/skills",
+  "skillId": "update-skills-from-changelog",
+  "branch": "main",
+  "pushedAt": "2026-12-01T15:27:19Z",
+  "contentHash": "7f8bf916d6a7014699e67fdb883c0ae5170628a4c415ee1121f4def66b5073db",
+  "fetchedAt": "2026-12-02T04:36:07.027Z"
+}

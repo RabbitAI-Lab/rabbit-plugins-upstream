@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/runpod/runpod-plugins-official/runpod-flash",
+  "repo": "runpod/runpod-plugins-official",
+  "skillId": "runpod-flash",
+  "branch": "main",
+  "pushedAt": "2026-12-02T01:09:06Z",
+  "contentHash": "ec9812ee596203fc5e40a48ec53ff19f61d65cce3e2b53bc2dd4749f975aecf5",
+  "fetchedAt": "2026-12-02T04:37:29.451Z"
+}
