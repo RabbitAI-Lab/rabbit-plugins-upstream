@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/convex/agent-skills/convex-migrate",
+  "repo": "convex/agent-skills",
+  "skillId": "convex-migrate",
+  "branch": "main",
+  "pushedAt": "2026-11-30T23:46:35Z",
+  "contentHash": "425f22a423de4510fee9fd33eaf54e544ec52969a6b3303dd29f43ebb4a74d42",
+  "fetchedAt": "2026-12-02T04:35:44.363Z"
+}

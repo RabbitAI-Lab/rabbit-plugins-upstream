@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gerrit-code-review",
+  "repo": "google/skills",
+  "skillId": "gerrit-code-review",
+  "branch": "main",
+  "pushedAt": "2026-12-01T12:10:44Z",
+  "contentHash": "b3164435cef6389bda92af4aceca76f478b38f967e1d06c43b7639c9b0031191",
+  "fetchedAt": "2026-12-02T04:37:23.306Z"
+}

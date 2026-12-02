@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/google-cloud-release-radar",
+  "repo": "google/skills",
+  "skillId": "google-cloud-release-radar",
+  "branch": "main",
+  "pushedAt": "2026-12-01T12:10:44Z",
+  "contentHash": "86cd965b6e4d704a924d03458008a551deb71c64f6dadfb1ed65e03ca6385506",
+  "fetchedAt": "2026-12-02T04:37:23.261Z"
+}

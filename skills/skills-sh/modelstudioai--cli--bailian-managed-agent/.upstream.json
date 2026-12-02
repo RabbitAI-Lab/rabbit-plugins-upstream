@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/modelstudioai/cli/bailian-managed-agent",
+  "repo": "modelstudioai/cli",
+  "skillId": "bailian-managed-agent",
+  "branch": "main",
+  "pushedAt": "2026-12-02T03:47:12Z",
+  "contentHash": "62b4909a8c63a03d8cb3a52c50e251bca88c9a06c4c86680ce4d19f5b8aef16f",
+  "fetchedAt": "2026-12-02T04:37:26.685Z"
+}
