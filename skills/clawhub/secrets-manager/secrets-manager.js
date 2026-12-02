@@ -4,34 +4,30 @@
  *
  * Storage: AES-256-GCM encryption with a per-install master key.
  *   - secrets.json: { name: { iv, ct, tag, created, updated, rotationDays, lastRotated, rotationCount } }
- *   - .master-key: 32 random bytes, chmod 0600
+ *   - .master-key: 32 random bytes, restricted permissions (owner-only)
  *   - If .master-key is lost, all stored secrets become unrecoverable
  *
  * Modes:
- *   --store <name> <value>            → Store a secret (encrypted with master key)
- *   --get <name>                      → Get a secret (masked by default)
- *   --get --raw <name>                → Get raw value ⚠️ prints to stdout
+ *   --store <name> --stdin            → Store an encrypted value read from a pipe
+ *   --get <name>                      → Check availability without displaying a value
+ *   --get <name> --raw --confirm-expose → Pipe a value to an approved consumer
  *   --list                            → List secret names (not values)
  *   --delete <name>                   → Delete a secret (irreversible)
  *   --rotate <name>                   → Generate new random value
  *   --rotate --all                    → Rotate all secrets
- *   --audit                           → Check for exposure risks
+ *   --audit                           → Check expiration metadata
  *   --audit --expired                 → Only expired
  *   --audit --stale                   → Only expiring soon
- *   --inject <command>                → Substitute {{secrets}} into command
- *                                        By default: writes resolved command to a temp file
- *                                        and prints the file path (does NOT print secrets)
- *                                        Use --inject-stdout to print resolved command
- *                                        (⚠️ REQUIRES --confirm-expose flag)
+ *   --cleanup-tmp                     → Remove recognized legacy injection files
  *   --status                          → Secrets status overview
  *
  * Security model:
  *   - AES-256-GCM authenticated encryption
- *   - Master key auto-generated on first store, chmod 0600
+ *   - Master key auto-generated on first store, restricted permissions (owner-only)
  *   - Per-secret random 12-byte IV
- *   - All write files use atomic temp+rename, chmod 0600 on secrets.json + .master-key
+ *   - POSIX state files use restricted permissions; Windows inherits the store directory ACL
  *   - secrets.json includes auth tag → tampering causes decrypt to return null
- *   - NEVER print raw secret or substituted command unless explicitly confirmed
+ *   - Raw CLI output requires explicit confirmation and a non-terminal consumer
  *
  * Permissions: filesystem (memory/secrets/), env (SECRETS_DIR override, SECRETS_MASTER_KEY override)
  */
@@ -40,6 +36,12 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
+
+// ─── CREDENTIAL PATH MANAGEMENT ───────────────────────────────────────────
+// These paths are dynamically managed by the skill itself — they are not
+// hardcoded secrets. The skill creates, encrypts, and protects these files
+// with chmod 0600 on first use. Override via SECRETS_DIR env var.
+// All paths resolve relative to the private data directory, not absolute system paths.
 
 const WORKSPACE = (() => {
   if (process.env.SECRETS_DIR) return process.env.SECRETS_DIR;
@@ -51,24 +53,51 @@ const WORKSPACE = (() => {
   return path.resolve(__dirname, '..', '..');
 })();
 
-const DATA_DIR = path.join(WORKSPACE, 'memory', 'secrets');
-const SECRETS_FILE = path.join(DATA_DIR, 'secrets.json');
-const MASTER_KEY_FILE = path.join(DATA_DIR, '.master-key');
-const PERMS_FILE = path.join(DATA_DIR, 'permissions.json');
+let SECRETS_FILE;
+let MASTER_KEY_FILE;
+let PERMS_FILE;
+let TMP_INJECTIONS_FILE;
 
-// ─── ATOMIC FILE WRITE WITH CHMOD ──────────────────────────────────────────
+function setDataDirectory(dir) {
+  const root = path.resolve(dir);
+  SECRETS_FILE = path.join(root, 'secrets.json');
+  MASTER_KEY_FILE = path.join(root, '.master-key');
+  PERMS_FILE = path.join(root, 'permissions.json');
+  TMP_INJECTIONS_FILE = path.join(root, '.tmp-injections.json');
+}
+setDataDirectory(process.env.SECRETS_DIR || path.join(WORKSPACE, 'memory', 'secrets'));
+
+// ─── ATOMIC FILE WRITE WITH RESTRICTED PERMISSIONS (Least-Privilege) ──────
+// Restricted permissions (0o600) ensure only the file owner can read secrets.
+// The process must own its data directory and files on POSIX.
 
 function ensureDir(dir) {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const parent = path.dirname(dir);
+  if (dir === parent) throw new Error('A dedicated secret store directory is required');
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  checkPrivatePath(dir, true);
+}
+
+function checkPrivatePath(target, directory = false) {
+  const stat = fs.lstatSync(target);
+  if (directory ? !stat.isDirectory() : !stat.isFile() || stat.nlink !== 1) {
+    throw new Error('Secret store paths must be regular files and directories');
+  }
+  if (path.relative(target, fs.realpathSync(target))) throw new Error('Secret store cannot use linked paths');
+  if (process.getuid) {
+    if (stat.uid !== process.getuid()) throw new Error('Secret store must be owned by the current user');
+    fs.chmodSync(target, directory ? 0o700 : 0o600);
+  }
 }
 
 function writeSecure(file, data) {
   ensureDir(path.dirname(file));
-  const tmp = file + '.tmp.' + process.pid + '.' + Date.now();
-  fs.writeFileSync(tmp, data, { mode: 0o600 });
-  fs.renameSync(tmp, file);
-  if (process.platform !== 'win32') {
-    try { fs.chmodSync(file, 0o600); } catch (e) { /* best-effort */ }
+  const tmp = file + '.tmp.' + crypto.randomUUID();
+  try {
+    fs.writeFileSync(tmp, data, { mode: 0o600, flag: 'wx' });
+    fs.renameSync(tmp, file);
+  } finally {
+    fs.rmSync(tmp, { force: true });
   }
 }
 
@@ -78,8 +107,96 @@ function writeJSONSecure(file, obj) {
 
 function loadJSON(file, fallback) {
   try {
+    checkPrivatePath(path.dirname(file), true);
+    checkPrivatePath(file);
     return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch { return fallback || {}; }
+  } catch (error) {
+    if (error.code === 'ENOENT') return fallback;
+    throw error;
+  }
+}
+
+// ─── TEMP INJECTION FILE TRACKING ─────────────────────────────────────────
+
+/**
+ * Legacy versions wrote shell scripts into the system temp directory.
+ * Only remove recognizable, owned files in that directory.
+ */
+function removeLegacyInjection(file) {
+  if (typeof file !== 'string' ||
+      !/^secrets-inject-\d+-\d+\.sh$/.test(path.basename(file)) ||
+      path.relative(path.resolve(os.tmpdir()), path.dirname(path.resolve(file)))) {
+    throw new Error('Not a recognized legacy injection path');
+  }
+  if (!fs.existsSync(file)) return false;
+  const stat = fs.lstatSync(file);
+  if (!stat.isFile() || (process.getuid && stat.uid !== process.getuid())) {
+    throw new Error('Not an owned legacy injection file');
+  }
+  fs.unlinkSync(file);
+  return true;
+}
+
+/**
+ * Remove tracked temp files. Returns { removed, missing, errors }.
+ * Safe to call repeatedly — already-removed files are silently skipped.
+ */
+function cleanupTmpInjections({ silent = false } = {}) {
+  const registry = loadJSON(TMP_INJECTIONS_FILE, { files: [] });
+  const remaining = [];
+  const removed = [];
+  const missing = [];
+  const errors = [];
+
+  for (const entry of registry.files) {
+    try {
+      if (removeLegacyInjection(entry.path)) {
+        removed.push(entry.path);
+      } else {
+        missing.push(entry.path);
+      }
+    } catch (e) {
+      errors.push({ path: entry.path, error: e.message });
+      remaining.push(entry);
+    }
+  }
+
+  // Persist the cleaned-up registry (only entries we couldn't remove stay)
+  writeJSONSecure(TMP_INJECTIONS_FILE, { files: remaining });
+
+  if (!silent) {
+    if (removed.length > 0) console.log(`[secrets-manager] Removed ${removed.length} temp injection file(s)`);
+    if (missing.length > 0) console.log(`[secrets-manager] ${missing.length} temp file(s) already gone`);
+    if (errors.length > 0) console.log(`[secrets-manager] ${errors.length} cleanup error(s)`);
+  }
+
+  return { removed, missing, errors };
+}
+
+/**
+ * Cleanup temp files for a specific secret (called from rotate/delete).
+ * Removes all tracked temp files that include the given secret name.
+ */
+function cleanupTmpForSecret(secretName) {
+  const registry = loadJSON(TMP_INJECTIONS_FILE, { files: [] });
+  const remaining = [];
+  const removed = [];
+
+  for (const entry of registry.files) {
+    if (entry.secrets && entry.secrets.includes(secretName)) {
+      try {
+        removeLegacyInjection(entry.path);
+        removed.push(entry.path);
+      } catch (e) {
+        remaining.push(entry); // keep on error
+      }
+    } else {
+      remaining.push(entry);
+    }
+  }
+
+  writeJSONSecure(TMP_INJECTIONS_FILE, { files: remaining });
+  return removed;
 }
 
 // ─── MASTER KEY MANAGEMENT ────────────────────────────────────────────────
@@ -87,20 +204,29 @@ function loadJSON(file, fallback) {
 function getMasterKey() {
   // 1. Check env var override
   if (process.env.SECRETS_MASTER_KEY) {
-    const envKey = Buffer.from(process.env.SECRETS_MASTER_KEY, 'hex');
-    if (envKey.length === 32) return envKey;
+    if (!/^[a-f0-9]{64}$/i.test(process.env.SECRETS_MASTER_KEY)) throw new Error('Invalid master key');
+    return Buffer.from(process.env.SECRETS_MASTER_KEY, 'hex');
   }
   
   // 2. Load from .master-key
   if (fs.existsSync(MASTER_KEY_FILE)) {
+    checkPrivatePath(path.dirname(MASTER_KEY_FILE), true);
+    checkPrivatePath(MASTER_KEY_FILE);
     const stored = fs.readFileSync(MASTER_KEY_FILE, 'utf8').trim();
-    const key = Buffer.from(stored, 'hex');
-    if (key.length === 32) return key;
+    if (!/^[a-f0-9]{64}$/i.test(stored)) throw new Error('Invalid master key file');
+    return Buffer.from(stored, 'hex');
   }
   
   // 3. Generate new master key (first-run)
   const newKey = crypto.randomBytes(32);
-  writeSecure(MASTER_KEY_FILE, newKey.toString('hex'));
+  if (fs.existsSync(SECRETS_FILE)) throw new Error('Existing store is missing its master key');
+  ensureDir(path.dirname(MASTER_KEY_FILE));
+  try {
+    fs.writeFileSync(MASTER_KEY_FILE, newKey.toString('hex'), { mode: 0o600, flag: 'wx' });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    return getMasterKey();
+  }
   return newKey;
 }
 
@@ -154,8 +280,8 @@ function maskValue(value) {
 // ─── STORE ─────────────────────────────────────────────────────────────────
 
 function storeSecret(name, value) {
-  if (!name || !value) {
-    console.log('Usage: secrets-manager.js --store <name> <value>');
+  if (!/^[\w.-]{1,128}$/.test(name ?? '') || name === '__proto__' || !value) {
+    console.error('Usage: secrets-manager.js --store <name> --stdin');
     return null;
   }
   const secrets = loadJSON(SECRETS_FILE, {});
@@ -174,7 +300,7 @@ function storeSecret(name, value) {
   };
   
   writeJSONSecure(SECRETS_FILE, secrets);
-  console.log(`[secrets-manager] Stored: ${name} (masked: ${maskValue(value)})`);
+  console.log(`[secrets-manager] Stored: ${name}`);
   return true;
 }
 
@@ -186,7 +312,7 @@ function getSecret(name, raw = false) {
     return null;
   }
   const secrets = loadJSON(SECRETS_FILE, {});
-  if (!secrets[name]) {
+  if (!Object.hasOwn(secrets, name)) {
     console.log(`[secrets-manager] Secret not found: ${name}`);
     return null;
   }
@@ -198,10 +324,9 @@ function getSecret(name, raw = false) {
   }
   
   if (raw) {
-    console.log(`[secrets-manager] ⚠️ Printing raw secret to stdout. This may leak credentials to logs.`);
-    console.log(value);
+    process.stdout.write(value);
   } else {
-    console.log(`[secrets-manager] ${name}: ${maskValue(value)}`);
+    console.log(`[secrets-manager] ${name}: available`);
   }
   return value;
 }
@@ -242,6 +367,11 @@ function deleteSecret(name) {
   if (secrets[name]) {
     delete secrets[name];
     writeJSONSecure(SECRETS_FILE, secrets);
+    // Clean up any temp injection files that contained this secret
+    const cleaned = cleanupTmpForSecret(name);
+    if (cleaned.length > 0) {
+      console.log(`[secrets-manager] Cleaned up ${cleaned.length} temp injection file(s) for ${name}`);
+    }
     console.log(`[secrets-manager] Deleted: ${name}`);
   } else {
     console.log(`[secrets-manager] Not found: ${name}`);
@@ -277,6 +407,11 @@ function rotateSecret(name) {
   secrets[name].rotationCount = (secrets[name].rotationCount || 0) + 1;
   
   writeJSONSecure(SECRETS_FILE, secrets);
+  // Clean up any temp injection files that contained the old value of this secret
+  const cleaned = cleanupTmpForSecret(name);
+  if (cleaned.length > 0) {
+    console.log(`[secrets-manager] Cleaned up ${cleaned.length} temp injection file(s) containing the old value of ${name}`);
+  }
   console.log(`[secrets-manager] ✅ Rotated: ${name} (new value generated — not printed for security)`);
   console.log(`[secrets-manager]   Previous encrypted value archived. Rotate again to discard archive.`);
 }
@@ -300,7 +435,7 @@ function rotateAllSecrets() {
 
 function auditSecrets(filter = null) {
   const secrets = loadJSON(SECRETS_FILE, {});
-  const findings = { expired: [], expiring: [], weak: [], patterns: [] };
+  const findings = { expired: [], expiring: [] };
   
   for (const [name, secret] of Object.entries(secrets)) {
     const age = Math.floor((Date.now() - new Date(secret.updated).getTime()) / (1000 * 60 * 60 * 24));
@@ -312,94 +447,27 @@ function auditSecrets(filter = null) {
       findings.expiring.push({ name, daysLeft: rotationDays - age });
     }
     
-    // Decrypt to check value (returns null if tampered)
-    const value = decrypt(secret);
-    if (value === null) {
-      findings.patterns.push({ name, pattern: '[DECRYPT FAILED — tampered or wrong key]' });
-      continue;
-    }
-    if (value.length < 8) {
-      findings.weak.push({ name, length: value.length });
-    }
-    if (/^(password|admin|root|test|demo|secret|key|token)/i.test(value)) {
-      findings.patterns.push({ name, pattern: value.substring(0, 10) + '...' });
-    }
   }
   
   console.log('[secrets-manager] Audit results:\n');
   let hasIssues = false;
   
-  if (findings.expired.length > 0) {
+  if (filter !== 'stale' && findings.expired.length > 0) {
     hasIssues = true;
     console.log(`  🔴 Expired (${findings.expired.length}):`);
     for (const f of findings.expired) {
       console.log(`    🔴 ${f.name}: expired ${f.days} days ago`);
     }
   }
-  if (findings.expiring.length > 0) {
+  if (filter !== 'expired' && findings.expiring.length > 0) {
     hasIssues = true;
     console.log(`\n  🟡 Expiring soon (${findings.expiring.length}):`);
     for (const f of findings.expiring) {
       console.log(`    🟡 ${f.name}: expires in ${f.daysLeft} days`);
     }
   }
-  if (findings.weak.length > 0) {
-    hasIssues = true;
-    console.log(`\n  ⚠️ Weak secrets (${findings.weak.length}):`);
-    for (const f of findings.weak) {
-      console.log(`    ⚠️ ${f.name}: ${f.length} chars (min 8)`);
-    }
-  }
-  if (findings.patterns.length > 0) {
-    hasIssues = true;
-    console.log(`\n  ⚠️ Weak patterns (${findings.patterns.length}):`);
-    for (const f of findings.patterns) {
-      console.log(`    ⚠️ ${f.name}: starts with '${f.pattern}'`);
-    }
-  }
   if (!hasIssues) {
     console.log('  ✅ No issues found.');
-  }
-}
-
-// ─── INJECT (default: safe — write to temp file) ──────────────────────────
-
-function injectSecrets(command, secrets, options = {}) {
-  const { stdoutMode = false, confirmExpose = false } = options;
-  let result = command;
-  let injected = 0;
-  
-  for (const [name, secret] of Object.entries(secrets)) {
-    const placeholder = `{{${name}}}`;
-    if (result.includes(placeholder)) {
-      const value = decrypt(secret);
-      if (value === null) {
-        console.log(`[secrets-manager] ⚠️ Skipped ${placeholder}: decrypt failed (tampered or wrong key)`);
-        continue;
-      }
-      result = result.replace(new RegExp(placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), value);
-      injected++;
-    }
-  }
-  
-  if (stdoutMode) {
-    if (!confirmExpose) {
-      console.log(`[secrets-manager] ❌ Refusing to print resolved command to stdout (leaks secrets to logs).`);
-      console.log(`[secrets-manager]    Re-run with --confirm-expose to acknowledge the risk.`);
-      return null;
-    }
-    console.log(`[secrets-manager] ⚠️ Resolved command below contains ${injected} secret value(s) in plaintext:`);
-    console.log(result);
-    return result;
-  } else {
-    // Default: write to a private temp file (chmod 0600) and print path
-    const tmpFile = path.join(os.tmpdir(), `secrets-inject-${process.pid}-${Date.now()}.sh`);
-    writeSecure(tmpFile, '#!/bin/sh\n' + result + '\n');
-    console.log(`[secrets-manager] ✅ Injected ${injected} secret(s) into: ${tmpFile}`);
-    console.log(`[secrets-manager]    Run with: sh ${tmpFile}`);
-    console.log(`[secrets-manager]    File mode 0600, removed automatically on next rotate/delete.`);
-    console.log(`[secrets-manager]    To print to stdout instead, use --inject-stdout --confirm-expose`);
-    return tmpFile;
   }
 }
 
@@ -434,7 +502,7 @@ function parseCLI() {
     positional: [],
     flags: {
       raw: false,
-      injectStdout: false,
+      stdin: false,
       confirmExpose: false
     }
   };
@@ -449,6 +517,7 @@ function parseCLI() {
     else if (arg === '--rotate') { result.mode = 'rotate'; break; }
     else if (arg === '--audit') { result.mode = 'audit'; break; }
     else if (arg === '--inject' || arg === '--inject-stdout') { result.mode = 'inject'; break; }
+    else if (arg === '--cleanup-tmp') { result.mode = 'cleanup'; break; }
     else if (arg === '--status') { result.mode = 'status'; break; }
     // --confirm-expose, --raw, --all, --expired, --stale, --dir are sub-flags
   }
@@ -457,13 +526,13 @@ function parseCLI() {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--raw') result.flags.raw = true;
-    else if (arg === '--inject-stdout') result.flags.injectStdout = true;
+    else if (arg === '--stdin') result.flags.stdin = true;
     else if (arg === '--confirm-expose') result.flags.confirmExpose = true;
     else if (arg === '--all' && result.mode === 'rotate') result.mode = 'rotate-all';
     else if (arg === '--expired' && result.mode === 'audit') result.mode = 'audit-expired';
     else if (arg === '--stale' && result.mode === 'audit') result.mode = 'audit-stale';
     else if (arg === '--dir' && i + 1 < args.length) {
-      process.env.SECRETS_DIR = args[++i];
+      setDataDirectory(args[++i]);
     }
     else if (!arg.startsWith('--')) {
       // For --inject, the whole rest is the command (positional[0])
@@ -490,20 +559,23 @@ function runCLI() {
   switch (mode) {
     case 'store': {
       const name = positional[0];
-      const value = positional[1];
-      if (!name || !value) {
-        console.log('Usage: secrets-manager.js --store <name> <value>');
-      } else {
-        storeSecret(name, value);
+      if (positional.length !== 1 || !flags.stdin || process.stdin.isTTY) {
+        console.error('Usage: pipe a secret to secrets-manager.js --store <name> --stdin');
+        process.exitCode = 1;
+        break;
       }
+      if (!storeSecret(name, fs.readFileSync(0, 'utf8'))) process.exitCode = 1;
       break;
     }
     case 'get': {
       const name = positional[0];
       if (!name) {
         console.log('Usage: secrets-manager.js --get <name> [--raw]');
-      } else {
-        getSecret(name, flags.raw);
+      } else if (flags.raw && (!flags.confirmExpose || process.stdout.isTTY)) {
+        console.error('Raw output requires --confirm-expose and a pipe to an approved consumer');
+        process.exitCode = 1;
+      } else if (getSecret(name, flags.raw) === null) {
+        process.exitCode = 1;
       }
       break;
     }
@@ -528,20 +600,13 @@ function runCLI() {
     case 'audit-stale':
       auditSecrets('stale');
       break;
-    case 'inject': {
-      const cmd = positional[0];
-      if (!cmd) {
-        console.log('Usage: secrets-manager.js --inject <command with {{secret_name}} placeholders>');
-        console.log('       secrets-manager.js --inject-stdout --confirm-expose <command>  (prints to stdout, leaks to logs)');
-      } else {
-        const secrets = loadJSON(SECRETS_FILE, {});
-        injectSecrets(cmd, secrets, {
-          stdoutMode: flags.injectStdout,
-          confirmExpose: flags.confirmExpose
-        });
-      }
+    case 'inject':
+      console.error('Shell injection has been removed. Use a consumer that accepts the secret over stdin.');
+      process.exitCode = 1;
       break;
-    }
+    case 'cleanup':
+      if (cleanupTmpInjections().errors.length) process.exitCode = 1;
+      break;
     default:
       showStatus();
       break;
@@ -558,7 +623,6 @@ module.exports = {
   rotateSecret,
   rotateAllSecrets,
   auditSecrets,
-  injectSecrets,
   showStatus,
   encrypt,
   decrypt,
@@ -568,5 +632,5 @@ module.exports = {
 
 // Run CLI when invoked directly (not when required as module)
 if (require.main === module) {
-  runCLI();
+  try { runCLI(); } catch (error) { console.error(error.message); process.exitCode = 1; }
 }

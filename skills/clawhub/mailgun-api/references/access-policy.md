@@ -1,0 +1,128 @@
+# Mailgun access policy
+
+An access policy limits which endpoints Mailgun connections may call through Maton. Change it only when the user asks; see the Connections section of SKILL.md. Also at https://docs.maton.ai/mailgun#permissions.
+
+## Read-only access policy
+
+The rules the Maton console saves when the user picks **Read** for Mailgun: its 104 read-only endpoints. Endpoints Maton has found to return credentials, start jobs, or spend credits are left out; a few reads that can change state or return a secret depending on their parameters stay in, and their descriptions say how. Save them as `policy.json` and pass `--access-policy-file policy.json` to `maton connection create` or `maton connection update`; trim or extend them when the user wants narrower or wider access.
+
+```bash
+maton connection create mailgun --access-policy-file policy.json
+maton connection update {connection_id} --access-policy-file policy.json
+```
+
+```json
+{
+  "allow": [
+    {"method": "GET", "path": "v5/accounts/limit/custom/monthly"},
+    {"method": "GET", "path": "v5/accounts/subaccounts"},
+    {"method": "GET", "path": "v5/accounts/subaccounts/ip_pools/all"},
+    {"method": "GET", "path": "v5/accounts/subaccounts/{id}"},
+    {"method": "GET", "path": "v5/accounts/subaccounts/{id}/limit/custom/monthly"},
+    {"method": "GET", "path": "v1/alerts/events"},
+    {"method": "GET", "path": "v1/alerts/slack/channels"},
+    {"method": "GET", "path": "v1/alerts/slack/channels/{id}"},
+    {"method": "GET", "path": "v3/{id}/whitelists"},
+    {"method": "GET", "path": "v3/{id}/whitelists/{id}"},
+    {"method": "POST", "path": "v1/analytics/logs"},
+    {"method": "POST", "path": "v1/analytics/metrics"},
+    {"method": "POST", "path": "v1/analytics/tags"},
+    {"method": "GET", "path": "v1/analytics/tags/limits"},
+    {"method": "POST", "path": "v1/analytics/usage/metrics"},
+    {"method": "POST", "path": "v2/bounce-classification/metrics"},
+    {"method": "GET", "path": "v3/{id}/bounces"},
+    {"method": "GET", "path": "v3/{id}/bounces/{id}"},
+    {"method": "GET", "path": "v3/{id}/complaints"},
+    {"method": "GET", "path": "v3/{id}/complaints/{id}"},
+    {"method": "GET", "path": "v1/dkim/keys"},
+    {"method": "GET", "path": "v3/domains"},
+    {"method": "GET", "path": "v3/domains/{id}"},
+    {"method": "GET", "path": "v3/domains/{id}/credentials"},
+    {"method": "GET", "path": "v3/domains/{id}/limits/tag"},
+    {"method": "GET", "path": "v3/domains/{id}/messages/{id}"},
+    {"method": "GET", "path": "v3/domains/{id}/sending_queues"},
+    {"method": "GET", "path": "v3/domains/{id}/tag/countries"},
+    {"method": "GET", "path": "v3/domains/{id}/tag/devices"},
+    {"method": "GET", "path": "v3/domains/{id}/tag/providers"},
+    {"method": "GET", "path": "v3/domains/{id}/tracking"},
+    {"method": "GET", "path": "v3/domains/{id}/webhooks"},
+    {"method": "GET", "path": "v3/domains/{id}/webhooks/{id}"},
+    {"method": "GET", "path": "v4/domains"},
+    {"method": "GET", "path": "v4/domains/{id}"},
+    {"method": "GET", "path": "v4/domains/{id}/keys"},
+    {"method": "GET", "path": "v3/{id}/events"},
+    {"method": "GET", "path": "v3/forwards"},
+    {"method": "GET", "path": "v3/forwards/{id}"},
+    {"method": "GET", "path": "v2/ip_whitelist"},
+    {"method": "GET", "path": "v1/dynamic_pools/domains"},
+    {"method": "GET", "path": "v1/dynamic_pools/domains/{id}/history"},
+    {"method": "GET", "path": "v1/dynamic_pools/domains/{id}/preview"},
+    {"method": "GET", "path": "v1/dynamic_pools/history"},
+    {"method": "GET", "path": "v3/domains/dynamic_pools/assignable"},
+    {"method": "GET", "path": "v3/dynamic_pools"},
+    {"method": "GET", "path": "v3/ip_pools"},
+    {"method": "GET", "path": "v3/ip_pools/{id}"},
+    {"method": "GET", "path": "v3/ip_pools/{id}/domains"},
+    {"method": "GET", "path": "v3/ip_warmups"},
+    {"method": "GET", "path": "v3/ip_warmups/{id}"},
+    {"method": "GET", "path": "v3/ips"},
+    {"method": "GET", "path": "v3/ips/account/settings"},
+    {"method": "GET", "path": "v3/ips/details/all"},
+    {"method": "GET", "path": "v3/ips/domain/{id}"},
+    {"method": "GET", "path": "v3/ips/request/new"},
+    {"method": "GET", "path": "v3/ips/{id}"},
+    {"method": "GET", "path": "v3/ips/{id}/domains"},
+    {"method": "GET", "path": "v1/keys"},
+    {"method": "GET", "path": "v3/lists"},
+    {"method": "GET", "path": "v3/lists/pages"},
+    {"method": "GET", "path": "v3/lists/{id}"},
+    {"method": "GET", "path": "v3/lists/{id}/members"},
+    {"method": "GET", "path": "v3/lists/{id}/members/pages"},
+    {"method": "GET", "path": "v3/lists/{id}/members/{id}"},
+    {"method": "GET", "path": "v3/routes"},
+    {"method": "GET", "path": "v3/routes/match"},
+    {"method": "GET", "path": "v3/routes/{id}"},
+    {"method": "GET", "path": "v5/sandbox/auth_recipients"},
+    {"method": "GET", "path": "v3/stats/filter"},
+    {"method": "GET", "path": "v3/stats/total"},
+    {"method": "GET", "path": "v3/stats/total/domains"},
+    {"method": "GET", "path": "v3/{id}/aggregates/countries"},
+    {"method": "GET", "path": "v3/{id}/aggregates/devices"},
+    {"method": "GET", "path": "v3/{id}/aggregates/providers"},
+    {"method": "GET", "path": "v3/{id}/stats/total"},
+    {"method": "GET", "path": "v3/{id}/tag"},
+    {"method": "GET", "path": "v3/{id}/tag/stats"},
+    {"method": "GET", "path": "v3/{id}/tag/stats/aggregates"},
+    {"method": "GET", "path": "v3/{id}/tags"},
+    {"method": "GET", "path": "v3/{id}/templates"},
+    {"method": "GET", "path": "v3/{id}/templates/{id}"},
+    {"method": "GET", "path": "v3/{id}/templates/{id}/versions"},
+    {"method": "GET", "path": "v3/{id}/templates/{id}/versions/{id}"},
+    {"method": "GET", "path": "v4/templates"},
+    {"method": "GET", "path": "v4/templates/{id}"},
+    {"method": "GET", "path": "v4/templates/{id}/versions"},
+    {"method": "GET", "path": "v4/templates/{id}/versions/{id}"},
+    {"method": "GET", "path": "v1/thresholds/alerts/send"},
+    {"method": "GET", "path": "v1/thresholds/alerts/send/{id}"},
+    {"method": "GET", "path": "v1/thresholds/hits"},
+    {"method": "GET", "path": "v1/thresholds/limits"},
+    {"method": "GET", "path": "v1/thresholds/limits/{id}"},
+    {"method": "GET", "path": "v2/thresholds/limits"},
+    {"method": "GET", "path": "v2/thresholds/limits-primary"},
+    {"method": "GET", "path": "v2/thresholds/limits/{id}"},
+    {"method": "GET", "path": "v2/x509/{id}/status"},
+    {"method": "GET", "path": "v3/{id}/unsubscribes"},
+    {"method": "GET", "path": "v3/{id}/unsubscribes/{id}"},
+    {"method": "GET", "path": "v5/users"},
+    {"method": "GET", "path": "v5/users/me"},
+    {"method": "GET", "path": "v5/users/{id}"},
+    {"method": "GET", "path": "v1/webhooks"},
+    {"method": "GET", "path": "v1/webhooks/{id}"}
+  ],
+  "deny": []
+}
+```
+
+## Endpoints
+
+The read endpoints in this policy are listed with descriptions at https://docs.maton.ai/mailgun#permissions. To narrow or widen access, change the rules above; a path is relative to the app, and `{id}` matches one path segment.

@@ -12,7 +12,7 @@
 const path = require('path');
 const fs = require('fs');
 
-const TEST_DIR = fs.mkdtempSync('/tmp/api-gateway-test-');
+const TEST_DIR = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'api-gateway-test-'));
 process.env.API_GATEWAY_DIR = TEST_DIR;
 
 const AG = require(path.resolve(__dirname, '..', 'api-gateway.js'));
@@ -35,10 +35,10 @@ function group(name, fn) {
 // ─── 1. maskKey Tests ──────────────────────────────────────────
 
 group('maskKey — 4 cases', () => {
-  assert(AG.maskKey('sk-abcdefgh') === 'sk-a****efgh', 'Masks key with middle chars');
-  assert(AG.maskKey('short') === '****', 'Short keys show full mask');
-  assert(AG.maskKey(null) === '****', 'Null key returns mask');
-  assert(AG.maskKey('') === '****', 'Empty string key returns mask');
+  assert(AG.maskKey('sk-abcdefgh') === '[configured]', 'Reports a key without revealing fragments');
+  assert(AG.maskKey('short') === '[configured]', 'Short keys are fully masked');
+  assert(AG.maskKey(null) === '[unset]', 'Reports a missing key');
+  assert(AG.maskKey('') === '[unset]', 'Reports an empty key as unset');
 });
 
 // ─── 2. Circuit Breaker: CLOSED State ─────────────────────────
@@ -76,8 +76,8 @@ group('Circuit: Multiple providers — 2 cases', () => {
 // ─── 4. Key Management ────────────────────────────────────────
 
 group('Key Management — 5 cases', () => {
-  AG.addKey('openai', 'sk-test-key-12345');
-  AG.addKey('anthropic', 'sk-ant-test-67890');
+  AG.addKey('openai', 'sk-test-key-12345', ['api.openai.com']);
+  AG.addKey('anthropic', 'sk-ant-test-67890', ['api.anthropic.com']);
 
   // addKey doesn't throw
   assert(true, 'addKey for openai does not throw');
@@ -137,15 +137,13 @@ group('makeRequest — 2 cases', () => {
   // Function should exist
   assert(typeof AG.makeRequest === 'function', 'makeRequest is available');
 
-  // Test with invalid host — should fail gracefully (timeout or error)
-  AG.makeRequest('http://nonexistent.invalid/api/test', 'GET', {}, null, 500)
-    .then(result => {
-      assert(result && (result.error || result.status === 'error'),
-        'makeRequest fails gracefully on invalid host');
-    })
-    .catch(() => {
-      assert(true, 'makeRequest rejects on network error');
-    });
+  const { spawnSync } = require('node:child_process');
+  const script = path.resolve(__dirname, '..', 'api-gateway.js');
+  const result = spawnSync(process.execPath,
+    [script, '--call', 'anthropic', 'http://api.anthropic.com/'],
+    { encoding: 'utf8', env: { ...process.env, API_GATEWAY_ALLOW_HTTP: '1' } });
+  assert(result.status === 1 && result.stderr.includes('Refused unsafe endpoint'),
+    'Credentialed HTTP is blocked even with the override');
 });
 
 // ─── 9. Function Existence Tests ──────────────────────────────
