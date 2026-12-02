@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/K-Dense-AI/scientific-agent-skills/tree/main/skills/dnanexus-integration",
+  "identifier": "K-Dense-AI/scientific-agent-skills/skills/dnanexus-integration",
+  "repo": "K-Dense-AI/scientific-agent-skills",
+  "path": "skills/dnanexus-integration",
+  "branch": "main",
+  "pushedAt": "2026-11-30T09:18:39Z",
+  "contentHash": "2e072143202cf73132041ddfc26cc5f64d6589e60bed12d4e9de43e93ab04e94",
+  "fetchedAt": "2026-12-02T04:36:15.343Z"
+}

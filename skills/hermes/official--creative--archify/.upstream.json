@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/tt-a1i/archify/tree/main/archify",
+  "identifier": "official/creative/archify",
+  "repo": "tt-a1i/archify",
+  "path": "archify",
+  "branch": "main",
+  "pushedAt": "2026-12-01T15:08:30Z",
+  "contentHash": "077325e797d48a30e78e862834d2307d7d39139f92c95a910f9e8a4281989263",
+  "fetchedAt": "2026-12-02T04:36:03.081Z"
+}
