@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/vercel-labs/agent-desktop/agent-desktop-windows",
+  "repo": "vercel-labs/agent-desktop",
+  "skillId": "agent-desktop-windows",
+  "branch": "main",
+  "pushedAt": "2026-12-03T03:28:43Z",
+  "contentHash": "99ec7e9e2e0660281dd4314a35829a54fa7fc4913fb2baba6967bf77f17024c9",
+  "fetchedAt": "2026-12-03T09:11:39.682Z"
+}

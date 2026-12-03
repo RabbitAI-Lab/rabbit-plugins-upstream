@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/vercel/next.js/next-partial-prefetching-adoption",
+  "repo": "vercel/next.js",
+  "skillId": "next-partial-prefetching-adoption",
+  "branch": "canary",
+  "pushedAt": "2026-12-03T08:48:07Z",
+  "contentHash": "300c3a0b78180c979b8da1bf405ce69c06514a5c214b8f14c26370e1f6cc98be",
+  "fetchedAt": "2026-12-03T09:10:13.860Z"
+}
