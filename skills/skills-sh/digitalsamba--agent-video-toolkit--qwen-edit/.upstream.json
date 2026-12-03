@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/digitalsamba/agent-video-toolkit/qwen-edit",
+  "repo": "digitalsamba/agent-video-toolkit",
+  "skillId": "qwen-edit",
+  "branch": "main",
+  "pushedAt": "2026-12-01T15:22:22Z",
+  "contentHash": "59eaedf23161b83bfd1a8b72e056494d92f65635f83194d1887955435c6ab0cf",
+  "fetchedAt": "2026-12-03T09:11:28.796Z"
+}

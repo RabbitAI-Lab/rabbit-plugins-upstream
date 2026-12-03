@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/inference-sh/skills/infsh-cli",
+  "repo": "inference-sh/skills",
+  "skillId": "infsh-cli",
+  "branch": "main",
+  "pushedAt": "2026-11-30T13:05:02Z",
+  "contentHash": "456d6a1147397642dc880ca30f3c42ef4b2a412d909e16de08ca13835bf1afe7",
+  "fetchedAt": "2026-12-03T09:09:51.504Z"
+}

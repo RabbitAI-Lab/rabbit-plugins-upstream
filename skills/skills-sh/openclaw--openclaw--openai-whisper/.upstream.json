@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/openclaw/openclaw/openai-whisper",
+  "repo": "openclaw/openclaw",
+  "skillId": "openai-whisper",
+  "branch": "main",
+  "pushedAt": "2026-12-03T09:10:11Z",
+  "contentHash": "d9894c6124c907b34f7b33500b2305a2c32c4bd462736f3932dafbfa1571e363",
+  "fetchedAt": "2026-12-03T09:11:50.706Z"
+}
