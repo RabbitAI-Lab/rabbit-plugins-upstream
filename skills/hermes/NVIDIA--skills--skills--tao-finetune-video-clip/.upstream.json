@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-finetune-video-clip",
+  "identifier": "NVIDIA/skills/skills/tao-finetune-video-clip",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-finetune-video-clip",
+  "branch": "main",
+  "pushedAt": "2026-12-03T00:13:46Z",
+  "contentHash": "e984addb123946cd02039a1a658e53d39ca9218f4ec8e5336a93485023b35299",
+  "fetchedAt": "2026-12-03T09:08:40.437Z"
+}

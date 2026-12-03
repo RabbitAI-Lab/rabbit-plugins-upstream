@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/sionna-rt-install",
+  "identifier": "NVIDIA/skills/skills/sionna-rt-install",
+  "repo": "NVIDIA/skills",
+  "path": "skills/sionna-rt-install",
+  "branch": "main",
+  "pushedAt": "2026-12-03T00:13:46Z",
+  "contentHash": "8ac47a184eed270555c8d4da9e5c28763f7b63e2eb221b4d5e88db33e87c7cdb",
+  "fetchedAt": "2026-12-03T09:08:40.423Z"
+}

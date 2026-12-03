@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NousResearch/hermes-agent/tree/main/optional-skills/creative/ai-presenter-video",
+  "identifier": "official/creative/ai-presenter-video",
+  "repo": "NousResearch/hermes-agent",
+  "path": "optional-skills/creative/ai-presenter-video",
+  "branch": "main",
+  "pushedAt": "2026-12-03T09:04:38Z",
+  "contentHash": "580c26d0384437f415dd2d316b423b2ef3efd3f203d675650e6ed7202fca4e69",
+  "fetchedAt": "2026-12-03T09:08:47.960Z"
+}

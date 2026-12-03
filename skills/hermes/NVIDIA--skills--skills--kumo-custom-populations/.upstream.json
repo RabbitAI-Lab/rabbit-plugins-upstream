@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/kumo-custom-populations",
+  "identifier": "NVIDIA/skills/skills/kumo-custom-populations",
+  "repo": "NVIDIA/skills",
+  "path": "skills/kumo-custom-populations",
+  "branch": "main",
+  "pushedAt": "2026-12-03T00:13:46Z",
+  "contentHash": "7d764d2aaa8ac1d1d4227c6022c4aadafbc531695464ef62b1078545c0e54d31",
+  "fetchedAt": "2026-12-03T09:08:40.300Z"
+}

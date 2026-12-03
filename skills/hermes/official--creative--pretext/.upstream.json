@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NousResearch/hermes-agent/tree/main/optional-skills/creative/pretext",
+  "identifier": "official/creative/pretext",
+  "repo": "NousResearch/hermes-agent",
+  "path": "optional-skills/creative/pretext",
+  "branch": "main",
+  "pushedAt": "2026-12-03T09:04:38Z",
+  "contentHash": "4489fa5fd877262c4e3a65952e3f69e4e605a7b4b1e81fee609d00e79d59cbad",
+  "fetchedAt": "2026-12-03T09:08:47.994Z"
+}

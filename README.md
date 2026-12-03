@@ -72,17 +72,16 @@ node scripts/build-index.mjs clawhub   # 重新生成 index/<source>.json 与下
 ### Hermes 聚合索引
 
 <!-- INDEX:hermes:START -->
-最后同步：2026-07-27T10:53:35.712Z（上游索引生成于 2026-07-20T18:55:15.264264+00:00）
+最后同步：2026-12-03T09:08:50.365Z（上游索引生成于 2026-12-03T06:39:31.511494+00:00）
 
 | 上游来源 | skill 数（元数据） |
 |---|---|
-| browse-sh | 440 |
-| claude-marketplace | 1 |
-| clawhub | 69150 |
-| github | 438 |
+| browse-sh | 479 |
+| clawhub | 85848 |
+| github | 1218 |
 | lobehub | 505 |
-| official | 104 |
-| skills.sh | 19967 |
+| official | 141 |
+| skills.sh | 18429 |
 
-其中已镜像完整内容：**542** 个（official / github 等来源，见 `skills/hermes/`）；元数据明细见 `skills/hermes/_index/`。
+其中已镜像完整内容：**1359** 个（official / github 等来源，见 `skills/hermes/`）；元数据明细见 `skills/hermes/_index/`。
 <!-- INDEX:hermes:END -->
