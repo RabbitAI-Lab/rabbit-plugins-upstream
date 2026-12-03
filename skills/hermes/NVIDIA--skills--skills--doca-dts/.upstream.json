@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/doca-dts",
+  "identifier": "NVIDIA/skills/skills/doca-dts",
+  "repo": "NVIDIA/skills",
+  "path": "skills/doca-dts",
+  "branch": "main",
+  "pushedAt": "2026-12-03T00:13:46Z",
+  "contentHash": "99c75e27656f8efb4eb8f35035d498134ac098875db3dc3d743575fe962f232a",
+  "fetchedAt": "2026-12-03T09:08:40.237Z"
+}
