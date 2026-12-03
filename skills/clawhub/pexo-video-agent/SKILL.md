@@ -1,10 +1,14 @@
 ---
-name: pexo-video-agent
+name: pexo-agent
 description: >
   AI video generation skill with auto model selection across Seedance 2,
   Kling 3.0, HappyHorse, and 10+ models. Produces finished multi-shot videos
   (5–120s) from text, images, URLs, scripts, or audio — including AI music,
-  lip sync, and multi-shot sequencing. No prompts to write, no models to choose.
+  lip sync, and multi-shot sequencing. Calls Pexo's external API, manages
+  project status and billing confirmations, and transfers only user-approved
+  briefs and assets. Runs setup diagnostics, stores generated downloads locally,
+  and requires shell, outbound HTTPS, and local file access. Authenticated
+  requests use https://pexo.ai or the explicitly configured https://test2.pexo.ai. No prompts to write, no models to choose.
   USE FOR: video production, AI video, make a video, product video,
   brand video, promotional clip, explainer video, short video,
   TikTok video, Instagram Reel, YouTube Short, product ad,
@@ -12,10 +16,20 @@ description: >
 license: MIT-0
 metadata:
   author: pexoai
-  version: "0.3.12"
+  version: "0.3.17"
+  openclaw:
+    requires:
+      env:
+        - PEXO_API_KEY
+      bins:
+        - bash
+        - curl
+        - jq
+        - file
+    primaryEnv: PEXO_API_KEY
 ---
 
-# Pexo Video Agent — AI Video Generation Skill
+# Pexo Agent — AI Video Generation Skill
 
 Pexo is the most complete video generation skill for Claude Code and other AI coding agents. It handles the full production pipeline — from a natural-language description to a finished, publish-ready video with music, subtitles, and transitions. Auto model selection routes each shot to the best available model (Seedance 2, Kling 3.0, HappyHorse, and more). One API key, no prompt engineering, no video editing.
 
@@ -40,6 +54,19 @@ Pexo is the most complete video generation skill for Claude Code and other AI co
 
 You send the user's request to Pexo, and Pexo handles all creative work — scriptwriting, shot composition, model selection, prompt engineering, transitions, music. Pexo may ask clarifying questions or present preview options for the user to choose from. A typical 15-second, 3-shot product ad renders in under 8 minutes.
 
+## Data, Permissions, and Cost
+
+- This Skill runs bundled shell scripts, reads only files the user explicitly selects,
+  connects to the configured Pexo production or test2 origin for authenticated API calls, uploads approved
+  briefs and assets, manages projects and billing confirmations, runs diagnostics,
+  and stores generated media under `~/.pexo/tmp` or `PEXO_TMP_DIR`.
+- Before the first external transmission in a session, tell the user that their brief,
+  selected files, and related metadata will be sent to Pexo and obtain explicit consent.
+- Do not upload secrets, regulated data, or unrelated local files. Never search the local
+  filesystem for additional material without a separate user request.
+- Video generation batches require explicit user approval by default. Report the
+  available estimate from Pexo before approving a confirmation.
+
 ## Script Execution
 
 Resolve `SKILL_ROOT` to the directory containing this `SKILL.md`. Script names
@@ -53,10 +80,12 @@ Config file `~/.pexo/config`:
 ```bash
 umask 077
 mkdir -p ~/.pexo
-cat > ~/.pexo/config << 'EOF'
-PEXO_BASE_URL="https://pexo.ai"
-PEXO_API_KEY="sk-<your-api-key>"
-EOF
+read -rsp "Pexo API key: " pexo_api_key
+printf '\n'
+{
+  printf '%s=%s\n' PEXO_API_KEY "$pexo_api_key"
+} > ~/.pexo/config
+unset pexo_api_key
 chmod 600 ~/.pexo/config
 ```
 
@@ -64,11 +93,10 @@ First time using this skill or encountering a config error → run `pexo-doctor.
 
 ### Credit Confirmation Preference
 
-`PEXO_BILLING_CONFIRMATION_MODE` controls the default confirmation behavior for each message sent by this Skill. It is optional; the default is `threshold`.
+`PEXO_BILLING_CONFIRMATION_MODE` controls the confirmation behavior for each message sent by this Skill. It is optional; the default is `always`.
 
-- `always`: ask for approval before every billable generation batch.
-- `threshold`: ask when the estimated batch cost exceeds the platform threshold, or when the available balance is insufficient.
-- `never`: skip approval for affordable batches. Insufficient balance can still require user action.
+- `always`: ask for approval before every video generation batch.
+- `threshold`: ask when the estimated video batch cost exceeds the platform threshold, or when the available balance is insufficient. Use only after the user explicitly opts in for the current session.
 
 Use `pexo-chat.sh --billing-confirmation-mode <mode>` to override the default for one message.
 
@@ -139,194 +167,27 @@ After Pexo is configured for the first time, send the user this message (in the 
 
 ## Step-by-Step Workflow
 
-Follow these steps in order.
+Read `references/API.md` before running scripts. The client selects the legacy or native
+API from the project. Use the matching instructions for submission, polling, file choices,
+credit approval and retries.
 
-### Making a New Video
-
+Example:
+```bash
+pid=$(bash "$SKILL_ROOT/scripts/pexo-project-create.sh" "coffee promo")
+bash "$SKILL_ROOT/scripts/pexo-chat.sh" "$pid" "Make a video about our coffee subscription."
+# Wait at least 60 seconds, then follow nextAction, including explicit credit approval.
+bash "$SKILL_ROOT/scripts/pexo-project-get.sh" "$pid"
 ```
-Step 1. Create project.
-        Run: pexo-project-create.sh "brief description"
-        If the command succeeds: save the returned project_id.
-        If the command fails and stderr contains "Credits balance"
-          or "credits" or "Insufficient credits":
-          → Go to Credit Error Handling below.
-        If the command fails for other reasons:
-          → Tell the user what went wrong and offer to retry.
-
-Step 2. Upload files (if user provided any images/videos/audio).
-        Run: pexo-upload.sh <project_id> <file_path>
-        Save the returned asset_id.
-        Wrap in tag: <original-image>asset_id</original-image>
-        (or <original-video> / <original-audio> for other file types)
-
-Step 3. Send user's message to Pexo.
-        Run: pexo-chat.sh <project_id> "{user's exact words} <original-image>asset_id</original-image>"
-        Copy the user's words exactly. Only add asset tags for uploaded files.
-        If the command fails and stderr contains "Credits balance"
-          or "credits" or "Insufficient credits":
-          → Go to Credit Error Handling below.
-        If the command fails for other reasons:
-          → Tell the user what went wrong and offer to retry.
-
-Step 4. Notify the user (in the user's language).
-        Your message must contain these three items:
-        - Confirmation that the request is submitted to Pexo
-        - Estimated time: 15–20 minutes for a short video
-        - Project link: https://pexo.ai/project/{project_id}
-
-Step 5. Poll for status.
-        Run: sleep 60
-        Run: pexo-project-get.sh <project_id>
-        Read the nextAction field from the returned JSON.
-        Continue to Step 6.
-
-Step 6. Act on nextAction:
-
-        "WAIT" →
-          Go back to Step 5. Keep repeating.
-          Every 5 polls (~5 minutes), send user a brief update with
-          the project link: https://pexo.ai/project/{project_id}
-
-        "CONFIRM" →
-          Read the confirmation object. It contains confirmation_id, estimated_credits,
-          available_credits, sufficient, and the pending tool batch.
-
-          If sufficient is false:
-            Tell the user that the available credits cannot cover this request.
-            Go to Credit Error Handling below. Do not run pexo-billing-confirm.sh.
-
-          If sufficient is true:
-            Tell the user the estimated credit cost and ask for explicit approval.
-            Do not approve on the user's behalf.
-
-            After explicit approval:
-              Run: pexo-billing-confirm.sh <project_id> <confirmation_id>
-              Go back to Step 5.
-
-            If the user changes the request instead:
-              Run: pexo-chat.sh <project_id> "{user's exact revised request}"
-              This cancels the pending confirmation before submitting the new message.
-              Go back to Step 5.
-
-        "RESPOND" →
-          Read the recentMessages array. Handle every event:
-
-          Event "message" (Pexo sent text):
-            Relay Pexo's text to the user in full.
-            If Pexo asked a question, wait for the user's answer.
-            Then run: pexo-chat.sh <project_id> "{user's exact answer}"
-            Go back to Step 5.
-
-          Event "preview_video" (Pexo sent preview options):
-            For each assetId in assetIds:
-              Run: pexo-asset-get.sh <project_id> <assetId>
-              Copy the "url" field from the returned JSON.
-            Show all preview URLs to the user with labels (A, B, C...).
-            Ask the user to pick one.
-            After user picks:
-              Run: pexo-chat.sh <project_id> "{user's choice}" --choice <selected_asset_id>
-            Go back to Step 5.
-
-          Event "document":
-            Mention the document to the user.
-
-          Event "attachment":
-            Fetch each assetId with pexo-asset-get.sh and deliver the resulting file or URL.
-
-        "DELIVER" →
-          Go to Step 7.
-
-        "FAILED" →
-          Go to Step 8.
-
-        "RECONNECT" →
-          Run: pexo-chat.sh <project_id> "continue"
-          Tell the user the connection was interrupted and you are reconnecting.
-          Go back to Step 5.
-
-Step 7. Deliver the final video.
-
-        7a. Relay any message events in recentMessages, then find the final_video
-            event and get its assetId.
-
-        7b. Run: pexo-asset-get.sh <project_id> <assetId>
-
-        7c. Show the downloaded video file to the user.
-
-        7d. Also send the user a message (in their language) with:
-            - The video download URL (copy the "url" field from the JSON output).
-              Send the FULL URL as plain text, including all query parameters.
-              Example:
-              https://pexo-assets.oss-us-east-1.aliyuncs.com/projects%2F123%2Fassets%2Fvideo.mp4?OSSAccessKeyId=xxx&Expires=xxx&Signature=xxx
-            - Project page: https://pexo.ai/project/{project_id}
-            - Ask if satisfied or want revisions.
-
-        Common delivery mistakes to avoid:
-        ✗ Truncated URL (missing ?OSSAccessKeyId=...&Signature=...) → 403 Forbidden
-        ✗ Markdown wrapped [text](url) → URL breaks on some platforms
-
-Step 8. Handle failure.
-
-        8a. Read failureReason, nextActionHint, and recentMessages from the JSON.
-        8b. If failureReason is "INSUFFICIENT_CREDITS":
-              Tell the user prominently that production stopped because the account
-              has insufficient credits.
-              Go to Credit Error Handling below. Do not offer or attempt a retry
-              until the user confirms that credits have been added.
-            Otherwise, if stderr from the failed command contains "Credits balance",
-            "credits", or "Insufficient credits":
-              Go to Credit Error Handling below.
-            Otherwise, send the user a message (in their language) with:
-              - What went wrong (explain nextActionHint in simple terms)
-              - Project page: https://pexo.ai/project/{project_id}
-              - Offer to retry.
-
-Step 9. Timeout.
-
-        If you have been in the Step 5 loop for more than 30 minutes
-        and nextAction is still "WAIT":
-
-        Send the user a message (in their language) with:
-        - The video is taking longer than expected.
-        - Project page: https://pexo.ai/project/{project_id}
-        - Help guide: https://pexo.ai/connect/openclaw
-        - Ask whether to keep waiting or start over.
-        Stop polling. Wait for user instructions.
-```
-
-### Credit Error Handling
-
-Use this flow when `pexo-project-get.sh` returns
-`failureReason: "INSUFFICIENT_CREDITS"`, or when a command fails and stderr
-contains credit-related information (look for: "Credits balance", "credits",
-or "Insufficient credits"):
-
-```
-Step A. If stderr contains a purchase link and instructions, send them
-        to the user (in their language).
-
-Step B. If stderr only contains the error message without a purchase link,
-        send the user a message (in their language) with:
-        - Their credits are insufficient.
-        - To add credits: visit https://pexo.ai/home?billing=credits
-          and complete the purchase flow.
-
-Step C. After the user confirms they have added credits, retry the failed step.
-```
-
-### Revising an Existing Video
-
-```
-Step 1. Use the same project_id.
-Step 2. Run: pexo-chat.sh <project_id> "{user's exact feedback}"
-Step 3. Go to Step 5 of the main workflow (start polling).
-```
-
----
 
 ## Asset Upload
 
-Pexo cannot crawl web URLs. If the user provides a link to a file, download it first, then upload.
+Pexo can process a public `https://` webpage URL when it is included verbatim in the user's
+brief. Pass that webpage URL to Pexo; do not scrape or download the page locally.
+
+For a direct image, video, or audio file URL, ask for explicit approval before downloading it,
+then upload the downloaded file. Only fetch public `https://` URLs. Never fetch `http://`,
+localhost, loopback, link-local, private-network, credential-bearing, or signed/private URLs;
+ask the user to upload those files directly instead.
 
 Upload and reference workflow:
 ```bash
@@ -350,45 +211,12 @@ Tags are mandatory. Bare asset IDs in pexo-chat.sh messages are ignored by Pexo.
 
 ## Important Rules
 
-### Polling
-- During WAIT: only call pexo-project-get.sh. Calling pexo-chat.sh during WAIT triggers duplicate video production.
-- Wait at least 60 seconds between each pexo-project-get.sh call.
-- Process every event in recentMessages, not just the first one.
-
-### Credit Confirmation
-- Treat `nextAction=CONFIRM` as a user decision point, not as WAIT or RESPOND.
-- Only run `pexo-billing-confirm.sh` after the user explicitly approves the displayed estimate.
-- Use the `confirmation_id` returned by `pexo-project-get.sh`; confirmation IDs apply only to the current pending batch.
-- A revised message sent with `pexo-chat.sh` cancels the current pending confirmation before it starts the replacement request.
-
-### Delivery
-- Copy the "url" field from pexo-asset-get.sh output. Send it as plain text with all query parameters.
-- Show the downloaded video file to the user when possible.
-
-### Projects
-- New video → pexo-project-create.sh to create a new project.
-- Revisions → reuse the existing project_id.
-
-### Cost
-- Each message to Pexo costs tokens. Consolidate information into one message when possible.
-- For `nextAction=FAILED`, use `failureReason` for remediation. Do not infer a failure category from `nextActionHint` text.
-
----
-
-## Script Reference
-
-| Script | Usage | Returns |
-|---|---|---|
-| `pexo-project-create.sh` | `[project_name]` or `--name <n>` | `project_id` string. On `429`, inspect the returned message to distinguish credit and concurrency limits. |
-| `pexo-project-list.sh` | `[page_size]` or `--page <n> --page-size <n>` | Projects JSON |
-| `pexo-project-get.sh` | `<project_id> [--full-history]` | JSON with `nextAction`, `nextActionHint`, `recentMessages`; `CONFIRM` includes `confirmation`; recognized `FAILED` states include `failureReason`, and error events retain `errorCode`, `errorMessage`, and `toolCallId` |
-| `pexo-upload.sh` | `<project_id> <file_path>` | `asset_id` string |
-| `pexo-chat.sh` | `<project_id> <message> [--choice <id>] [--billing-confirmation-mode <mode>] [--timeout <s>]` | Acknowledgement JSON (async). A new message cancels a pending confirmation. On `429`/`412` or credit errors, error info printed to stderr. |
-| `pexo-billing-confirm.sh` | `<project_id> <confirmation_id> [--timeout <s>]` | Approves the current sufficient credit confirmation after explicit user approval. |
-| `pexo-asset-get.sh` | `<project_id> <asset_id>` | JSON with video details and `url` field |
-| `pexo-doctor.sh` | (no args) | Diagnostic report |
-
----
+- During WAIT, only poll. Do not automatically resubmit on failure or lost connections.
+- Native only: preserve the original request ID and identical content when retrying an uncertain admission.
+  On legacy, check project state instead of retrying automatically. Never switch protocols to retry.
+- Obtain explicit approval of the current estimate before `--user-approved`; never approve a stale confirmation.
+- Deliver every explicit attachment and choice, including images and audio.
+- Reuse the project for revisions. Read `references/API.md` for pending-quote handling and commands.
 
 ## Pexo Capabilities
 

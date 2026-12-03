@@ -54,8 +54,8 @@
 | 页面     | 完整链接                                               | 功能说明                                                             |
 | -------- | ------------------------------------------------------ | -------------------------------------------------------------------- |
 | 作品数据 | `https://www.siluzan.com/v3/foreign_trade/cso/Workdata`    | 作品维度统计、图表、明细（对应 CLI `report fetch`）                  |
-| 账户数据 | `https://www.siluzan.com/v3/foreign_trade/cso/accountdata` | 账户维度汇总数据、趋势图表                                           |
-| 绩效报表 | `https://www.siluzan.com/v3/foreign_trade/cso/table`       | 多维度绩效报表、PDF 导出（对应 CLI `report fetch/records/download`） |
+| 账户数据 | `https://www.siluzan.com/v3/foreign_trade/cso/accountdata` | 账号总览和平台账号数据合计都对应 `report overview`；逐账号的 `overview.platform*` 对应 `list-accounts`；本期增量对应 `report period` |
+| 绩效报表 | `https://www.siluzan.com/v3/foreign_trade/cso/table`       | 多维度绩效报表。拉数对应 `report fetch`，固定 HTML 对应 `report render`，已导出的 PDF 对应 `report records/download` |
 
 ---
 
@@ -82,7 +82,10 @@
 | `task list/detail`        | `task`                  |
 | `task comment list`       | `comment`               |
 | `letter`                  | `letter`                |
+| `report overview`         | `accountdata`           |
+| `report period`           | `accountdata`           |
 | `report fetch`            | `Workdata`、`table`     |
+| `report render`           | `table`（固定 HTML，不是网页截图） |
 | `report records/download` | `table`（导出记录弹窗） |
 | `planning`                | `planning`              |
 | `upload`                  | `postVideo`（素材库）   |

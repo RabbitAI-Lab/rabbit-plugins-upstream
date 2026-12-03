@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "slug": "helmswap",
+  "provider": "HelmSwap",
+  "providerUrl": "https://helmswap.com",
+  "logo": "logo.svg",
+  "demo": {
+    "title": "helmswap-trending.sh",
+    "language": "bash",
+    "code": "# Add HelmSwap to your agent (hosted MCP, no key needed)\nopenclaw mcp add helmswap --url https://helmswap.com/mcp --transport streamable-http\nopenclaw mcp probe helmswap\n\n# Then ask your agent: \"What is trending on Solana right now?\"\n# It calls get_trending_tokens and returns live tokens with a review link for each.\n# build_swap returns an unsigned transaction. Your wallet signs it; HelmSwap never holds keys."
+  },
+  "setup": [
+    "Add the MCP server: `openclaw mcp add helmswap --url https://helmswap.com/mcp --transport streamable-http`",
+    "Run `openclaw mcp probe helmswap` to confirm get_trending_tokens, get_helm_score, get_quote and build_swap are listed",
+    "No API key is needed for quotes. An optional free API key from https://helmswap.com/developers can be sent as an X-Helm-Key header (an API key, not a wallet key)",
+    "Quote first, confirm with the user, then build. The user's wallet signs; HelmSwap never holds keys"
+  ]
+}

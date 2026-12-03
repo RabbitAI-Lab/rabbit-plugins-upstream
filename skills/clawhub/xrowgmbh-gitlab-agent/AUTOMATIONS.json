@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "jobs": [
+    {
+      "skill": "gitlab-agent",
+      "job": {
+        "name": "GitLab Agent",
+        "description": "Process assigned GitLab work using the GitLab Agent skill.",
+        "enabled": false,
+        "deleteAfterRun": false,
+        "schedule": {
+          "kind": "every",
+          "everyMs": 900000
+        },
+        "pacing": {
+          "min": "5m",
+          "max": "10m"
+        },
+        "sessionTarget": "isolated",
+        "wakeMode": "now",
+        "payload": {
+          "kind": "agentTurn",
+          "message": "Read skill `gitlab-agent` and run. Use the full one-hour window while authorized work remains. For each assigned item, identify the next concrete step and take it if permitted. Diagnose failed tests and pursue missing acceptance evidence. A label, draft, or pending review is not itself a blocker. If CI or another dependency blocks one item, work on the next. Before stopping early, refresh the whole queue, directly addressed to-dos, and relevant CI. Stop early only if no work remains or every remaining item has a verified external blocker. In the run summary, link each remaining item and state its next step, what you checked, who or what must act, and what will let work resume. A scheduled recheck does not replace this check. At the deadline, checkpoint unfinished actionable work as unfinished, not blocked.",
+          "thinking": "xhigh",
+          "timeoutSeconds": 3600,
+          "model": "openai/gpt-6.2-sol"
+        },
+        "delivery": {
+          "mode": "none",
+          "bestEffort": false
+        }
+      }
+    }
+  ]
+}

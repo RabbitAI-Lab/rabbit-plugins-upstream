@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/agent-bom-ingest",
   "slug": "agent-bom-ingest",
   "ownerHandle": null,
-  "version": "0.98.0",
-  "updatedAt": 1784946315175,
-  "contentHash": "148b405544eefd8ce940c9f565a9e90d7d0dc53a08e88ca734d1a177b4a762f8",
-  "fetchedAt": "2026-07-26T18:04:21.560Z"
+  "version": "0.115.7",
+  "updatedAt": 1796086060245,
+  "contentHash": "cbb5f7bf2a84fe34dc5cd9075aefe2083abb076bf272a24c3adef9b86e992316",
+  "fetchedAt": "2026-12-03T09:14:32.153Z"
 }

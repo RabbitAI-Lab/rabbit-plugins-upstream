@@ -38,12 +38,38 @@ You need your Plex authentication token. Here's how to find it:
 3. Refresh the page and look for any request to `plex.tv`
 4. Check the request headers or query parameters for `X-Plex-Token`
 
-> ⚠️ **Important:** Your Plex token grants full access to your account and all servers. Treat it like a password. The skill stores it in `~/.openclaw/shield/config.json` with `chmod 600` permissions.
+> ⚠️ **Important:** Your Plex token grants full access to your account and all servers. Treat it like a password: never paste it into a chat with the agent, and never put it on a command line (shell history and process lists can expose it). The skill stores it in `~/.openclaw/shield/config.json` with `chmod 600` permissions and sends it only in the `X-Plex-Token` header, never in a URL.
 
-### 2. Discover your servers
+### 2. Make the token available
+
+The token is never passed as an argument. The CLI takes it from, in this order:
+
+1. the `PLEX_TOKEN` environment variable;
+2. stdin, if you add `--token-stdin` (for automation and password managers);
+3. a hidden prompt, when you run the command yourself in a terminal.
+
+With none of these (for example, the agent runs it without `PLEX_TOKEN`), it stops with exit code 2.
+
+**In OpenClaw (recommended):** set `PLEX_TOKEN` in the skill's config, where it is declared as a secret, or keep it in the gateway environment file and reference it as `"${PLEX_TOKEN}"`.
+
+**For one terminal session**, without the token ending up in your shell history:
 
 ```bash
-node scripts/shield-cli.js discover YOUR_PLEX_TOKEN
+# Linux / macOS
+read -rs PLEX_TOKEN && export PLEX_TOKEN
+```
+
+```powershell
+# Windows (PowerShell 7)
+$env:PLEX_TOKEN = Read-Host -MaskInput 'Plex token'
+```
+
+Or skip the variable and let `setup` prompt for it in step 4.
+
+### 3. Discover your servers
+
+```bash
+node scripts/shield-cli.js discover
 ```
 
 This lists all Plex Media Servers associated with your account, showing:
@@ -51,18 +77,36 @@ This lists all Plex Media Servers associated with your account, showing:
 - Local and remote connection URLs
 - Server index (for multi-server setups)
 
-### 3. Configure
+### 4. Configure
 
 ```bash
 # Single server — auto-discovers and configures
-node scripts/shield-cli.js setup YOUR_PLEX_TOKEN
+node scripts/shield-cli.js setup
 
 # Multiple servers — pick by index
-node scripts/shield-cli.js setup YOUR_PLEX_TOKEN 0   # first server
-node scripts/shield-cli.js setup YOUR_PLEX_TOKEN 1   # second server
+node scripts/shield-cli.js setup --server 0   # first server
+node scripts/shield-cli.js setup --server 1   # second server
+```
+
+From a password manager, pipe the token in instead of typing it (Bitwarden CLI shown; the item name is an example). The same line works in bash and PowerShell 7:
+
+```bash
+bw get password "Plex token" | node scripts/shield-cli.js setup --token-stdin
 ```
 
 That's it! No username, no password — the token is the universal key for all Plex API calls.
+
+`setup` stores the chosen server's HTTPS address (`https://…plex.direct:32400`). If the server
+offers only plain HTTP, it stops and explains; `--allow-http` accepts plain HTTP, but the token then
+travels unencrypted on your network, so turn on "Secure connections" in Plex instead when you can.
+`setup` configures ADB only when you pass `--shield-ip`.
+
+> **Upgrading to 1.2.0:** existing `config.json` files keep working. Re-running `setup` now picks
+> HTTPS and sets `shield_ip` only from `--shield-ip` (a target stored by an older setup is cleared):
+> add `--shield-ip` if you use the Shield commands, and `--allow-http` if your server has no HTTPS
+> connection.
+
+> **Upgrading from 1.0.x:** the token can no longer be passed as an argument (`discover <token>`, `setup <token> ...`, `configure <ip> <token>`). Existing `config.json` files keep working unchanged; only re-running setup uses the new syntax above.
 
 ## Usage
 
@@ -105,7 +149,7 @@ node scripts/shield-cli.js scan 1
 node scripts/shield-cli.js health
 ```
 
-Reports Plex server status, version, and active sessions. If ADB is configured, also shows device uptime, memory, disk, and battery.
+Reports Plex server status, version, and active sessions. Only if `shield_ip` is configured does it also connect over ADB and run read-only shell diagnostics on the Shield (uptime, memory, disk, the Plex process, battery); without it, `health` runs no `adb` at all. For a check that never touches the Shield, use `plex-status`.
 
 ### Recently Added
 
@@ -140,13 +184,21 @@ If your Plex server runs on an Nvidia Shield TV, you can enable device managemen
    ```
    A dialog will appear on your Shield TV — check **"Always allow from this computer"** and click **OK**.
 
+> **What this grants.** Network debugging gives full shell access to the Shield to any computer
+> it has authorized: install and remove apps, read app data, reboot. "Always allow" stores this
+> computer's ADB key on the Shield, so the access stays until you revoke it, and anyone who gets
+> that key (`~/.android/adbkey`) gets the same access. Enable it only on a trusted home network,
+> keep the ADB port off the internet, and when you stop using the ADB commands, turn off
+> **Debugging over network** and use **Revoke USB debugging authorizations** in Developer options.
+> The skill only runs the four ADB commands listed below, and only when you ask for them.
+
 ### Configure with ADB
 
 ```bash
-node scripts/shield-cli.js setup YOUR_PLEX_TOKEN 0 192.168.70.2
+node scripts/shield-cli.js setup --server 0 --shield-ip 192.168.70.2
 ```
 
-The last argument is your Shield's IP address. The ADB port defaults to `5555`.
+`--shield-ip` is your Shield's IP address. The ADB port defaults to `5555`. The `adb` processes never receive the Plex token: it is removed from their environment.
 
 ### ADB Commands
 
@@ -172,19 +224,18 @@ All settings are stored in `~/.openclaw/shield/config.json`:
 }
 ```
 
-The file is created with `chmod 600` (owner read/write only).
+The file is created with `chmod 600` (owner read/write only). `setup` and `configure` store the token they used in `plex_token`, whatever its source (`PLEX_TOKEN`, the prompt or stdin). At runtime, a set `PLEX_TOKEN` takes precedence over `plex_token` and does not update the file.
 
 ## Requirements
 
-- **Node.js** ≥ 18
-- **curl** (available on macOS and most Linux distributions)
+- **Node.js** ≥ 18 (uses the built-in `fetch`; `curl` is no longer needed)
 - **ADB** (optional, only for Shield device management) — install via `apt install adb` or Android SDK Platform Tools
 
 ## How It Works
 
 ### Server Discovery
 
-The skill calls `https://plex.tv/api/resources` with your token. Plex returns an XML document listing every device and server on your account, including local IP addresses and ports. The skill parses this to find your Plex Media Server automatically — no manual IP entry needed.
+The skill calls `https://plex.tv/api/resources` with your token in the `X-Plex-Token` header. Plex returns an XML document listing every device and server on your account, including local IP addresses and ports. The skill parses this to find your Plex Media Server automatically — no manual IP entry needed.
 
 ### Media Search
 
@@ -193,7 +244,21 @@ Search uses three Plex API calls per local result:
 2. `/library/metadata/<id>` (JSON) — quality metadata: resolution, codec, bitrate, container, file size, duration, studio, rating, genres
 3. `/library/metadata/<id>` (XML) — stream-level details: audio language, subtitle language, codec per track
 
-The `format` command renders this into human-readable text with emoji, suitable for any chat platform (Discord, WhatsApp, Telegram, etc.).
+The `format` command renders this into human-readable text with emoji, suitable for any chat platform (Discord, WhatsApp, Telegram, etc.). Labels are Italian by default; use `format --lang en` or set `PLEX_FORMAT_LANG=en` for English.
+
+### Code Layout
+
+`scripts/shield-cli.js` is the entry point and the only file you run. It checks the config and the
+token, then hands each command to a small module under `scripts/lib/`:
+
+- `lib/config.js` (config file and token lookup), `lib/validate.js` (host, port, URL and token
+  checks), `lib/args.js` (flags and token input for `discover`/`setup`/`configure`)
+- `lib/plex-http.js` (requests to plex.tv and your server, token in a header only),
+  `lib/adb.js` (adb helpers), `lib/output.js` (redaction of everything printed), `lib/usage.js`
+- `lib/cmd-setup.js`, `lib/cmd-plex.js`, `lib/cmd-search.js`, `lib/cmd-adb.js` (the commands)
+
+`scripts/plex-resources.js` parses the plex.tv device list, `scripts/plex-format.js` renders
+`format` output and `scripts/secret-input.js` reads the token. Only Node.js built-ins are used.
 
 ## Troubleshooting
 
@@ -204,8 +269,12 @@ The `format` command renders this into human-readable text with emoji, suitable 
 **"Could not determine local IP"**
 - Your server might be remote (not on the same network). Use `configure` for manual setup:
   ```bash
-  node scripts/shield-cli.js configure SERVER_IP YOUR_PLEX_TOKEN http://SERVER_IP:32400
+  node scripts/shield-cli.js configure --shield-ip SERVER_IP --plex-url http://SERVER_IP:32400
   ```
+  The token comes from `PLEX_TOKEN`, a hidden prompt or `--token-stdin`, as in step 2.
+
+**"Positional arguments are no longer accepted"**
+- You used the pre-1.1.0 syntax with the token as an argument. Use the flags shown above; the token is never an argument.
 
 **ADB connection fails**
 - Make sure USB debugging and network debugging are enabled on the Shield

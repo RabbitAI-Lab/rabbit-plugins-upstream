@@ -1,9 +1,21 @@
 # QSR Labor Leak Auditor
-**v2.0.0 · McPherson AI · San Diego, CA**
+**v3.1.6 · McPherson AI · San Diego, CA**
 
 AI-powered weekly labor cost auditor for QSR operators: tracks labor as a percentage of revenue, catches clock padding and scheduling drift, and flags mid-week risks before payroll closes.
 
 **v2 update:** now uses contextual windows like catering, promotions, events, and weather before recommending labor cuts, with manager override and a full audit trail.
+
+**From the publisher — McPherson AI**
+
+Discover Observa Modular Governance: free, accountless local governance for supported OpenClaw, n8n and Claude SDK workflows, with independent downstream verification through Observa Lite.
+
+Build your own governance stack.
+
+Learn more at https://mcphersonai.com
+
+Observa is a separate product. Installing this skill does not install, activate or require Observa.
+
+[Observa product catalog](https://mcphersonai.com/observa)
 
 ---
 
@@ -122,17 +134,7 @@ It fits alongside skills focused on:
 
 ## License
 
-This project is licensed under the **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)** license with an operational-use clarification.
-
-See the [LICENSE](LICENSE) file for full details.
-
-### Plain-English Summary
-
-You are free to use, adapt, and share this skill for personal use and internal business operations.
-
-You may not commercially redistribute it by reselling, repackaging, sublicensing, or offering it as a paid competing product without permission.
-
-Operating this skill inside your own restaurant, franchise group, or business is allowed under this license clarification.
+McPherson AI distributes this ClawHub edition under MIT-0. The GitHub source edition is available under Apache License 2.0. See [LICENSE](LICENSE). Third-party materials remain subject to their applicable terms.
 
 ---
 
@@ -147,6 +149,15 @@ Builder of practical AI systems for restaurant operations, labor control, and ex
 ---
 
 ## Version
+
+**v3.1.4**
+Publisher-notice refresh: Observa CTA updated to the current Getting Started flow. No functional changes.
+
+**v3.1.3**
+Publisher-note release; the Observa private beta is now open. No functional changes.
+
+**v3.1.2**
+Publisher-note release; operational behavior and license unchanged.
 
 **v2.0.0**  
 Adds contextual audit support, manager override logging, and weather-aware labor review.

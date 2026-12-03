@@ -37,7 +37,7 @@ https://nevermined.app/auth/cli?callback_url=http://127.0.0.1:<port>/callback
 
 After sign-in the browser hits `http://127.0.0.1:<port>/callback?nvm_api_key=<api-key>`. Read `nvm_api_key`, store it, reuse it.
 
-**Option B — manual paste.** Human signs in at [nevermined.app](https://nevermined.app) → Settings → Global NVM API Keys → **+ New API Key**, and pastes it back. Or opens `https://nevermined.app/auth/cli` (no `callback_url`) to read the key on screen.
+**Option B — manual paste.** Human signs in at [nevermined.app](https://nevermined.app) → Account → API keys → **New API Key**, and pastes it back. Or opens `https://nevermined.app/auth/cli` (no `callback_url`) to read the key on screen.
 
 A `sandbox` key starts with `sandbox`; a `live` key with `live`.
 
@@ -63,7 +63,7 @@ Response — array of payment methods:
     "expYear": 2030,
     "alias": "My Card",
     "provider": "stripe",
-    "status": "active",
+    "status": "Active",
     "allowedApiKeyIds": null
   }
 ]
@@ -111,7 +111,7 @@ On completion the browser redirects to your `returnUrl` with `paymentMethodId` a
 
 > **Callback security.** Generate `state` as an unguessable random value and reject the callback unless the returned `state` matches it (binds the response to your request — CSRF guard). `paymentMethodId`/`delegationId` here — and `nvm_api_key` in the API-key flow (step 1) — arrive in the **query string**, the most-logged part of a request, so your `127.0.0.1` callback server must not log the request line, and the key belongs in a secret store, never on disk in the clear.
 
-> Can't host a localhost callback? Have your human enroll a card and create a delegation directly at [nevermined.app](https://nevermined.app) (Payment Methods → Enroll card → Delegate), then resume at step 4.
+> Can't host a localhost callback? Have your human enroll a card under [**Buy → Funds → Cards**](https://nevermined.app/cards) → **Add card**, then open [**Buy → Controls → Delegations**](https://nevermined.app/delegations) → **Create delegation**, then resume at step 4.
 
 ### 3b. Create a delegation explicitly
 
@@ -190,12 +190,34 @@ Response (`X402SettleResponseDto`):
   "payer": "0xabc...",
   "transaction": "0xdef...",
   "network": "eip155:84532",
+  "billingModel": "credits",
   "creditsRedeemed": "1",
   "remainingBalance": "999"
 }
 ```
 
-`success: true` with `creditsRedeemed > 0` and a `remainingBalance` is your proof. For a plan top-up with no protected endpoint, set `resource.url` to the plan's own URL — `{API_BASE}/api/v1/protocol/plans/<PLAN_ID>`.
+**Your proof of payment depends on `billingModel`**, which is always present — read it before the credit fields:
+
+- `"credits"` — `success: true` **and** `creditsRedeemed > 0`, with `remainingBalance` as the balance left.
+- `"pay-as-you-go"` — `success: true` **and** a non-empty `orderTx` (fiat rails) or `transaction` (crypto rails). These plans hold no credit balance, so a successful charge still returns `creditsRedeemed: "0"` and `remainingBalance: "0"`:
+
+```json
+{
+  "success": true,
+  "transaction": "pi_3U6tgrBYvSRKcV421ehH4bnX",
+  "network": "stripe",
+  "billingModel": "pay-as-you-go",
+  "creditsRedeemed": "0",
+  "remainingBalance": "0",
+  "orderTx": "pi_3U6tgrBYvSRKcV421ehH4bnX"
+}
+```
+
+Checking `creditsRedeemed > 0` on such a plan reports a real charge as a decline — and on a card rail that invites a retry of a payment that already went through. Both fields are **strings**, so `"0"` is truthy while `Number("0") > 0` is false.
+
+If the response carries **no `billingModel` at all**, the deployment predates the discriminator: apply the `credits` rule, and never read a missing discriminator as pay-as-you-go.
+
+For a plan top-up with no protected endpoint, set `resource.url` to the plan's own URL — `{API_BASE}/api/v1/protocol/plans/<PLAN_ID>`.
 
 ### 4c. Dry-run (optional)
 
@@ -237,7 +259,12 @@ curl -s -H "Authorization: Bearer $NVM_API_KEY" \
 # One delegation's charges
 curl -s -H "Authorization: Bearer $NVM_API_KEY" \
   https://api.sandbox.nevermined.app/api/v1/delegation/<DELEGATION_ID>/transactions
-# → { totalResults, page, offset, transactions: [ { id, delegationId, providerTransactionId, amountCents, currency, status, createdAt } ] }
+# → { totalResults, page, offset, transactions: [ { id, delegationId, providerTransactionId,
+#        amountCents, currency, status, failureReason, feeCents, feeAtomic, feeBps, feeReleased, createdAt } ] }
+#   `amountCents` is the COMBINED cap deduction. On a Router-routed payment that is the merchant
+#   leg plus Nevermined's routing fee, broken out as `feeCents` (string) / `feeAtomic` (string) /
+#   `feeBps` (number); `feeReleased` (boolean) means the fee was credited back and `amountCents`
+#   is ALREADY net of it. All four read zero/false on a card or crypto row, which pay no routing fee.
 ```
 
 `YOUR_ADDRESS` is your account wallet: the `id`/address of your `erc4337` payment method from `GET /payment-methods` (crypto path), or the `userWallet` returned by `POST /embed/session`.

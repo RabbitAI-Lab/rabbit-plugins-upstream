@@ -1,0 +1,187 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - name: Require a tag ref
+        if: github.ref_type != 'tag'
+        run: echo "::error::Dispatch on the target tag ref" && exit 1
+      - uses: actions/checkout@v7
+        with: { ref: '${{ github.sha }}' }
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm }
+      - id: version
+        run: node .github/scripts/release-version.mjs resolve tauri
+      - name: Check remote tag and release before testing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ steps.version.outputs.commit }}
+        run: node .github/scripts/release-state.mjs guard
+      - name: Apply the release version
+        shell: bash
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: node .github/scripts/release-version.mjs apply tauri
+      - run: npm ci                     # Yarn 1: yarn install --frozen-lockfile · Yarn 4: corepack enable + yarn install --immutable
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: './src-tauri -> target' }
+      - name: Verify installed Tauri release majors
+        run: |
+          npm ls --depth=0 --json > "$RUNNER_TEMP/npm-tree.json"
+          cargo metadata --locked --manifest-path src-tauri/Cargo.toml --format-version 1 > "$RUNNER_TEMP/cargo-tree.json"
+          node <<'NODE'
+          const { dependencies } = require(process.env.RUNNER_TEMP + '/npm-tree.json');
+          const metadata = require(process.env.RUNNER_TEMP + '/cargo-tree.json');
+          const targets = require('./.github/desktop-version-targets.json');
+          function verify(name, version, major) {
+            if (!/^\d+\.\d+\.\d+$/.test(version) || Number(version.split('.')[0]) !== major) {
+              throw new Error(name + ': expected stable ' + major + '.x, installed ' + version);
+            }
+            console.log(name, version);
+          }
+          verify('@tauri-apps/cli', dependencies?.['@tauri-apps/cli']?.version, targets.npm['@tauri-apps/cli']);
+          const api = dependencies?.['@tauri-apps/api'];
+          if (api) verify('@tauri-apps/api', api.version, targets.npm['@tauri-apps/api']);
+          const members = new Set(metadata.workspace_members);
+          const direct = new Set(metadata.resolve.nodes.filter(n => members.has(n.id)).flatMap(n => n.deps.map(d => d.pkg)));
+          const crates = metadata.packages.filter(p => direct.has(p.id) && ['tauri', 'tauri-build'].includes(p.name));
+          if (!crates.some(p => p.name === 'tauri')) throw new Error('No direct Tauri core dependency in the app workspace');
+          for (const p of crates) {
+            verify(p.name, p.version, targets.cargo[p.name]);
+            if (p.name === 'tauri' && api && p.version.split('.')[1] !== api.version.split('.')[1]) {
+              throw new Error('Tauri core and JS API must use the same minor');
+            }
+          }
+          NODE
+      - run: npm run lint && npm run typecheck && npm test
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+
+  build:
+    needs: validate
+    permissions:
+      contents: write                    # tauri-action creates/uploads to the draft
+    outputs:
+      release_id: ${{ steps.tauri.outputs.releaseId }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1    # The official Action merges the shared latest.json; serialize its writers.
+      matrix:
+        include:
+          - { os: windows-latest,   target: x86_64-pc-windows-msvc,    args: '--target x86_64-pc-windows-msvc' }
+          - { os: windows-latest,   target: aarch64-pc-windows-msvc,   args: '--target aarch64-pc-windows-msvc --bundles nsis' }  # cross-compiled ARM64; VERIFY on first run
+          - { os: macos-latest,     target: aarch64-apple-darwin,      args: '--target aarch64-apple-darwin' }
+          - { os: macos-latest,     target: x86_64-apple-darwin,       args: '--target x86_64-apple-darwin' }
+          - { os: ubuntu-22.04,     target: x86_64-unknown-linux-gnu,  args: '--bundles deb,appimage,rpm' }   # 22.04 = older glibc → wider AppImage/deb reach
+          - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu, args: '--bundles deb,appimage,rpm' }   # free for public repos; private repos: VERIFY runner availability
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ needs.validate.outputs.commit }}' }
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: '${{ matrix.target }}' }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: './src-tauri -> target', key: '${{ matrix.target }}' }
+      - name: Apply the release version
+        shell: bash
+        env:
+          APP_VERSION: ${{ needs.validate.outputs.version }}
+        run: node .github/scripts/release-version.mjs apply tauri
+      - run: npm ci
+      - name: Check remote tag and release before staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ needs.validate.outputs.commit }}
+        run: node .github/scripts/release-state.mjs guard
+      - uses: tauri-apps/tauri-action@v1
+        id: tauri
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ runner.os == 'macOS' && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
+          AZURE_TENANT_ID: ${{ runner.os == 'Windows' && secrets.AZURE_TENANT_ID || '' }}
+          AZURE_CLIENT_ID: ${{ runner.os == 'Windows' && secrets.AZURE_CLIENT_ID || '' }}
+          AZURE_CLIENT_SECRET: ${{ runner.os == 'Windows' && secrets.AZURE_CLIENT_SECRET || '' }}
+        with:
+          tagName: ${{ env.TAG }}
+          releaseName: ${{ env.TAG }}
+          releaseDraft: true
+          uploadUpdaterJson: true
+          prerelease: ${{ contains(env.TAG, '-') }}
+          generateReleaseNotes: true
+          releaseBody: |
+            Choose the installer for your OS and architecture. Windows uses NSIS.
+            macOS .app.tar.gz and signatures are updater files; use the .dmg to install.
+            Portable packages use manual updates. SHA256SUMS is attached after all builds finish.
+            Code-signing status is recorded in each platform build log.
+          updaterJsonPreferNsis: true      # latest.json → NSIS (default would prefer MSI)
+          args: ${{ matrix.args }} -- --locked
+      - name: Verify the packaged application version
+        shell: bash
+        env:
+          PACKAGED_VERSION: ${{ steps.tauri.outputs.appVersion }}
+          EXPECTED_VERSION: ${{ needs.validate.outputs.version }}
+        run: test "$PACKAGED_VERSION" = "$EXPECTED_VERSION"
+
+  verify:
+    concurrency:
+      group: desktop-release-publication
+      queue: max
+    needs: [validate, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_ID: ${{ needs.build.outputs.release_id }}
+      SOURCE_COMMIT: ${{ needs.validate.outputs.commit }}
+      GH_REPO: ${{ github.repository }}
+      APP_VERSION: ${{ needs.validate.outputs.version }}
+      REPO: ${{ github.repository }}
+      PLATFORMS: windows-x86_64 windows-aarch64 darwin-x86_64 darwin-aarch64 linux-x86_64 linux-aarch64
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ needs.validate.outputs.commit }}' }
+      - run: node .github/scripts/release-state.mjs guard
+      - name: Verify the unpublished release and attach checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --dir dist
+          gh api "repos/$GH_REPO/releases/$RELEASE_ID" > "$RUNNER_TEMP/release.json"
+          node .github/scripts/release-assets.mjs verify-draft
+          (cd dist && sha256sum --strict -c SHA256SUMS)
+          cd dist
+          gh release upload "$TAG" SHA256SUMS --clobber
+      - name: Publish the verified draft
+        run: node .github/scripts/release-state.mjs publish
