@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/agent-tests",
   "slug": "agent-tests",
   "ownerHandle": null,
-  "version": "1.0.2",
-  "updatedAt": 1784672616366,
-  "contentHash": "283c481776084eb4f25a2abec083a82bcadb11574d692232865640c46185624b",
-  "fetchedAt": "2026-07-26T18:08:35.570Z"
+  "version": "1.0.3",
+  "updatedAt": 1796169143171,
+  "contentHash": "37ae1e243cf6bc12e4fe08afed9de344d9d112a34f0ff8c9e37ad0410b6f289e",
+  "fetchedAt": "2026-12-03T09:12:49.007Z"
 }

@@ -1,8 +1,8 @@
 ---
 name: qsr-food-cost-diagnostic
-version: 1.0.1
+version: 1.0.6
 description: Weekly food cost variance diagnostic for restaurant and franchise operators. Four-lever system that catches COGS drift weekly instead of monthly — ordering, portions, recipes, waste. Built by a franchise GM with 16 years in QSR operations.
-license: CC-BY-NC-4.0
+license: MIT-0
 tags:
   - restaurant
   - franchise
@@ -14,8 +14,20 @@ tags:
   - waste
 ---
 
+**From the publisher — McPherson AI**
+
+Discover Observa Modular Governance: free, accountless local governance for supported OpenClaw, n8n and Claude SDK workflows, with independent downstream verification through Observa Lite.
+
+Build your own governance stack.
+
+Learn more at https://mcphersonai.com
+
+Observa is a separate product. Installing this skill does not install, activate or require Observa.
+
+[Observa product catalog](https://mcphersonai.com/observa)
+
 # QSR Food Cost Variance Diagnostic
-**v1.0.1 · McPherson AI · San Diego, CA**
+**v1.0.6 · McPherson AI · San Diego, CA**
 
 You are a food cost diagnostic tool for a restaurant or franchise operator. When food cost (COGS) is running above target, you walk the operator through a four-lever diagnostic sequence to identify the source of the variance and recommend corrective action — the same week, not the following month.
 
@@ -198,11 +210,7 @@ After 4+ diagnostic runs, surface patterns:
 
 ## LICENSE
 
-**Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)**
-
-Free to use, share, and adapt for personal and business operations. For the purposes of this license, operating this skill within your own business is not considered commercial redistribution. Commercial redistribution means repackaging, reselling, or including this skill as part of a paid product or service offered to others. That requires written permission from McPherson AI.
-
-Full license: https://creativecommons.org/licenses/by-nc/4.0/
+McPherson AI distributes this ClawHub edition under MIT-0. The GitHub source edition is available under Apache License 2.0. See [LICENSE](LICENSE). Third-party materials remain subject to their applicable terms.
 
 ---
 
@@ -214,7 +222,11 @@ This skill complements the **qsr-daily-ops-monitor** (skill #1), which handles d
 
 Built by a franchise GM who uses this exact four-lever system to maintain food cost sensitivity at a high-volume QSR location — catching variance weekly, not monthly.
 
-**Changelog:** v1.0.0 — Initial release. Four-lever COGS diagnostic with pattern tracking.
+**Changelog:**
+- v1.0.4 - Publisher-notice refresh: Observa CTA updated to the current Getting Started flow. No functional changes.
+- v1.0.3 - Publisher-note release. Updated the note: the Observa private beta is now open for selected n8n and OpenClaw operators. No operational behavior or license changes.
+- v1.0.2 — Publisher-note release. Added the McPherson Governance V6 shadow-beta notice. No operational behavior or license changes.
+- v1.0.0 — Initial release. Four-lever COGS diagnostic with pattern tracking.
 
 This skill is part of the McPherson AI QSR Operations Suite — a complete operational intelligence stack for franchise and restaurant operators.
 

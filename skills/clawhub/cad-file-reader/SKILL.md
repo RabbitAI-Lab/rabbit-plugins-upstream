@@ -1,0 +1,144 @@
+---
+name: cad-file-reader
+slug: cad-file-reader
+displayName: CAD 图纸识图与证据提取
+version: 0.54.7
+license: CC-BY-NC-SA-4.0
+author: lis
+i18n: true
+locale: zh-CN
+locales: [zh-CN, en-US]
+description: "CAD/DWG/DXF/PDF 图纸证据提取；只识图不算量，为算量/土方算量/测绘/P&ID 供数。触发词：识图、土方、土方算量、DWG、P&ID、管道仪表图。"
+summary: "CAD/DWG/DXF/PDF 图纸识图与证据提取：图上有什么、在哪、可不可信；只识图不算量。新增覆盖土方/测绘/新能源/楼层表/施工段/图纸卫生/炸块/工业 P&ID 供数。触发词：识图、图纸识读、算量前识图、土方、土方算量、测绘、P&ID、管道仪表图、DWG。"
+---
+
+# CAD 图纸识图与证据提取（cad-file-reader）
+
+## 定位：图纸数据底座
+
+本技能的唯一职责，是把 DWG/DXF/DWT/PDF 图读成**可靠、可追溯、下游能直接用**的数据。
+它自己不做业务判断——不算量、不排工期、不出布置方案、不炸块；它负责让做这些事的 skill
+拿到干净的数据。
+
+| 下游 | 拿走的图纸数据 |
+|---|---|
+| **算量**（土建/装饰/安装/钢结构/市政/园林） | 构件几何与图层语义、图框归属、坐标表、断面成果表、块引用清单 |
+| **土方算量**（方格网/等高线/断面/高程点云） | 高程点三通道（`POINT.z`／符号块插入点 z／符号块+注记）、等高线与等高距、方格网交点标高、断面桩号与填挖面积行、坐标表与高程基准线索（`cad_elevation` → `cad_survey` → `cad_coords` → `cad_earthwork`）；**只供数据不判算法、不出土方量** |
+| **工业 P&ID 识图**（`industrial-drawing-reader`） | 图层与块名语义、位号文字（tag）、块插入点与几何端点/线段，按 `cad-contract/v1` 交给 P&ID 规则；由它出阀门/仪表符号与管线拓扑，本技能不认 P&ID 符号 |
+| **绘制平面布置图** | 场地红线与建筑轮廓、道路/挡墙/构筑物位置、塔吊与设备位置、坐标系与比例尺、朝向 |
+| **炸块**（`cad-block-explode`） | 块定义与嵌套层级、块引用（`source` 区分定义/顶层引用/嵌套）、插入点/比例/旋转、`dynamic_of` 原名 |
+| **工期计划** | **楼层表**（层号/结构标高/建筑标高/层高，抄自结构图「层高表」）、**施工段划分依据**（后浇带/伸缩缝/沉降缝/施工缝的位置与条数）、构件类型分布、图纸目录与图号 |
+
+上游视角：对下游而言这是一次**只读的解析服务**——同一张图只解析一次，多个下游共享同一份契约，
+不重复读、不各自解码、不各自猜。
+
+### 怎么跑
+
+三个平台同一套 Python 入口：`bash scripts/<名>.sh`、`scripts\<名>.cmd`、`python3 scripts/run_cad.py <名>`，
+三者最后都汇到 `scripts/run_cad.py`，由它统一自举、分发。
+
+**第一次运行会自动装依赖，不需要手工准备**：轻量包不带 `vendor/`（40 MB+，且 `ezdwg` 的原生扩展
+按平台编译——macOS 是 `.so`、Windows 必须是本机装的 `.pyd`，沿用别的平台那份会报 `DLL load failed`）。
+所以首次执行任意命令都会自动联网 `pip install --target vendor`，装完不再联网；第二次起是静默的。
+公司网络拦 pip、或要离线部署时，手动跑 `scripts\install_vendor.cmd`（macOS/Linux 用 `python3 scripts/run_cad.py install_vendor`），
+再跑 `deps_check` 确认 `vendor` 与 `可导入` 两列都是 `ok`。要禁用自动安装：`CAD_AUTO_SETUP=0`。
+
+**SkillHub 轻量包不带 `.cmd`**：该平台按扩展名拒收批处理文件（`.cmd` / `.bat` 都返回
+「不允许的文件类型」400）。Windows 上有两条路，都不影响功能——直接
+`py -3 scripts\run_cad.py <名>`；或者跑一次 `py -3 tools\gen_windows_launchers.py`
+在本地生成全部 73 个 `.cmd`（生成器认 `.py` 来源，不需要 `.sh`）。
+GitHub 与本地的完整包已预生成这些 `.cmd`。详见 `docs/windows-quickstart.md`。
+平台矩阵与排障细节见 `references/on-demand.md`「跨平台与安装」。
+
+### 供数口径速记
+
+| 下游 | 取数命令 |
+|---|---|
+| 炸块 | `cad_scan 图.dxf --with-geom --with-block-expand --detail-json d.json` |
+| 算量 | `cad_scan 图 --with-geom --with-geom-layer --with-z --with-points --with-insert` |
+| 土方算量 | `cad_elevation` → `cad_survey` → `cad_coords` → `cad_earthwork`（前两步是前置判定，四类地形数据是否成立由它判） |
+| 工业 P&ID 识图 | `cad_scan 图 --with-geom --with-geom-layer --with-insert --format json -o out/scan --detail-json out/detail.json` → `cad_statesync push … --specialty industrial` → `lis-skill-bus/integration/industrial_bus_run.sh` |
+| 绘制平面布置图 | `cad_site_geometry` + `cad_coords` + `cad_survey` |
+| 工期计划 | `cad_floor_table`（楼层表）+ `cad_construction_joint`（施工段依据）+ `cad_sheet_frame` |
+
+字段清单、`block_geometry` 结构、`source` 三态、`dynamic_of` 缺失、图纸空间、楼层表与施工段字段、排障步骤，全部见 `docs/downstream-supply.md`；测绘/土方四个入口（`elevation` → `survey` → `coords` → `earthwork`，前两步是前置判定）的执行顺序见 `pack-index.md`「测绘 / 土方」节。只强调一条最容易被误用的：
+
+- **`source` 三态必须分开**：`*_definition` 是块定义（无插入点）、`*_top_insert` 才是可操作实例、`*_nested_insert` 需先炸父块。混用会把上千个定义当实例。
+
+## 识图契约红线（硬规则，禁止绕行）
+- **所有下游 skill 不得单独识别 DWG/DXF/PDF**：算量、土方算量、平面布置、炸块、工期计划、工业 P&ID 都必须由 `cad-file-reader` 解析一次，产出统一契约后共享复用（同一张图只解析一次）。
+- **禁止算量技能自行 `import ezdwg/read_cad`、自带或重新下载 cad-file-reader 来解图**；底座缺失时如实标 `unavailable`，不得降级成“自己解图”。
+- 用户要算量 = 必须先走 `cad-file-reader → 契约 → 算量`；计算入口默认拒绝直接 DWG，开发/回归调试才能用显式 `CAD_ALLOW_DIRECT=1` 逃生。
+- `lis-skill-bus` 是连接 cad-file-reader 契约与各算量技能的唯一定接线；算量结果必须带契约来源（图号/坐标证据）。
+- **DWG 解码兜底（仅特殊变体才需要，普通图不强制）**：正常 DWG 由内置 ezdwg 直读即可，不依赖任何外部 CAD/看图 App；只有 ezdwg 读不了的新版本（AC1028 以上，含 2018 的 AC1032）、或图层名解不出的老版本（AC1014/1015/1021）才自动换引擎转 DXF 复扫。**引擎顺序 LibreDWG(`dwg2dxf`) → ODA**：前者免费开源、够快，但新版本转不动、部分老版本转出图层名仍是空串；后者能兜住，装了就用、没装则如实报「读不了」并给出路。ODA 是免费可选后端，不随技能强制安装；**禁止调用“CAD快速看图”等看图 App 的 GUI 或内嵌 ODA 库当解析后端**（它们只暴露导 PDF/打印，无公开 CLI，grep 不到转换器）。ODA 转换只能在**复制副本**上执行，禁止覆盖原图；转换后必须回读校验图层/文字/图元，副本 DXF ≠ 图纸原件，不能把转换产物当原图证据。
+- **内存双档**：常规识图默认 `CAD_MEM_LIMIT_MB=4096`（mem_guard 默认）；仅实测超 4GB 的真实大图且串行跑时临时覆盖 `CAD_MEM_LIMIT_MB=8192`，不全局改默认；mem_guard 只在识图子进程内自终止，不杀 WorkBuddy/Codex。
+
+
+> **融合入口**：本技能可单独使用；若手上是一整套图纸、要跨专业出一张总表，用 `cad-suite` 一个入口即可跑完发现→识图→关系→聚合→跨专业对照→算量→出表，不必逐个调用。口径与红线在 cad-suite 里是同一份。
+
+本技能产出**识图事实与证据**（图层、文字、块、几何、图框、坐标、高程、坐标表、断面成果表），
+供下游算量、土方算量、测绘、平面布置、炸块、工期计划、工业 P&ID 各自取用。它可以给出长度、面积、体积的**识图候选值**
+和复核边界，但不把候选值冒充最终工程量、清单量、材料量、造价或结算量；
+也不替下游决定用哪种算法、排什么工序、画什么方案。
+
+**判断留在下游**：`tujian-suanliang` 管结构混凝土/钢筋，装饰、安装、钢结构、市政、园林各有专项 skill；
+**土方算量**（方格网/等高线/断面/高程点云选哪种、怎么算、挖填平衡）同样在下游，本技能只出高程点、等高线、
+方格网交点标高、断面填挖面积行与坐标/高程基准线索，出土方量这件事不在本技能；
+布置图、炸块、工期计划由对应 skill 消费本技能的数据；**工业 P&ID** 由 `industrial-drawing-reader`
+消费 `cad-contract/v1` 后再认阀门/仪表符号与管线拓扑。本技能只保证「读得对、找得到、说得清哪条证据支持哪个值」。
+
+## 详细说明（按需读取，只搬未删）
+
+本文只保留识图契约红线、执行原则、可靠性策略、统一候选契约、边界与授权。其余按用途查：
+
+| 要查什么 | 读哪里 |
+|---|---|
+| 安装依赖、平台矩阵、**跨平台与安装**、bus 联动、图层与块语义、PDF 分流、测量候选、专业识图路由、塔吊识图、跨图聚合、自测预检、命令速查与工作流、**识图实测坑**（Z 通道/散度判据/测绘坐标/土方四来源/图纸卫生） | `references/on-demand.md`（同名小节） |
+| 每个识图包用哪个脚本、按专业怎么路由 | `pack-index.md` |
+| 能力/边界总表（能做什么、不能做什么） | `CAPABILITIES.md` |
+| 给下游供数的命令与字段、`source` 三态、`dynamic_of` 缺失、图纸空间、楼层表、施工段 | `docs/downstream-supply.md` |
+
+## 执行原则
+
+- **只识图，不算量**。交付物是「图上读到什么、缺什么、哪些值不能直接用」，不是土方量、面积、材料量。图上已写的结果（如土石方表的填方/挖方总量）**只抄不验算**，并注明「这是图上写的，本工具没算」。
+- **不给「够不够算」的结论**：只回答数据层——四类土方数据（方格网/等高线/断面/高程点云）在不在、在哪个图层、多少条、数字可不可信；**不判断用哪种算法、不推算量、不给「够算」分级**。历史输出 `verdict.can` 只表示「找到了某类地形数据」，不表示「能算出量」。
+- **要交付先跑交图清单**：`cad_digest <图纸_detail.json> --out-dir <目录> [--dwg 原图]`，一页给出能交什么（带可信度四档）、要留意什么、缺什么、分项报告在哪。只汇总不重算；任一域失败写进「没跑成的域」，不要替它掩盖。
+- **断面图的成果行就是表**：横断/纵断图上「桩号…填方/挖方面积=…」一行四字段，抽成 `<前缀>.earthwork.sections.csv`。**同一桩号出现多次不要合并**——一条横断图可能画了 7 条路（A1/A2/A3/B1/B2/B3/E1），各自从 0+000 起算，合并会静默丢掉断面。与图签「横断面总数为 N 个」对账，对不上就报差异，不替人补。
+- **读图先低内存**：先 `cad_scan` 读文字、图层、块名、图框和几何候选；确需实体树/渲染再用 `read_cad`。块名里 `*U…` 是动态块匿名实例，带 `anonymous`/`dynamic_of`，按原名归组、不要按 `*U` 计数。
+- **一切结论带证据**：坐标、图框、图层、口径、复核边界缺一不可；缺输入就列缺口，不编造数量或合规结论。
+- 规范/图集资料只做元数据与版本风险提示，不复制全文、不输出条文符合性结论。
+- 命令均相对技能根目录执行；输出写入当前项目工作目录，不写系统目录。大图先扫描、按需局部展开，高内存/高 CPU 立即暂停。`--cache-dir` 可建本机证据缓存（只存识图证据，不存最终工程量）。
+
+> 碰到下列场景先读 `references/on-demand.md`「识图实测坑」：高程/土方/测绘/坐标表（Z 通道与散度判据）、图上混多项目图签（`cad_hygiene`）、总图建筑外轮廓、断面法土方。
+
+## 可靠性策略（快速失败）
+
+- 大图先过预检；空文件、坏图、加密图和不支持版本快速失败，批量逐图记录缺口，单图失败不中断。
+- `--budget` 控制阶段预算，`--cap-mb` 控制内存；超时或内存闸终止写入台账。
+- PDF 可疑页截图、触发条件和关闭开关见 `docs/reliability.md`。
+
+## 统一候选契约（cad-file-reader/v0）
+
+装饰、安装、钢结构、市政和测量候选 JSON 会额外写入 `contract`：
+
+- `candidates[]` 只放 `confirmed_evidence` 和 `inferred_candidate`；`review_candidates[]` 只放 `review_required`。
+- `confirmed_evidence`：有直接文字、图层、几何、块或标注证据，且置信度 ≥ 0.90。
+- `inferred_candidate`：由邻近关系、图层语义、块内容或规则推断，置信度 0.50–0.89。
+- `review_required`：低置信、缺比例/单位/图层/块定义、文字绑定不明、几何冲突、重复、图框外或几何不完整；不进入默认汇总主线。
+- `review_reasons[]` 使用标准英文词表，`review_notes` 保留中文说明；`source_schema` 固定为 `cad-file-reader/v0`，`final_quantity` 固定为 `false`。
+- 契约溯源统一为 `cad-contract/v1`：`contract_id`、`source_sha256`、`reader_version`、`run_manifest` 追加在 `contract` 内，旧 v0 字段语义不变；`contract_id` 不含墙钟时间，`run_manifest` 才记录命令、参数与起止时间。
+- 交付或交接前可校验：`cad_validate 输出.json`。
+- **输出深度（用户可选）**：默认完整输出；追加 `--concise` 使用精简契约省 Token（候选只保留主干字段 id/类别/图层/文本/置信度/复核原因/来源文件）；`--full` 或 `--with-evidence` 恢复完整证据。环境变量 `CAD_CONCISE=1` 可全局设为精简默认。
+
+## 边界
+
+- 不做设计合规审查、施工方案判断、清单计价、结算审计或规范条文解释。
+- 测量候选不是最终工程量；专项算量 skill 必须继续完成扣减、重叠、做法映射、损耗、分账和台账。
+- 不输出最终工程量、材料量、造价或结算量；只输出识图候选、几何证据、测量候选（`final_quantity=false`）和复核原因。
+- 自动提取不能替代设计单位、翻样、清单编制和正式授权规范全文。
+- 不把公司内部路径、项目结果或规范全文写入技能发布内容。
+
+## 授权与保留
+
+CC-BY-NC-SA-4.0，仅限非商业用途。商业使用（含承接造价/算量咨询业务）须另行取得作者书面授权；作者保留全部商业权利（商业使用、再发布、封装收费、授予第三方商业授权）。条款全文见 `LICENSE.md`。
+

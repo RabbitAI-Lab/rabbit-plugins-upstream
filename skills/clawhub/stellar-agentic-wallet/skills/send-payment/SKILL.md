@@ -21,17 +21,21 @@ High-level cross-chain payment from Stellar USDC. Uses Rozo's intent API so one 
 - Balance check before sending — use `stellar-balance` sub-skill first.
 - Same-chain Stellar-to-Stellar **without** cross-chain routing — it works, but a direct Classic USDC payment is cheaper and simpler; use `@stellar/stellar-sdk` directly.
 
+Ordinary USDT settlement is private beta outside this public wallet integration. USDT0 is a distinct Stellar asset on specific Rozo API routes. See [accepted currencies](https://docs.rozo.ai/start/accepted-currencies).
+
+Funding a Rozo quote requires confirming the actual source total including fees. For unattended funding, supply both `--yes` and `--max-source <USDC>` with a ceiling up to $5. A quote above that amount prompts again. The returned destination, token, amount and memo must match the request.
+
 ## Supported destinations (verified against Rozo spec)
 
 Source is always **Stellar USDC**. Destinations + chain IDs:
 
-| Chain | Chain ID | USDC | USDT |
+| Chain | Chain ID | USDC | USDT via this skill |
 |---|---|---|---|
-| Ethereum | 1 | ✅ | ✅ |
-| Arbitrum | 42161 | ✅ | ✅ |
-| Base | 8453 | ✅ | ✅ |
-| BSC (BNB Chain) | 56 | ✅ | ✅ |
-| Polygon | 137 | ✅ | ✅ |
+| Ethereum | 1 | ✅ | ❌ |
+| Arbitrum | 42161 | ✅ | ❌ |
+| Base | 8453 | ✅ | ❌ |
+| BSC (BNB Chain) | 56 | ✅ | ❌ |
+| Polygon | 137 | ✅ | ❌ |
 | Solana | 900 | ✅ | ❌ |
 | Stellar | 1500 | ✅ | ❌ |
 
@@ -66,40 +70,39 @@ If Stellar C-wallet: the Rozo response will include `receiverAddressContract` an
 
 ```bash
 # Standard: pay $10 USDC on Base to an EVM address
-npx tsx skills/send-payment/run.ts \
+./node_modules/.bin/tsx skills/send-payment/run.ts \
   --to 0xAbCdEf1234567890AbCdEf1234567890AbCdEf12 \
   --chain base \
   --token USDC \
   --amount 10.00
 
-# USDT on Arbitrum
-npx tsx skills/send-payment/run.ts \
-  --to 0x... --chain arbitrum --token USDT --amount 25.00
 
 # To a Stellar G-wallet with trustline
-npx tsx skills/send-payment/run.ts \
+./node_modules/.bin/tsx skills/send-payment/run.ts \
   --to GC56BX... --chain stellar --token USDC --amount 5.00
 
 # With custom title/description shown in Rozo receipt
-npx tsx skills/send-payment/run.ts \
+./node_modules/.bin/tsx skills/send-payment/run.ts \
   --to 0x... --chain base --amount 1.00 \
   --title "Invoice #123" --description "Monthly subscription"
 
-# Skip confirmation (use with care — large-amount gate still fires)
-npx tsx skills/send-payment/run.ts --to ... --chain base --amount 0.50 --yes
+# There is deliberately no --yes example: Rozo runs on mainnet only, so every
+# send is real money and the prompt is the last look before it moves. --yes
+# exists for automation that has already verified the transaction; the
+# large-amount gate still fires even then.
 
 # Idempotent retry with custom orderId
-npx tsx skills/send-payment/run.ts --to ... --chain base --amount 10 --order-id my-unique-id
+./node_modules/.bin/tsx skills/send-payment/run.ts --to ... --chain base --amount 10 --order-id my-unique-id
 ```
 
 ## Check status
 
 ```bash
 # One-shot
-npx tsx skills/send-payment/status.ts <payment-id>
+./node_modules/.bin/tsx skills/send-payment/status.ts <payment-id>
 
 # Watch mode — polls every 5s until terminal
-npx tsx skills/send-payment/status.ts <payment-id> --watch
+./node_modules/.bin/tsx skills/send-payment/status.ts <payment-id> --watch
 ```
 
 Terminal statuses:
@@ -113,13 +116,13 @@ Terminal statuses:
 - ✅ **Mainnet required** — Rozo operates on pubnet only. Script errors out if `--network testnet`.
 - ✅ **Confirmation by default** — must pass `--yes` to skip the prompt.
 - ✅ **Amount range enforcement** — script rejects < $0.01 or > $10,000 before posting.
-- ✅ **Pay-out validation** — USDT on Solana/Stellar is rejected client-side with a clear error.
+- ✅ **Pay-out validation** — Private-beta USDT payouts are rejected client-side with a clear error.
 - ❌ **Do not retry on unclear failure** — if the Rozo create fails after the Stellar payment is submitted, don't re-post. Look up the payment by tx hash: `GET /payments/check?txHash=<stellar-hash>` (via a future helper).
 - ❌ **Never skip the memo** — Rozo deposit addresses are shared; the memo is how your payment gets routed to your order. Missing memo = lost funds.
 
 ## API reference
 
-From `/Users/happyfish/workspace/agenttools/rozo-intents-skills/references/api-reference.md`:
+From `~/workspace/agenttools/rozo-intents-skills/references/api-reference.md`:
 
 - **Base URL**: `https://intentapiv4.rozo.ai/functions/v1/payment-api`
 - **Auth**: none (public, rate-limited)

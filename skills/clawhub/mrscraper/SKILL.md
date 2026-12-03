@@ -1,7 +1,7 @@
 ---
 name: mrscraper
-description: Run AI-powered, unblockable web scraping, data extraction with natural language via the MrScraper API
-tags: [scraping, data-extraction, web-crawling, stealth-browser, web-automation]
+description: Read web pages as HTML or Markdown, take screenshots, extract brand data and JSON, search the web, and run AI scrapers through the MrScraper API
+tags: [web-scraping, web-search, data-extraction, web-crawling, web-automation]
 
 homepage: https://mrscraper.com/
 vendor: MrScraper
@@ -12,18 +12,23 @@ primary_credential: MRSCRAPER_API_TOKEN
 
 metadata: {"openclaw":{"requires":{"env":["MRSCRAPER_API_TOKEN"]},"primaryEnv":"MRSCRAPER_API_TOKEN"}}
 
-network: {"allowed_hosts":["api.mrscraper.com","api.app.mrscraper.com","sync.scraper.mrscraper.com"]}
+network: {"allowed_hosts":["api.mrscraper.com","api.app.mrscraper.com"]}
 ---
 
 # MrScraper
 
-Run AI-powered, unblockable web scraping, data extraction with natural language via the MrScraper API
+Read web pages as HTML or Markdown, take screenshots, extract brand data and JSON, search the web, and run AI scrapers through the MrScraper API
 
 ## Actions
 
 This skill supports:
 
-- Opening blocked pages through unblocker (stealth browser + IP rotation)
+- Retrieving the raw HTML of web pages, with optional browser rendering and a screenshot
+- Retrieving pages as Markdown
+- Capturing page screenshots
+- Extracting a website's colors, typography, logos, and social links
+- Extracting structured JSON from a page with a natural-language prompt
+- Searching the web for ranked results
 - Starting AI scraper runs from natural-language instructions
 - Rerunning existing scraper configurations on one or multiple URLs
 - Running manual workflow-based reruns
@@ -33,7 +38,7 @@ This skill is API-only and does not depend on bundled local scripts.
 
 ## Base URLs
 
-- Unblocker API: `https://api.mrscraper.com`
+- Scraper API (pages and web search): `https://api.mrscraper.com`
 - Platform API: `https://api.app.mrscraper.com`
 
 ## Authentication
@@ -68,7 +73,6 @@ Security rule:
 Notes from the auth docs:
 
 - The API key works for all V3 Platform endpoints.
-- The same key can be used for endpoints on `sync.scraper.mrscraper.com`.
 - For access to endpoints on other hosts, contact `support@mrscraper.com`.
 
 ## Install and Runtime
@@ -82,32 +86,68 @@ Notes from the auth docs:
 - Data is sent only to `api.app.mrscraper.com` and `api.mrscraper.com`.
 - Responses may contain extracted page content and scrape metadata.
 - This skill does not define hidden persistence or background jobs.
+- Session cookies are sent only when the user provides them for a request, in a `Cookie` request header to `api.mrscraper.com` and never in a URL; MrScraper passes them to the target site as its Cookie header (see section 1).
 - Never expose tokens in logs, commits, or output.
 
 ## Endpoints
 
-### 1. Unblocker
+### 1. Scrape HTML (read a page)
 
 - Method: `GET`
-- URL: `https://api.mrscraper.com`
+- URL: `https://api.mrscraper.com/`
 - Auth: `x-api-token` header
 
-Opens a target URL through stealth browsing and IP rotation, then returns HTML. Use this when direct access is blocked by captcha or anti-bot protections.
+Retrieve the raw HTML of a page. Browser rendering is optional. Send the parameters as URL-encoded query parameters, in the order below. Send every parameter marked Yes, with its default when the user sets none; send the others only when the user sets them.
 
 #### Query parameters:
 
-| Field            | Type      | Required | Default | Description                             |
-| ---------------- | --------- | -------- | ------- | --------------------------------------- |
-| `url`            | `string`  | Yes      | —       | URL-encoded target URL                  |
-| `timeout`        | `number`  | No       | 60      | Max wait in seconds (example `120`)     |
-| `geoCode`        | `string`  | No       | None    | Geographic routing code (example `SG`)  |
-| `blockResources` | `boolean` | No       | false   | Block non-essential resources           |
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `url` | `string` | Yes | — | Absolute HTTP or HTTPS URL of the page to process. |
+| `html` | `boolean` | Yes | `true` | Always `true`. |
+| `markdown` | `boolean` | Yes | `false` | Always `false`. |
+| `browserRendering` | `boolean` | No | — | Whether to load the page in a browser: true enables it, false disables it unless required. Omit to try without a browser first and switch automatically if blocked. waitForSelector forces true. |
+| `timeout` | `integer` | Yes | `300` | Maximum seconds to wait for the page to fully load before the request times out. Increase for slow or complex pages. |
+| `warmStart` | `boolean` | Yes | `false` | Warm up session before going directly to the target URL. |
+| `blockResources` | `boolean` | Yes | `false` | Block images, fonts, and stylesheets from loading. Speeds up scraping and reduces bandwidth usage. |
+| `waitForSelector` | `string` | No | — | Pause until a specific CSS selector or text appears on the page. Useful for content that loads asynchronously after the initial page load. Requires a rendered page. Setting this parameter automatically forces browserRendering to true. |
+| `geoCode` | `string` | No | — | Two-letter country code to load the page from, sent in lowercase. |
+| `saveResult` | `boolean` | Yes | `true` | Always `true`, so the page is saved to your MrScraper results. |
+| `tokenCap` | `integer` | No | — | Maximum total tokens the scrape and its retries can use. Automatic retries are bounded by this cap, so the total tokens for a single run stay at or below the value you set. Omit for no limit. |
+| `maxAge` | `integer` | Yes | `0` | Return a cached result of the same request when it is newer than the selected age. Set to 0 to always fetch fresh results. A cached result costs the same tokens as the original scrape. |
+| `maxRetries` | `integer` | No | — | Maximum number of retries, as a nonnegative integer. Omit this parameter for no limit. |
+| `screenshot` | `boolean` | Yes | `false` | Capture a screenshot too (forces browser rendering). Set to true to include a screenshot, or false (default) for none. |
 
-#### Request example:
+Limits: `timeout` 1 to 330 seconds, `waitForSelector` 1 to 500 characters, `maxAge` 0 to 604800000 milliseconds (7 days), `maxRetries` and `tokenCap` 0 or more.
+
+#### Cookie header:
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `cookies` | `string` | No | — | Cookies to send to the target site, as name=value pairs separated by semicolons (URL-encoded), for pages behind a login session. The gateway sends them as the Cookie header and never forwards the parameter itself. A standard Cookie request header works too; this parameter wins when both are sent. Requests with cookies skip the result cache. |
+
+Send `cookies` only as a standard `Cookie` request header, on one line (`-H 'Cookie: session=abc123; theme=dark'`), never in the URL.
+
+#### Request examples:
 
 ```bash
-curl --location 'https://api.mrscraper.com?timeout=120&geoCode=SG&url=https%3A%2F%2Fwww.lazada.sg%2Fproducts%2Fpdp-i111650098-s23209659764.html&blockResources=false' \
+curl --location 'https://api.mrscraper.com/?url=https%3A%2F%2Fwww.scrapethissite.com%2Fpages%2Fsimple%2F&html=true&markdown=false&timeout=300&warmStart=false&blockResources=false&saveResult=true&maxAge=0&screenshot=false' \
   -H "x-api-token: <MRSCRAPER_API_TOKEN>"
+```
+
+With a selector to wait for (which also sends `browserRendering=true`), a country, and a screenshot:
+
+```bash
+curl --location 'https://api.mrscraper.com/?url=https%3A%2F%2Fwww.scrapethissite.com%2Fpages%2Fsimple%2F&html=true&markdown=false&browserRendering=true&timeout=300&warmStart=false&blockResources=false&waitForSelector=.country&geoCode=gb&saveResult=true&maxAge=0&screenshot=true' \
+  -H "x-api-token: <MRSCRAPER_API_TOKEN>"
+```
+
+With a token cap and session cookies the user provided, in the `Cookie` header:
+
+```bash
+curl --location 'https://api.mrscraper.com/?url=https%3A%2F%2Fhttpbin.org%2Fcookies&html=true&markdown=false&timeout=300&warmStart=false&blockResources=false&saveResult=true&tokenCap=100&maxAge=0&screenshot=false' \
+  -H "x-api-token: <MRSCRAPER_API_TOKEN>" \
+  -H 'Cookie: session=abc123; theme=dark'
 ```
 
 #### Response example:
@@ -120,12 +160,279 @@ curl --location 'https://api.mrscraper.com?timeout=120&geoCode=SG&url=https%3A%2
 </html>
 ```
 
+With `screenshot=true`, the response is JSON:
+
+```json
+{
+  "html": "<!doctype html>...",
+  "screenshot": "iVBORw0KGgo..."
+}
+```
+
 #### Notes:
 
-- Prefer explicit `geoCode` and practical timeouts for repeatable behavior.
-- Only pass cookies when session-specific content is required.
+- Send booleans as `true` or `false` and country codes in lowercase.
+- Send `browserRendering=true` whenever `waitForSelector` is set or `screenshot=true`, even if the user chose `false`. Otherwise send `browserRendering` only when the user sets it: leaving it out is not the same as `false`.
+- A request can take up to `timeout` seconds; allow 30 seconds more for the response.
+- Use `cookies` only with the user's own session cookies, which they provide, for sites they are allowed to access. Never sign in to a website for the user or ask for a password.
 
-### 2. Create AI Scraper
+### 2. Scrape Markdown
+
+- Method: `GET`
+- URL: `https://api.mrscraper.com/`
+- Auth: `x-api-token` header
+
+Retrieve a page as clean Markdown. Browser rendering is optional. Send the parameters as URL-encoded query parameters, in the order below. Send every parameter marked Yes, with its default when the user sets none; send the others only when the user sets them.
+
+#### Query parameters:
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `url` | `string` | Yes | — | Absolute HTTP or HTTPS URL of the page to process. |
+| `markdown` | `boolean` | Yes | `true` | Always `true`. |
+| `html` | `boolean` | Yes | `false` | Always `false`. |
+| `screenshot` | `boolean` | Yes | `false` | Always `false`. |
+| `browserRendering` | `boolean` | No | — | Whether to load the page in a browser: true enables it, false disables it unless required. Omit to try without a browser first and switch automatically if blocked. waitForSelector forces true. |
+| `timeout` | `integer` | Yes | `300` | Maximum seconds to wait for the page to fully load before the request times out. Increase for slow or complex pages. |
+| `warmStart` | `boolean` | Yes | `false` | Warm up session before going directly to the target URL. |
+| `blockResources` | `boolean` | Yes | `false` | Block images, fonts, and stylesheets from loading. Speeds up scraping and reduces bandwidth usage. |
+| `waitForSelector` | `string` | No | — | Pause until a specific CSS selector or text appears on the page. Useful for content that loads asynchronously after the initial page load. Requires a rendered page. Setting this parameter automatically forces browserRendering to true. |
+| `geoCode` | `string` | No | — | Two-letter country code to load the page from, sent in lowercase. |
+| `saveResult` | `boolean` | Yes | `true` | Always `true`, so the page is saved to your MrScraper results. |
+| `tokenCap` | `integer` | No | — | Maximum total tokens the scrape and its retries can use. Automatic retries are bounded by this cap, so the total tokens for a single run stay at or below the value you set. Omit for no limit. |
+| `maxAge` | `integer` | Yes | `0` | Return a cached result of the same request when it is newer than the selected age. Set to 0 to always fetch fresh results. A cached result costs the same tokens as the original scrape. |
+| `maxRetries` | `integer` | No | — | Maximum number of retries, as a nonnegative integer. Omit this parameter for no limit. |
+
+#### Cookie header:
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `cookies` | `string` | No | — | Cookies to send to the target site, as name=value pairs separated by semicolons (URL-encoded), for pages behind a login session. The gateway sends them as the Cookie header and never forwards the parameter itself. A standard Cookie request header works too; this parameter wins when both are sent. Requests with cookies skip the result cache. |
+
+Send `cookies` only as a standard `Cookie` request header, as in section 1, never in the URL.
+
+#### Request example:
+
+```bash
+curl --location 'https://api.mrscraper.com/?url=https%3A%2F%2Fwww.scrapethissite.com%2Fpages%2Fsimple%2F&markdown=true&html=false&screenshot=false&timeout=300&warmStart=false&blockResources=false&saveResult=true&maxAge=0' \
+  -H "x-api-token: <MRSCRAPER_API_TOKEN>"
+```
+
+#### Response example:
+
+```markdown
+# Page title
+
+Page text...
+```
+
+#### Notes:
+
+- The response is the page as Markdown text.
+- Send `browserRendering=true` whenever `waitForSelector` is set; otherwise send `browserRendering` only when the user sets it.
+- The limits, the timing, and the `cookies` rule of section 1 apply.
+
+### 3. Get Screenshot
+
+- Method: `GET`
+- URL: `https://api.mrscraper.com/`
+- Auth: `x-api-token` header
+
+Capture a base64 PNG screenshot of the full page, the first viewport, or a custom viewport. Browser rendering is always enabled. Send the parameters as URL-encoded query parameters, in the order below. Send every parameter marked Yes, with its default when the user sets none; send the others only when the user sets them.
+
+#### Query parameters:
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `url` | `string` | Yes | — | Absolute HTTP or HTTPS URL of the page to process. |
+| `screenshot` | `string` | Yes | `full` | full (default) captures the entire scroll height, top captures the first viewport, or a custom size WIDTHxHEIGHT with optional -ZOOM, e.g. 1280x800 or 1920x1080-75. Width/height 100 to 3840, zoom 25 to 300. |
+| `html` | `boolean` | Yes | `false` | Always `false`. |
+| `markdown` | `boolean` | Yes | `false` | Always `false`. |
+| `browserRendering` | `boolean` | Yes | `true` | Always `true`. |
+| `timeout` | `integer` | Yes | `300` | Maximum seconds to wait for the page to fully load before the request times out. Increase for slow or complex pages. |
+| `waitForSelector` | `string` | No | — | Pause until a specific CSS selector or text appears on the page. Useful for content that loads asynchronously after the initial page load. Requires a rendered page. Setting this parameter automatically forces browserRendering to true. |
+| `geoCode` | `string` | No | — | Two-letter country code to load the page from, sent in lowercase. |
+| `saveResult` | `boolean` | Yes | `true` | Always `true`, so the page is saved to your MrScraper results. |
+| `tokenCap` | `integer` | No | — | Maximum total tokens the scrape and its retries can use. Automatic retries are bounded by this cap, so the total tokens for a single run stay at or below the value you set. Omit for no limit. |
+| `maxAge` | `integer` | Yes | `0` | Return a cached result of the same request when it is newer than the selected age. Set to 0 to always fetch fresh results. A cached result costs the same tokens as the original scrape. |
+| `maxRetries` | `integer` | No | — | Maximum number of retries, as a nonnegative integer. Omit this parameter for no limit. |
+
+#### Cookie header:
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `cookies` | `string` | No | — | Cookies to send to the target site, as name=value pairs separated by semicolons (URL-encoded), for pages behind a login session. The gateway sends them as the Cookie header and never forwards the parameter itself. A standard Cookie request header works too; this parameter wins when both are sent. Requests with cookies skip the result cache. |
+
+Send `cookies` only as a standard `Cookie` request header, as in section 1, never in the URL.
+
+#### Request example:
+
+```bash
+curl --location 'https://api.mrscraper.com/?url=https%3A%2F%2Fwww.scrapethissite.com%2Fpages%2Fsimple%2F&screenshot=full&html=false&markdown=false&browserRendering=true&timeout=300&saveResult=true&maxAge=0' \
+  -H "x-api-token: <MRSCRAPER_API_TOKEN>"
+```
+
+#### Response example:
+
+```json
+{
+  "screenshot": "iVBORw0KGgo...",
+  "html": "<!doctype html>..."
+}
+```
+
+#### Notes:
+
+- Decode `screenshot` from base64 to get the PNG image. The response also holds the page `html`.
+- The limits, the timing, and the `cookies` rule of section 1 apply.
+
+### 4. Scrape Brand
+
+- Method: `GET`
+- URL: `https://api.mrscraper.com/`
+- Auth: `x-api-token` header
+
+Extract a website's colors, typography, logos, and social links as JSON. Send the inputs as URL-encoded query parameters.
+
+#### Query parameters:
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `action` | `string` | Yes | Always `brand-scraping`. |
+| `url` | `string` | Yes | Absolute HTTP or HTTPS URL of the page to process. |
+| `bundle` | `string` | Yes | Always `none`. |
+
+#### Request example:
+
+```bash
+curl --location 'https://api.mrscraper.com/?action=brand-scraping&url=https%3A%2F%2Fmrscraper.com&bundle=none' \
+  -H "x-api-token: <MRSCRAPER_API_TOKEN>"
+```
+
+#### Notes:
+
+- The response is JSON; the brand is in `data.brand`.
+- Allow up to 120 seconds for the response.
+
+### 5. Scrape JSON
+
+- Method: `GET` (`POST` for a request URL over about 8,000 characters)
+- URL: `https://api.mrscraper.com/`
+- Auth: `x-api-token` header
+
+Extract structured JSON from a page using a natural-language prompt. Send the parameters as URL-encoded query parameters, in the order below. Send every parameter marked Yes, with its default when the user sets none; send the others only when the user sets them.
+
+#### Query parameters:
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `url` | `string` | Yes | — | Absolute HTTP or HTTPS URL of the page to process. |
+| `prompt` | `string` | Yes | `Extract all data as complete as possible.` | Describe the data shape you want back (e.g. fields like title, price, rating). This prompt only parses the scraped content. It cannot instruct the scraper flow itself. |
+| `agent` | `string` | Yes | `general` | Always `general`. |
+| `html` | `boolean` | Yes | `true` | Whether to include the page HTML in the response. |
+| `browserRendering` | `boolean` | No | — | Whether to load the page in a browser: true enables it, false disables it unless required. Omit to try without a browser first and switch automatically if blocked. waitForSelector forces true. |
+| `timeout` | `integer` | Yes | `300` | Maximum seconds to wait for the page to fully load before the request times out. Increase for slow or complex pages. |
+| `warmStart` | `boolean` | Yes | `false` | Warm up session before going directly to the target URL. |
+| `blockResources` | `boolean` | Yes | `false` | Block images, fonts, and stylesheets from loading. Speeds up scraping and reduces bandwidth usage. |
+| `waitForSelector` | `string` | No | — | Pause until a specific CSS selector or text appears on the page. Useful for content that loads asynchronously after the initial page load. Requires a rendered page. Setting this parameter automatically forces browserRendering to true. |
+| `geoCode` | `string` | No | — | Two-letter country code to load the page from, sent in lowercase. |
+| `saveResult` | `boolean` | Yes | `true` | Always `true`, so the page is saved to your MrScraper results. |
+| `tokenCap` | `integer` | No | — | Maximum total tokens the scrape and its retries can use. Automatic retries are bounded by this cap, so the total tokens for a single run stay at or below the value you set. Omit for no limit. |
+| `maxAge` | `integer` | Yes | `0` | Return a cached result of the same request when it is newer than the selected age. Set to 0 to always fetch fresh results. A cached result costs the same tokens as the original scrape. |
+| `maxRetries` | `integer` | No | — | Maximum number of retries, as a nonnegative integer. Omit this parameter for no limit. |
+| `screenshot` | `boolean` | Yes | `false` | Whether to include a base64 screenshot in the response. |
+
+#### Request example:
+
+```bash
+curl --location 'https://api.mrscraper.com/?url=https%3A%2F%2Fbooks.toscrape.com%2Fcatalogue%2Fa-light-in-the-attic_1000%2Findex.html&prompt=Extract+title%2C+price%2C+and+rating&agent=general&html=true&timeout=300&warmStart=false&blockResources=false&saveResult=true&maxAge=0&screenshot=false' \
+  -H "x-api-token: <MRSCRAPER_API_TOKEN>"
+```
+
+When the request URL would exceed about 8,000 characters (a long prompt), send a `POST` to `https://api.mrscraper.com/` with `url`, `prompt`, and `agent` in a JSON body and the other parameters in the query string:
+
+```bash
+curl -X POST 'https://api.mrscraper.com/?html=true&timeout=300&warmStart=false&blockResources=false&saveResult=true&maxAge=0&screenshot=false' \
+  -H "x-api-token: <MRSCRAPER_API_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html",
+    "prompt": "Extract the title, price, star rating, availability, UPC, product type, number of reviews, and the full product description.",
+    "agent": "general"
+  }'
+```
+
+#### Response example:
+
+```json
+{
+  "data": {
+    "title": "A Light in the Attic",
+    "price": "£51.77",
+    "rating": "Three"
+  },
+  "html": "<!DOCTYPE html>..."
+}
+```
+
+#### Notes:
+
+- The extracted fields are in `data`; `html` is included unless `html=false`, and `screenshot` (base64) when `screenshot=true`.
+- Send `browserRendering=true` whenever `waitForSelector` is set; otherwise send `browserRendering` only when the user sets it.
+- The limits and the timing of section 1 apply. This service takes no `cookies`.
+
+### 6. Web Search
+
+- Method: `GET`
+- URL: `https://api.mrscraper.com/`
+- Auth: `x-api-token` header
+
+Search the web and return ranked results with titles, URLs, descriptions, and sources. Send the parameters as URL-encoded query parameters of a `GET` request to `https://api.mrscraper.com/`, in the order below. Send every parameter marked Yes, with its default when the user sets none; send `country` only when the user sets it.
+
+#### Query parameters:
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `action` | `string` | Yes | `websearch` | Always `websearch`. |
+| `query` | `string` | Yes | — | Search query text, trimmed before sending, containing 1 to 1000 characters. |
+| `country` | `string` | No | — | Two-letter country code to search from, sent in lowercase. |
+| `numResults` | `integer` | Yes | `10` | Number of search results to request, as an integer from 10 to 100. Fewer results may be returned. |
+
+#### Request example:
+
+```bash
+curl --location 'https://api.mrscraper.com/?action=websearch&query=web+scraping+api&numResults=10' \
+  -H "x-api-token: <MRSCRAPER_API_TOKEN>"
+```
+
+To search from another country or get more results, set for example `country=gb` and `numResults=20`: `?action=websearch&query=web+scraping+api&country=gb&numResults=20`.
+
+#### Response example:
+
+```json
+{
+  "success": true,
+  "message": "Search completed",
+  "data": [
+    {
+      "rank": 1,
+      "title": "Web Scraping API | MrScraper",
+      "url": "https://mrscraper.com/",
+      "description": "Extract structured data from any website with AI.",
+      "source": "MrScraper"
+    }
+  ],
+  "tokenUsage": 1
+}
+```
+
+#### Notes:
+
+- Results are in `data`, ordered by `rank`.
+- Allow up to 120 seconds for the response.
+- Read the pages you select with Scrape HTML or Scrape Markdown (sections 1 and 2).
+
+### 7. Create AI Scraper
 
 - Method: `POST`
 - Host: `https://api.app.mrscraper.com`
@@ -200,7 +507,7 @@ curl -X POST "https://api.app.mrscraper.com/api/v1/scrapers-ai" \
 - Choose agent type correctly as each agent is specialized for specified use cases. Use `general` for most standard web scraping tasks. The go to agent if the user doesn't specify or the connected LLM is not confident about the type of page. But mostly used for scraping product page, but handles any type of page very well as well. Use `listing` for scraping listing pages like product listings, job listings, etc. Choose this if the connected LLM can confidently identify whether the given URL is a listing page. Use `map` for crawling and getting all subdomain or subpages of a website. Choose this if the user specifies that the given URL is a website and not a specific page. For `map` agent type, there is a special args that can be used to configure the scraping process.
 - For the `map` agent, you can use special arguments to control crawling:<br>`maxDepth` (lower values 1–2 for focused scraping, max 3 recommended),<br>`maxPages` (limits total pages regardless of depth),<br>`limit` (caps total records extracted),<br>and `includePatterns`/`excludePatterns` (regex patterns separated by `||` to specify which URLs to crawl or skip, e.g., `*/products/*||*/blog/*` or `*/cart/*||*.pdf`).<br>If `includePatterns` is an empty string, all URLs are included. If `excludePatterns` is an empty string, no URLs are excluded.
 
-### 3. Rerun AI Scraper
+### 8. Rerun AI Scraper
 
 - Method: `POST`
 - Host: `https://api.app.mrscraper.com`
@@ -270,7 +577,7 @@ curl -X POST "https://api.app.mrscraper.com/api/v1/scrapers-ai-rerun" \
 }
 ```
 
-### 4. Bulk Rerun AI Scraper
+### 9. Bulk Rerun AI Scraper
 
 - Method: `POST`
 - Host: `https://api.app.mrscraper.com`
@@ -315,7 +622,7 @@ curl -X POST "https://api.app.mrscraper.com/api/v1/scrapers-ai-rerun/bulk" \
 }
 ```
 
-### 5. Rerun Manual Scraper
+### 10. Rerun Manual Scraper
 
 - Method: `POST`
 - Host: `https://api.app.mrscraper.com`
@@ -364,7 +671,6 @@ curl -X POST "https://api.app.mrscraper.com/api/v1/scrapers-manual-rerun" \
         }
       }
     ],
-    "record": false,
     "paginator": {
       "type": "query_pagination",
       "max_page": 1,
@@ -404,7 +710,7 @@ curl -X POST "https://api.app.mrscraper.com/api/v1/scrapers-manual-rerun" \
 }
 ```
 
-### 6. Bulk Rerun Manual Scraper
+### 11. Bulk Rerun Manual Scraper
 
 - Method: `POST`
 - Host: `https://api.app.mrscraper.com`
@@ -449,7 +755,7 @@ curl -X POST "https://api.app.mrscraper.com/api/v1/scrapers-manual-rerun/bulk" \
 }
 ```
 
-### 7. Fetch Results
+### 12. Fetch Results
 
 - Method: `GET`
 - Host: `https://api.app.mrscraper.com`
@@ -518,7 +824,7 @@ curl -X GET "https://api.app.mrscraper.com/api/v1/results?sortField=updatedAt&so
 }
 ```
 
-### 8. Fetch Detailed Result by ID
+### 13. Fetch Detailed Result by ID
 
 - Method: `GET`
 - Host: `https://api.app.mrscraper.com`

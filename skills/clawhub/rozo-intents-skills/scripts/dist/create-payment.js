@@ -1,4 +1,4 @@
-import { getTokenAddress, getChainName, isPayoutSupported, } from "./chains.js";
+import { getTokenAddress, getChainName, isPayoutSupported, parseChain, } from "./chains.js";
 import { randomUUID } from "crypto";
 const API_BASE = "https://intentapiv4.rozo.ai/functions/v1/payment-api";
 const MIN_AMOUNT = 0.01;
@@ -33,13 +33,22 @@ export async function createPayment(params) {
             error: `Payout not supported: ${destToken} on ${getChainName(destChain)}`,
         };
     }
+    if ((sourceToken === "EURC") !== (destToken === "EURC")) {
+        return { success: false, error: "EURC routes settle in EURC only." };
+    }
+    if (sourceToken === "USDT0" && (destToken !== "USDC" || ![1500, 8453, 900].includes(destChain))) {
+        return { success: false, error: "Stellar USDT0 settles in USDC on Stellar, Base or Solana." };
+    }
+    if (destToken === "USDT0" && (sourceChain === 999 || !["USDC", "USDT"].includes(sourceToken))) {
+        return { success: false, error: "This source is not available for Stellar USDT0 settlement." };
+    }
     const payload = {
         appId,
         type,
         orderId: orderId ?? randomUUID(),
         display: {
             title: "Payment",
-            currency: "USD",
+            currency: destToken === "EURC" ? "EUR" : "USD",
         },
         source: {
             chainId: sourceChain,
@@ -94,15 +103,26 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const destToken = get("--dest-token");
     const destAmount = get("--dest-amount");
     if (!sourceChain || !sourceToken || !destChain || !destAddress || !destToken || !destAmount) {
-        console.error("Usage: --source-chain <id> --source-token <USDC|USDT> --dest-chain <id> --dest-address <addr> --dest-token <USDC|USDT> --dest-amount <amount>");
+        console.error("Usage: --source-chain <id|name> --source-token <USDC|USDT|EURC|USDT0> --dest-chain <id|name> --dest-address <addr> --dest-token <USDC|EURC|USDT0> --dest-amount <amount>\n" +
+            "Chain names: ethereum, arbitrum, base, bsc, polygon, solana, stellar, hyperevm");
+        process.exit(1);
+    }
+    const sourceChainId = parseChain(sourceChain);
+    const destChainId = parseChain(destChain);
+    if (sourceChainId === null) {
+        console.error(`Unknown --source-chain: ${sourceChain}. Use a numeric ID (1, 8453, 1500, ...) or a name (ethereum, base, stellar, ...)`);
+        process.exit(1);
+    }
+    if (destChainId === null) {
+        console.error(`Unknown --dest-chain: ${destChain}. Use a numeric ID (1, 8453, 1500, ...) or a name (ethereum, base, stellar, ...)`);
         process.exit(1);
     }
     const result = await createPayment({
         appId: get("--app-id") ?? "rozoAgent",
         type: get("--type") ?? "exactOut",
-        sourceChain: Number(sourceChain),
+        sourceChain: sourceChainId,
         sourceToken: sourceToken.toUpperCase(),
-        destChain: Number(destChain),
+        destChain: destChainId,
         destAddress,
         destToken: destToken.toUpperCase(),
         destAmount,

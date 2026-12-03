@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/notion-api-skill",
   "slug": "notion-api-skill",
   "ownerHandle": null,
-  "version": "1.0.11",
-  "updatedAt": 1782600375396,
-  "contentHash": "c69917fd789df5e8ac9001cc74519559af62173df03bcb55c61925b4e6fe81db",
-  "fetchedAt": "2026-07-26T18:22:54.444Z"
+  "version": "1.2.8",
+  "updatedAt": 1795942223639,
+  "contentHash": "d7d34c7b9a74f694470c79594ea4fb08c450cdff713caf9e80f2923e84570e51",
+  "fetchedAt": "2026-12-03T09:17:30.112Z"
 }
