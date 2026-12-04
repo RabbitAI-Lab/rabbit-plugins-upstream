@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -135,7 +136,7 @@ def get_kid_profile(child: str) -> str:
 
 # ─── Calendar helpers ─────────────────────────────────────────────────────────
 
-def list_candidate_events(calendar_service, days_ahead: int = 4) -> List[Dict]:
+def list_candidate_events(events: List[Dict]) -> List[Dict]:
     """
     List upcoming non-recurring calendar events for the agent to judge.
 
@@ -148,25 +149,18 @@ def list_candidate_events(calendar_service, days_ahead: int = 4) -> List[Dict]:
     Each candidate ships with a sent_key and already_sent flag so the agent
     can dedup against trip_prep_sent.json without a second tool call.
 
+    Takes already-fetched events rather than a calendar service (2026-09-07).
+    Fetching moved to the caller so this is a pure function over data: the
+    tests hand it dicts and mock nothing, and it cannot reach the network by
+    accident.
+
     Returns list of dicts: {event_id, title, start_date, end_date, all_day,
     multiday, location, sent_key, already_sent}.
     """
-    now     = datetime.now(timezone.utc)
-    horizon = now + timedelta(days=days_ahead)
-
-    results = calendar_service.events().list(
-        calendarId=_get_calendar_id(),
-        timeMin=now.isoformat(),
-        timeMax=horizon.isoformat(),
-        maxResults=50,
-        singleEvents=True,
-        orderBy="startTime",
-    ).execute()
-
     sent = load_sent_log()
     candidates: List[Dict] = []
 
-    for event in results.get("items", []):
+    for event in events:
         title = event.get("summary", "").strip()
         if not title:
             continue
@@ -190,13 +184,52 @@ def list_candidate_events(calendar_service, days_ahead: int = 4) -> List[Dict]:
             "start_date":   start_date,
             "end_date":     end_date,
             "all_day":      all_day,
-            "multiday":     all_day and start_date != end_date,
+            # Google's all-day end date is exclusive: a one-day event on the
+            # 28th ends on the 29th, and `start != end` called it multi-day.
+            "multiday":     all_day and _days_between(start_date, end_date) > 1,
             "location":     location,
             "sent_key":     sent_key,
-            "already_sent": sent_key in sent,
+            "already_sent": _was_sent(sent, sent_key, title, start_date),
         })
 
     return candidates
+
+
+def _days_between(start: str, end: str) -> int:
+    try:
+        return (datetime.strptime(end, "%Y-%m-%d")
+                - datetime.strptime(start, "%Y-%m-%d")).days
+    except ValueError:
+        return 0
+
+
+def _norm_title(title: str) -> str:
+    """Letters and digits only, lowercased: "🏔️ Tahoe Trip!" → "tahoetrip"."""
+    return re.sub(r"[^0-9a-z]", "", (title or "").lower())
+
+
+def manual_sent_key(trip_title: str, trip_date: str) -> str:
+    """Key for a prep marked by title and date, with no calendar sent_key.
+    The title is part of it so two trips on one date are two entries."""
+    return f"manual::{trip_date}::{_norm_title(trip_title)}"
+
+
+def _was_sent(sent: Dict, sent_key: str, title: str, start_date: str) -> bool:
+    """Prep for this trip was recorded, by its calendar key or by date and
+    title. The documented acknowledgement passes only title and date, and
+    was written as `manual::<date>` — a key the candidate list never looked
+    up, so a trip prepped a minute ago still read `already_sent: false`.
+    Legacy `manual::<date>` entries match on their stored title, so a second
+    trip on the same date is not taken for the first."""
+    if sent_key in sent:
+        return True
+    want = _norm_title(title)
+    return any(
+        isinstance(rec, dict)
+        and rec.get("start_date") == start_date
+        and _norm_title(rec.get("title", "")) == want
+        for rec in sent.values()
+    )
 
 
 def _get_calendar_id() -> str:
@@ -225,44 +258,30 @@ def infer_environment_tags(title: str, location: str) -> List[str]:
 
 
 def geocode_location(location: str) -> Optional[Tuple[float, float]]:
+    """Geocode a location string to (lat, lon).
+
+    Thin re-export of features.briefing.weather.geocode_location — this module
+    used to carry a byte-for-byte-equivalent second copy, neither of them
+    cached. One implementation, one cache.
     """
-    Geocode a location string to (lat, lon) using the free Open-Meteo geocoding API.
-    Returns None on failure.
-    """
-    if not location:
-        return None
-    try:
-        import urllib.parse, urllib.request  # noqa: PLC0415 (local import fine)
-        encoded = urllib.parse.quote(location)
-        url = (
-            f"https://geocoding-api.open-meteo.com/v1/search"
-            f"?name={encoded}&count=1&language=en&format=json"
-        )
-        with urllib.request.urlopen(url, timeout=8) as resp:
-            data = json.loads(resp.read().decode())
-        results = data.get("results", [])
-        if results:
-            return results[0]["latitude"], results[0]["longitude"]
-    except Exception as e:
-        print(f"[trip_detector] geocode failed for '{location}': {e}", file=sys.stderr)
-    return None
+    from features.briefing.weather import geocode_location as _geocode
+    return _geocode(location)
 
 
 def fetch_trip_weather(location: str, start_date: str, end_date: str) -> Optional[Dict]:
     """
     Fetch weather forecast for a destination during the trip dates.
-    Uses weather.py's fetch_weather() with location overrides.
-    Falls back to inline Open-Meteo call if geocoding succeeds.
+    None when the destination's forecast can't be had: home weather in its
+    place would be read as the destination's.
     """
-    from features.briefing.weather import fetch_weather as _fetch_local, weather_code_to_description
+    from features.briefing.weather import weather_code_to_description
 
     coords = geocode_location(location)
     if coords:
         lat, lon = coords
         # Determine forecast_days needed (at least 1, at most 7)
         try:
-            d0 = datetime.strptime(start_date, "%Y-%m-%d")
-            d1 = datetime.strptime(end_date,   "%Y-%m-%d")
+            d1 = datetime.strptime(end_date, "%Y-%m-%d")
             days_needed = max(1, (d1 - datetime.now()).days + 2)
             days_needed = min(days_needed, 7)
         except ValueError:
@@ -277,7 +296,7 @@ def fetch_trip_weather(location: str, start_date: str, end_date: str) -> Optiona
             f"precipitation_probability_max,relative_humidity_2m_max"
             f"&temperature_unit=fahrenheit"
             f"&wind_speed_unit=mph"
-            f"&timezone=America%2FLos_Angeles"
+            f"&timezone=auto"     # the destination's own local time
             f"&forecast_days={days_needed}"
         )
         try:
@@ -324,45 +343,7 @@ def fetch_trip_weather(location: str, start_date: str, end_date: str) -> Optiona
         except Exception as e:
             print(f"[trip_detector] weather fetch failed: {e}", file=sys.stderr)
 
-    # Fallback — home weather (better than nothing)
-    return _fetch_local()
-
-
-def _fallback_trip_prep(trip: Dict, weather: Optional[Dict],
-                        env_tags: List[str], profiles: Dict) -> str:
-    """Simple non-LLM fallback message."""
-    title = trip.get("title", "Upcoming Trip")
-    start = trip.get("start_date", "")
-    try:
-        dt     = datetime.strptime(start, "%Y-%m-%d")
-        days   = (dt.date() - datetime.now().date()).days
-        label  = f"{dt.strftime('%a, %b %-d')} · {days} days away"
-    except ValueError:
-        label = start
-
-    lines = [f"🏔️ *Trip Prep — {title} ({label})*\n"]
-    if weather:
-        lines.append(
-            f"🌤️ *Weather there:* {weather['temp_low']}–{weather['temp_high']}°F, "
-            f"{weather['condition']} · Humidity {weather['humidity']}%\n"
-        )
-    # Look up kid emoji from config, fall back to generic child emoji
-    kid_emojis = {}
-    try:
-        from core.config_loader import config
-        for kid in config.kids:
-            kid_emojis[kid.name] = kid.emoji_char
-    except Exception:
-        pass
-    for child, data in profiles.items():
-        obs = data.get("observations", [])
-        emoji = kid_emojis.get(child, "\U0001F9D2")
-        if obs:
-            lines.append(f"{emoji} *{child}*")
-            for o in obs:
-                lines.append(f"• {o['text']}")
-            lines.append("")
-    return "\n".join(lines)
+    return None
 
 
 # ─── Cron / CLI entrypoint ────────────────────────────────────────────────────
@@ -375,12 +356,15 @@ def run_check() -> None:
     fetches weather/env tags via tools.py get_trip_data for the chosen one,
     composes a prep note, and calls tools.py mark_trip_prep_sent to dedup.
     """
-    from core.keychain_secrets import load_google_secrets
-    load_google_secrets()
-    from features.calendar.calendar_manager import get_calendar_service
+    from core import gcal
 
-    service    = get_calendar_service()
-    candidates = list_candidate_events(service, days_ahead=4)
+    # The fetch lives here now; list_candidate_events is pure.
+    now     = datetime.now(timezone.utc)
+    horizon = now + timedelta(days=4)
+    events  = gcal.list_events(
+        _get_calendar_id(), now.isoformat(), horizon.isoformat()
+    )
+    candidates = list_candidate_events(events)
     profiles   = load_kid_profiles()
 
     print(json.dumps({

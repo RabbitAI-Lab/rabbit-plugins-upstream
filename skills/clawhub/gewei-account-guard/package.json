@@ -1,0 +1,7 @@
+{
+  "name": "gewei-account-guard",
+  "version": "1.5.1",
+  "description": "个人微信号账号体检与封号自救 Skill：风险分级、封禁类型判断、申诉材料清单、7 天恢复 SOP 与事件复盘模板",
+  "author": "zhuchenyan212",
+  "license": "Apache-2.0"
+}
