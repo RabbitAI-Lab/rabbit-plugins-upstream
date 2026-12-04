@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/google-cloud-solution-rag-enterprise-search-gke-sqldb",
+  "repo": "google/skills",
+  "skillId": "google-cloud-solution-rag-enterprise-search-gke-sqldb",
+  "branch": "main",
+  "pushedAt": "2026-12-04T14:29:23Z",
+  "contentHash": "83cfefafcd4ac9872b4b3e2f20e0d2bc0a01b0e1af663467e82c80c971c46d9f",
+  "fetchedAt": "2026-12-04T16:03:07.928Z"
+}

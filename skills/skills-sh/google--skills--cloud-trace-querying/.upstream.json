@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/cloud-trace-querying",
+  "repo": "google/skills",
+  "skillId": "cloud-trace-querying",
+  "branch": "main",
+  "pushedAt": "2026-12-04T14:29:23Z",
+  "contentHash": "81af1d913a4aca0b9a01d5e837ee47ce97eaff6989e23c5e1087fa2adde9b7a8",
+  "fetchedAt": "2026-12-04T16:03:08.300Z"
+}

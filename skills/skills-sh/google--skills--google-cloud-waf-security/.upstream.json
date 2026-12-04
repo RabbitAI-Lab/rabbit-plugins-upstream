@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/google-cloud-waf-security",
+  "repo": "google/skills",
+  "skillId": "google-cloud-waf-security",
+  "branch": "main",
+  "pushedAt": "2026-12-04T14:29:23Z",
+  "contentHash": "254593f28f2e2a7e8644ee5860942ea9780fa59a862441174d6615469dc989fb",
+  "fetchedAt": "2026-12-04T16:03:07.476Z"
+}
