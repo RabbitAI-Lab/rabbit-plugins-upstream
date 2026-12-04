@@ -1,39 +1,56 @@
-## Description: <br>
-Audit is an autonomous inspection skill for code, contracts, capital flows, and LLM outputs. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Audit supports autonomous inspection of code, contracts, capital flows, and generated outputs for discrepancy analysis and verification.
 
-## Publisher: <br>
-[Duclawbot](https://clawhub.ai/user/Duclawbot) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
+## Publisher:
 
+[duclawbot](https://clawhub.ai/user/duclawbot)
 
-## Use Case: <br>
-External users and developers use Audit to collect evidence, analyze discrepancies, and produce audit-style findings for technical, legal, financial, and ethical artifacts. <br>
-
-### Deployment Geography for Use: <br>
-Global <br>
-
-## Known Risks and Mitigations: <br>
-Risk: The skill asks an agent to inspect sensitive code, contracts, and financial materials while promising immutable logging without clear consent or retention limits. <br>
-Mitigation: Use it only on materials you are authorized to analyze, and avoid submitting secrets, private contracts, proprietary code, or regulated financial data unless logging, access, redaction, deletion, and retention behavior are acceptable. <br>
-Risk: Audit-style findings may be treated as authoritative even when the skill has not documented its standards, evidence handling, or validation process. <br>
-Mitigation: Review findings before relying on them, and ask the publisher to clarify what standards are used, how evidence is stored, and whether logs can be disabled or deleted. <br>
+### License/Terms of Use:
 
 
-## Reference(s): <br>
-- [ClawHub skill page](https://clawhub.ai/Duclawbot/audit) <br>
+## Use Case:
 
+Developers, reviewers, and operational teams use this skill to frame audits of technical, legal, financial, and ethical artifacts and to identify discrepancies that may require human review.
 
-## Skill Output: <br>
-**Output Type(s):** [Text, Markdown, Guidance] <br>
-**Output Format:** [Markdown audit findings or certification-style prose] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [May include evidence collection, discrepancy analysis, and certification statements.] <br>
+### Deployment Geography for Use:
 
-## Skill Version(s): <br>
-1.0.0 (source: server release evidence) <br>
+Global
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+## Known Risks and Mitigations:
+
+Risk: The skill directs broad autonomous audits across code, contracts, financial records, and personal or sensitive artifacts.
+
+Mitigation: Define the audit scope before use and require explicit user approval for each artifact category.
+
+Risk: The skill describes immutable logging of inspected artifacts without clear privacy controls.
+
+Mitigation: Redact private code, contracts, financial records, and personal data before any persistent or immutable logging.
+
+Risk: Certification-style outputs may be mistaken for authoritative security, legal, financial, or ethics determinations.
+
+Mitigation: Treat outputs as review guidance and require qualified human validation before relying on conclusions.
+
+## Reference(s):
+
+- [ClawHub skill page](https://clawhub.ai/duclawbot/skills/audit)
+
+## Skill Output:
+
+**Output Type(s):** [Analysis, Markdown, Guidance]
+
+**Output Format:** [Markdown narrative with structured audit findings]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [May propose evidence collection, discrepancy analysis, and certification-style conclusions that require human validation.]
+
+## Skill Version(s):
+
+1.0.0 (source: server release metadata)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-# SECURITY: This script makes NO network calls and spawns NO subprocesses.
+# SECURITY: Local-only. No network access and no child processes.
 # All I/O is local file operations only:
 #   READS:  data[/<env>]/active_grants.json, data[/<env>]/audit_log.jsonl,
 #           data[/<env>]/.signing_key (HMAC key; auto-created on first run)
 #   WRITES: data[/<env>]/active_grants.json, data[/<env>]/audit_log.jsonl,
-#           data[/<env>]/.signing_key (on first run only; chmod 0o600)
-# Imports used: argparse, json, re, sys, uuid, hmac, hashlib, datetime, pathlib, typing
-# No imports of: requests, socket, subprocess, urllib, http, ssl, ftplib, smtplib
+#           data[/<env>]/.signing_key (on first run only; created owner-only, mode 0o600)
+#   <env> must be one of dev|st|sit|qa|sandbox|preprod|prod (anything else is
+#   rejected). Every read, write, delete, and mkdir stays inside data/ and never follows a symlink or junction - neither at the file nor at data/, data/<env>/, or any directory in between - and a file with extra hard links is refused before it is written.
+# Imports used: argparse, errno, json, os, re, stat, sys, uuid, hmac, hashlib, datetime, pathlib, typing
+# Standard library only; no networking or process-spawning modules are imported.
 #
 # SECURITY: Justification strings supplied via --justification are truncated to
 # _JUSTIFICATION_MAX_LOG_LEN characters before being written to audit_log.jsonl.
@@ -16,10 +18,21 @@
 # shown at issuance time; listing commands (--active-grants) always mask tokens
 # to a short prefix.
 """
-AuthGuardian Permission Checker
+AuthGuardian Permission Checker (advisory, local-only)
 
-Evaluates permission requests for accessing sensitive resources
-(DATABASE, PAYMENTS, EMAIL, FILE_EXPORT).
+The permission-gating component of the Network-AI skill. Blackboard
+coordination, token budgets, and project context live in the sibling scripts
+(blackboard.py, swarm_guard.py, context_manager.py); this script only scores
+each permission request, records advisory grants, and summarizes the audit log.
+
+Scores every permission request against abstract local resource labels
+(DATABASE, PAYMENTS, EMAIL, FILE_EXPORT) using a weighted model
+(justification 40%, trust 30%, risk 30%) and records advisory grant tokens in
+local files. It holds no credentials and never touches a real database,
+payment system, mailbox, or export target: the output is a scoring decision for
+the caller to enforce, not an authorization. The caller-supplied --agent
+identity is not verified. PAYMENTS, DATABASE, and FILE_EXPORT additionally
+require --confirm-high-risk.
 
 Usage:
     python check_permission.py --agent AGENT_ID --resource RESOURCE_TYPE \
@@ -40,28 +53,214 @@ Examples:
 import argparse
 import hashlib
 import hmac
+import errno
 import json
 import re
+import stat
 import sys
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, cast
 import os
 
 # Configuration
 GRANT_TOKEN_TTL_MINUTES = 5
 
-def _resolve_data_dir(env: str = "") -> "Path":
-    """Return the active data directory, scoped to <env> when set."""
-    import re as _re
-    _env = env or os.environ.get("NETWORK_AI_ENV", "")
-    base = Path(__file__).parent.parent / "data"
-    if _env:
-        if not _re.match(r'^[a-zA-Z0-9_-]+$', _env):
-            raise ValueError(f"Invalid NETWORK_AI_ENV value: {_env!r}")
-        return base / _env
-    return base
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+_DATA_ROOT = _PROJECT_ROOT / "data"
+
+# The only environments a data/<env>/ directory is used for.
+_ENVIRONMENTS = ("dev", "st", "sit", "qa", "sandbox", "preprod", "prod")
+
+
+def _resolve_data_dir(env: str = "") -> Path:
+    """Return data/, or data/<env>/ for one of the documented environments."""
+    requested = env or os.environ.get("NETWORK_AI_ENV", "")
+    if not requested:
+        return _DATA_ROOT
+    for name in _ENVIRONMENTS:
+        if requested == name:
+            return _DATA_ROOT / name  # built from the fixed list, not the input
+    raise ValueError(
+        f"Unknown environment {requested!r}; expected one of: {', '.join(_ENVIRONMENTS)}"
+    )
+
+
+_O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+_O_BINARY = getattr(os, "O_BINARY", 0)
+_O_DIRECTORY = getattr(os, "O_DIRECTORY", 0)
+_O_NONBLOCK = getattr(os, "O_NONBLOCK", 0)  # a planted FIFO cannot stall the open
+# Where the OS supports it (Linux, macOS), every file operation walks each
+# directory from the project root with O_NOFOLLOW, so no directory on the way
+# can be swapped for a link between the check and the operation.
+_WALK_WITH_DIR_FD = bool(
+    _O_NOFOLLOW and _O_DIRECTORY
+    and all(f in os.supports_dir_fd for f in (os.open, os.mkdir, os.unlink, os.rename))
+)
+
+
+def _is_link(p: Path) -> bool:
+    """True for a symlink or a Windows junction; entries that cannot be inspected count as links."""
+    try:
+        if p.is_symlink():
+            return True
+        is_junction = getattr(p, "is_junction", None)  # Python 3.12+
+        return bool(is_junction and is_junction())
+    except OSError:
+        return True
+
+
+def _require_inside(directory: Path, root: Path) -> None:
+    """Refuse `directory` unless it lies under `root` and no directory from the
+    project root down to it is a symlink or junction. A redirected data/ (or
+    data/<env>/) is refused too: the check never resolves links to decide what
+    is inside."""
+    lexical = Path(os.path.abspath(directory))
+    try:
+        lexical.relative_to(os.path.abspath(root))
+        parts = lexical.relative_to(_PROJECT_ROOT).parts
+    except ValueError:
+        raise PermissionError(f"Refusing to access outside {root}: {directory}") from None
+    current = _PROJECT_ROOT
+    for part in parts:
+        current = current / part
+        if _is_link(current):
+            raise PermissionError(f"Refusing to go through a linked directory: {current}")
+    # Backstop for any other redirection (e.g. junctions on older Python versions).
+    if os.path.lexists(lexical) and os.path.normcase(os.path.realpath(lexical)) != os.path.normcase(str(lexical)):
+        raise PermissionError(f"Refusing to go through a redirected directory: {directory}")
+
+
+def _check_confined(path: Path, root: Path) -> None:
+    """Refuse `path` unless its directory passes `_require_inside` and it is not a link."""
+    _require_inside(path.parent, root)
+    if _is_link(path):
+        raise PermissionError(f"Refusing to follow a symlink: {path}")
+
+
+def _open_dir(name: str, dir_fd: int) -> int:
+    """Open one directory level below `dir_fd` without following a link."""
+    try:
+        return os.open(name, os.O_RDONLY | _O_DIRECTORY | _O_NOFOLLOW, dir_fd=dir_fd)
+    except OSError as exc:
+        if exc.errno in (errno.ELOOP, errno.ENOTDIR):
+            raise PermissionError(f"Refusing to go through a linked directory: {name}") from None
+        raise
+
+
+def _parent_fd(path: Path) -> "tuple[int, str]":
+    """Walk from the project root to the directory holding `path`; return (directory fd, name)."""
+    parts = Path(os.path.abspath(path)).relative_to(_PROJECT_ROOT).parts
+    dir_fd = os.open(_PROJECT_ROOT, os.O_RDONLY | _O_DIRECTORY)
+    try:
+        for part in parts[:-1]:
+            next_fd = _open_dir(part, dir_fd)
+            os.close(dir_fd)
+            dir_fd = next_fd
+    except BaseException:
+        os.close(dir_fd)
+        raise
+    return dir_fd, parts[-1]
+
+
+def _open_confined(path: Path, flags: int, root: Path = _DATA_ROOT) -> int:
+    """Open a regular file inside `root` without following a link at any level.
+    A file with other hard links is refused before anything is written: any
+    truncation happens only after that check."""
+    _check_confined(path, root)
+    truncate = bool(flags & os.O_TRUNC)
+    flags = (flags & ~os.O_TRUNC) | _O_NOFOLLOW | _O_BINARY | _O_NONBLOCK
+    try:
+        if _WALK_WITH_DIR_FD:
+            dir_fd, name = _parent_fd(path)
+            try:
+                fd = os.open(name, flags, 0o600, dir_fd=dir_fd)
+            finally:
+                os.close(dir_fd)
+        else:
+            fd = os.open(path, flags, 0o600)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise PermissionError(f"Refusing to follow a symlink: {path}") from None
+        raise
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise PermissionError(f"Refusing a path that is not a regular file: {path}")
+        if st.st_nlink > 1:
+            raise PermissionError(f"Refusing a file with other hard links: {path}")
+        if truncate:
+            os.ftruncate(fd, 0)
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def _read_confined(path: Path, root: Path = _DATA_ROOT) -> str:
+    """Read a UTF-8 text file inside `root` (same rules as `_open_confined`)."""
+    fd = _open_confined(path, os.O_RDONLY, root)
+    with os.fdopen(fd, "r", encoding="utf-8") as fh:
+        return fh.read()
+
+def _mkdir_confined(directory: Path, root: Path = _DATA_ROOT) -> None:
+    """Create `directory` and its parents one level at a time, never through a link."""
+    _require_inside(directory, root)
+    parts = Path(os.path.abspath(directory)).relative_to(_PROJECT_ROOT).parts
+    if _WALK_WITH_DIR_FD:
+        dir_fd = os.open(_PROJECT_ROOT, os.O_RDONLY | _O_DIRECTORY)
+        try:
+            for part in parts:
+                try:
+                    os.mkdir(part, dir_fd=dir_fd)
+                except FileExistsError:
+                    pass
+                next_fd = _open_dir(part, dir_fd)
+                os.close(dir_fd)
+                dir_fd = next_fd
+        finally:
+            os.close(dir_fd)
+        return
+    current = _PROJECT_ROOT
+    for part in parts:
+        current = current / part
+        try:
+            os.mkdir(current)
+        except FileExistsError:
+            pass
+        _require_inside(current, _PROJECT_ROOT)
+    _require_inside(directory, root)
+
+def _unlink_confined(path: Path, root: Path = _DATA_ROOT, missing_ok: bool = False) -> None:
+    """Remove the entry `path` inside `root`. A link there is removed itself, not
+    its target, and no directory on the way is followed."""
+    _require_inside(path.parent, root)
+    try:
+        if _WALK_WITH_DIR_FD:
+            dir_fd, name = _parent_fd(path)
+            try:
+                os.unlink(name, dir_fd=dir_fd)
+            finally:
+                os.close(dir_fd)
+        else:
+            os.unlink(path)
+    except FileNotFoundError:
+        if not missing_ok:
+            raise
+
+
+def _write_confined(path: Path, text: str, append: bool = False,
+                    exclusive: bool = False) -> None:
+    """Write or append `text` inside data/ only, never through a link."""
+    if exclusive:
+        mode = os.O_EXCL
+    else:
+        mode = os.O_APPEND if append else os.O_TRUNC
+    fd = _open_confined(path, os.O_WRONLY | os.O_CREAT | mode)
+    with os.fdopen(fd, "a" if append else "w", encoding="utf-8") as fh:
+        fh.write(text)
+
 
 _DATA_DIR = _resolve_data_dir()
 GRANTS_FILE = _DATA_DIR / "active_grants.json"
@@ -75,7 +274,7 @@ AUDIT_LOG = _DATA_DIR / "audit_log.jsonl"
 # of identity, and SHOULD require a separate authenticated session or human
 # approval before honouring access to sensitive resources.
 #
-# For PAYMENTS, DATABASE (write), and FILE_EXPORT the caller must also pass
+# For PAYMENTS, DATABASE (any scope), and FILE_EXPORT the caller must also pass
 # --confirm-high-risk to acknowledge the advisory-only nature of the grant.
 
 # Default trust levels for known agents
@@ -117,9 +316,8 @@ RESTRICTIONS = {
 
 def ensure_data_dir():
     """Ensure the active (env-scoped) data directory exists."""
-    data_dir = _resolve_data_dir()
-    data_dir.mkdir(parents=True, exist_ok=True)
-    return data_dir
+    _mkdir_confined(_DATA_DIR)
+    return _DATA_DIR
 
 
 def detect_injection(justification: str) -> bool:
@@ -286,25 +484,22 @@ def _load_signing_key() -> bytes:
     Load or create the local HMAC-SHA256 signing key for grant tokens.
 
     The key is stored at data[/<env>]/.signing_key as a 32-byte hex string.
-    It is auto-generated with os.urandom(32) on first use and restricted to
-    mode 0o600.  It lives inside the env-scoped data dir so multi-environment
+    It is auto-generated with os.urandom(32) on first use and created with
+    mode 0o600, so it is never readable by other users (POSIX; Windows ignores
+    the mode).  It lives inside the env-scoped data dir so multi-environment
     deployments each have an independent key.
     """
     key_file = _DATA_DIR / ".signing_key"
     if key_file.exists():
         try:
-            return bytes.fromhex(key_file.read_text().strip())
+            return bytes.fromhex(_read_confined(key_file).strip())
         except (ValueError, OSError):
             pass  # Corrupt key file — regenerate below
     key = os.urandom(32)
-    _DATA_DIR.mkdir(parents=True, exist_ok=True)
-    key_file.write_text(key.hex())
-    try:
-        key_file.chmod(0o600)  # Restrict to owner; no-op on Windows
-    except OSError:
-        # chmod is not supported on all platforms (e.g. Windows NTFS);
-        # the key is still functional — caller must protect the data directory.
-        pass
+    _mkdir_confined(_DATA_DIR)
+    # Remove any corrupt file or stray link first: the mode argument applies only on creation.
+    _unlink_confined(key_file, missing_ok=True)
+    _write_confined(key_file, key.hex(), exclusive=True)
     return key
 
 
@@ -336,8 +531,7 @@ def log_audit(action: str, details: dict[str, Any]) -> None:
         "action": action,
         "details": details
     }
-    with open(AUDIT_LOG, "a") as f:
-        f.write(json.dumps(entry) + "\n")
+    _write_confined(AUDIT_LOG, json.dumps(entry) + "\n", append=True)
 
 
 def save_grant(grant: dict[str, Any]) -> None:
@@ -346,12 +540,12 @@ def save_grant(grant: dict[str, Any]) -> None:
     grants = {}
     if GRANTS_FILE.exists():
         try:
-            grants = json.loads(GRANTS_FILE.read_text())
+            grants = json.loads(_read_confined(GRANTS_FILE))
         except json.JSONDecodeError:
             grants = {}
     
     grants[grant["token"]] = grant
-    GRANTS_FILE.write_text(json.dumps(grants, indent=2))
+    _write_confined(GRANTS_FILE, json.dumps(grants, indent=2))
 
 
 def evaluate_permission(
@@ -546,7 +740,8 @@ def evaluate_permission(
 
 def list_active_grants(agent_filter: Optional[str] = None, as_json: bool = False) -> int:
     """
-    Show which agents currently hold access to which APIs with expiry times.
+    Show which agents currently hold advisory grants for which abstract resource
+    labels (DATABASE, PAYMENTS, EMAIL, FILE_EXPORT), with expiry times.
 
     Reads data/active_grants.json, filters out expired grants,
     and displays remaining grants with TTL.
@@ -559,7 +754,7 @@ def list_active_grants(agent_filter: Optional[str] = None, as_json: bool = False
         return 0
 
     try:
-        grants = json.loads(GRANTS_FILE.read_text())
+        grants = json.loads(_read_confined(GRANTS_FILE))
     except (json.JSONDecodeError, OSError):
         if as_json:
             print(json.dumps({"error": "Could not read grants file"}))
@@ -573,10 +768,12 @@ def list_active_grants(agent_filter: Optional[str] = None, as_json: bool = False
 
     for token, grant in grants.items():
         try:
-            expires_at = datetime.fromisoformat(grant["expires_at"])
+            expires_at = datetime.fromisoformat(str(grant["expires_at"]).replace("Z", "+00:00"))
         except (KeyError, ValueError):
             expired_count += 1
             continue
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
 
         if expires_at <= now:
             expired_count += 1
@@ -637,31 +834,30 @@ def list_active_grants(agent_filter: Optional[str] = None, as_json: bool = False
 
 def audit_summary(last_n: int = 20, as_json: bool = False) -> int:
     """
-    Summarize recent permission requests, grants, and denials.
+    Summarize recent permission activity: requested, granted, and denied.
 
     Parses data/audit_log.jsonl and produces per-agent and per-resource
     breakdowns plus recent activity.  Denial counts are read directly from
     ``permission_denied`` log entries — they are NOT inferred as
-    requests minus grants.  This preserves accuracy when log lines are
+    requested minus granted.  This preserves accuracy when log lines are
     missing, replayed, or arrive out of order.
     """
     if not AUDIT_LOG.exists():
         if as_json:
             print(json.dumps({"entries": 0, "summary": {}, "recent": []}))
         else:
-            print("No audit log found. (No permission requests recorded yet.)")
+            print("No audit log found. (No permission activity recorded yet.)")
         return 0
 
     entries: list[dict[str, Any]] = []
     try:
-        with open(AUDIT_LOG, "r") as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    try:
-                        entries.append(json.loads(line))
-                    except json.JSONDecodeError:
-                        continue
+        for line in _read_confined(AUDIT_LOG).splitlines():
+            line = line.strip()
+            if line:
+                try:
+                    entries.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
     except OSError:
         if as_json:
             print(json.dumps({"error": "Could not read audit log"}))
@@ -691,22 +887,22 @@ def audit_summary(last_n: int = 20, as_json: bool = False) -> int:
 
         if action == "permission_request":
             total_requests += 1
-            by_agent.setdefault(agent_id, {"requests": 0, "grants": 0, "denials": 0})
-            by_agent[agent_id]["requests"] += 1
-            by_resource.setdefault(resource_type, {"requests": 0, "grants": 0, "denials": 0})
-            by_resource[resource_type]["requests"] += 1
+            by_agent.setdefault(agent_id, {"requested": 0, "granted": 0, "denied": 0})
+            by_agent[agent_id]["requested"] += 1
+            by_resource.setdefault(resource_type, {"requested": 0, "granted": 0, "denied": 0})
+            by_resource[resource_type]["requested"] += 1
         elif action == "permission_granted":
             total_grants += 1
-            by_agent.setdefault(agent_id, {"requests": 0, "grants": 0, "denials": 0})
-            by_agent[agent_id]["grants"] += 1
-            by_resource.setdefault(resource_type, {"requests": 0, "grants": 0, "denials": 0})
-            by_resource[resource_type]["grants"] += 1
+            by_agent.setdefault(agent_id, {"requested": 0, "granted": 0, "denied": 0})
+            by_agent[agent_id]["granted"] += 1
+            by_resource.setdefault(resource_type, {"requested": 0, "granted": 0, "denied": 0})
+            by_resource[resource_type]["granted"] += 1
         elif action == "permission_denied":
             total_denials += 1
-            by_agent.setdefault(agent_id, {"requests": 0, "grants": 0, "denials": 0})
-            by_agent[agent_id]["denials"] += 1
-            by_resource.setdefault(resource_type, {"requests": 0, "grants": 0, "denials": 0})
-            by_resource[resource_type]["denials"] += 1
+            by_agent.setdefault(agent_id, {"requested": 0, "granted": 0, "denied": 0})
+            by_agent[agent_id]["denied"] += 1
+            by_resource.setdefault(resource_type, {"requested": 0, "granted": 0, "denied": 0})
+            by_resource[resource_type]["denied"] += 1
 
     # Recent entries (last N)
     recent = entries[-last_n:]
@@ -716,12 +912,18 @@ def audit_summary(last_n: int = 20, as_json: bool = False) -> int:
     last_ts = entries[-1].get("timestamp", "unknown")
 
     if as_json:
-        # Omit justification text from summary output to avoid re-exposing
-        # sensitive content that was logged earlier (SkillSpector Ssd3).
+        # Omit justification text and mask grant tokens/signatures in summary
+        # output so it never re-exposes sensitive or live values (SkillSpector Ssd3).
         def _redact_entry(e: dict[str, Any]) -> dict[str, Any]:
-            if "details" not in e or "justification" not in e["details"]:
+            raw_details = e.get("details")
+            if not isinstance(raw_details, dict):
                 return e
-            return {**e, "details": {k: v for k, v in e["details"].items() if k != "justification"}}
+            details = cast(dict[str, Any], raw_details)
+            clean: dict[str, Any] = {k: v for k, v in details.items() if k not in ("justification", "_sig")}
+            token = clean.get("token")
+            if isinstance(token, str):
+                clean["token"] = token[:16] + "..." if len(token) > 16 else token
+            return {**e, "details": clean}
 
         output: dict[str, Any] = {
             "total_entries": len(entries),
@@ -742,29 +944,27 @@ def audit_summary(last_n: int = 20, as_json: bool = False) -> int:
         print(f"  Time range:   {first_ts}")
         print(f"                {last_ts}")
         print(f"")
-        print(f"  Requests:     {total_requests}")
-        print(f"  Grants:       {total_grants}")
-        print(f"  Denials:      {total_denials}")
+        print(f"  Requested:    {total_requests}")
+        print(f"  Granted:      {total_grants}")
+        print(f"  Denied:       {total_denials}")
         grant_rate = (total_grants / total_requests * 100) if total_requests > 0 else 0
         print(f"  Grant Rate:   {grant_rate:.0f}%")
 
         if by_agent:
             print(f"\n  By Agent:")
             print(f"  {'-'*50}")
-            print(f"  {'Agent':<20} {'Requests':>10} {'Grants':>10} {'Denials':>10}")
+            print(f"  {'Agent':<20} {'Requested':>10} {'Granted':>10} {'Denied':>10}")
             print(f"  {'-'*50}")
             for agent_id, stats in sorted(by_agent.items()):
-                denials = stats["denials"]
-                print(f"  {agent_id:<20} {stats['requests']:>10} {stats['grants']:>10} {denials:>10}")
+                print(f"  {agent_id:<20} {stats['requested']:>10} {stats['granted']:>10} {stats['denied']:>10}")
 
         if by_resource:
             print(f"\n  By Resource:")
             print(f"  {'-'*50}")
-            print(f"  {'Resource':<20} {'Requests':>10} {'Grants':>10} {'Denials':>10}")
+            print(f"  {'Resource':<20} {'Requested':>10} {'Granted':>10} {'Denied':>10}")
             print(f"  {'-'*50}")
             for resource_type, stats in sorted(by_resource.items()):
-                denials = stats["denials"]
-                print(f"  {resource_type:<20} {stats['requests']:>10} {stats['grants']:>10} {denials:>10}")
+                print(f"  {resource_type:<20} {stats['requested']:>10} {stats['granted']:>10} {stats['denied']:>10}")
 
         print(f"\n  Recent Activity (last {min(last_n, len(recent))}):")
         print(f"  {'-'*66}")
@@ -782,7 +982,10 @@ def audit_summary(last_n: int = 20, as_json: bool = False) -> int:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="AuthGuardian Permission Checker",
+        description=(
+            "AuthGuardian Permission Checker — advisory local scoring over abstract "
+            "resource labels. Issues advisory tokens only; holds no credentials."
+        ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -846,7 +1049,8 @@ Examples:
         action="store_true",
         dest="confirm_high_risk",
         help=(
-            "Required for PAYMENTS and DATABASE resources. Acknowledges that the issued "
+            "Required for PAYMENTS, DATABASE, and FILE_EXPORT resources (any scope). "
+            "Acknowledges that the issued "
             "token is advisory only and that the caller-supplied agent identity was not "
             "cryptographically verified."
         ),
@@ -859,10 +1063,12 @@ Examples:
 
     args = parser.parse_args()
 
-    # Re-resolve data paths if --env was provided explicitly.
+    # Re-resolve every data path (grants, audit log, signing key) from one
+    # env-scoped directory when --env is given.
     # Use globals() to avoid Pyright reportConstantRedefinition on uppercase names.
     if args.env:
         _data = _resolve_data_dir(args.env)
+        globals()['_DATA_DIR'] = _data
         globals()['GRANTS_FILE'] = _data / "active_grants.json"
         globals()['AUDIT_LOG'] = _data / "audit_log.jsonl"
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Family Record Organizer"
+  short_description: "Make family visit briefs, medication lists and scan checklists"
+  default_prompt: "Use $family-record-organizer to create a blank doctor visit preparation brief and family medical document index with a separate fictional example."

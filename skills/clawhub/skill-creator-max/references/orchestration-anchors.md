@@ -19,7 +19,7 @@ Decision Record ledger, which the conductor **alone** writes (A35 single-writer,
 |---|---|---|---|
 | SkillSpec | composer | C-series | A decision object with no implicit voids — every dimension filled, or explicitly unknown (with a discovery plan), or explicitly disputed. Reject is a legal output (C7). |
 | Structure Contract | guidance | S-series | An executable micro-constitution: nouns (materials) + verbs (when read/run) + invariants (what's forbidden), each unit a ten-tuple with provenance. |
-| Evidence Dossier | engineer | E-series | Layered doubt (E-L0..L5) + evaluator-audits-itself + a real red-light history. The gate re-runs the harness. |
+| Evidence Dossier | engineer | E-series | Layered doubt (E-L0..L5) + evaluator-audits-itself + a real red-light history. L0 checks the record only. Separately approved isolated tests and independent receipts support behavioral claims. |
 | Compression Report | zipper | Z-series | Behavior-equivalence VETO first, token gain second (lexicographic). The one optional stage. |
 | Decision Record + Learning Record | conductor | O-series | A complete decision object per gate + a learning record with three live destinations. |
 
@@ -37,17 +37,21 @@ second-order spot-checks on the artifact's most-gameable fields (empty `rejected
 it is a hypothesis, recorded in the Decision Record, and **voided + corrected** if the repair there
 doesn't clear the failure (the router is itself audited, P5).
 
+This table is consulted only AFTER the stop check and H4 order in SKILL.md §3 (the stop signatures
+live there alone — none are restated here). Read the rows top-down; the first row is checked first.
+
 | Failure symptom | Most likely smallest term | Route to |
 |---|---|---|
+| audit readings do not converge / a D-plane check cannot discriminate a judgment whose information is not in the string | the judgment sits in the wrong plane (P13/S14), not a weak threshold | re-plane (owner/gate ruling; fresh context) |
 | eval red concentrated in an under-specified area | spec has high Unknowns density / blank field | composer |
 | skill can't be built as specified (unbuildable design) | structure over/under-decomposed, wrong altitude | guidance |
-| green suite that never went red / evaluator can't discriminate | Evidence Dossier: red-light or evaluator-calibration missing | engineer |
+| green suite that never went red / evaluator lacks red-light or calibration (the judgment itself is in the right plane) | Evidence Dossier: red-light or evaluator-calibration missing | engineer |
 | behavior degrades only under context pressure | E-L3 pressure sentinel absent | engineer |
 | token bloat / always-loaded body too heavy | Compression Report never ran or gate-1 failed | zipper |
 | trigger fires wrong / sibling over-trigger | spec.trigger_tests weak (no near-miss negatives / neighbors) | composer |
 | a "green but visibly wrong" output slipped a gate | battery independence too low (instance-tier where model needed) | conductor/battery |
 
-Anchors: [PLT-定理1][SELF-debugloop].
+Anchors: [PLT-定理1][SELF-debugloop]; re-plane row: P13, S14, H4, [SELF-caoliao军备赛].
 
 ---
 
@@ -96,7 +100,7 @@ installs in one step (that was the perl-rewriter double-install incident). Ancho
 ## 6. Learning Record — three live destinations (O8, P6)
 
 Every pipeline close emits a Learning Record whose lessons go three fixed places, each a
-diff-checkable write:
+diff-checkable project-local entry or proposal; editing an external KB is never implicit:
 1. **Checklist entry** (O4 supply line) — a routine-gate item.
 2. **Gotcha backfill** (S6 supply line) — into the built skill's Gotchas, with provenance.
 3. **KB revision** — may weaken/overturn an existing `skill-philosophy/` article. A long stretch
@@ -107,9 +111,7 @@ diff-checkable write:
 ## 7. Cross-cutting conventions (library-level L0, S7)
 
 - **Install / naming.** Repo keeps the **bare** name (`skills/skill-creator-max/`, SKILL.md
-  `name: skill-creator-max`). Installs carry the `vince-` prefix in BOTH `~/.claude/skills/` and
-  `~/.agents/skills/` (name + trigger prefixed). Use a SAFE targeted name-fixer (exact string,
-  `[ \t]` not `\s`) — the global perl rewriter has mangled common-word names before.
+  `name: skill-creator-max`). The owner installs only a reviewed, exact release of this one skill in their selected client. Never enumerate or rewrite other installed skills.
 - **Description limits.** Portable hard limit 1024 chars (Kimi red line [CN-Kimi限制]); 320-char
   target. **Trigger precision beats the 320 target** for an expensive skill — spend chars on
   anti-triggers before trimming. Head prefix zero-dynamic (Z6 cache).

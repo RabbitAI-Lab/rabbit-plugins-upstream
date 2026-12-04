@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/agent-bom-discover-azure",
   "slug": "agent-bom-discover-azure",
   "ownerHandle": null,
-  "version": "0.98.0",
-  "updatedAt": 1784946318407,
-  "contentHash": "839e1c61b30b2ce58173755949083af4bb8fc0bd7a9b4c249d76a4a0a8998029",
-  "fetchedAt": "2026-07-26T18:04:21.218Z"
+  "version": "0.115.7",
+  "updatedAt": 1796086902287,
+  "contentHash": "cbe21101166e9f6a9c4e6b046414d8a102ae56cf17aa48e5946ce5bb1cb54749",
+  "fetchedAt": "2026-12-04T16:09:43.449Z"
 }

@@ -161,19 +161,21 @@ Action slug: `delete-file`
 
 Price: `5` credits
 
-Permanently delete a file or folder (not recoverable).
+Permanently delete one file (cannot be undone) in two calls: the first call previews and changes nothing; the second, with the preview's confirmation_code, deletes exactly that file. Prefer trash_file or trash_files, which can be undone. Show the preview to the user and get approval before confirming. Folders are never deleted.
 
 Parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `file_id` | `string` | yes | The file or folder ID to permanently delete |
+| `confirmation_code` | `string` | no | Omit to preview. To confirm, send the code from that preview. It stops working if the file is renamed, edited, moved, or trashed after the preview. |
+| `file_id` | `string` | yes | The ID of one Drive file (not a folder, name, path, or URL). Send the same ID in both calls. |
 | `include_shared_drives` | `boolean` | no | Include shared drives (default true) |
 
 Sample parameters:
 
 ```json
 {
+  "confirmation_code": "example confirmation code",
   "file_id": "example file id",
   "include_shared_drives": true
 }
@@ -183,8 +185,13 @@ Generated JSON parameter schema:
 
 ```json
 {
+  "confirmation_code": {
+    "description": "Omit to preview. To confirm, send the code from that preview. It stops working if the file is renamed, edited, moved, or trashed after the preview.",
+    "required": false,
+    "type": "string"
+  },
   "file_id": {
-    "description": "The file or folder ID to permanently delete",
+    "description": "The ID of one Drive file (not a folder, name, path, or URL). Send the same ID in both calls.",
     "required": true,
     "type": "string"
   },
@@ -507,6 +514,105 @@ Generated JSON parameter schema:
 }
 ```
 
+## `rename_file`
+
+Action slug: `rename-file`
+
+Price: `5` credits
+
+Rename a Drive file or folder, including Google Docs, Sheets, and Slides files.
+
+Parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `file_id` | `string` | yes | Drive file or folder ID to rename. |
+| `include_shared_drives` | `boolean` | no | Include shared-drive files; defaults to true. |
+| `new_name` | `string` | yes | Nonblank new file or folder name. |
+
+Sample parameters:
+
+```json
+{
+  "file_id": "example file id",
+  "include_shared_drives": true,
+  "new_name": "example new name"
+}
+```
+
+Generated JSON parameter schema:
+
+```json
+{
+  "file_id": {
+    "description": "Drive file or folder ID to rename.",
+    "required": true,
+    "type": "string"
+  },
+  "include_shared_drives": {
+    "default": true,
+    "description": "Include shared-drive files; defaults to true.",
+    "required": false,
+    "type": "boolean"
+  },
+  "new_name": {
+    "description": "Nonblank new file or folder name.",
+    "required": true,
+    "type": "string"
+  }
+}
+```
+
+## `restore_files`
+
+Action slug: `restore-files`
+
+Price: `5` credits
+
+Restore up to 100 files from the trash. Undoes trash_file or trash_files until the trash is emptied or Google removes the files after 30 days.
+
+Parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `file_ids` | `array` | yes | Drive file IDs to restore, 1-100, no duplicates. |
+| `include_shared_drives` | `boolean` | no | Include shared drives (default true) |
+
+Sample parameters:
+
+```json
+{
+  "file_ids": [
+    "example file id"
+  ],
+  "include_shared_drives": true
+}
+```
+
+Generated JSON parameter schema:
+
+```json
+{
+  "file_ids": {
+    "description": "Drive file IDs to restore, 1-100, no duplicates.",
+    "items": {
+      "description": "Drive file ID",
+      "type": "string"
+    },
+    "maxItems": 100,
+    "minItems": 1,
+    "required": true,
+    "type": "array"
+  },
+  "include_shared_drives": {
+    "default": true,
+    "description": "Include shared drives (default true)",
+    "required": false,
+    "type": "boolean"
+  }
+}
+```
+
 ## `search_files`
 
 Action slug: `search-files`
@@ -751,6 +857,71 @@ Generated JSON parameter schema:
     "description": "The file or folder ID to trash",
     "required": true,
     "type": "string"
+  },
+  "include_shared_drives": {
+    "default": true,
+    "description": "Include shared drives (default true)",
+    "required": false,
+    "type": "boolean"
+  }
+}
+```
+
+## `trash_files`
+
+Action slug: `trash-files`
+
+Price: `5` credits
+
+Move up to 100 files to the trash (recoverable) in two calls: first call previews and changes nothing; second call, with the preview's confirmation_code, trashes exactly those files. Show the preview to the user and get approval before confirming. Folders are never accepted.
+
+Parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `allow_emptying_folder` | `boolean` | no | Must be true in both calls to trash every item left in a folder. Set only when the user asked to empty that folder (default false). |
+| `confirmation_code` | `string` | no | Omit to preview. To confirm, send the code from that preview. It stops working if the list or any of the files changes. |
+| `file_ids` | `array` | yes | Explicit Drive file IDs, 1-100, no duplicates. Send the same list in both calls. |
+| `include_shared_drives` | `boolean` | no | Include shared drives (default true) |
+
+Sample parameters:
+
+```json
+{
+  "allow_emptying_folder": false,
+  "confirmation_code": "example confirmation code",
+  "file_ids": [
+    "example file id"
+  ],
+  "include_shared_drives": true
+}
+```
+
+Generated JSON parameter schema:
+
+```json
+{
+  "allow_emptying_folder": {
+    "default": false,
+    "description": "Must be true in both calls to trash every item left in a folder. Set only when the user asked to empty that folder (default false).",
+    "required": false,
+    "type": "boolean"
+  },
+  "confirmation_code": {
+    "description": "Omit to preview. To confirm, send the code from that preview. It stops working if the list or any of the files changes.",
+    "required": false,
+    "type": "string"
+  },
+  "file_ids": {
+    "description": "Explicit Drive file IDs, 1-100, no duplicates. Send the same list in both calls.",
+    "items": {
+      "description": "Drive file ID",
+      "type": "string"
+    },
+    "maxItems": 100,
+    "minItems": 1,
+    "required": true,
+    "type": "array"
   },
   "include_shared_drives": {
     "default": true,

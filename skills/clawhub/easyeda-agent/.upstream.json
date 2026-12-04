@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/easyeda-agent",
   "slug": "easyeda-agent",
   "ownerHandle": null,
-  "version": "0.18.0",
-  "updatedAt": 1784734220034,
-  "contentHash": "96d7c2e6e2d4e05797795131a1f75e88d11c3aa477715541f619ad5df338dcdd",
-  "fetchedAt": "2026-07-26T18:07:56.119Z"
+  "version": "1.24.0",
+  "updatedAt": 1796301845194,
+  "contentHash": "3c2f0a12c260d141713b55cd41366ea0200ee64c542df5548af47eef498ff4d2",
+  "fetchedAt": "2026-12-04T16:05:00.340Z"
 }

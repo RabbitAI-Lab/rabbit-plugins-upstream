@@ -1,71 +1,36 @@
 ---
 name: device-control
-description: Expose safe device actions (volume, brightness, open/close apps) for personal automation.
+description: "Bounded local desktop controls for explicit requests: adjust volume or brightness, open an allowlisted application, list matching processes, or gracefully close one confirmed process by PID without targeting descendants. Use only when the user clearly asks to control the device."
+license: MIT-0
 metadata:
-  {
-    "openclaw":
-      {
-        "emoji": "🎛️",
-        "requires": { "bins": ["node"] },
-        "version": "1.1.0",
-      },
-  }
+  openclaw:
+    emoji: "🎛️"
+    requires:
+      bins: ["node"]
+    version: "1.3.3"
 ---
 
-# Device Control Skill
+# Bounded device control
 
-Control device volume, brightness, and applications via command line. Supports Linux, macOS, Windows, and WSL.
-
-## Security
-
-All inputs are validated and sanitized to prevent command injection:
-- Volume/brightness values must be numbers between 0-100
-- App names are restricted to alphanumeric characters, spaces, dashes, and underscores
-- Shell metacharacters are blocked
-
-## Tool API
-
-### device_control
-Execute a device control action.
-
-- **Parameters:**
-  - `action` (string, required): One of `set_volume`, `change_volume`, `set_brightness`, `open_app`, `close_app`.
-  - `value` (string/number, optional): The value for the action (0-100 for volume/brightness, delta for change_volume).
-  - `app` (string, optional): The application name or path (required for open/close actions).
-
-**Usage:**
+Run `ctl.js` only for an explicit user request. It supports volume, brightness, opening a small safe allowlist of common applications, listing matching processes, and gracefully closing one selected process by PID. It never accepts arbitrary shell commands, paths, shell metacharacters, or arbitrary application names. Closing requires a fresh process list, a specific PID, and explicit `--confirm yes`.
 
 ```bash
-# Set volume to 50%
-node skills/device-control/ctl.js --action set_volume --value 50
-
-# Change volume by +10 or -10
-node skills/device-control/ctl.js --action change_volume --value 10
-node skills/device-control/ctl.js --action change_volume --value -10
-
-# Set brightness to 75%
-node skills/device-control/ctl.js --action set_brightness --value 75
-
-# Open an application
-node skills/device-control/ctl.js --action open_app --app "firefox"
-node skills/device-control/ctl.js --action open_app --app "Visual Studio Code"
-
-# Close an application
-node skills/device-control/ctl.js --action close_app --app "firefox"
+node ctl.js --action set_volume --value 50
+node ctl.js --action change_volume --value -10
+node ctl.js --action set_brightness --value 75
+node ctl.js --action open_app --app firefox
+node ctl.js --action list_app_processes --app firefox
+node ctl.js --action close_app --app firefox --pid 12345 --confirm yes
 ```
 
-## Platform Support
+Volume and brightness are 0–100; deltas are -100–100. Opening is limited to common applications such as Firefox, Chrome, Chromium, Edge, VS Code, VLC, Spotify, Calculator, Files, and Terminal. Unsupported platform utilities return an error without fallback execution.
 
-| Action | Linux | macOS | Windows | WSL |
-|--------|-------|-------|---------|-----|
-| set_volume | ✅ (pactl/amixer) | ✅ (osascript) | ✅ (nircmd) | ✅ (nircmd) |
-| change_volume | ✅ | ✅ | ❌ | ❌ |
-| set_brightness | ✅ (brightnessctl) | ⚠️ (requires brightness CLI) | ✅ (WMI) | ✅ (WMI) |
-| open_app | ✅ | ✅ | ✅ | ✅ |
-| close_app | ✅ (pkill) | ✅ (pkill) | ✅ (taskkill) | ✅ (taskkill) |
+`list_app_processes` prints the current PID and executable name for the selected allowlisted app. `close_app` verifies that the PID still belongs to that app before sending graceful termination. Linux and macOS use `SIGTERM` for the selected PID. Windows and WSL use `taskkill /PID <pid>` without the process-tree option and without forced termination, so descendants are not targeted. Unsaved work may still be lost; the skill does not provide a force-close option.
 
-## Requirements
+The close operation never uses executable-wide matching, process-tree termination, or forced termination. A user must select and confirm one current PID, and a stale or mismatched PID is rejected.
 
-- **Linux:** `pactl` (PulseAudio) or `amixer` (ALSA), `brightnessctl` (optional, for brightness)
-- **macOS:** Built-in osascript, `brightness` CLI tool (optional, for brightness)
-- **Windows/WSL:** `nircmd.exe` for volume control (download from nirsoft.net)
+## Source and support
+
+Source: https://github.com/iyeque/openclaw-skills/tree/main/skills/device-control
+
+Report bugs and security concerns through the repository issue guidance.
