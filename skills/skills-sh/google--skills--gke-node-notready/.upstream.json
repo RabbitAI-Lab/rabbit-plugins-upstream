@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-node-notready",
+  "repo": "google/skills",
+  "skillId": "gke-node-notready",
+  "branch": "main",
+  "pushedAt": "2026-12-04T14:29:23Z",
+  "contentHash": "09ef506f6ebfba295da16bd521e4d89c1e252da927fa2253a2b252fce5b2be6e",
+  "fetchedAt": "2026-12-04T16:03:08.186Z"
+}

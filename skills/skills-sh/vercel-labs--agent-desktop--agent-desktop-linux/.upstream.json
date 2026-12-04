@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/vercel-labs/agent-desktop/agent-desktop-linux",
+  "repo": "vercel-labs/agent-desktop",
+  "skillId": "agent-desktop-linux",
+  "branch": "main",
+  "pushedAt": "2026-12-04T08:32:11Z",
+  "contentHash": "1ff540375d5d4391ec616782a6e22ad8c7486a2713531b2ee292a5a4055dafaf",
+  "fetchedAt": "2026-12-04T16:03:30.913Z"
+}
