@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/iam-helper-for-troubleshooting",
+  "repo": "google/skills",
+  "skillId": "iam-helper-for-troubleshooting",
+  "branch": "main",
+  "pushedAt": "2026-12-05T01:22:49Z",
+  "contentHash": "bc578e6e05a402d82d4ecd07767180a65834197b26204e55c3eeeb1acfb2a96b",
+  "fetchedAt": "2026-12-05T16:28:06.897Z"
+}

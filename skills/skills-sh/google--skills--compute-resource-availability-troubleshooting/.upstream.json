@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/compute-resource-availability-troubleshooting",
+  "repo": "google/skills",
+  "skillId": "compute-resource-availability-troubleshooting",
+  "branch": "main",
+  "pushedAt": "2026-12-05T01:22:49Z",
+  "contentHash": "d10346e9304dc24967c1d41337e6eadd6db2a10e2f76731aabfb79879f334c32",
+  "fetchedAt": "2026-12-05T16:28:07.487Z"
+}

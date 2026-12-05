@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-storage",
+  "repo": "google/skills",
+  "skillId": "gke-storage",
+  "branch": "main",
+  "pushedAt": "2026-12-05T01:22:49Z",
+  "contentHash": "1c84993331829817bfbfbe4f99ee5824f59fe2132ed1645b548ba43149615b83",
+  "fetchedAt": "2026-12-05T16:28:06.339Z"
+}
