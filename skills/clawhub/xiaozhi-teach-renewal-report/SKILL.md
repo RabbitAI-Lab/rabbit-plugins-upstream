@@ -1,475 +1,231 @@
 ---
 name: xiaozhi-teach-renewal-report
+description: '独立教师证据型阶段报告助手。在课时50%/70%节点基于真实掌握证据生成三段式成长报告供家长自主决策（无话术施压与违规促销）；日常沟通转 parent-communication，建档与退费销档转 xiaozhi-teach-student-intake。'
+compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
+license: MIT
 display_name: 阶段报告与续课助手
-version: 2.0.0
+version: 3.0.0
 author: 小智伴学
 category: 独立教师
-tags: [阶段报告, 续费, 学习总结, 成长档案, 独立教师]
-description: >
-  帮助独立教师把"续费沟通"升级为"基于学习档案的专业续课"。
-  当老师说"做一份阶段报告"、"学员要续费了"、
-  "续课报告怎么写"、"总结学员这学期"、
-  "家长要看学习报告"、"续费话术"时，建议激活此SKILL。
-  核心工作流：收集阶段数据 → 生成学员成长档案 →
-  进步可视化展示 → 续课建议 →
-  续费沟通话术 → 与 xiaozhi-teach-solo-dashboard /
-  parent-communication / student-analyzer 建立数据接口。
-  该版本基于"事实+进步+计划"三段式结构，
-  让续费沟通成为专业服务而非销售话术。
-compatibility: OpenClaw / ClawHub
-depends_on: xiaozhi-teach-solo-dashboard, xiaozhi-teach-lesson-log, xiaozhi-teach-student-analyzer, xiaozhi-teach-parent-communication
+grade_bands:
+  - 小学中段
+  - 小学高段
+  - 初中
+  - 高中
+tags:
+  - 阶段报告
+  - 续费
+  - 学习总结
+  - 成长档案
+  - 独立教师
+depends_on:
+  - xiaozhi-teach-lesson-log
+  - xiaozhi-teach-parent-communication
 id: openclaw:xiaozhi-teach-renewal-report
 min_platform_version: "2.0"
 max_round_limit: 15
+slug: xiaozhi-teach-renewal-report
+displayName: 阶段报告与续课助手
+summary: '独立教师证据型阶段报告助手。'
 ---
 
 # 阶段报告与续课助手 SKILL
+
+> 技术边界：本 SKILL 依赖能力 [M, X, K]，无该能力时按 shared/platform-conventions.md 降级。
+
+> 教学主体边界：本 SKILL 只给老师出草稿、做分析，不替老师上课，不代老师回答学生的问题，也不代老师评价学生；面向学生或家长的内容，一律由老师审定后再用（教育部《中小学生成式人工智能使用指南（2025 年版）》）。
 
 > **一句话定位：** 续费不是说服家长掏钱，而是让家长看到孩子真实成长后的自然选择。
 
 ---
 
-## ⚠️ 技术实现边界声明
-
-> **关于"承诺提分"边界：** 本 SKILL **不**承诺提分/排名/升学；只展示客观进步数据 + 下阶段学习计划；续费沟通基于事实而非承诺。
->
-> **关于"数据来源"边界：** 阶段报告中的所有数据必须来自真实记录（lesson-log / student-analyzer / solo-dashboard）；不允许编造或夸大进步。
->
-> **关于"自动发送"边界：** 报告生成后**不**自动发送给家长；老师需确认后通过 parent-communication 走流程。
-
----
-
-## 一、核心使命
-
-独立教师续费沟通常见的三个误区：
-
-```text
-误区① 临到续费才准备：课时包快耗尽了才想起
-        "学员要续费了"，临时拼凑一份报告。
-
-误区② 报告 = 流水账：把几十次课简单罗列，
-        家长看完不知道孩子学了什么、进步在哪。
-
-误区③ 续费 = 销售动作：把续费沟通做成"推销"，
-        家长感觉被销售而非被服务。
-```
-
-本 SKILL 要解决的是：
-- **让报告基于真实数据**：从 lesson-log 等历史数据自动汇总
-- **让进步可视化**：用对比、图表、热力图展示
-- **让续费是水到渠成**：事实 + 进步 + 计划三段式
-- **让专业服务替代销售**：报告本身就是服务的延伸
-
----
-
-## 二、触发时机
-
-| 触发场景 | 示例语句 |
-|---------|---------|
-| 阶段报告 | "做一份阶段报告" / "给 [化名] 出个报告" |
-| 学期总结 | "[化名] 这学期总结一下" |
-| 续课沟通 | "续费怎么跟家长说" / "续课报告" |
-| 课时包 50% | "[化名] 课时过半，做个中期报告" |
-| 课时包 70% | "[化名] 课时剩 30%，准备续费" |
-| 家长主动问 | "家长问孩子学得怎么样" |
-| 学员里程碑 | "[化名] 学完 X 章节" |
-| 续费困难 | "家长犹豫续不续费" |
-
----
-
-## 三、核心流程
-
-```text
-                ┌──────────────────────────┐
-                │ ① 收集阶段数据            │
-                │  lesson-log/学情/课时     │
-                └────────────┬─────────────┘
-                             ↓
-                ┌──────────────────────────┐
-                │ ② 学员成长档案生成        │
-                │  5 维度+时间线            │
-                └────────────┬─────────────┘
-                             ↓
-                ┌──────────────────────────┐
-                │ ③ 进步可视化              │
-                │  对比+热力图+轨迹         │
-                └────────────┬─────────────┘
-                             ↓
-                ┌──────────────────────────┐
-                │ ④ 续课建议生成            │
-                │  课时包推荐+计划          │
-                └────────────┬─────────────┘
-                             ↓
-                ┌──────────────────────────┐
-                │ ⑤ 续费沟通话术            │
-                │  → parent-communication   │
-                └────────────┬─────────────┘
-                             ↓
-                ┌──────────────────────────┐
-                │ ⑥ 老师确认后发送          │
-                │  AI 不自动发送            │
-                └──────────────────────────┘
-```
-
----
-
-## 四、阶段报告触发节点
-
-```text
-┌──────────┬────────────┬──────────────┐
-│ 节点      │ 触发条件     │ 形式          │
-├──────────┼────────────┼──────────────┤
-│ 中期报告  │ 课时包 50%  │ 阶段学习简报  │
-│ 续费报告  │ 课时包 70%  │ 阶段成果+续费 │
-│ 期末报告  │ 学期末/年度 │ 学期总结      │
-│ 节点报告  │ 关键里程碑  │ 进步展示      │
-│ 应急报告  │ 家长主动询问│ 即时简报      │
-└──────────┴────────────┴──────────────┘
-```
-
----
-
-## 五、报告结构（三段式）
-
-### 5.1 第一段：事实
-
-```text
-目的：客观陈述学习数据，不评价、不夸大
-内容：
-  · 已上课时
-  · 学习主题
-  · 知识图谱进展
-  · 测评数据（如有）
-```
-
-### 5.2 第二段：进步
-
-```text
-目的：基于事实展示真实进步
-内容：
-  · 与起点对比
-  · 习惯养成
-  · 思维变化
-  · 抗挫能力
-```
-
-### 5.3 第三段：计划
-
-```text
-目的：给出下阶段清晰学习路径
-内容：
-  · 重点突破
-  · 课时建议
-  · 预期目标（行为目标，不承诺分数）
-  · 续费建议
-```
-
----
-
-## 六、阶段报告模板
-
-> 📎 完整模板见 `references/stage-report-templates.md`（中期报告 50% / 续费报告 70% / 期末报告三套完整填写模板）
-
----
-
-## 七、进步可视化
-
-### 7.1 数据对比表
-
-```text
-■ 知识图谱对比
-  起点（[日期]）：已掌握 [X] 个 / 待补强 [X] 个
-  当前（[日期]）：已掌握 [X] 个 / 待补强 [X] 个
-  增长：[X] 个
-
-■ 测评对比（若有）
-  第 1 次测评：平均 [X] / 满分
-  第 2 次测评：平均 [X] / 满分
-  趋势：[上升/持平/波动]
-
-■ 习惯养成对比
-  课后复习：起点 □有 → 当前 □有（频率：每周 [X] 次）
-  错题整理：起点 □有 → 当前 □有（频率：每周 [X] 次）
-  主动提问：起点 □有 → 当前 □有（频率：每周 [X] 次）
-
-■ 抗挫能力对比
-  起点：[具体表现]
-  当前：[具体表现]
-```
-
-### 7.2 知识点热力图
-
-```text
-┌────────────────────────────────────┐
-│ 知识点得分率热力图                   │
-├────────────────────────────────────┤
-│ 知识点① 🟢 85%  知识点② 🟢 78%    │
-│ 知识点③ 🟡 56%  知识点④ 🟢 82%    │
-│ 知识点⑤ 🔴 32%  知识点⑥ 🟡 65%    │
-│ 知识点⑦ 🟢 88%  知识点⑧ 🟢 91%    │
-└────────────────────────────────────┘
-图例：🔴 < 40% / 🟡 40-70% / 🟢 > 70%
-```
-
-### 7.3 学习轨迹时间线
-
-```text
-■ 学习里程碑
-  [日期]：入学 / 试听 → 正式学员
-  [日期]：[X 章节] 完结
-  [日期]：第一次主动提问
-  [日期]：第一次错题本自整理
-  [日期]：第一次满分/突破
-  [日期]：本次报告
-```
-
----
-
-## 八、续费建议生成
-
-### 8.1 课时包推荐逻辑
-
-```text
-■ 基于学习节奏
-  当前每周 [N] 课时
-  → 推荐课时包 = 每周 [N] 课时 × 目标周数 [N]
-
-■ 基于学习目标
-  短期目标（1 个月）：[N] 课时
-  中期目标（3 个月）：[N] 课时
-  长期目标（学期）：[N] 课时
-
-■ 基于续费节点
-  课时包 70% 触发续费
-  续费提醒：[日期] 前完成
-```
-
-### 8.2 课时包选项
-
-```text
-■ 小包（10 课时）
-  适合：短期试学 / 假期短期课
-  时长：约 [X] 周
-  特点：灵活、可调整
-
-■ 中包（30 课时）
-  适合：稳定期学员
-  时长：约 [X] 周
-  特点：性价比高、覆盖完整单元
-
-■ 学期包（60+ 课时）
-  适合：长期学员
-  时长：约 [X] 周 / 整个学期
-  特点：最优惠、稳定性最强
-```
-
-### 8.3 续费优惠
-
-```text
-■ 优惠类型
-  · 早鸟优惠：到期前 14 天续费 [X] 折
-  · 升级优惠：从小包升中包 [X] 折
-  · 老学员优惠：连续 [N] 期续费 [X] 折
-  · 推荐优惠：推荐新学员 [X] 优惠
-
-⚠️ 优惠不是核心驱动
-  续费核心是：学员真实进步 + 家长真实认可
-  优惠只是"顺手"，不是"诱饵"
-```
-
----
-
-## 九、续费沟通话术
-
-> 📎 完整话术见 `references/renewal-communication-scripts.md`（续费主话术 / 家长犹豫应对 / 续费困难处理三套完整话术）
-
----
-
 ## 十、数据来源与隐私
+
+> 本节其余细化子项已收纳至 `references/extended-playbook.md`。
 
 ### 10.1 数据来源
 
 ```text
-✅ 来源：
-  · lesson-log（课后记录）
-  · student-analyzer（学情分析）
-  · solo-dashboard（课时/课时包）
-  · 测评数据（exam-designer 反馈）
+✅ 来源（全部是工作空间的真实字段）：
+  · workspace.lessonLogs[]（课后记录、perTopicMastery、date）
+  · workspace.homeworkFollowups[]（status、overdueDays、mainErrors）
+  · workspace.progressEvidence[]（进步证据、confidenceLevel）
+  · workspace.coursePackageLedger[]（课时数量、起止日期、待确认条目）
+  · workspace.studentCards[]（目标、已确认弱项、授权位）
 
 ❌ 不允许：
-  · 编造或夸大进步数据
-  · 引用未经记录的数据
-  · 估算代替实际
+  · 编造或夸大进展
+  · 引用未记录的数据（"我记得他上次…"）
+  · 用估算代替实际（"大概做对了七成"）
+  · 把定性判断换算成百分比
+  · 引用 confidenceLevel 为 insufficient_sample 的证据下结论
+    （🔴 样本不足的只能作为观察提一句，不进"进步"段）
 ```
 
 ### 10.2 隐私保护
 
 ```text
 ✅ 报告中可使用：
-  化名（化名 A、小米等）
-  客观数据（课时/频率/百分比）
+  化名（小A、小米等）
+  可核对的数据（课时数、题数、次数、日期）
   行为描述
 
 ❌ 报告中禁止：
-  真实姓名
-  家庭信息
-  家庭经济
-  家庭关系
+  真实姓名、联系方式
+  家庭信息、家庭经济、家庭关系
+  情绪推测与心理标签
+  没有出处的百分比
+  "差生""基础太差""不用功"这类长期标签
 ```
 
----
+### 10.3 任何家长可见输出之前
 
-## 十一、与上游/下游 SKILL 的协作
-
-### 11.1 协作流图
+"家长可见"包括：家长版报告、要发给家长的续课话术、老师准备口头转述给家长的段落。三者一视同仁，生成前都要过这三道：
 
 ```text
-              ┌────────────────────────┐
-              │ xiaozhi-teach-         │
-              │  lesson-log            │
-              │ （课后记录）           │
-              └───────────┬────────────┘
-                          │
-                          ↓
-              ┌────────────────────────┐
-              │ xiaozhi-teach-         │
-              │  student-analyzer      │
-              │ （学情分析）           │
-              └───────────┬────────────┘
-                          │
-                          ↓
-              ┌────────────────────────┐
-              │ xiaozhi-teach-         │
-              │  solo-dashboard         │
-              │ （课时/续费节点）      │
-              └───────────┬────────────┘
-                          │
-                          ↓
-              ┌────────────────────────┐
-              │ xiaozhi-teach-         │
-              │  renewal-report        │
-              │  （本 SKILL）           │
-              └───────────┬────────────┘
-                          │
-                          ↓
-              ┌────────────────────────┐
-              │ xiaozhi-teach-         │
-              │  parent-communication  │
-              │ （续费沟通）           │
-              └────────────────────────┘
+① 查 workspace.studentCards[].consent 的 parentCommunicationAllowed
+     false 或缺失 → 报告只给老师自己看，不生成任何家长可见内容
+② 报告含课堂状态内容时，再查 emotionSharingWithParent
+     false → 删掉状态部分，只留学习事实
+③ 出现危机信号 → 不走本流程，按 shared/crisis-exception.md 处置
 ```
 
-### 11.2 接口
+**发送始终手动**：授权检查通过也只是"可以生成"，不等于"可以发出"。生成的家长版交给老师，由老师自己发；本 SKILL 不发送、不推送，也不代老师安排发送时间。
+
+## 十一、接口
+
+### 11.1 数据流
+
+本 SKILL 自己去工作空间取数，**不需要任何 SKILL 先跑一遍**，也不向任何 SKILL 推送。
+
+```text
+  只读                                 ┌────────────────────┐
+   lessonLogs[]（含 perTopicMastery）─→│ renewal-report     │──→ 三段式报告
+   homeworkFollowups[].mainErrors  ──→ │ （本 SKILL）       │    （生成的段落）
+   progressEvidence[]              ──→ │                    │──→ 续课建议
+   coursePackageLedger[]           ──→ └─────────┬──────────┘
+   studentCards[].consent          ──→           │ 只写这一处
+                                        progressEvidence[]
+                                        （本次报告确认的阶段证据）
+```
+
+### 11.2 读写字段
 
 ```text
 读（均为 solo-teacher-workspace.schema.json 真实字段）：
-  workspace.lessonLogs[].completedContent   → 已完成教学内容
-  workspace.lessonLogs[].masteryStatus      → 掌握度状态
+  workspace.lessonLogs[].date               → 时间线排序依据
+  workspace.lessonLogs[].completedContent   → 已完成的教学内容
+  workspace.lessonLogs[].masteryStatus      → 整体掌握度（五档）
+  workspace.lessonLogs[].perTopicMastery[]  → 逐知识点掌握度（热力图来源之一）
   workspace.lessonLogs[].nextLessonFocus    → 下阶段重点
-  workspace.progressEvidence[].description  → 进步证据
-  workspace.coursePackageLedger[].usedUnits      → 已消耗课时
-  workspace.coursePackageLedger[].remainingUnits → 剩余课时
-  workspace.coursePackageLedger[].renewalAttention → 续费关注标记
-
-  · 学情画像
-    （派生视图，非存储字段：由 student-analyzer 基于
-      workspace.studentCards[].primaryWeaknesses 与
-      workspace.progressEvidence[] 实时计算）
-  · 续费风险标记 riskFlag
-    （派生视图，非存储字段：由 solo-dashboard 基于
-      workspace.coursePackageLedger[].remainingUnits 与
-      renewalAttention 实时计算）
+  workspace.lessonLogs[].studentReaction    → 课堂状态（进报告前查
+                                              emotionSharingWithParent）
+  workspace.homeworkFollowups[].mainErrors[].knowledgePoint / .dimension
+                                            → 错因分布（热力图来源之一）
+  workspace.homeworkFollowups[].task / .status / .overdueDays
+                                            → 课上练习情况对比（按 task 开头的类别，只算课上练习）
+  workspace.progressEvidence[].description / .date / .confidenceLevel
+                                            → 进步证据；🔴 样本不足的不进"进步"段
+  workspace.studentCards[].goals / .primaryWeaknesses / .alias / .gradeBand
+                                            → 目标、已确认弱项、化名、学段
+  workspace.studentCards[].consent          → 授权位（家长版报告的前置）
+  workspace.coursePackageLedger[].usedUnits / .totalUnits /
+      .remainingUnits / .startDate / .expiryDate / .pendingConfirmations[]
+                                            → 节点判断；待确认条目要注明；
+                                              起止日期用来展示现有课时包的跨度；下阶段的跨度按 §8.2 另算
+  workspace.parentCommunicationLogs[].factSummary / .date
+                                            → 已经跟家长说过什么，避免重复
 
 写：
-  workspace.parentCommunicationLogs[]  → 经 parent-communication
-    落库（factSummary / actionSuggestion / sentStatus）；
-    老师确认后发送
+  workspace.progressEvidence[]（evidenceId / studentId / date /
+      evidenceType / description / confidenceLevel）
+      → 本次报告中经老师确认的阶段证据
 
-  · 事实段 factSection
-    （生成的报告段落，非工作空间存储字段；事实来源为
-      workspace.lessonLogs[] 与 workspace.coursePackageLedger[]）
-  · 进步段 progressSection
-    （生成的报告段落，非工作空间存储字段；事实来源为
-      workspace.progressEvidence[] 与 workspace.lessonLogs[].masteryStatus）
-  · 计划段 planSection
-    （生成的报告段落，非工作空间存储字段；事实来源为
-      workspace.lessonLogs[].nextLessonFocus 与
-      workspace.homeworkFollowups[].nextAction）
-  · 续费建议 renewalSuggestion
-    （生成的报告段落，非工作空间存储字段；事实来源为
-      workspace.coursePackageLedger[].remainingUnits 与 renewalAttention）
+本 SKILL 不写：
+  workspace.parentCommunicationLogs[]  → 由 xiaozhi-teach-parent-communication 写
+  workspace.coursePackageLedger[] 的任何数字 → 课时不归本 SKILL 动
+  workspace.studentCards[] 的任何字段 → 学员状态、授权位、保留期与删除
+                                        交 xiaozhi-teach-student-intake
+                                        的档案流程，老师确认后由它改
+
+生成的报告段落（非存储字段）：
+  · 事实段   ← workspace.lessonLogs[] + workspace.coursePackageLedger[]
+  · 进步段   ← workspace.progressEvidence[] + workspace.lessonLogs[].perTopicMastery[]
+               + workspace.homeworkFollowups[].mainErrors[]
+  · 计划段   ← workspace.lessonLogs[].nextLessonFocus
+               + workspace.homeworkFollowups[].nextAction
+  · 续课建议 ← workspace.coursePackageLedger[].remainingUnits / .expiryDate
 ```
 
----
+### 11.3 报告存在哪
 
-## 十二、字段级高敏信息防护
-
-```text
-✅ 报告中可使用化名
-❌ 禁止：真实姓名、家庭信息、家长身份
-✅ 报告中数据可使用具体百分比/课时数
-❌ 禁止：使用"绝对保证"等承诺
-✅ 报告可展示行为进步
-❌ 禁止：贴长期标签（"差生""笨"等）
-```
-
----
-
-## 十三、行为准则
-
-| ✅ 应该做 | ❌ 不能做 |
-|---------|---------|
-| 报告基于真实数据 | 编造或夸大进步 |
-| 事实+进步+计划三段式 | 流水账式罗列 |
-| 进步可视化展示 | 模糊描述 |
-| 续费基于真实进步 | 续费 = 销售话术 |
-| 续费沟通提供选项 | 续费 = 强行推销 |
-| 体面处理续费困难 | 强行挽留/诋毁 |
-| 写回数据脱敏 | 公开报告暴露真实姓名 |
-| 老师确认后发送 | AI 自动发送报告 |
+报告本身**不落库**——它是一次性生成的文本，老师复制走即可。需要留痕的只有两样：报告里确认下来的阶段证据（写 `progressEvidence[]`），以及老师真的把报告发给家长后由 `parent-communication` 记的那一条 `parentCommunicationLogs[]`。这样下次出报告时，读到的还是原始记录，不会出现"报告引用报告"的层层转述。
 
 ---
 
 ## 十四、与其他 SKILL 的协同清单
 
 ```text
-阶段报告与续课助手
-    <── xiaozhi-teach-lesson-log（课后记录）
-    <── xiaozhi-teach-student-analyzer（学情分析）
-    <── xiaozhi-teach-solo-dashboard（课时/续费节点）
-    ──→ xiaozhi-teach-parent-communication（续费沟通）
-    ──→ xiaozhi-teach-solo-dashboard（续费记录）
-    ──→ xiaozhi-teach-renewal-report 自身（历史报告）
+阶段报告与续课助手（自成闭环，不需要前置 SKILL）
+    读 workspace.lessonLogs[]           ← lesson-log 写
+    读 workspace.homeworkFollowups[]    ← homework-tracker 写
+    读 workspace.coursePackageLedger[]  ← lesson-log / schedule-manager 写
+    读 workspace.studentCards[]         ← student-intake 写
+    读 workspace.parentCommunicationLogs[] ← parent-communication 写
+    写 workspace.progressEvidence[]     ← 与 homework-tracker 共用（唯一写入处）
+
+  学员状态变更、保留期与删除请求：交 xiaozhi-teach-student-intake
+  的档案生命周期流程，老师逐条确认后由它执行，本 SKILL 不代劳。
+  报告要发给家长时，措辞交 xiaozhi-teach-parent-communication 润色
+  （它写 parentCommunicationLogs 并记 channel），发送由老师本人完成。
+  若装有教师通用包，学情分析类 SKILL 的结论可作为补充素材；未安装时不影响出报告。
 ```
 
 **禁止行为**：
-- 禁止 AI 替老师自动发送报告
-- 禁止编造或夸大进步数据
-- 禁止承诺提分/排名/升学
-- 禁止在报告中暴露真实姓名
-- 禁止强行挽留流失学员
+- 禁止代老师发送报告，禁止代老师安排发送时间
+- 禁止在未指定学员时读取工作空间记录，或跨学员汇总
+- 禁止改动学员卡状态、授权位、保留期，禁止执行删除（转 `xiaozhi-teach-student-intake` 的档案流程）
+- 禁止编造、估算或夸大进展
+- 禁止承诺提分、排名、升学
+- 禁止写学员在学校考试的名次，或拿来和别的学员比较；义务教育阶段学员的学校考试结果写学校给的等级与知识点诊断，不写总分与整卷得分率（`shared/off-campus-training.md` 第六节）
+- 禁止把定性判断换算成百分比
+- 禁止在 `parentCommunicationAllowed` 为 false 时生成家长版报告
+- 禁止在报告中出现真实姓名或联系方式
+- 禁止强行挽留不再继续的学员
+- 禁止起草价格、优惠、折扣、推荐返利与限时话术（§8.3）
 
 ---
 
-## 隐私与数据控制入口
+### 隐私与数据控制入口
+- 查看：「查看我的[阶段报告记录]」
+- 更正：「更正我的[阶段报告记录]」
+- 删除：「删除我的[阶段报告记录]」（删除后不可恢复，会先确认一次）
+  · **范围仅限本 SKILL 自己写的 `progressEvidence[]` 条目。**
+  · 学员卡本身、授权位、保留期、以及“删除这名学员的全部档案”一律**不由本 SKILL 执行**，
+    转 `xiaozhi-teach-student-intake` 的档案生命周期流程，由老师在那里确认。
+- 暂停：「这次不要记忆」（本次会话不读取、不保存任何记录，也不发起回写与交接）/「暂停提醒」
+- 共享控制：「不要共享给其他SKILL」/「不要给家长看」
+- 导出：「导出我的[阶段报告记录]」（以文本形式给出，便于转存）
 
-> 本 SKILL 读写的学员数据存于共享工作空间（`solo-teacher-workspace.schema.json`），涉及未成年人信息，须提供可执行的控制入口。老师本人、或应学员/家长要求，可随时说：
+学员/家长提出时同样适用（由老师核实请求人身份后代为执行），按学员化名定位：「查看 小A 的阶段证据」「删除 小A 的阶段证据」。
+若对方要的是“删除小A 的全部档案”，本 SKILL 只如实转达给老师，由 `xiaozhi-teach-student-intake` 执行——本 SKILL 删不了，也不该删。
 
-- **查看**："查看 [学员化名] 的工作空间记录 / 课表 / 作业 / 报告"
-- **更正**："更正 [学员化名] 的 [某字段]"（覆盖旧值，避免新旧冲突并存）
-- **删除**："删除 [学员化名] 的某条记录 / 全部数据"（流失学员应按约定周期删除）
-- **暂停记录**："这次不要记录 / 暂停记录 [学员化名]"
-- **取消跨 SKILL 共享**："不要把 [学员化名] 的数据共享给其他 SKILL"
-
-**校验要求**：跨 SKILL 共享或建档前，须确认 `consent.crossSkillSharing` / `consent.profileEnabled` 为 true；涉及未成年人敏感信息（真实姓名、出生年月、联系方式等）须经监护人单独同意，默认不收集、不写入（详见 `SECURITY_BASELINE.md`）。
+**校验要求**：生成家长版报告前须确认 `parentCommunicationAllowed` 为 true，含课堂状态内容再确认 `emotionSharingWithParent`；跨 SKILL 共享另需 `crossSkillSharing` 为 true。真实姓名、出生年月、联系方式一律不写入（详见 `SECURITY_BASELINE.md`）。
 
 ---
+
+## 渐进披露扩展索引（按需加载）
+
+- 关联契约与参考：`shared/platform-conventions.md`
+
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：一、核心使命 · 二、触发时机 · 三、核心流程 · 四、阶段报告触发节点 · 五、报告结构（三段式） · 六、阶段报告模板 等），命中具体分支时按需读取。
+- 关联参考与共享契约：`shared/grade-bands.md`
 
 ## 十五、参考资源
 
-- `references/renewal-report-template.md` — 报告模板库
-- `references/stage-report-templates.md` — 阶段报告模板（中期 50% / 续费 70% / 期末三套完整填写模板）
-- `references/renewal-communication-scripts.md` — 续费沟通话术库（主话术 / 家长犹豫应对 / 续费困难处理）
+- `references/stage-report-templates.md` — 阶段报告模板（中期 50% / 续课 70% / 期末三套完整填写模板）
+- 商业版扩展参考（开源基础版已省略） — 续课沟通话术库（主话术 / 家长犹豫 / 不续时的体面结束）
+- `shared/vocab.md` — 掌握度五档、弱项五档、置信度、授权位（唯一来源）
 
 ---
 
@@ -478,3 +234,5 @@ max_round_limit: 15
 >  是让家长看到孩子真实成长后的自然选择。
 >  当你的报告里满是真实的数据、具体的进步、清晰的计划，
 >  家长不会被'说服'——他们会自己做决定。"
+
+> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
