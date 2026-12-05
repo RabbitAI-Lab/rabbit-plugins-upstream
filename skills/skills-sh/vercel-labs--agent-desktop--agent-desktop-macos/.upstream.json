@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/vercel-labs/agent-desktop/agent-desktop-macos",
+  "repo": "vercel-labs/agent-desktop",
+  "skillId": "agent-desktop-macos",
+  "branch": "main",
+  "pushedAt": "2026-12-05T06:06:12Z",
+  "contentHash": "607621c11c3733f83dbe7b3f75cdbfdc4d0e83b858e8aa836ad09fec58134366",
+  "fetchedAt": "2026-12-05T16:28:43.744Z"
+}

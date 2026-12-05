@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/cursor/plugins/reframe",
+  "repo": "cursor/plugins",
+  "skillId": "reframe",
+  "branch": "main",
+  "pushedAt": "2026-12-05T07:20:59Z",
+  "contentHash": "460b720f769435b811749f582d0ca064ebcd2cbe3600c45425eb9f32058e26b0",
+  "fetchedAt": "2026-12-05T16:26:47.467Z"
+}

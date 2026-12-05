@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/google-cloud-filestore-auditing",
+  "repo": "google/skills",
+  "skillId": "google-cloud-filestore-auditing",
+  "branch": "main",
+  "pushedAt": "2026-12-05T01:22:49Z",
+  "contentHash": "8427a7968c4edd20c39df683c6e1c3d84866257488e8e77cf4b65536f8029d7b",
+  "fetchedAt": "2026-12-05T16:28:06.927Z"
+}

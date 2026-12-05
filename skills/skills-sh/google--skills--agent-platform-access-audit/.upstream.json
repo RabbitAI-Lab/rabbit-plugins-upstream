@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/agent-platform-access-audit",
+  "repo": "google/skills",
+  "skillId": "agent-platform-access-audit",
+  "branch": "main",
+  "pushedAt": "2026-12-05T01:22:49Z",
+  "contentHash": "ac4f8e5cdce9141eef538362920b71bfc0b60e8a748ebf66ef90b5e1f94e5b3e",
+  "fetchedAt": "2026-12-05T16:28:07.207Z"
+}

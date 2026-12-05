@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/convex/agent-skills/convex-bundle-size",
+  "repo": "convex/agent-skills",
+  "skillId": "convex-bundle-size",
+  "branch": "main",
+  "pushedAt": "2026-12-04T19:04:08Z",
+  "contentHash": "75f8c0f00c9bf18b0b16dbba9829590d64a25a17b0ac1a445cee1f7e24ac13d7",
+  "fetchedAt": "2026-12-05T16:26:40.552Z"
+}

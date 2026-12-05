@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/spanner-graph-query-tuning",
+  "repo": "google/skills",
+  "skillId": "spanner-graph-query-tuning",
+  "branch": "main",
+  "pushedAt": "2026-12-05T01:22:49Z",
+  "contentHash": "af9114170423e9d378d0061542f3487cdc46aa83835fc99a4cf90eee6c0475dc",
+  "fetchedAt": "2026-12-05T16:28:07.505Z"
+}

@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/convex/agent-skills/convex-optimize",
+  "repo": "convex/agent-skills",
+  "skillId": "convex-optimize",
+  "branch": "main",
+  "pushedAt": "2026-12-04T19:04:08Z",
+  "contentHash": "7d048cd19e0649c95efa1f8f0f677e840044f7b1d46a0db9949b86605202bee5",
+  "fetchedAt": "2026-12-05T16:26:40.538Z"
+}
