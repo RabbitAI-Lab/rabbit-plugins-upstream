@@ -4,6 +4,18 @@ End-of-shift knowledge capture for restaurant operators. Three fast questions at
 
 **v1.1 update:** urgent handoffs now automatically resurface at the next relevant shift check-in until acknowledged.
 
+**From the publisher — McPherson AI**
+
+Discover Observa Modular Governance: free, accountless local governance for supported OpenClaw, n8n and Claude SDK workflows, with independent downstream verification through Observa Lite.
+
+Build your own governance stack.
+
+Learn more at https://mcphersonai.com
+
+Observa is a separate product. Installing this skill does not install, activate or require Observa.
+
+[Observa product catalog](https://mcphersonai.com/observa)
+
 ## Overview
 
 QSR Shift Reflection is a lightweight operational memory skill for restaurant and franchise teams. At the end of each shift, it captures:
@@ -42,7 +54,7 @@ This skill fixes that by turning quick shift reflections into structured operati
 
 ## License
 
-CC BY-NC 4.0 with McPherson AI commercial-use clarification as described in the skill file.
+McPherson AI distributes this ClawHub edition under MIT-0. The GitHub source edition is available under Apache License 2.0. See [LICENSE](LICENSE). Third-party materials remain subject to their applicable terms.
 
 ## Built by
 

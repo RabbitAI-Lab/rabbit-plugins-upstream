@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/aws-alert-handler",
   "slug": "aws-alert-handler",
   "ownerHandle": null,
-  "version": "0.1.1",
-  "updatedAt": 1778492854429,
-  "contentHash": "65986e21e5f571e4dcd96e80261d38a5b2a18458de1831cc0564406e43c9048c",
-  "fetchedAt": "2026-07-26T19:16:13.502Z"
+  "version": "0.2.0",
+  "updatedAt": 1796097966829,
+  "contentHash": "faf2c6bd04c5d6480fde6be9aa577ee454ef4a5cb70faa72fc1c22af0ef84696",
+  "fetchedAt": "2026-12-05T16:35:40.109Z"
 }

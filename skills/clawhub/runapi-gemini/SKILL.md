@@ -1,251 +1,141 @@
 ---
 name: gemini
-description: Call the Gemini API (the Gemini 2.5 and 3 series) through RunAPI using the official OpenAI SDK or Gemini contents clients. Use when the user asks for Gemini chat, streaming completions, multimodal vision input, Google Search grounding, structured output, reasoning effort, or to point an existing OpenAI or Gemini client at RunAPI as the base URL.
+description: Call Gemini 2.5, 3, and 4 series models through RunAPI using Gemini contents clients. Use for Gemini chat, streaming, multimodal input, grounding, structured output, reasoning, or an existing compatibility client that needs the conditional reference.
 documentation: https://runapi.ai/models/gemini.md
 provider_page: https://runapi.ai/providers/google.md
 catalog: https://runapi.ai/models.md
 metadata:
   openclaw:
     homepage: https://runapi.ai/models/gemini
-    primaryEnv: RUNAPI_TOKEN
+    primaryEnv: GEMINI_API_KEY
     requires:
-      env:
-      - RUNAPI_TOKEN
+      env: [GEMINI_API_KEY, GEMINI_BASE_URL]
     envVars:
-    - name: RUNAPI_TOKEN
-      required: true
-      description: RunAPI API key used for Gemini requests.
-    - name: GOOGLE_API_KEY
-      required: false
-      description: Optional alias when using Gemini contents streaming examples.
-    - name: GOOGLE_GENAI_BASE_URL
-      required: false
-      description: Optional Gemini client base URL override for RunAPI.
+    - {name: GEMINI_API_KEY, required: true, description: RunAPI API key used by Gemini contents clients.}
+    - {name: GEMINI_BASE_URL, required: true, description: Set to https://runapi.ai for Gemini on RunAPI.}
 ---
 
 # Gemini on RunAPI
 
-Gemini on RunAPI exposes **two request styles**:
+Use Gemini contents at `https://runapi.ai` with `generateContent` or
+`streamGenerateContent` as the primary protocol.
 
-| Request style | Endpoint | Use when |
-|---|---|---|
-| OpenAI-compatible | `POST /v1/chat/completions` | You already use the OpenAI SDK or any OpenAI client |
-| Gemini contents | `POST /v1beta/models/<model>:generateContent` or `:streamGenerateContent` | You use a Gemini SDK/client with `contents` requests |
+## Primary protocol recipe
 
-Both accept the same RunAPI API Key.
+### Authenticate
 
-## Setup
+Set `GEMINI_API_KEY` to a RunAPI API key and the Gemini client base URL to
+`https://runapi.ai`. Raw requests send the key with `x-goog-api-key`.
 
-```dotenv
-RUNAPI_TOKEN=YOUR_RUNAPI_TOKEN
-```
-
-Get a RunAPI API Key at <https://runapi.ai/api_keys>.
-
-### OpenAI-compatible setup
-
-```python
-from openai import OpenAI
-
-client = OpenAI(
-    api_key="YOUR_RUNAPI_TOKEN",
-    base_url="https://runapi.ai/v1",
-)
-```
-
-```typescript
-import OpenAI from "openai";
-
-const client = new OpenAI({
-  apiKey: "YOUR_RUNAPI_TOKEN",
-  baseURL: "https://runapi.ai/v1",
-});
-```
-
-### Gemini contents setup
-
-```bash
-export GOOGLE_API_KEY=YOUR_RUNAPI_TOKEN
-export GOOGLE_GENAI_BASE_URL=https://runapi.ai
-```
-
-## Core recipe — OpenAI-compatible
-
-```python
-response = client.chat.completions.create(
-    model="gemini-2.5-flash",
-    messages=[{"role": "user", "content": "Explain quantum computing simply."}],
-    reasoning_effort="high",
-)
-print(response.choices[0].message.content)
-print(response.usage)
-```
-
-```typescript
-const response = await client.chat.completions.create({
-  model: "gemini-2.5-flash",
-  messages: [{ role: "user", content: "Explain quantum computing simply." }],
-});
-```
-
-```bash
-curl -X POST "https://runapi.ai/v1/chat/completions" \
-  -H "x-api-key: YOUR_RUNAPI_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "gemini-2.5-flash",
-    "messages": [{"role": "user", "content": "Explain quantum computing simply."}]
-  }'
-```
-
-## Core recipe — Gemini contents
+### Send request
 
 ```bash
 curl -X POST \
-  "https://runapi.ai/v1beta/models/gemini-3-flash-preview:streamGenerateContent" \
-  -H "x-goog-api-key: YOUR_RUNAPI_TOKEN" \
+  "https://runapi.ai/v1beta/models/gemini-3.7-flash:streamGenerateContent" \
+  -H "x-goog-api-key: $GEMINI_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{
-    "contents": [
-      { "role": "user", "parts": [{ "text": "Hello!" }] }
-    ]
-  }'
+  -d '{"contents":[{"role":"user","parts":[{"text":"Summarize this review."}]}]}'
 ```
 
-For `gemini-3-flash-preview` and `gemini-3.5-flash`, RunAPI uses the native
-Gemini `streamGenerateContent` route. For other callable Gemini models, RunAPI
-accepts Gemini `contents` requests and bridges them to the OpenAI-compatible
-chat request format. Use the official Gemini SDKs when an existing application
-already sends `contents` requests; for new app code, prefer the
-OpenAI-compatible setup.
+Use `generateContent` only when the selected model supports synchronous output;
+`gemini-3.7-flash` accepts only `streamGenerateContent`. For this model, native
+tools are limited to `functionDeclarations` and the `googleSearch` tool with an
+empty object payload;
+native thinking is limited to `generationConfig.thinkingConfig.includeThoughts`
+and `thinkingLevel` of `low` or `high`.
 
-## Streaming (OpenAI-compatible)
+### Gemini 4 Neon boundaries
 
-```python
-stream = client.chat.completions.create(
-    model="gemini-2.5-flash",
-    messages=[{"role": "user", "content": "Write a haiku about coding."}],
-    stream=True,
-)
-for chunk in stream:
-    delta = chunk.choices[0].delta.content
-    if delta:
-        print(delta, end="", flush=True)
-```
+Use `gemini-4-neon` with native `streamGenerateContent`, or Chat Completions
+with `messages` and optional `stream: true`. RunAPI bridges Responses, Messages,
+and synchronous `generateContent` through Chat Completions. Gemini requests use
+`contents`. This model supports chat only. Agent loops, function tools, and search
+are not verified public capabilities.
 
-Streaming runs through a regional edge proxy so the request does not hold a
-Rails/Puma thread. Long generations should always stream.
+Input, thinking, and output share 1,048,576 tokens. The default output budget is
+65,536 tokens, including thinking. Set native
+`generationConfig.thinkingConfig.thinkingLevel`, or compatible
+`reasoning_effort`, to `low`, `medium`, `high`, or `xhigh`. The default is `high`.
+`minimal` is ignored. `temperature`, `topP`, and `topK` have no effect.
 
-## Vision / multimodal
+Send at most ten media files per request. Compatible messages use `image_url`
+for all media types. Native parts use `file_data` or `inline_data`. Requests
+exceeding these limits are rejected. Requests return a response or stream with
+terminal Usage; there is no task polling or callback.
 
-```json
-{
-  "model": "gemini-2.5-flash",
-  "messages": [
-    {
-      "role": "user",
-      "content": [
-        { "type": "text", "text": "What is in this image?" },
-        { "type": "image_url", "image_url": { "url": "https://runapi.ai/img.jpg" } }
-      ]
-    }
-  ]
-}
-```
+### Gemini 4 Argon boundaries
 
-Standard OpenAI multimodal block for the OpenAI-compatible endpoint. For the
-`contents` streaming endpoint, embed image data as `parts[].inlineData` or
-`parts[].fileData`.
+Use `gemini-4-argon` with native `streamGenerateContent`, or Chat Completions
+with `messages` and optional `stream: true`. RunAPI bridges Responses, Messages,
+and synchronous `generateContent` through Chat Completions. Gemini requests use
+`contents`. This model supports chat only. Agent loops, function tools, and search
+are not verified public capabilities.
 
-## Google Search grounding
+Input, thinking, and output share 1,048,576 tokens. The default synchronous
+output budget is 65,536 tokens, including thinking. Set native
+`generationConfig.thinkingConfig.thinkingLevel`, or compatible
+`reasoning_effort`, to `low` or `high`, with optional `includeThoughts` /
+`include_thoughts`.
 
-```json
-{
-  "model": "gemini-2.5-pro",
-  "messages": [
-    { "role": "user", "content": "Latest news on Gemini 3." }
-  ],
-  "tools": [
-    { "type": "function", "function": { "name": "googleSearch" } }
-  ]
-}
-```
+Send at most ten media files per request. Compatible messages use `image_url`
+for all media types. Native parts use `file_data` or `inline_data`. Requests
+exceeding these limits are rejected. Requests return a response or stream with
+terminal Usage; there is no task polling or callback.
 
-Available on `gemini-2.5-flash`, `gemini-2.5-pro`, and `gemini-3.1-pro-preview`.
+### Verify result
 
-## Structured output
+For `gemini-4-hydrogen`, both generation methods are available. Send nonempty
+`contents`. Set `generationConfig.thinkingConfig.thinkingLevel` to `low`,
+`medium`, `high`, or `xhigh`; omitting it uses `high`. `includeThoughts` is
+optional. Text and up to 10 media files are accepted through `inlineData` or
+`fileData`. Single-turn custom `functionDeclarations` are supported. Hosted
+search, function response history, continuation, and agent workflows are
+unsupported. Load the compatibility reference for Chat fields.
 
-```json
-{
-  "model": "gemini-2.5-flash",
-  "messages": [{ "role": "user", "content": "Give me one person object." }],
-  "response_format": {
-    "type": "json_schema",
-    "json_schema": {
-      "name": "person",
-      "schema": {
-        "type": "object",
-        "properties": { "name": { "type": "string" }, "age": { "type": "integer" } },
-        "required": ["name", "age"]
-      }
-    }
-  }
-}
-```
+Require candidate content, terminal `finishReason`, and `usageMetadata`. A
+stream is complete only after the terminal candidate and Usage; an HTTP 2xx
+without both is incomplete.
 
-## Reasoning effort
+### Stop boundaries
 
-Supported on `gemini-2.5-pro`, `gemini-3.1-pro-preview`, and
-`gemini-3-flash-preview` — pass `reasoning_effort: "low" | "medium" | "high"`.
+Correct a rejected shape once using the structured error. Retry transport once
+only before any candidate or Usage and when replay is safe. Record a terminal
+error and stop without changing model or protocol.
 
-## List models
+Gemini 4 Carbon uses `streamGenerateContent` for native output and Chat
+Completions for synchronous or streaming output. It supports single-turn tool
+declarations, with `low`, `medium` and `high` reasoning levels. The default is
+`medium`. Agent loops, stateful continuation and tool-result replay are
+unsupported. Send at most 10 input files.
 
-```bash
-curl https://runapi.ai/v1beta/models -H "x-api-key: YOUR_RUNAPI_TOKEN"
-```
+[Pricing](https://runapi.ai/models/gemini/4-carbon.md)
 
-Or via the OpenAI-style path:
+## Compatibility protocols
 
-```bash
-curl https://runapi.ai/v1/models \
-  -H "Authorization: Bearer YOUR_RUNAPI_TOKEN"
-```
+Load [compatibility protocols](references/compatibility-protocols.md) only when an existing client requires OpenAI-compatible Chat Completions.
 
 ## Supported models
 
-| Model ID | Capabilities |
+| Model ID | Use when |
 |---|---|
-| `gemini-3.5-flash` | Streaming `contents` requests, multimodal, function calling, thoughts |
-| `gemini-3.1-pro-preview` | Chat, multimodal, structured output, reasoning effort |
-| `gemini-3-flash-preview` | Chat, multimodal, function calling, structured output, reasoning effort |
-| `gemini-2.5-pro` | Chat, multimodal, Google Search, structured output, reasoning effort |
-| `gemini-2.5-flash` | Chat, multimodal, Google Search, structured output, thoughts |
+| `gemini-4-hydrogen` | Text and up to 10 media files; four thinking levels, single-turn function declarations, no hosted tools or agent workflows |
+| `gemini-4-carbon` | Multimodal chat and native SSE with single-turn tools; agent loops and tool-result replay are unsupported |
+| `gemini-4-neon` | Chat Completions with synchronous or streaming output and native Gemini streaming; chat only, agent use unverified |
+| `gemini-4-argon` | Chat Completions with synchronous or streaming output and native Gemini streaming; chat only, agent use unverified |
+| `gemini-3.8-flash` | Fast text-only chat and function calling; image, audio, and file input are rejected |
+| `gemini-3.7-flash` | Fast streaming chat; use native tools/search grounding only with Gemini contents |
+| `gemini-3.6-flash` | Fast current-generation multimodal requests |
+| `gemini-3.5-flash` | Fast multimodal and function-calling requests |
+| `gemini-3.5-flash-lite` | Lightweight text generation with native Gemini streaming |
+| `gemini-3.1-pro-preview` | Complex multimodal and reasoning requests |
+| `gemini-3.1-flash-lite` | Lightweight text-only requests; image, audio, and file input are rejected |
+| `gemini-3-flash-preview` | Preview flash workloads |
+| `gemini-2.5-pro` | Stable high-quality multimodal requests |
+| `gemini-2.5-flash` | Stable fast multimodal requests |
+| `gemini-2.5-flash-lite` | Lightweight text-only requests; image, audio, and file input are rejected |
 
-`gemini-flash-latest` resolves to `gemini-3-flash-preview`.
+## References
 
-## Connect Gemini CLI itself
-
-```bash
-export GOOGLE_API_KEY=YOUR_RUNAPI_TOKEN
-export GOOGLE_GENAI_BASE_URL=https://runapi.ai
-gemini
-```
-
-## Agent rules
-
-- Use the OpenAI-compatible endpoint for new app code. Use Gemini `contents`
-  paths when an existing client already sends `contents` requests.
-- Native Gemini streaming is available for `gemini-3-flash-preview` and
-  `gemini-3.5-flash`; other callable Gemini models accept `contents` requests
-  through a RunAPI protocol bridge.
-- Use streaming for any response longer than a few hundred tokens. Do not
-  hold the agent on a long blocking request.
-- Google Search grounding uses a `googleSearch` function tool.
-- Pricing, rate limits, quotas — link to <https://runapi.ai/models/gemini.md>,
-  not this skill file.
-
-## Routing
-
-- Model page: <https://runapi.ai/models/gemini.md>
-- Provider page: <https://runapi.ai/providers/google.md>
-- Catalog: <https://runapi.ai/models.md>
+- <https://runapi.ai/models/gemini.md>
+- <https://runapi.ai/providers/google.md>
+- <https://runapi.ai/models.md>

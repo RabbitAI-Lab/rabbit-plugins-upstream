@@ -66,6 +66,30 @@ export interface SignedPayment {
   validUntilLedger: number;
 }
 
+/** Check the complete simulated authority against the exact locally built transfer. */
+export function checkedTransferAuthorization(
+  entries: xdr.SorobanAuthorizationEntry[] | undefined,
+  op: xdr.Operation,
+  signer: string,
+): xdr.SorobanAuthorizationEntry {
+  if (entries?.length !== 1) throw new Error("Expected exactly one payment authorization.");
+  const entry = entries[0];
+  const credentials = entry.credentials();
+  if (credentials.switch().name !== "sorobanCredentialsAddress" ||
+      Address.fromScAddress(credentials.address().address()).toString() !== signer) {
+    throw new Error("Payment authorization must belong to the payer.");
+  }
+  const transfer = op.body().invokeHostFunctionOp().hostFunction().invokeContract();
+  const expected = new xdr.SorobanAuthorizedInvocation({
+    function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(transfer),
+    subInvocations: [],
+  });
+  if (!entry.rootInvocation().toXDR().equals(expected.toXDR())) {
+    throw new Error("Simulated authorization differs from the approved transfer.");
+  }
+  return entry;
+}
+
 /**
  * Sign a SAC transfer.
  *
@@ -110,19 +134,28 @@ export async function signSacTransfer(
   }
 
   const latestLedger = sim.latestLedger;
-  const ledgerCloseSeconds = 5;
+  // How long the signed auth entry stays valid, expressed in ledgers.
+  //
+  // A verifying facilitator recomputes this window and rejects an entry
+  // that reaches further than its own — x402's ExactStellarScheme uses
+  // `ceil(maxTimeoutSeconds / measuredCloseTime) + 2` and answers
+  // `invalid_exact_stellar_signature_expiration_too_far` otherwise.
+  // It measures close time live from Horizon; we cannot know that value
+  // without an extra round trip, so we assume a SLOWER ledger than
+  // reality, which yields a SHORTER window than any verifier will allow.
+  //
+  // Erring short is the safe direction: an entry that expires early
+  // fails a payment, while one that reaches too far is refused outright
+  // — and neither can move funds. Mainnet closed at ~5.56s when this was
+  // measured (2026-07-31), where 5 produced 60 ledgers against a limit
+  // of 57 and every x402 payment was rejected.
+  const CONSERVATIVE_LEDGER_CLOSE_SECONDS = 6;
   const validUntilLedger =
-    latestLedger + Math.ceil(req.maxTimeoutSeconds / ledgerCloseSeconds);
+    latestLedger +
+    Math.ceil(req.maxTimeoutSeconds / CONSERVATIVE_LEDGER_CLOSE_SECONDS);
 
-  if (!sim.result || !sim.result.auth) {
-    throw new Error("Simulation returned no auth entries");
-  }
-
-  const signedAuthEntries = await Promise.all(
-    sim.result.auth.map((entry: xdr.SorobanAuthorizationEntry) =>
-      authorizeEntry(entry, keypair, validUntilLedger, networkPassphrase),
-    ),
-  );
+  const transferAuth = checkedTransferAuthorization(sim.result?.auth, op, signerPubkey);
+  const signedAuth = await authorizeEntry(transferAuth, keypair, validUntilLedger, networkPassphrase);
 
   const preparedTx = rpc.assembleTransaction(builtTx, sim).build();
 
@@ -144,7 +177,7 @@ export async function signSacTransfer(
     .operations()[0]
     .body()
     .invokeHostFunctionOp()
-    .auth(signedAuthEntries);
+    .auth([signedAuth]);
 
   return {
     transactionXdr: envelope.toXDR("base64"),

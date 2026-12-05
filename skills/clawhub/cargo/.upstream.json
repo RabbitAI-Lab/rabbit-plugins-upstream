@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/cargo",
   "slug": "cargo",
   "ownerHandle": null,
-  "version": "1.15.0",
-  "updatedAt": 1785007172509,
-  "contentHash": "10c749c1fc162fc26284077b2a36f2529b4a4ee16d1ebd4828a8b3dad7f34dfa",
-  "fetchedAt": "2026-07-26T18:03:53.036Z"
+  "version": "1.37.3",
+  "updatedAt": 1796431483817,
+  "contentHash": "ea530d3a8594ba9dc9d2933bbd73e708e3cdc10363b72255e72a38aed9e0a5a4",
+  "fetchedAt": "2026-12-05T16:29:31.206Z"
 }

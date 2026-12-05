@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/agent-bom-scan",
   "slug": "agent-bom-scan",
   "ownerHandle": null,
-  "version": "0.98.0",
-  "updatedAt": 1784946321374,
-  "contentHash": "6b481f34299fbf047ac14253bafb976c2a54b2637b88db48b392a77fbc015ff5",
-  "fetchedAt": "2026-07-26T18:04:21.069Z"
+  "version": "0.115.7",
+  "updatedAt": 1796427720094,
+  "contentHash": "215fa4403813c7930b3b94366679e8240ebaa265b1dc6a8f931fd0db2865b70d",
+  "fetchedAt": "2026-12-05T16:29:47.161Z"
 }

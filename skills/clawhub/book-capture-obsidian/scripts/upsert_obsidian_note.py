@@ -4,27 +4,58 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import re
 import sys
 import unicodedata
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 from typing import Any, Dict, List, Optional, Tuple
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from common_config import get_env_str
+from common_atomic import PublicationError, publish_text
+from common_config import get_env_csv, get_env_str
 from common_isbn import isbn13_to_isbn10, normalize_isbn
 from common_json import fail_and_print, make_result, print_json, read_json_file
+from common_markdown import inert_markdown
 
 STAGE = "upsert_obsidian_note"
 BEGIN_MARKER = "<!-- BOOK_CAPTURE:BEGIN AUTO -->"
 END_MARKER = "<!-- BOOK_CAPTURE:END AUTO -->"
+USER_MARKER = "<!-- BOOK_CAPTURE:USER_NOTES -->"
 
 MetadataDict = Dict[str, Any]
+
+# Generated headings and fallback text. Set BOOK_CAPTURE_NOTE_LANGUAGE=pt for
+# Portuguese notes; anything else uses English.
+NOTE_LABELS: Dict[str, Dict[str, str]] = {
+    "en": {
+        "summary": "Summary",
+        "related": "Related",
+        "fallback": "Book by {authors}, published by {publisher} ({year}).",
+        "unknown_author": "unknown author",
+        "unknown_publisher": "unknown publisher",
+        "unknown_year": "unknown year",
+    },
+    "pt": {
+        "summary": "Sinopse",
+        "related": "Relacionados",
+        "fallback": "Obra de {authors}, publicada por {publisher} ({year}).",
+        "unknown_author": "autor desconhecido",
+        "unknown_publisher": "editora desconhecida",
+        "unknown_year": "ano desconhecido",
+    },
+}
+
+
+def _note_labels() -> Dict[str, str]:
+    language = get_env_str("BOOK_CAPTURE_NOTE_LANGUAGE", "en").lower()
+    return NOTE_LABELS.get(language[:2], NOTE_LABELS["en"])
 
 SHELF_BASE_TAGS: Dict[str, List[str]] = {
     "bios": ["biography"],
@@ -158,7 +189,7 @@ def _dedupe_preserve(values: List[str]) -> List[str]:
 
 
 def _clean_summary(value: Any) -> Optional[str]:
-    text = str(value or "").strip()
+    text = str(value or "").strip().replace("\r\n", "\n").replace("\r", "\n")
     if not text:
         return None
     text = html.unescape(text)
@@ -250,6 +281,33 @@ def _series_tag(value: str) -> str:
     return text.strip()
 
 
+def _identity_text(value: Any) -> str:
+    # Fuzzy title matching is not identity; retain accents and punctuation.
+    return " ".join(unicodedata.normalize("NFKC", str(value or "")).casefold().split())
+
+
+def _capture_key(metadata: MetadataDict) -> Optional[str]:
+    url = urlparse(metadata.get("source_url") or "")
+    provider = None
+    if url.hostname == "openlibrary.org":
+        match = re.match(r"^/(works/OL[0-9]+W|books/OL[0-9]+M)(?:/|$)", url.path)
+        if match:
+            provider = "openlibrary:" + match.group(1)
+    elif url.hostname in {"books.google.com", "www.books.google.com"}:
+        volume = parse_qs(url.query).get("id", [""])[0]
+        if re.fullmatch(r"[A-Za-z0-9_-]+", volume):
+            provider = "google_books:" + volume
+    authors = metadata.get("authors") or []
+    if not provider and not authors:
+        return None
+    # Work IDs do not establish edition identity. Include available copy hints.
+    parts = [provider or "title-author", _identity_text(metadata["title"]),
+             [_identity_text(a) for a in authors],
+             _identity_text(metadata.get("publisher")), metadata.get("year")]
+    digest = hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode("utf-8")).hexdigest()
+    return "capture-v1:" + digest
+
+
 def _prepare_metadata(payload: MetadataDict) -> Tuple[Optional[str], Optional[str], Optional[MetadataDict], Optional[MetadataDict], Optional[str]]:
     """Accept envelope and raw metadata payload contracts."""
     if not isinstance(payload, dict):
@@ -282,9 +340,6 @@ def _prepare_metadata(payload: MetadataDict) -> Tuple[Optional[str], Optional[st
         or ""
     ).strip() or None
 
-    if not isbn13 and not goodreads_book_id:
-        return None, None, None, None, "metadata payload missing valid isbn or legacy goodreads id"
-
     categories_raw = _as_str_list(metadata.get("categories") or [])
     categories = _dedupe_preserve([_normalize_tag(value) for value in categories_raw if _normalize_tag(value)])
 
@@ -315,6 +370,11 @@ def _prepare_metadata(payload: MetadataDict) -> Tuple[Optional[str], Optional[st
                 clean_metadata["page_count"] = None
     except Exception:
         clean_metadata["page_count"] = None
+
+    if not isbn13 and not goodreads_book_id:
+        clean_metadata["capture_key"] = _capture_key(clean_metadata)
+        if not clean_metadata["capture_key"]:
+            return None, None, None, None, "non-ISBN capture requires a provider identity or title and author"
 
     shelf = str(payload.get("shelf") or goodreads.get("exclusive_shelf") or "inbox").strip().lower() or "inbox"
     shelf_norm = _normalize_tag(shelf)
@@ -357,17 +417,18 @@ def _render_managed_block(
     extras: MetadataDict,
     related_links: Optional[List[str]] = None,
 ) -> str:
-    _ = goodreads_book_id  # legacy compatibility; no longer written to frontmatter
     isbn10 = isbn13_to_isbn10(isbn13) if isbn13 else None
     authors = metadata.get("authors") or []
     published_year = metadata.get("year") or _parse_year_from_date(metadata.get("published_date"))
     tags = extras.get("tags") or []
+    labels = _note_labels()
     summary = _clean_summary(metadata.get("description"))
     if not summary:
-        author_text = ", ".join(authors) if authors else "Unknown author"
-        publisher_text = metadata.get("publisher") or "Unknown publisher"
-        year_text = str(published_year) if published_year else "unknown year"
-        summary = f"Obra de {author_text}, publicada por {publisher_text} ({year_text})."
+        summary = labels["fallback"].format(
+            authors=", ".join(authors) if authors else labels["unknown_author"],
+            publisher=metadata.get("publisher") or labels["unknown_publisher"],
+            year=str(published_year) if published_year else labels["unknown_year"],
+        )
 
     frontmatter_lines = [
         "---",
@@ -385,23 +446,29 @@ def _render_managed_block(
         "tags:",
         _yaml_list(tags),
     ]
+    if goodreads_book_id:
+        # Retain this compatible key even when ISBN identity is also known.
+        frontmatter_lines.append(f"goodreads_book_id: {_yaml_scalar(goodreads_book_id)}")
+
+    if metadata.get("capture_key"):
+        frontmatter_lines.append("capture_key: " + _yaml_scalar(metadata["capture_key"]))
 
     frontmatter_lines.append("---")
 
     body_lines = [
         *frontmatter_lines,
         "",
-        f"# {metadata['title']}",
+        f"# {inert_markdown(metadata['title'])}",
         "",
-        "## Sinopse",
-        summary,
+        f"## {labels['summary']}",
+        inert_markdown(summary),
     ]
 
     links = [link for link in (related_links or []) if link]
     if links:
         body_lines.extend([
             "",
-            "## Related",
+            f"## {labels['related']}",
             *[f"- {link}" for link in links],
         ])
 
@@ -421,29 +488,81 @@ def _split_by_markers(content: str) -> Tuple[bool, str, str]:
 
 
 def _extract_user_notes(existing: str) -> str:
-    marker = "## User Notes"
-    idx = existing.find(marker)
-    if idx != -1:
-        return existing[idx:].strip() + "\n"
+    # Frontmatter and legacy generated blocks cannot impersonate user headings.
+    fm_end = re.search(r"\r?\n---\r?\n", existing[4:]) if existing.startswith(("---\n", "---\r\n")) else None
+    body_start = 4 + fm_end.end() if fm_end else 0
+    body = existing[body_start:]
+    boundary = re.search(r"(?m)^" + re.escape(USER_MARKER) + r"[ \t]*\r?$", body)
+    heading = re.search(r"(?m)^## User Notes[ \t]*\r?$", body)
+    legacy_begin = body.find(BEGIN_MARKER)
+    # The earliest established user section wins over marker examples inside it.
+    candidates = [(m.start(), kind, m) for kind, m in (("heading", heading), ("boundary", boundary)) if m]
+    first = min(candidates, default=None, key=lambda item: item[0])
+    if first and (legacy_begin < 0 or first[0] < legacy_begin):
+        _, kind, match = first
+        suffix = body[match.start():] if kind == "heading" else body[match.end():]
+        return suffix[1:] if kind == "boundary" and suffix.startswith("\n") else suffix
+    # Either user boundary inside an apparent old block is ambiguous (it
+    # may be a marker example spanning personal text); retain the whole note.
+    legacy_end = body.find(END_MARKER)
+    if first and legacy_begin >= 0 and first[0] < legacy_end:
+        return "## User Notes\n\n" + existing
+    has_markers, prefix, suffix = _split_by_markers(existing)
+    if has_markers:
+        # Everything outside the old generated block is uncertain/personal,
+        # including frontmatter; retain it rather than reclassifying it.
+        return "## User Notes\n\n" + prefix + suffix
+    return "## User Notes\n\n" + existing
 
-    has_markers, _prefix, suffix = _split_by_markers(existing)
-    if has_markers and suffix.strip():
-        s = suffix.strip()
-        if not s.startswith("## User Notes"):
-            return "## User Notes\n\n" + s + "\n"
-        return s + "\n"
 
-    if existing.strip():
-        return "## User Notes\n\n" + existing.strip() + "\n"
+_TEXT_CACHE: Dict[str, Tuple[Tuple[int, int], str]] = {}
 
-    return "## User Notes\n"
+
+def _read_text_exact(path: Path) -> str:
+    with path.open("r", encoding="utf-8", newline="") as handle:
+        return handle.read()
+
+
+def _read_note_cached(path: Path) -> Optional[str]:
+    """Read a note once per change; bulk migrations rescan the library per row."""
+    try:
+        stat = path.stat()
+        signature = (stat.st_mtime_ns, stat.st_size)
+        key = str(path)
+        cached = _TEXT_CACHE.get(key)
+        if cached and cached[0] == signature:
+            return cached[1]
+        # Library scans only derive ASCII identities and related-note hints. The
+        # note being rewritten is read strictly by _read_text_exact instead.
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except FileNotFoundError:
+        return None
+    _TEXT_CACHE[key] = (signature, text)
+    return text
+
+
+def _identity_scalar(raw: str) -> Optional[str]:
+    """Only simple scalar forms used by identity fields; not a YAML loader."""
+    if raw.startswith('"'):
+        value, end = json.JSONDecoder().raw_decode(raw)
+        tail = raw[end:].strip()
+        if tail and not tail.startswith("#"):
+            raise ValueError("unsupported identity scalar suffix")
+        return str(value) if value is not None else None
+    if raw.startswith("'"):
+        match = re.fullmatch(r"'((?:[^']|'')*)'\s*(?:#.*)?", raw)
+        if not match:
+            raise ValueError("invalid quoted identity scalar")
+        return match[1].replace("''", "'")
+    value = re.split(r"\s+#", raw, maxsplit=1)[0].strip()
+    return None if value in {"", "~", "null", "Null", "NULL", "None"} or value.startswith("#") else value
 
 
 def _frontmatter_lookup(path: Path, key: str) -> Optional[str]:
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except Exception:
+    text = _read_note_cached(path)
+    if text is None:
         return None
+    lines = text.splitlines()
     if not lines:
         return None
     start = None
@@ -458,33 +577,84 @@ def _frontmatter_lookup(path: Path, key: str) -> Optional[str]:
         if line.strip() == "---":
             break
         if line.startswith(f"{key}:"):
-            return line.split(":", 1)[1].strip().strip('"')
+            raw = line.split(":", 1)[1].strip()
+            return _identity_scalar(raw)
     return None
 
 
-def _find_existing_note(vault_path: str, notes_dir: str, isbn13: Optional[str], goodreads_book_id: Optional[str]) -> Optional[Path]:
+def _note_identity(path: Path) -> Tuple[Optional[str], Optional[str]]:
+    isbns = {normalized for key in ("isbn_13", "isbn_10")
+             if (normalized := normalize_isbn(_frontmatter_lookup(path, key) or ""))}
+    if len(isbns) > 1:
+        raise ValueError(f"note has conflicting ISBN identity: {path}")
+    return next(iter(isbns), None), _frontmatter_lookup(path, "goodreads_book_id")
+
+
+def _compatible_identity(path: Path, isbn13: Optional[str], goodreads_id: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
+    """Path selection does not authorize identity conflicts or downgrades."""
+    known_isbn, known_gr = _note_identity(path)
+    if ((known_isbn and isbn13 and known_isbn != isbn13) or
+            (known_gr and goodreads_id and known_gr != goodreads_id)):
+        raise ValueError(f"note has an incompatible identity: {path}")
+    shared_key = bool((known_isbn and known_isbn == isbn13) or
+                      (known_gr and known_gr == goodreads_id))
+    if (known_isbn or known_gr) and not shared_key:
+        raise ValueError(f"note has an incompatible identity (unrelated weaker key): {path}")
+    return isbn13 or known_isbn, goodreads_id or known_gr
+
+
+def _may_be_identity_match(path: Path, values: List[str]) -> bool:
+    """Conservative raw check for a note whose identity fields cannot be parsed."""
+    try:
+        raw = path.name.encode("utf-8") + b"\n" + path.read_bytes()
+    except OSError:
+        return True
+    compact = re.sub(rb"[\s-]", b"", raw)
+    for value in values:
+        # Whole-token match, so a short Goodreads ID is not found inside other numbers.
+        token = re.compile(rb"(?<![0-9A-Za-z])" + re.escape(value.encode("utf-8")) + rb"(?![0-9A-Za-z])")
+        if token.search(raw) or token.search(compact):
+            return True
+    return False
+
+
+def _find_existing_note(vault_path: str, notes_dir: str, isbn13: Optional[str], goodreads_book_id: Optional[str], capture_key: Optional[str] = None, skipped: Optional[List[Path]] = None) -> Optional[Path]:
     root = Path(vault_path).expanduser() / Path(notes_dir)
     if not root.exists():
         return None
 
-    # Fast path for legacy filenames with ISBN suffix
-    if isbn13:
-        matches = sorted(root.rglob(f"*({isbn13}).md"))
-        if matches:
-            return matches[0]
-
-    # Frontmatter lookup fallback
-    for note_path in root.rglob("*.md"):
-        if isbn13:
-            val = _frontmatter_lookup(note_path, "isbn_13")
-            if val == isbn13:
-                return note_path
-        if goodreads_book_id:
-            val = _frontmatter_lookup(note_path, "goodreads_book_id")
-            if val == goodreads_book_id:
-                return note_path
-
+    wanted = [v for v in (isbn13, isbn13_to_isbn10(isbn13) if isbn13 else None, goodreads_book_id, capture_key) if v]
+    isbn_matches, goodreads_matches, capture_matches = [], [], []
+    for note_path in sorted(root.rglob("*.md")):
+        if not _is_within_vault(note_path, vault_path):
+            raise ValueError(f"existing note path escapes vault root: {note_path}")
+        try:
+            existing_isbn, existing_gr = _note_identity(note_path)
+        except ValueError:
+            # A malformed unrelated note must not block every capture. One that
+            # mentions the requested identity may be the match, so stay strict.
+            if _may_be_identity_match(note_path, wanted):
+                raise
+            if skipped is not None:
+                skipped.append(note_path)
+            continue
+        if isbn13 and (existing_isbn == isbn13 or
+                       (not existing_isbn and note_path.name.endswith(f"({isbn13}).md"))):
+            isbn_matches.append(note_path)
+        if goodreads_book_id and existing_gr == goodreads_book_id:
+            goodreads_matches.append(note_path)
+        if capture_key and not any(_frontmatter_lookup(note_path, k)
+                                   for k in ("isbn_13", "isbn_10", "goodreads_book_id")):
+            if _frontmatter_lookup(note_path, "capture_key") == capture_key:
+                capture_matches.append(note_path)
+    matches = isbn_matches or goodreads_matches or capture_matches
+    if len(matches) > 1:
+        raise ValueError("ambiguous identity: multiple existing notes match; choose --target-note")
+    if matches:
+        _compatible_identity(matches[0], isbn13, goodreads_book_id)
+        return matches[0]
     return None
+
 
 
 def _candidate_filename(metadata: MetadataDict) -> str:
@@ -513,7 +683,7 @@ def _next_available_note_path(path: Path, ignore_path: Optional[Path] = None) ->
         candidate_resolved = candidate.expanduser().resolve()
         if ignore_resolved is not None and candidate_resolved == ignore_resolved:
             return True
-        return not candidate.exists()
+        return not candidate.exists() and not candidate.is_symlink()
 
     if _is_available(path):
         return path
@@ -535,14 +705,19 @@ def _build_note_path(
     target_note: Optional[str],
     vault_path: str,
     notes_dir: str,
+    skipped: Optional[List[Path]] = None,
 ) -> Tuple[Path, Optional[Path]]:
     if target_note:
         return Path(target_note).expanduser(), None
 
-    existing = _find_existing_note(vault_path=vault_path, notes_dir=notes_dir, isbn13=isbn13, goodreads_book_id=goodreads_book_id)
+    existing = _find_existing_note(vault_path=vault_path, notes_dir=notes_dir, isbn13=isbn13, goodreads_book_id=goodreads_book_id, capture_key=metadata.get("capture_key"), skipped=skipped)
     if existing:
         canonical = existing.with_name(_candidate_filename(metadata))
-        return _next_available_note_path(canonical, ignore_path=existing), existing
+        # Keep numbered collision suffixes stable on a re-run.
+        suffix = existing.stem.removeprefix(canonical.stem)
+        if re.fullmatch(r" \([0-9]+\)", suffix):
+            return existing, existing
+        return canonical, existing
 
     vault = Path(vault_path).expanduser()
     rel_dir = Path(notes_dir)
@@ -558,15 +733,14 @@ def _is_within_vault(note_path: Path, vault_path: str) -> bool:
 
 def _wiki_link(path: Path, vault_root: Path) -> str:
     rel = path.resolve().relative_to(vault_root.resolve())
-    no_ext = str(rel.with_suffix(""))
+    no_ext = rel.with_suffix("").as_posix()
     return f"[[{no_ext}]]"
 
 
 def _parse_frontmatter_quick(path: Path) -> MetadataDict:
     data: MetadataDict = {"title": None, "author": [], "tags": []}
-    try:
-        text = path.read_text(encoding="utf-8", errors="ignore")
-    except Exception:
+    text = _read_note_cached(path)
+    if text is None:
         return data
     if not text.startswith("---\n"):
         return data
@@ -602,6 +776,30 @@ def _parse_frontmatter_quick(path: Path) -> MetadataDict:
     return data
 
 
+_PROFILE_CACHE: Dict[str, Tuple[Tuple[int, int], Tuple[str, List[str], set]]] = {}
+
+
+def _note_profile(path: Path) -> Optional[Tuple[str, List[str], set]]:
+    """Normalized (title, authors, tags) of a note, cached until the file changes."""
+    try:
+        stat = path.stat()
+    except Exception:
+        return None
+    signature = (stat.st_mtime_ns, stat.st_size)
+    key = str(path)
+    cached = _PROFILE_CACHE.get(key)
+    if cached and cached[0] == signature:
+        return cached[1]
+    parsed = _parse_frontmatter_quick(path)
+    profile = (
+        _normalize_text(parsed.get("title") or path.stem),
+        [_normalize_text(a) for a in (parsed.get("author") or []) if _normalize_text(a)],
+        {_normalize_tag(t) for t in (parsed.get("tags") or []) if _normalize_tag(t)},
+    )
+    _PROFILE_CACHE[key] = (signature, profile)
+    return profile
+
+
 def _collect_related_links(
     note_path: Path,
     vault_path: str,
@@ -613,24 +811,27 @@ def _collect_related_links(
 ) -> List[str]:
     vault_root = Path(vault_path).expanduser().resolve()
     library_root = (vault_root / notes_dir).resolve()
-    learn_root = (vault_root / "5. Learnings").resolve()
+    related_roots = [
+        (vault_root / folder).resolve()
+        for folder in get_env_csv("BOOK_CAPTURE_RELATED_DIRS", [])
+    ]
 
     current_title = _normalize_text(metadata.get("title") or "")
     current_authors = [_normalize_text(a) for a in (metadata.get("authors") or []) if _normalize_text(a)]
     current_tags = {_normalize_tag(t) for t in tags if _normalize_tag(t) and _normalize_tag(t) != "book"}
 
     library_scored: List[Tuple[float, Path]] = []
-    if library_root.exists():
+    current_path = str(note_path.resolve())
+    if library_root.exists() and _is_within_vault(library_root, vault_path):
         for candidate in library_root.rglob("*.md"):
-            try:
-                if candidate.resolve() == note_path.resolve():
-                    continue
-            except Exception:
+            if not _is_within_vault(candidate, vault_path):
+                raise ValueError(f"related note path escapes vault root: {candidate}")
+            if str(candidate.resolve()) == current_path:
                 continue
-            parsed = _parse_frontmatter_quick(candidate)
-            cand_title = _normalize_text(parsed.get("title") or candidate.stem)
-            cand_authors = [_normalize_text(a) for a in (parsed.get("author") or []) if _normalize_text(a)]
-            cand_tags = {_normalize_tag(t) for t in (parsed.get("tags") or []) if _normalize_tag(t)}
+            profile = _note_profile(candidate)
+            if profile is None:
+                continue
+            cand_title, cand_authors, cand_tags = profile
 
             score = 0.0
             if current_authors and cand_authors:
@@ -649,12 +850,19 @@ def _collect_related_links(
     library_links = [_wiki_link(path, vault_root) for _, path in library_scored[:limit_library]]
 
     learning_links: List[str] = []
-    if learn_root.exists() and current_tags:
+    if related_roots and current_tags:
         learning_scored: List[Tuple[float, Path]] = []
         tag_tokens = set()
         for tag in current_tags:
             tag_tokens.update(_normalize_text(tag).split())
-        for candidate in learn_root.rglob("*.md"):
+        candidates = [
+            path
+            for root in related_roots
+            if root.exists() and (root == vault_root or vault_root in root.parents)
+            for path in root.rglob("*.md")
+            if _is_within_vault(path, vault_path)
+        ]
+        for candidate in candidates:
             name_tokens = set(_normalize_text(candidate.stem).split())
             overlap = len(tag_tokens & name_tokens)
             if overlap:
@@ -666,11 +874,19 @@ def _collect_related_links(
     return out
 
 
-def _upsert_note_core(payload: MetadataDict, vault_path: str, notes_dir: str, target_note: Optional[str]) -> dict:
+def _upsert_note_core(payload: MetadataDict, vault_path: str, notes_dir: str, target_note: Optional[str], dry_run: bool = False, refile_dir: Optional[str] = None) -> dict:
+    if not vault_path.strip() or not Path(vault_path).expanduser().is_dir():
+        return make_result(
+            STAGE,
+            ok=False,
+            error="an existing vault directory is required (--vault-path or BOOK_CAPTURE_VAULT_PATH)",
+            note_path=None,
+        )
     isbn13, goodreads_book_id, metadata, extras, error = _prepare_metadata(payload)
     if error or metadata is None or extras is None:
         return make_result(STAGE, ok=False, error=error or "invalid metadata payload", note_path=None)
 
+    skipped_notes: List[Path] = []
     note_path, matched_existing_path = _build_note_path(
         isbn13=isbn13,
         goodreads_book_id=goodreads_book_id,
@@ -678,56 +894,34 @@ def _upsert_note_core(payload: MetadataDict, vault_path: str, notes_dir: str, ta
         target_note=target_note,
         vault_path=vault_path,
         notes_dir=notes_dir,
+        skipped=skipped_notes,
     )
 
-    moved = False
-    previous_note_path: Optional[str] = None
-
-    if matched_existing_path is not None and not target_note and not _same_path(note_path, matched_existing_path):
-        if not _is_within_vault(matched_existing_path, vault_path=vault_path):
-            return make_result(
-                STAGE,
-                ok=False,
-                error=f"existing note path escapes vault root: {matched_existing_path}",
-                note_path=str(matched_existing_path),
-            )
-        if not _is_within_vault(note_path, vault_path=vault_path):
-            return make_result(
-                STAGE,
-                ok=False,
-                error=f"target note path escapes vault root: {note_path}",
-                note_path=str(note_path),
-            )
-
-        matched_existing_path = matched_existing_path.expanduser().resolve()
-        note_path = note_path.expanduser().resolve()
-        note_path.parent.mkdir(parents=True, exist_ok=True)
-
-        if note_path.exists():
-            return make_result(
-                STAGE,
-                ok=False,
-                error=f"target note path already exists: {note_path}",
-                note_path=str(note_path),
-            )
-
-        matched_existing_path.rename(note_path)
-        moved = True
-        previous_note_path = str(matched_existing_path)
-
-    if not _is_within_vault(note_path, vault_path=vault_path):
-        return make_result(
-            STAGE,
-            ok=False,
-            error=f"target note path escapes vault root: {note_path}",
-            note_path=str(note_path),
-        )
-
+    if refile_dir:
+        note_path = Path(refile_dir) / note_path.name
+        if matched_existing_path is None:
+            note_path = _next_available_note_path(note_path)
+    for candidate in (note_path, matched_existing_path):
+        if candidate is not None and not _is_within_vault(candidate, vault_path):
+            return make_result(STAGE, ok=False, error=f"target note path escapes vault root: {candidate}", note_path=str(candidate))
     note_path = note_path.expanduser().resolve()
-    note_path.parent.mkdir(parents=True, exist_ok=True)
+    for ancestor in note_path.parents:
+        if ancestor.exists() and not ancestor.is_dir():
+            raise ValueError(f"destination ancestor is not a directory: {ancestor}")
+    source = matched_existing_path.expanduser().resolve() if matched_existing_path else note_path
+    if source.exists():
+        isbn13, goodreads_book_id = _compatible_identity(source, isbn13, goodreads_book_id)
+        if isbn13 or goodreads_book_id:
+            metadata.pop("capture_key", None)
+    moved = source != note_path
+    if moved and (note_path.exists() or note_path.is_symlink()):
+        return make_result(STAGE, ok=False, error=f"target note path already exists: {note_path}", note_path=str(note_path))
+    existing_content = _read_text_exact(source) if source.exists() else None
+    created = existing_content is None
+    previous_note_path = str(source) if moved else None
 
     related_links = _collect_related_links(
-        note_path=note_path,
+        note_path=source,
         vault_path=vault_path,
         notes_dir=notes_dir,
         metadata=metadata,
@@ -741,28 +935,32 @@ def _upsert_note_core(payload: MetadataDict, vault_path: str, notes_dir: str, ta
         extras=extras,
         related_links=related_links,
     )
-    created = not note_path.exists()
-    preserved_user_content = False
-
-    if created:
-        user_notes = "## User Notes\n"
-    else:
-        existing = note_path.read_text(encoding="utf-8")
-        user_notes = _extract_user_notes(existing)
-        preserved_user_content = bool(user_notes.strip())
-
-    new_content = managed.rstrip() + "\n\n" + user_notes.strip() + "\n"
-
-    existing_content = note_path.read_text(encoding="utf-8") if note_path.exists() else None
+    user_notes = _extract_user_notes(existing_content) if existing_content is not None else "## User Notes\n"
+    preserved_user_content = existing_content is not None
+    new_content = managed.rstrip() + "\n\n" + USER_MARKER + "\n" + user_notes
+    if not new_content.endswith("\n"):
+        new_content += "\n"
     updated = existing_content != new_content
-    if updated:
-        note_path.write_text(new_content, encoding="utf-8")
+    if not dry_run and (updated or moved):
+        try:
+            publish_text(note_path, new_content, replace=not created and not moved,
+                         source=source if moved else None)
+        except PublicationError as exc:
+            return make_result(STAGE, ok=False, error=f"note publication failed: {exc}",
+                               note_path=str(note_path), previous_note_path=previous_note_path,
+                               published=exc.published, cleanup_pending=exc.cleanup_pending)
+        finally:
+            for path in (source, note_path):
+                _TEXT_CACHE.pop(str(path), None)
+                _PROFILE_CACHE.pop(str(path), None)
 
     return make_result(
         STAGE,
         ok=True,
         error=None,
         note_path=str(note_path),
+        dry_run=dry_run,
+        capture_key=metadata.get("capture_key"),
         created=created,
         updated=updated,
         preserved_user_content=preserved_user_content,
@@ -773,6 +971,7 @@ def _upsert_note_core(payload: MetadataDict, vault_path: str, notes_dir: str, ta
         related_links=related_links,
         moved=moved,
         previous_note_path=previous_note_path,
+        warnings=[f"skipped note with unreadable identity fields: {path}" for path in skipped_notes],
     )
 
 
@@ -780,7 +979,7 @@ def _resolve_upsert_args(*args: Any, **kwargs: Any) -> Tuple[Optional[MetadataDi
     """Support both canonical and legacy/test call patterns."""
     payload = kwargs.get("payload") or kwargs.get("book")
     target_note = kwargs.get("target_note") or kwargs.get("note_path") or kwargs.get("path") or kwargs.get("file_path")
-    vault_path = kwargs.get("vault_path") or get_env_str("BOOK_CAPTURE_VAULT_PATH", ".")
+    vault_path = kwargs.get("vault_path") or get_env_str("BOOK_CAPTURE_VAULT_PATH", "")
     notes_dir = kwargs.get("notes_dir") or get_env_str("BOOK_CAPTURE_NOTES_DIR", "Books")
 
     if len(args) == 4 and isinstance(args[0], dict):
@@ -829,7 +1028,10 @@ def upsert_note(*args: Any, **kwargs: Any) -> dict:
     payload, vault_path, notes_dir, target_note, error = _resolve_upsert_args(*args, **kwargs)
     if error or payload is None:
         return make_result(STAGE, ok=False, error=error or "invalid arguments", note_path=None)
-    return _upsert_note_core(payload=payload, vault_path=vault_path, notes_dir=notes_dir, target_note=target_note)
+    try:
+        return _upsert_note_core(payload=payload, vault_path=vault_path, notes_dir=notes_dir, target_note=target_note, dry_run=bool(kwargs.get("dry_run", False)), refile_dir=kwargs.get("refile_dir"))
+    except (OSError, UnicodeError, ValueError) as exc:
+        return make_result(STAGE, ok=False, error=f"note planning/write failed: {exc}", note_path=target_note)
 
 
 def _self_check() -> dict:
@@ -864,8 +1066,8 @@ def _self_check() -> dict:
 
 def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--metadata-json", help="Path to metadata JSON (resolve_metadata output)")
-    parser.add_argument("--vault-path", default=get_env_str("BOOK_CAPTURE_VAULT_PATH", "."), help="Obsidian vault root")
+    parser.add_argument("--metadata-json", help="Path to metadata JSON, or - for stdin (resolve_metadata output)")
+    parser.add_argument("--vault-path", default=get_env_str("BOOK_CAPTURE_VAULT_PATH", ""), help="Obsidian vault root (required)")
     parser.add_argument("--notes-dir", default=get_env_str("BOOK_CAPTURE_NOTES_DIR", "Books"), help="Notes directory inside vault")
     parser.add_argument("--target-note", default=get_env_str("BOOK_CAPTURE_TARGET_NOTE", ""), help="Optional explicit note path")
     parser.add_argument("--self-check", action="store_true", help="Run internal quick checks")
@@ -880,7 +1082,7 @@ def main(argv: List[str] | None = None) -> int:
         return fail_and_print(STAGE, "--metadata-json is required", note_path=None)
 
     try:
-        payload = read_json_file(args.metadata_json)
+        payload = json.load(sys.stdin) if args.metadata_json == "-" else read_json_file(args.metadata_json)
     except Exception as exc:
         return fail_and_print(STAGE, f"failed to read metadata JSON: {exc}", note_path=None)
 

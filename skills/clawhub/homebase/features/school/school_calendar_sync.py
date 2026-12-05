@@ -9,74 +9,13 @@ OpenClaw agent.
 from __future__ import annotations
 
 import base64
-import io
 import logging
 import os
 import re
 import time
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 logger = logging.getLogger(__name__)
-
-
-# ─── PDF Extraction ───────────────────────────────────────────────────────────
-
-def extract_pdf_text_from_bytes(pdf_bytes: bytes) -> str:
-    """Extract plain text from raw PDF bytes using pypdf."""
-    try:
-        from pypdf import PdfReader  # type: ignore
-        reader = PdfReader(io.BytesIO(pdf_bytes))
-        pages = []
-        for page in reader.pages:
-            text = page.extract_text() or ""
-            if text.strip():
-                pages.append(text)
-        return "\n".join(pages)
-    except Exception as exc:
-        logger.warning(f"[pdf_extract] pypdf failed: {exc}")
-        return ""
-
-
-def _collect_pdf_parts(payload: Dict, out: list) -> None:
-    """Recursively collect application/pdf parts from a Gmail message payload."""
-    mime = payload.get("mimeType", "")
-    if mime == "application/pdf":
-        out.append(payload)
-    elif mime.startswith("multipart/"):
-        for part in payload.get("parts", []):
-            _collect_pdf_parts(part, out)
-
-
-def extract_pdf_attachments(service, msg_id: str, payload: Dict) -> List[str]:
-    """Download and extract text from all PDF attachments in a Gmail message."""
-    pdf_parts: list = []
-    _collect_pdf_parts(payload, pdf_parts)
-
-    texts: List[str] = []
-    for part in pdf_parts:
-        filename = part.get("filename", "attachment.pdf")
-        body = part.get("body", {})
-        attachment_id = body.get("attachmentId")
-        inline_data = body.get("data")
-
-        try:
-            if attachment_id:
-                att = service.users().messages().attachments().get(
-                    userId="me", messageId=msg_id, id=attachment_id
-                ).execute()
-                pdf_bytes = base64.urlsafe_b64decode(att["data"])
-            elif inline_data:
-                pdf_bytes = base64.urlsafe_b64decode(inline_data)
-            else:
-                continue
-
-            text = extract_pdf_text_from_bytes(pdf_bytes)
-            if text:
-                texts.append(text)
-        except Exception:
-            continue
-
-    return texts
 
 
 # ─── Image Extraction ────────────────────────────────────────────────────────
@@ -104,16 +43,29 @@ def _mime_to_ext(mime: str) -> str:
 
 
 def download_image_attachments(
-    service, msg_id: str, payload: Dict, save_dir: str
+    msg_id: str, payload: Dict, save_dir: str,
+    unread: Optional[List[str]] = None,
 ) -> List[str]:
     """Download all image attachments from a Gmail message and save to disk.
 
-    Returns list of absolute file paths for saved images.
+    Returns list of absolute file paths for saved images. The name of each
+    image that could not be read is appended to `unread`, if given, so the
+    caller can say a flyer exists rather than silently leave it out.
+
+    These are photos of children's school notices: the directory is created
+    0700 and each file 0600, whatever the process umask (a 022 umask made
+    them 0644).
+
+    Took a Gmail `service` as its first argument until 2026-09-07; downloads
+    now go through core.gmail and the `gog` CLI. The MIME walk is unchanged
+    because gog returns Google's own payload shape.
     """
+    from core import gmail
     image_parts: list = []
     _collect_image_parts(payload, image_parts)
 
-    os.makedirs(save_dir, exist_ok=True)
+    os.makedirs(save_dir, mode=0o700, exist_ok=True)
+    os.chmod(save_dir, 0o700)
     paths: List[str] = []
 
     for idx, part in enumerate(image_parts):
@@ -134,20 +86,23 @@ def download_image_attachments(
 
         try:
             if attachment_id:
-                att = service.users().messages().attachments().get(
-                    userId="me", messageId=msg_id, id=attachment_id
-                ).execute()
-                img_bytes = base64.urlsafe_b64decode(att["data"])
+                img_bytes = gmail.get_attachment(msg_id, attachment_id)
             elif inline_data:
                 img_bytes = base64.urlsafe_b64decode(inline_data)
             else:
-                continue
+                img_bytes = None
+            if not img_bytes:
+                raise ValueError("no content")
 
-            with open(save_path, "wb") as f:
+            fd = os.open(save_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "wb") as f:
                 f.write(img_bytes)
+            os.chmod(save_path, 0o600)   # an existing file keeps its old mode
             paths.append(os.path.abspath(save_path))
-        except Exception:
-            continue
+        except Exception as e:
+            logger.warning("image %s on %s not read: %s", safe_name, msg_id, e)
+            if unread is not None:
+                unread.append(filename or safe_name)
 
     return paths
 

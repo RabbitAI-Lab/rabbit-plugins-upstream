@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/api-gateway",
   "slug": "api-gateway",
   "ownerHandle": "byungkyu",
-  "version": "1.0.0",
-  "updatedAt": 1782286971080,
-  "contentHash": "36d6a07fc899df4aafde0e18784ee305c46b26c031b169dc92f3f9f59f116fda",
-  "fetchedAt": "2026-07-26T18:04:53.928Z"
+  "version": "1.2.70",
+  "updatedAt": 1796471542034,
+  "contentHash": "5e53914fd59dfd14dde37ef82ca14046210279debbaa37a22ba432011fd83219",
+  "fetchedAt": "2026-12-05T16:28:20.002Z"
 }

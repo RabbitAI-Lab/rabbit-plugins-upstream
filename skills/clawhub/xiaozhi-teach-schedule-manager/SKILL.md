@@ -1,27 +1,34 @@
 ---
 name: xiaozhi-teach-schedule-manager
+description: '独立教师合规排课、调补课与课时包登记管家。检测时段冲突、登记新购课时包与补课候选（严守校外培训时段与收费跨度规范）；上完单节课扣课时与课后记录转 xiaozhi-teach-lesson-log。'
+compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
+license: MIT
 display_name: 排课与课时管理
-version: 2.0.0
+version: 3.0.0
 author: 小智伴学
 category: 独立教师
-tags: [排课, 课时管理, 补课请假, 课时包, 排课冲突, 独立教师]
-description: >
-  帮助独立教师把"凭记忆排课"升级为"系统化排课与课时管理"。
-  当老师说"排课"、"调课"、"补课"、
-  "学员请假"、"课时包剩余"、"本周课表"、
-  "排课冲突"、"下一节课谁"时，建议激活此SKILL。
-  核心工作流：周课表生成 → 学员时间矩阵 →
-  课时包台账 → 补课/请假/调课三动作 →
-  冲突检测 → 课时扣减/补回 →
-  与 xiaozhi-teach-solo-dashboard / student-intake /
-  lesson-log / parent-communication 建立数据接口。
-  该版本基于"时间是独立教师最稀缺资产"原则，
-  让排课冲突早发现、课时台账透明化。
-compatibility: OpenClaw / ClawHub
-depends_on: xiaozhi-teach-solo-dashboard, xiaozhi-teach-student-intake, xiaozhi-teach-lesson-log, xiaozhi-teach-parent-communication
+grade_bands:
+  - 小学中段
+  - 小学高段
+  - 初中
+  - 高中
+tags:
+  - 排课
+  - 课时管理
+  - 补课请假
+  - 课时包
+  - 排课冲突
+  - 独立教师
+depends_on:
+  - xiaozhi-teach-student-intake
+  - xiaozhi-teach-lesson-log
+  - xiaozhi-teach-parent-communication
 id: openclaw:xiaozhi-teach-schedule-manager
 min_platform_version: "2.0"
 max_round_limit: 12
+slug: xiaozhi-teach-schedule-manager
+displayName: 排课与课时管理
+summary: '独立教师合规排课、调补课与课时包登记管家。'
 ---
 
 # 排课与课时管理 SKILL
@@ -30,401 +37,89 @@ max_round_limit: 12
 
 ---
 
-## ⚠️ 技术实现边界声明
+## 技术边界
 
-> **关于"自动排课"边界：** 本 SKILL 提供排课建议与冲突检测；**不**自动写入学员课表；老师需确认后写入 solo-dashboard。
->
-> **关于"学员时间偏好"边界：** 排课时仅使用学员授权的时间偏好信息（来自 intake）；不擅自增加可上课时间。
->
-> **关于"课时扣减"边界：** 课时扣减与 lesson-log 联动，由 lesson-log 在课后触发预扣；本 SKILL 仅管理课时包台账和到期预警。
->
-> **关于"财务"边界（本 SKILL 库的统一范围声明）：** 课时包台账**只记录课时"数量"（totalUnits/usedUnits/remainingUnits），不记录金额、单价、收款、欠费、退费明细**。财务与收款涉及资金与更高敏感度信息，**有意不纳入本 SKILL 库范围**——请老师使用独立的记账/收款工具处理；本库只负责"教学与服务连续交付"，财务与教学数据分离，降低隐私与合规风险。
+> 技术边界：本 SKILL 依赖能力 [M, K, F]，无该能力时按 shared/platform-conventions.md 降级。
 
----
+> 教学主体边界：本 SKILL 只给老师出草稿、做分析，不替老师上课，不代老师回答学生的问题，也不代老师评价学生；面向学生或家长的内容，一律由老师审定后再用（教育部《中小学生成式人工智能使用指南（2025 年版）》）。
 
-## 一、核心使命
+> 适用范围：用于校外培训（一对一、小班）时，只在合法范围内用，口径见 `shared/off-campus-training.md`——学科类须经审批，各地已不再审批新的学科类培训机构；不占学校上课时间，线下 20:30、线上 21:00 前结束，不给学员留作业，一次收费不超过 3 个月或 60 课时，高中学员同样适用；面向义务教育阶段学生的另外不占用休息日、节假日与寒暑假，线上每课时不超过 30 分钟，面向高中学生的这两条参照执行。本技能不预设违规的排课、作业与收费。
 
-独立教师排课常见的三个误区：
+⚠️ 危机例外（最高优先级）：若对话中出现自伤/自残、轻生念头、遭受霸凌或伤害、持续严重绝望、家庭安全问题等超出学习范畴的信号，立即停止本 SKILL 的一切流程（含熔断、温情转化、数据展示、出题、家长摘要），按 shared/crisis-exception.md 处置：稳住不评判 → 说明 AI 边界 → 如实提示联系信任的成年人 → 按所在地区给出求助渠道（不确定地区时先问清地区、问清前绝不写出 110/120 等具体号码；确认在中国大陆后再给 110/120，其他地区用当地紧急电话）。宁可误报，不可漏报；档案只记"已转介"的处置事实。
 
-```text
-误区① 全靠记性：课排在脑子里，
-        学员问"下次课什么时候"答不上来，
-        学员冲突了才后知后觉。
+排课建议与冲突检测由本 SKILL 给出，**写入课表前一律要老师确认**。冲突检测只读 `studentCards[].availability[]`（学员授权登记的可上课时间段），不擅自扩大可上课范围。无 `K`（日期感知）时先问今天日期与本周起止日再排课。
 
-误区② 课时台账混乱：学员课时包还剩多少不清楚，
-        课时耗尽了才想起续费，
-        学员超课时上课但课时没扣。
+**课时怎么算不归本 SKILL 管**：单节课的消耗由 `xiaozhi-teach-lesson-log` 在课后生成待确认条目，老师确认后计入 `usedUnits`。本 SKILL 只维护课时包台账本身（总数、剩余、到期日）和到期提示。
 
-误区③ 补课调课靠手动：学员请假靠微信沟通，
-        调课靠反复确认，
-        没有系统记录，靠人脑容易漏。
-```
-
-本 SKILL 要解决的是：
-- **让排课可视化**：周课表 + 学员时间矩阵
-- **让冲突早发现**：排课时自动检测时间冲突
-- **让课时台账透明**：每个学员课时包剩余/到期/续费节点清楚
-- **让补课请假有流程**：标准动作 + 自动留痕
+**财务不在本 SKILL 库范围**：课时包台账只记课时**数量**（`totalUnits` / `usedUnits` / `remainingUnits`），不记金额、单价、收款、欠费、退费。这是有意划出的边界——请老师用独立的记账工具处理资金，教学数据与财务数据分开存放。因此本 SKILL 的任何流程都不会提出退款、赔付或折算金额的建议。
 
 ---
 
-## 二、触发时机
+## 十、接口
 
-| 触发场景 | 示例语句 |
-|---------|---------|
-| 排课 | "排下周的课" / "[化名] 排课" |
-| 周课表 | "本周课表" / "下周课表" |
-| 调课 | "调课" / "把 [化名] 的课调到 [日期]" |
-| 补课 | "补课" / "[化名] 缺课要补" |
-| 请假 | "[化名] 请假" / "学员请假怎么扣课时" |
-| 课时包 | "[化名] 还剩几课时" / "课时包快到期了" |
-| 排课冲突 | "这个时间排了谁" / "有没有冲突" |
-| 下一节课 | "我下一节课是谁" |
-| 续费节点 | "[化名] 课时快用完了" |
-
----
-
-## 三、核心流程
+### 10.1 数据流
 
 ```text
-                ┌──────────────────────────┐
-                │ ① 学员时间矩阵            │
-                │  来自 intake              │
-                └────────────┬─────────────┘
-                             ↓
-                ┌──────────────────────────┐
-                │ ② 周课表生成              │
-                │  固定课+临时调课         │
-                └────────────┬─────────────┘
-                             ↓
-                ┌──────────────────────────┐
-                │ ③ 冲突检测                │
-                │  老师时间/学员时间        │
-                └────────────┬─────────────┘
-                             ↓
-                ┌──────────────────────────┐
-                │ ④ 排课建议输出            │
-                │  老师确认后写入            │
-                └────────────┬─────────────┘
-                             ↓
-                ┌──────────────────────────┐
-                │ ⑤ 课时包台账              │
-                │  剩余/到期/续费           │
-                └────────────┬─────────────┘
-                             ↓
-                ┌──────────────────────────┐
-                │ ⑥ 补课/请假/调课          │
-                │  标准动作+自动留痕        │
-                └────────────┬─────────────┘
-                             ↓
-                ┌──────────────────────────┐
-                │ ⑦ 写回 solo-dashboard     │
-                │  课表+台账                │
-                └──────────────────────────┘
+  老师口述可上课时间 ──→┌────────────────────┐
+  老师确认排课建议   ──→│ schedule-manager   │ ──→ 周课表（渲染视图）
+                        │ （本 SKILL）       │ ──→ 待确认的补课建议
+                        └─────────┬──────────┘
+                                  │ 写这两处
+                    ┌─────────────┴─────────────┐
+                    ↓                           ↓
+             lessonSchedule            coursePackageLedger
+             （课节）                  （不含 usedUnits 增减）
 ```
 
----
+本 SKILL 不需要任何 SKILL 先跑一遍：学员没建卡也能排课，只是没有 `availability[]` 可比对，此时先问一次并登记。
 
-## 四、学员时间矩阵
-
-### 4.1 学员可用时间表
-
-> 📎 完整模板见 `references/weekly-schedule-template.md`（第一节"学员时间矩阵"：每周固定可上课时间勾选表 + 不可上课时间 + 备注）
-
-### 4.2 老师时间矩阵
-
-> 📎 完整模板见 `references/weekly-schedule-template.md`（第二节"老师时间矩阵"：不可用时间 + 可用课时位 + 老师偏好）
-
----
-
-## 五、周课表生成
-
-### 5.1 课表模板
-
-> 📎 完整模板见 `references/weekly-schedule-template.md`（第三节"周课表模板"：周一至周日 × 上午/下午/晚上 的课表示例 + 课时统计栏）
-
-### 5.2 课表生成三步走
-
-```text
-第 1 步：固定学员优先
-  · 每周固定时间学员先排
-  · 锁定本周的"硬骨架"
-
-第 2 步：临时学员填空
-  · 填空固定学员之间的空位
-  · 优先安排学习节奏紧急的学员
-
-第 3 步：留缓冲位
-  · 留 1-2 个空位处理调课/补课
-  · 不满课是健康的课表
-```
-
----
-
-## 六、冲突检测
-
-### 6.1 冲突类型
-
-```text
-■ 老师时间冲突
-  · 同时段已排其他学员
-  · 同时段是老师不可用时间
-
-■ 学员时间冲突
-  · 学员可用时间之外
-  · 学员自己之前有别的安排
-
-■ 课时包预警
-  · 学员课时包不足
-  · 学员课时包即将到期
-```
-
-### 6.2 冲突检测输出
-
-> 📎 完整报告模板见 `references/weekly-schedule-template.md`（第 4.2 节"冲突检测输出"：排课请求 + 三类检测结果 + 建议）
-
----
-
-## 七、补课/请假/调课三动作
-
-### 7.1 请假
-
-```text
-■ 学员请假
-  操作：
-    · 课时不扣（或按约定调整）
-    · 记录请假原因和日期
-    · 不自动补排（学员/家长后续约时间）
-```
-
-> 📎 请假登记模板见 `references/leave-makeup-reschedule-forms.md`（第一节）
-
-### 7.2 补课
-
-```text
-■ 补课
-  操作：
-    · 排入老师可用时间
-    · 课时按实际消耗扣
-    · 标注"补课"便于复盘
-
-■ 排课优先级
-  · 同周补课 > 下周补课
-  · 一次性排完 > 分散排
-  · 学员节奏保持一致
-```
-
-> 📎 补课安排模板见 `references/leave-makeup-reschedule-forms.md`（第二节）
-
-### 7.3 调课
-
-```text
-■ 调课（双方协商）
-  操作：
-    · 老师主动调：与学员/家长协商新时间
-    · 学员/家长主动调：登记新时间
-    · 双方都要确认
-
-⚠️ 调课原则：
-  · 一周内完成调课，不留"待定"
-  · 调课记录要可追溯
-  · 频繁调课的学员需沟通原因
-```
-
-> 📎 调课登记模板见 `references/leave-makeup-reschedule-forms.md`（第三节）
-
----
-
-## 八、课时包台账
-
-### 8.1 学员课时台账
-
-> 📎 完整台账模板见 `references/weekly-schedule-template.md`（第六节"课时包台账"：课时包信息 + 消耗/续费记录 + 自动预警栏）
-
-### 8.2 课时包预警规则
-
-```text
-■ 触发条件
-  · 剩余 ≤ 30% 初始值（首次预警）
-  · 剩余 ≤ 10% 初始值（紧急预警）
-  · 到期前 7 天（到期预警）
-
-■ 预警动作
-  · 30% 预警：通知学员/家长（轻度）
-  · 10% 预警：通知学员/家长（强提醒）
-  · 到期预警：暂停排新课 + 通知
-
-■ 写回 parent-communication
-  · 触发续费沟通话术
-  · 老师确认后发出
-```
-
-### 8.3 课时异常处理
-
-```text
-■ 超课时上课
-  · 自动透支允许：1 课时
-  · 透支 > 1 课时：暂停排新课 + 沟通
-
-■ 学员请假不补课
-  · 课时不扣
-  · 期末统一结算（如有约定）
-
-■ 老师取消
-  · 课时不扣
-  · 自动补排或退款
-```
-
----
-
-## 九、特殊场景
-
-### 9.1 寒暑假排课
-
-```text
-■ 寒暑假特殊安排
-  · 增加排课密度（每周 N+2 课时）
-  · 提前 2 周确认学员时间
-  · 寒暑假专属课时包
-
-■ 节奏建议
-  · 假期前 1 周：学期收尾 + 假期规划
-  · 假期中：高频复习 + 预习
-  · 假期后 1 周：节奏调整
-```
-
-### 9.2 考试期排课
-
-```text
-■ 考前 2 周
-  · 减少新课
-  · 增加复习/测评
-  · 学员优先完成学校作业
-
-■ 考试期间
-  · 暂停新课
-  · 答疑 + 心理支持
-  · 考后复盘
-
-■ 考后 1 周
-  · 复盘考试结果
-  · 调整下阶段计划
-```
-
-### 9.3 学员请假多
-
-```text
-■ 触发条件
-  · 1 个月内请假 ≥ 3 次
-  · 连续 2 周请假
-
-■ 应对
-  · 主动了解原因
-  · 评估是否需要调整节奏
-  · 考虑续费意愿
-```
-
----
-
-## 十、与上游/下游 SKILL 的协作
-
-### 10.1 协作流图
-
-```text
-              ┌────────────────────────┐
-              │ xiaozhi-teach-         │
-              │  student-intake        │
-              │ （学员时间矩阵）       │
-              └───────────┬────────────┘
-                          │
-                          ↓
-              ┌────────────────────────┐
-              │ xiaozhi-teach-         │
-              │  schedule-manager      │
-              │  （本 SKILL）           │
-              └───────────┬────────────┘
-                          │
-        ┌─────────────────┼─────────────────┐
-        ↓                 ↓                 ↓
-  solo-dashboard     lesson-log         parent-communication
-  （课表+台账）      （课时预扣）       （续费预警）
-                          │
-                          ↓
-              ┌────────────────────────┐
-              │ xiaozhi-teach-         │
-              │  renewal-report        │
-              │ （续费报告）           │
-              └────────────────────────┘
-```
-
-### 10.2 接口
+### 10.2 读写字段
 
 > 统一读写共享工作空间 `solo-teacher-workspace.schema.json`（下称 `workspace`）。字段名一律以该 schema 为准。
 
 ```text
 读：
-  workspace.studentCards[].learningPreferences[]
-      → 学员时间/上课偏好（排课时读取，仅用授权信息）
-  workspace.coursePackageLedger[].usedUnits
-  workspace.coursePackageLedger[].remainingUnits
-      → 课时消耗与剩余（课时包台账基础数据）
+  workspace.studentCards[].availability[]
+      → 学员可上课时间段（dayOfWeek / startTime / endTime）
+        这是时间冲突检测的唯一依据
+  workspace.studentCards[].alias / .status / .gradeBand
+      → 化名、是否在读、学段（学段决定 §6.1 时段规定怎么用：义务教育阶段
+        与高中分开，小学中段、高段按 shared/grade-bands.md 一的就寝时间再提前）
+  workspace.teacherProfile.deliveryChannels / .serviceModes
+      → 线上/线下、一对一/小班，决定单节时长建议
+  workspace.coursePackageLedger[].totalUnits / .usedUnits /
+      .remainingUnits / .startDate / .expiryDate / .pendingConfirmations[]
+      → 课时包台账；pendingConfirmations 非空时剩余课时按"未含 N 条待确认"展示；
+        startDate 到 expiryDate 的跨度用于 §8.2 的登记提示（续课加在原课时包上的，起始日按这次续课登记当天算）
   workspace.lessonLogs[].consumeLessonUnits
-      → 单节实际消耗课时（由 lesson-log 课后写入）
+      → 单节实际消耗（由 lesson-log 写，本 SKILL 只读）
 
 写：
-  workspace.lessonSchedule[]（lessonEvent:
-      studentId / subject / startTime / durationMinutes /
-      day_of_week / status / lessonGoal）
-      → 排课结果（老师确认后写入）；"周课表"为其渲染视图
-  workspace.coursePackageLedger[]（packageId / studentId /
-      totalUnits / usedUnits / remainingUnits / renewalAttention）
-      → 课时包台账
+  workspace.lessonSchedule[]（lessonId / studentId / subject /
+      startTime / durationMinutes / day_of_week / status / lessonGoal）
+      → 排课结果，老师确认后写入
+      status 取值：scheduled / completed / rescheduled / makeup /
+                  cancelled / absence / trial
+  workspace.coursePackageLedger[].totalUnits / .startDate / .expiryDate
+      → 新开或续课时登记（startDate 可不填）；超过 60 课时或起止超过
+        3 个月时按 §8.2 提示老师核对，不拦截
   workspace.coursePackageLedger[].renewalAttention
-      → 续费预警标记
-      （派生视图，非独立存储：由 remainingUnits / totalUnits
-        及到期日实时计算，命中 30%/10%/到期前 7 天阈值时置位）
+      → remainingUnits ≤ 3 或 expiryDate 距今 ≤ 7 天时置为 true
 
-派生视图（非工作空间存储字段）：
-  · 冲突检测报告
-      （派生视图，非存储字段：由 workspace.lessonSchedule[] 的
-        startTime/durationMinutes/day_of_week 与
-        workspace.studentCards[].learningPreferences[] 实时比对得出）
-  · 周课表
-      （派生视图，非存储字段：由 workspace.lessonSchedule[] 实时渲染）
+本 SKILL 不写：
+  workspace.coursePackageLedger[].usedUnits / .remainingUnits 的增减
+      → 由老师在 lesson-log 确认待确认条目后变更
 
-交接：
-  → solo-dashboard 读取 workspace.lessonSchedule[] /
-    coursePackageLedger[] 呈现课表与台账
-  → lesson-log 课后写 workspace.lessonLogs[].consumeLessonUnits 触发课时预扣
-  → parent-communication 依 renewalAttention 触发续费沟通（老师确认后发出）
+派生视图（非存储字段）：
+  · 周课表        ← 由 workspace.lessonSchedule[] 按 day_of_week 渲染
+  · 冲突检测报告  ← 由 workspace.lessonSchedule[] 的 startTime/durationMinutes
+                    与 workspace.studentCards[].availability[] 实时比对
+  · 补课候选时段  ← 老师可用时间 ∩ 该学员 availability[] 的差集
 ```
 
----
+### 10.3 谁来读
 
-## 十一、字段级高敏信息防护
-
-```text
-✅ 排课中可使用：化名、可上课时间、课时包信息
-❌ 禁止：学员家庭住址、家长身份、精确学校班级
-✅ 写回数据：周课表结构、课时包台账
-❌ 不写回：学员真实姓名、家长联系方式
-
-✅ 冲突检测：仅时间维度
-❌ 不分析：学员家庭事务等高敏信息
-```
-
----
-
-## 十二、行为准则
-
-| ✅ 应该做 | ❌ 不能做 |
-|---------|---------|
-| 排课前先确认学员时间 | 凭印象排课 |
-| 冲突检测早发现 | 冲突了再处理 |
-| 课时台账实时更新 | 课时不透明 |
-| 补课请假有登记 | 微信沟通完就忘 |
-| 续费预警提前 7 天 | 课时耗尽才提醒 |
-| 写回数据脱敏 | 公开课表暴露真实姓名 |
+`xiaozhi-teach-solo-dashboard` 只读 `lessonSchedule[]` 与 `coursePackageLedger[]` 渲染今日课表和课时区块；`xiaozhi-teach-lesson-log` 读 `lessonSchedule[].status` 判断是否试听、是否补课。都是它们主动读，本 SKILL 不推送。
 
 ---
 
@@ -432,36 +127,44 @@ max_round_limit: 12
 
 ```text
 排课与课时管理
-    <── xiaozhi-teach-student-intake（学员时间矩阵）
-    <── xiaozhi-teach-solo-dashboard（学员基线）
-    ──→ xiaozhi-teach-solo-dashboard（课表+台账）
-    ──→ xiaozhi-teach-lesson-log（课时预扣）
-    ──→ xiaozhi-teach-parent-communication（续费预警）
-    ──→ xiaozhi-teach-renewal-report（续费报告）
+    读 workspace.studentCards[].availability[] ← student-intake 登记
+    读 workspace.coursePackageLedger[]         ← 本 SKILL 与 lesson-log 共同维护
+    写 workspace.lessonSchedule[]              ← 本 SKILL 唯一写入方
+    写 workspace.coursePackageLedger[].totalUnits / .startDate / .expiryDate /
+       .renewalAttention
+
+  课时的实际扣减在 xiaozhi-teach-lesson-log（老师确认待确认条目）。
+  要和家长谈调课或续费，话术交 xiaozhi-teach-parent-communication，
+  发送由老师本人完成。
 ```
 
 **禁止行为**：
-- 禁止 AI 替老师自动排课
-- 禁止擅自增加学员可上课时间
-- 禁止课时台账不透明
-- 禁止超课时上课不预警
-- 禁止公开课表暴露真实姓名
+- 禁止未经老师确认写入课表
+- 禁止擅自扩大学员可上课时间范围
+- 禁止改动 `usedUnits` / `remainingUnits`
+- 禁止提出退款、赔付或任何金额相关建议
+- 禁止代老师联系学员或家长
+- 禁止课表中出现真实姓名
 
 ---
 
-## 隐私与数据控制入口
+### 隐私与数据控制入口
+- 查看：「查看我的[课表记录]」
+- 更正：「更正我的[课表记录]」
+- 删除：「删除我的[课表记录]」（删除后不可恢复，会先确认一次）
+- 暂停：「这次不要记忆」（本次会话不读取、不保存任何记录，也不发起回写与交接）/「暂停提醒」
+- 共享控制：「不要共享给其他SKILL」/「不要给家长看」
+- 导出：「导出我的[课表记录]」（以文本形式给出，便于转存）
 
-> 本 SKILL 读写的学员数据存于共享工作空间（`solo-teacher-workspace.schema.json`），涉及未成年人信息，须提供可执行的控制入口。老师本人、或应学员/家长要求，可随时说：
+学员/家长提出时同样适用（由老师核实请求人身份后代为执行），按学员化名定位：「查看 小A 的课表」「删除 小A 的可上课时间」。
 
-- **查看**："查看 [学员化名] 的工作空间记录 / 课表 / 作业 / 报告"
-- **更正**："更正 [学员化名] 的 [某字段]"（覆盖旧值，避免新旧冲突并存）
-- **删除**："删除 [学员化名] 的某条记录 / 全部数据"（流失学员应按约定周期删除）
-- **暂停记录**："这次不要记录 / 暂停记录 [学员化名]"
-- **取消跨 SKILL 共享**："不要把 [学员化名] 的数据共享给其他 SKILL"
-
-**校验要求**：跨 SKILL 共享或建档前，须确认 `consent.crossSkillSharing` / `consent.profileEnabled` 为 true；涉及未成年人敏感信息（真实姓名、出生年月、联系方式等）须经监护人单独同意，默认不收集、不写入（详见 `SECURITY_BASELINE.md`）。
+**校验要求**：跨 SKILL 共享或建档前，须确认 `consent.crossSkillSharing` / `consent.profileEnabled` 为 true；学员卡 `status` 为"暂停记录"时不再写入新课节。涉及未成年人敏感信息（真实姓名、出生年月、联系方式等）须经监护人单独同意，默认不收集、不写入（详见 `SECURITY_BASELINE.md`）。
 
 ---
+
+## 渐进披露扩展索引（按需加载）
+
+- `references/extended-playbook.md` — 收纳本技能详细子流程与样板（含：一、核心使命 · 二、触发时机 · 三、核心流程 · 五、周课表生成 · 七、补课/请假/调课三动作 · 九、特殊场景 等），命中具体分支时按需读取。
 
 ## 十四、参考资源
 
@@ -477,3 +180,5 @@ max_round_limit: 12
 >  是把你的人生从混乱中拯救出来。
 >  当你的课表、课时、学员、续费都在一个地方清楚可见，
 >  你才有时间去做真正重要的事——把课上好。"
+
+> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。

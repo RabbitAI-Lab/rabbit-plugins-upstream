@@ -1,179 +1,82 @@
-# Microsoft Learn MCP Reference
+# Learn MCP setup and recovery
 
-## About MCP
+Baseline checked 2026-10-30: Learn CLI 1.0.0 discovery, search, fetch and code search. Confirm the installed OpenClaw version before changing configuration; its [registry documentation](https://docs.openclaw.ai/cli/mcp/registry) governs Gateway ownership.
 
-Model Context Protocol (MCP) is an open protocol that standardizes how applications provide context to LLMs. Think of it like a USB-C port for AI applications — a standardized way to connect AI systems to data sources and tools.
+## OpenClaw native MCP
 
-## Microsoft Learn MCP Server
+`openclaw mcp list`, `show`, `status` and `doctor` without `--probe` inspect saved configuration while the Gateway runs. A saved definition does not prove tool reachability or visibility to the intended agent.
 
-The Microsoft Learn MCP Server provides agentic access to Microsoft documentation without requiring direct API calls. It is NOT a traditional REST API — the interface is dynamic and intended for agent frameworks.
-
-### Key characteristics
-
-- **Streamable HTTP transport** — Remote MCP server accessible via HTTP
-- **Dynamic tool interface** — Tools, parameters, and responses may change
-- **Agent-oriented** — Designed for LLM/agent consumption, not direct human API calls
-- **No API key required** — Public endpoint with rate limiting
-- **Real-time updates** — Access the latest Microsoft documentation as it's published
-- **Semantic search** — Uses vector search for contextually relevant results
-
-### Endpoints
-
-**Standard MCP endpoint:**
-```
-https://learn.microsoft.com/api/mcp
-```
-
-**Experimental — OpenAI-compatible endpoint:**
-```
-https://learn.microsoft.com/api/mcp/openai-compatible
-```
-Supports OpenAI Deep Research models. Subject to change.
-
-**Experimental — Token budget control:**
-```
-https://learn.microsoft.com/api/mcp?maxTokenBudget=2000
-```
-Limits token count in search responses by truncating content.
-
-### Tools provided
-
-| Tool | Purpose | Parameters |
-|------|---------|------------|
-| `microsoft_docs_search` | Semantic search across Microsoft Learn docs | `query` (string): Search query |
-| `microsoft_docs_fetch` | Fetch full documentation page as markdown | `url` (string): Full Learn URL |
-| `microsoft_code_sample_search` | Find official code samples | `query` (string), `language` (optional) |
-
-Supported languages for code samples: `csharp`, `javascript`, `typescript`, `python`, `powershell`, `azurecli`, `sql`, `java`, `kusto`, `cpp`, `go`, `rust`, `ruby`, `php`
-
-### Documentation coverage
-
-The MCP server indexes:
-- Azure documentation (all services)
-- .NET / C# / F# / ASP.NET Core
-- Microsoft 365 / Office development
-- Power Platform
-- Visual Studio / VS Code
-- Windows development
-- SQL Server / Azure SQL
-- Microsoft Entra ID (formerly Azure AD)
-- NuGet, Entity Framework
-- Azure SDKs for all languages
-
-## Best practices
-
-### Tool selection workflow
-
-1. **Start with search** — Use `microsoft_docs_search` to find relevant pages
-2. **Deep dive with fetch** — Use `microsoft_docs_fetch` for complete content when needed
-3. **Find code samples** — Use `microsoft_code_sample_search` for implementation examples
-
-### Query tips
-
-- Use specific technical terms for better semantic search
-- Add "search Microsoft Learn" or "fetch full doc" to prompts to trigger tool usage
-- For comprehensive guides, follow search with fetch on high-value URLs
-- Filter code samples by language when looking for specific implementations
-
-### Example prompts that work well
-
-| Goal | Prompt pattern |
-|------|----------------|
-| Quick reference | "Azure CLI commands to create Container App — search Microsoft Learn" |
-| Verify code | "Is this the right way to implement IHttpClientFactory in .NET 8? Search and fetch full doc" |
-| Complete tutorial | "Show me step-by-step guide for deploying .NET to App Service — deep dive" |
-| Code samples | "Show me Python code sample for Azure Blob Storage upload" |
-| Service availability | "Is gpt-4.1-mini available in EU regions? fetch full doc" |
-
-## Common use cases
-
-### Finding Azure service documentation
+The registry documentation checked 2026-12-04 allows saved-server mutations (`add`, `set`, `configure`, `tools`, `unset`) through the running Gateway, which owns config writes. With it stopped, these commands acquire exclusive local state ownership. Confirm installed-version support rather than assuming older builds behave the same. For an authorized addition while the Gateway runs, skip the default live probe:
 
 ```bash
-mcporter call mslearn.microsoft_docs_search query="Azure Container Apps scaling rules"
+openclaw mcp add mslearn --url https://learn.microsoft.com/api/mcp --transport streamable-http --no-probe
+openclaw mcp status --verbose
 ```
 
-### Getting specific API details
+Native `probe`, `doctor --probe`, `configure --probe` and the default `add` probe remain offline-only (Gateway stopped, not network-disconnected). Only during authorized stopped-Gateway maintenance:
 
 ```bash
-mcporter call mslearn.microsoft_docs_search query="Azure Storage BlobClient Python SDK"
+openclaw mcp doctor mslearn --probe
 ```
 
-### Fetching a tutorial
+Do not stop the Gateway merely for a lookup. Use connected tools or an existing standalone client while it runs; a saved definition or static check alone is not live validation.
+
+Use explicit Streamable HTTP; older builds can default to SSE. Verify tools in the intended agent after the applicable reload/restart. `openclaw mcp reload` affects only its CLI process, not another Gateway. Agent/runtime filters still apply.
+
+Within an authorized configuration change, `openclaw mcp tools mslearn --include 'microsoft_docs_search,microsoft_docs_fetch'` restricts saved tools; `openclaw mcp unset mslearn` removes the definition. Do not reset unrelated configuration.
+
+## Standalone clients
+
+Use connected tools or an existing compatible client first. The official Learn CLI is an optional supported client requiring **Node.js 22+** and npm. These pinned examples retain the 2026-10-30 tested baseline (1.0.0), not a claim about later versions. `npx` can download and execute package code; it is not a zero-install HTTP request. Use it only within authorized dependency use, not automatically when a tool is missing.
 
 ```bash
-mcporter call mslearn.microsoft_docs_fetch url="https://learn.microsoft.com/en-us/azure/app-service/quickstart-python"
+npx -y @microsoft/learn-cli@1.0.0 search "Azure Functions Flex Consumption timeout" --json
+npx -y @microsoft/learn-cli@1.0.0 fetch "<learn URL>" --section "<heading>" --max-chars 6000
+npx -y @microsoft/learn-cli@1.0.0 code-search "upload blob with managed identity" --language python --json
+npx -y @microsoft/learn-cli@1.0.0 doctor --format json
 ```
 
-### Finding .NET examples
+`doctor` checks runtime, endpoint, handshake and tools. `mslearn setup` installs Microsoft's own discovery skill and is unnecessary here. Review release notes before changing the pin.
+
+For an **existing mcporter host**, discover schemas and call without saving configuration:
 
 ```bash
-mcporter call mslearn.microsoft_code_sample_search query="Entity Framework Core migrations" language="csharp"
+mcporter list https://learn.microsoft.com/api/mcp --schema --json
+mcporter call https://learn.microsoft.com/api/mcp.microsoft_docs_search query="Azure Functions triggers" --output json
 ```
 
-### Power Platform connectors
+Ad-hoc discovery, search, fetch and code search were exercised with installed mcporter 0.7.3 on 2026-12-04; persistent setup below retains its separate 0.16.0 syntax baseline. Output modes vary by version: 0.7.3 rendered fetch `--output json` as JavaScript inspection text, not valid JSON. Do not feed it to a JSON parser or treat byte-truncated output as complete evidence.
+
+For requested persistent setup (syntax baseline 0.16.0):
 
 ```bash
-mcporter call mslearn.microsoft_docs_search query="Power Platform custom connector OAuth"
+mcporter config add mslearn https://learn.microsoft.com/api/mcp --scope home
+mcporter list mslearn --schema
+mcporter call mslearn.microsoft_code_sample_search query="Python blob upload" language=python --output json
 ```
 
-## Building resilient clients
+Removal: `mcporter config remove mslearn`. Its `./config/mcporter.json` and `~/.mcporter/mcporter.json` use `mcpServers`; OpenClaw's registry is separate. The older `config add --name ... --url ... --type http` form is invalid.
 
-Since MCP is a dynamic protocol, follow these principles for programmatic integrations:
+## Protocol and direct HTTP
 
-1. **Discover tools dynamically** — Fetch tool definitions at runtime via `tools/list`
-2. **Refresh on failure** — If a tool call fails (404/400), refresh the tool cache
-3. **Handle live updates** — Listen for `listChanged` notifications and refresh accordingly
+Microsoft [documents MCP as a dynamic protocol](https://github.com/MicrosoftDocs/mcp#%EF%B8%8F-building-a-custom-client), with live discovery and schema refresh. Prefer a supported client to a hand-built `curl` fallback. Follow the [MCP lifecycle](https://modelcontextprotocol.io/specification/2025-03-26/basic/lifecycle) and [Streamable HTTP transport](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports): initialize, negotiate the protocol version, send `notifications/initialized`, then discover and call tools. If initialization returns `Mcp-Session-Id`, preserve it on subsequent requests; a session-expiry 404 requires reinitialization. Support both `application/json` and `text/event-stream`, match response IDs, and check protocol/tool errors before selecting evidence.
 
-Do NOT hard-code tool names or parameters.
+A 2026-12-04 public read-only probe negotiated 2025-03-26 and returned SSE with a session header (server 1.0.0). A separate sessionless `tools/list` returned 200, but that does not establish a stateless contract. No one-shot direct HTTP fallback is provided. If direct integration becomes necessary, verify current official requirements and live behavior rather than omitting lifecycle/session steps.
 
-## Limitations
+## Recovery
 
-- No access to non-public or preview documentation
-- Rate limits apply (undisclosed thresholds)
-- No authentication for private/internal Microsoft docs
-- Tool schemas may change without notice
-- Search is semantic, not exact keyword matching
-- HTTP 405 errors occur if accessing endpoint directly in browser (use MCP clients)
+| Symptom | Check |
+| --- | --- |
+| Saved server, missing tools | Agent filters, runtime availability and reload requirements |
+| Probe refuses during operation | Native live probes require stopped-Gateway maintenance; use an existing client for lookup, not an unrequested stop |
+| `add` refuses while Gateway runs | For authorized setup, use `--no-probe` on a supported build; verify in the intended agent |
+| Connection failure | CLI `doctor`, host DNS/proxy |
+| Unknown tool/parameter | Refresh live schemas through the existing client; do not assume every tool takes `query` |
+| Missing/expired session | Let the compatible client initialize or reinitialize; preserve negotiated session/version headers |
+| HTTP 429/repeated timeouts | Stop; report unavailable evidence |
+| HTTP 405 from endpoint in browser | Use an MCP client; browser GET is not discovery |
+| Off-topic results | Add product, feature and version/SKU |
 
-## Troubleshooting
+Experimental [Microsoft profiles](https://github.com/MicrosoftDocs/mcp) can change: `?maxTokenBudget=2000` approximately limits search tokens; `/openai-compatible` targets Deep Research clients and is unnecessary for this workflow.
 
-### Connection issues
-
-```bash
-# Test connectivity
-mcporter list mslearn
-
-# Check config
-mcporter config get mslearn
-
-# Reset if needed
-mcporter config remove mslearn
-mcporter config add --name mslearn --url https://learn.microsoft.com/api/mcp --type http
-```
-
-### Tool errors
-
-If a tool call fails:
-1. Re-list tools to check current schema: `mcporter list mslearn --schema`
-2. Verify parameter names and types
-3. Check that URLs are complete (include https://)
-
-### Common issues
-
-| Issue | Solution |
-|-------|----------|
-| Connection errors | Verify network and server URL |
-| No results | Rephrase with more specific technical terms |
-| Tool not appearing | Restart IDE or check MCP extension |
-| HTTP 405 | Use MCP client, not browser direct access |
-
-## Related resources
-
-- [MCP Protocol docs](https://modelcontextprotocol.io/)
-- [Microsoft Learn MCP best practices](https://learn.microsoft.com/en-us/training/support/mcp-best-practices)
-- [Microsoft Learn MCP FAQ](https://learn.microsoft.com/en-us/training/support/mcp-faq)
-- [Microsoft Learn MCP release notes](https://learn.microsoft.com/en-us/training/support/mcp-release-notes)
-- [Official GitHub repo](https://github.com/MicrosoftDocs/mcp)
-- [GitHub Discussions](https://github.com/MicrosoftDocs/mcp/discussions)
-- [Create an issue](https://github.com/MicrosoftDocs/mcp/issues)
+Sources: [Microsoft MCP](https://github.com/MicrosoftDocs/mcp), [release notes](https://learn.microsoft.com/en-us/training/support/mcp-release-notes), [CLI](https://www.npmjs.com/package/@microsoft/learn-cli), [OpenClaw registry](https://docs.openclaw.ai/cli/mcp/registry).
