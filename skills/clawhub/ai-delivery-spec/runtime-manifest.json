@@ -1,0 +1,703 @@
+{
+  "schema_version": "5.3.0",
+  "skill_version": "5.5.8",
+  "source_commit": "5352867764108da9e14543bc8182c283e791189e",
+  "source_worktree_dirty": false,
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 35875,
+      "sha256": "4441e1f32fbd39f4f79452e90f71b7127af64039106e0000dc4bed43a7100727"
+    },
+    {
+      "path": "LICENSE",
+      "size": 1064,
+      "sha256": "e7712f465d8d5dd646dcaaeb765451cbb9412945fbd8f6b1450654ab767eab1c"
+    },
+    {
+      "path": "README.md",
+      "size": 11177,
+      "sha256": "44147211f3da4c82d599ae66d9779ab8b4bbd55ae51d382a806086af423761b6"
+    },
+    {
+      "path": "SKILL.md",
+      "size": 5297,
+      "sha256": "b781fe5dad51c50eb6990a80a835c508ae37cbf364c786ac6867036034e6d658"
+    },
+    {
+      "path": "agents/openai.yaml",
+      "size": 394,
+      "sha256": "c2e09f3431a0e90f1fcdd52942a44b444142eda233cf01c0fb0de7500c984189"
+    },
+    {
+      "path": "examples/complex-configuration-reference.md",
+      "size": 21903,
+      "sha256": "fefe0094568b8abe49090d0cfbef9b46b45a265dbbe5d6221e59b99a4ae93dbb"
+    },
+    {
+      "path": "examples/configuration-to-consumption.cjs",
+      "size": 12677,
+      "sha256": "5966d733ef3995012df9bc5c9776f67d12b4c7e615db4794ea706e7906d75662"
+    },
+    {
+      "path": "examples/configuration-to-consumption.md",
+      "size": 9470,
+      "sha256": "fb3b6c9c2454ef8ffb07a0c39c68633bc3fbd0cea9cf8c7c57c4f05bb2b2b205"
+    },
+    {
+      "path": "examples/consolidate-existing-module.md",
+      "size": 12964,
+      "sha256": "0516cb54e2f97897ae245c8a26b937dc6ca5641071398d87fb79918134374ef7"
+    },
+    {
+      "path": "examples/medium-review-handoff/product-detail.png",
+      "size": 57299,
+      "sha256": "2cff02db35d7e79763e5b0e2f4f1ee57debfd43180e19e2c8cbad78685caa1f6"
+    },
+    {
+      "path": "examples/medium-review-handoff/product-list.png",
+      "size": 42213,
+      "sha256": "24e064f044386af70879c01229489e00a5eea9fc057cae897a31c81eff21fe0a"
+    },
+    {
+      "path": "examples/medium-review-handoff/product-prototype.html",
+      "size": 9696,
+      "sha256": "4a2f581ecf19fbde68b59b02dcb2571379b319cfafe5ffbdafc24ec411ace7c8"
+    },
+    {
+      "path": "examples/medium-review-handoff/requirement.md",
+      "size": 11810,
+      "sha256": "1ce5db0e112090546fc4327170bf8b88ac97fd91abb9494007fa8f96382e6bf8"
+    },
+    {
+      "path": "examples/medium-review-handoff/review-prototype.html",
+      "size": 47634,
+      "sha256": "aa67acdeace63cea8d006f29bea68eafd230a00867201492f8d0fd25c8212b2a"
+    },
+    {
+      "path": "examples/medium-review-handoff/ticket-model.js",
+      "size": 2247,
+      "sha256": "89223148aae1b9988351d4a533ad56a810e566d259755628d1fb56571accd77e"
+    },
+    {
+      "path": "examples/minimal-v5/README.md",
+      "size": 887,
+      "sha256": "25f79ef8a3d04ad2806463046b52d094d4353dc49c43f0ecb0d652ec891fd52b"
+    },
+    {
+      "path": "examples/minimal-v5/intake.yaml",
+      "size": 1046,
+      "sha256": "581a09b2a0c19193c42e0d7d23380944a1d081888647118783c1c6dfa4ef6fb2"
+    },
+    {
+      "path": "examples/minimal-v5/requirement-card.md",
+      "size": 2620,
+      "sha256": "9c949f60cf5ef09c3cb0b32f76ca8ced7db014b3cf50af7a2cf1aaa8e098f405"
+    },
+    {
+      "path": "examples/requirements-workflow.png",
+      "size": 1259058,
+      "sha256": "74aff0013c01b44683e6b5833a7a24a3073fd6e0fc4e150efe3320dcce6430c1"
+    },
+    {
+      "path": "examples/spec.config.example.yaml",
+      "size": 1318,
+      "sha256": "e30997b914223cde37d7eca4e0c35331bc82afab8d2b072a1ab7cd0886abcca6"
+    },
+    {
+      "path": "references/change-acceptance.md",
+      "size": 7536,
+      "sha256": "06f58a7bcc20dac1a5e6e22b78e71cb11e97db332ab05956027ce58b7002c4d1"
+    },
+    {
+      "path": "references/context.md",
+      "size": 6383,
+      "sha256": "6411acb0d39ef132f78966c82507d80429af44985e8f89ea69adc88ea57a6b71"
+    },
+    {
+      "path": "references/discover.md",
+      "size": 4415,
+      "sha256": "6ee9dc61a3811cec7b09c050e595caa1a99182e0b63c94354bc28ac2e086a38d"
+    },
+    {
+      "path": "references/domain-coverage.yaml",
+      "size": 21890,
+      "sha256": "9364f1bae59514c30c73cf496879b4fc6be74a17ef642c706eb4d39d54043c43"
+    },
+    {
+      "path": "references/domains/domain-ai-native.md",
+      "size": 25949,
+      "sha256": "3f90e1a88961a3fe99114bb45f80b82961ed11a4a41a0919bd6f10c49620df7d"
+    },
+    {
+      "path": "references/domains/domain-crm.md",
+      "size": 21273,
+      "sha256": "a1de4680c03e953f205f56e01d2d88759a1839a52dbf8132cfe9e32674ae4c97"
+    },
+    {
+      "path": "references/domains/domain-data-mart.md",
+      "size": 52640,
+      "sha256": "92bf9a29bdfb34fa2572dce5435eb9a3e6bde8d16fcdf48037db7d9f51228a6c"
+    },
+    {
+      "path": "references/domains/domain-discovery.json",
+      "size": 37115,
+      "sha256": "43285a7f77003203815e823c465de4efd0e3eefa6824c31d0f47c837642f7355"
+    },
+    {
+      "path": "references/domains/domain-education-it.md",
+      "size": 45490,
+      "sha256": "1997242f7c92fe0daa9ff1bf707f33b268ed32ba106340d67e18f9a53fb41485"
+    },
+    {
+      "path": "references/domains/domain-guide.md",
+      "size": 4177,
+      "sha256": "c1fa1fb9097e5c26ba70d45b3ffbce6db2aac17a06dbcde0f4676bda0438ee75"
+    },
+    {
+      "path": "references/domains/domain-media-knowledge.md",
+      "size": 33663,
+      "sha256": "75b629f4714ee67e8413fd9fe846d8cbffe3886e04666d2ef05e7189196b619b"
+    },
+    {
+      "path": "references/domains/domain-medical-hospital-it.md",
+      "size": 30707,
+      "sha256": "b21bffdb8f4c6e72428c1322c21f4287ea15ffe88faf74aebaeb9b140b14ed91"
+    },
+    {
+      "path": "references/domains/domain-oa.md",
+      "size": 33674,
+      "sha256": "88b7180ee63628b87e27b47eba9537951e3aa536787c3b0c3b1e38eb56901c70"
+    },
+    {
+      "path": "references/domains/domain-sources.yaml",
+      "size": 110277,
+      "sha256": "8e356d21f5ffe555a258c8ad7bd6f3f7828bce8489f268eb7b092d6649071d9b"
+    },
+    {
+      "path": "references/domains/domain-traffic.md",
+      "size": 58231,
+      "sha256": "1f8ec492bba05f3412ec9b5a1d8398753a71d6a77e9b10c0288955e34c76e27b"
+    },
+    {
+      "path": "references/domains/中文导览.md",
+      "size": 81,
+      "sha256": "481bd8d391c88cc26b70b307a2cbff8bd701c99e746d14fa67112483883cb666"
+    },
+    {
+      "path": "references/lifecycle.md",
+      "size": 2617,
+      "sha256": "d41214ffae37c32381ab30efa1cfa93798b2c9b9e272bdc294860beadb01e539"
+    },
+    {
+      "path": "references/patterns/common-requirement-patterns.yaml",
+      "size": 16795,
+      "sha256": "249b53c4e4d92fd53c311fe395c78d8d0ae79a22854049c8ac1b6eb8f1dc17dd"
+    },
+    {
+      "path": "references/patterns/realtime-contract.md",
+      "size": 13616,
+      "sha256": "1ac357f6bfae10e83c32da7c42257ea8159d0de9e01e9e0b1ddc4dbd76659d5f"
+    },
+    {
+      "path": "references/prototype.md",
+      "size": 9121,
+      "sha256": "a7208a8c187b8cdce9d88d39d4d372a65fce01c90248e156f5ea8806f845d81e"
+    },
+    {
+      "path": "references/review-workspace.md",
+      "size": 42783,
+      "sha256": "26da160a14405d7aa126dfe1683d20711a64beba2e1632509b66fa80eb2c01cf"
+    },
+    {
+      "path": "references/scaffolding-terms.yaml",
+      "size": 740,
+      "sha256": "dd9e31a084a9157027760afc178f17fd972f5f56f30a38b2ae486f7d6d86ef97"
+    },
+    {
+      "path": "references/specify.md",
+      "size": 9157,
+      "sha256": "c5f384b6b370d5e1a8fe34eaee7f835d7612421283ca96c729c66cc86ef79248"
+    },
+    {
+      "path": "references/stages.md",
+      "size": 6067,
+      "sha256": "256758df8a3fcf34f544886b07cb105cbe9cad0d6fff2404f47825fca667b319"
+    },
+    {
+      "path": "references/team-customization.md",
+      "size": 6794,
+      "sha256": "978bec00e882bb0cf923f5fa385b8d378b26ac0f41de6adf3582a52b3ef06312"
+    },
+    {
+      "path": "references/templates/acceptance-run-template.yaml",
+      "size": 1682,
+      "sha256": "2edf2c8c211d52ccbda7cf194a7a75dcb7caf7fd34a3446176508fcb6bae8cd2"
+    },
+    {
+      "path": "references/templates/agent-handoff-manifest-template.yaml",
+      "size": 1472,
+      "sha256": "91edb14308f6d2892b977925fbd8422f081d5361365541d1dbf4c42b48fe8298"
+    },
+    {
+      "path": "references/templates/assumption-register-template.yaml",
+      "size": 970,
+      "sha256": "4341a3cc7e4b4469f134e33fa894b686554bd58f3c93c98c1d26434197556ac7"
+    },
+    {
+      "path": "references/templates/change-request-template.yaml",
+      "size": 1661,
+      "sha256": "5abcf05224cd2f519ba0259e6312e28a7968362e9c633ea11bb60cc3a4f4a2d9"
+    },
+    {
+      "path": "references/templates/decision-record-template.md",
+      "size": 1175,
+      "sha256": "58e42e40d6b12f64471c155f1616bfc141d50682b8d4a7e3fe66ac69ffcdb1e1"
+    },
+    {
+      "path": "references/templates/discovery-contract-template.yaml",
+      "size": 1036,
+      "sha256": "9c15c5d9446081781d98277098695de05fdf4fa7fb7f8e9207e7ae8551ffd964"
+    },
+    {
+      "path": "references/templates/prd-light-template.md",
+      "size": 1853,
+      "sha256": "4e5851154d580cf8dcae170ea054245f4bff729b74ee7907dc87bb0eae74e166"
+    },
+    {
+      "path": "references/templates/problem-brief-template.md",
+      "size": 2067,
+      "sha256": "6e8e0b2353920f8634eb216c7d0f8879bde2770f30512b68a17bf4738bcb28d9"
+    },
+    {
+      "path": "references/templates/product-truth-core-fragment-template.yaml",
+      "size": 652,
+      "sha256": "eb6946f3aad8604fbbcc56cad509905098107a1a66906e4d28f893d233c47f5a"
+    },
+    {
+      "path": "references/templates/product-truth-index-template.yaml",
+      "size": 676,
+      "sha256": "aef4e648383b85a308beb838e6eae3afe7f3a22477fd94591224e31f026b3009"
+    },
+    {
+      "path": "references/templates/product-truth-module-fragment-template.yaml",
+      "size": 444,
+      "sha256": "b896f7e4a296e5c37637bdf163f3b439888757479623064dfad790d6b7cd2559"
+    },
+    {
+      "path": "references/templates/product-truth-template.yaml",
+      "size": 5992,
+      "sha256": "ba1140092bc8333aee6bdce7ab8d6ea500115390a540aaf16f5bd5a514359757"
+    },
+    {
+      "path": "references/templates/requirement-brief-template.md",
+      "size": 3166,
+      "sha256": "b9a5dc7046b897bbc4fa0d8900a7b790b002614ff0d5e391934b9810320c5ece"
+    },
+    {
+      "path": "references/templates/requirement-intake-template.yaml",
+      "size": 671,
+      "sha256": "fb3d05ecae8fcb097902fd63856aba8eb11923e503369c26136a98f110c6acf5"
+    },
+    {
+      "path": "references/templates/requirement-register-template.yaml",
+      "size": 978,
+      "sha256": "7a609472ca0ae29250f3585a163edbc6f6ba1f84d8fa966793eafc21fee13fc2"
+    },
+    {
+      "path": "references/templates/review-record-template.yaml",
+      "size": 1063,
+      "sha256": "a270f01afc92e145a50d7633ddc376bc85225cb29abb1fadc71e3ebe56ef5e70"
+    },
+    {
+      "path": "references/templates/solution-sketch-template.md",
+      "size": 2097,
+      "sha256": "325bef1f6265773f114865fb7d3d64a90203f86048e983e1c9c7060625041dfa"
+    },
+    {
+      "path": "references/templates/stage0-inventory-template.yaml",
+      "size": 1158,
+      "sha256": "b6425c345db130cd4a6a236f72648045615e2abff2fcdc16b9961b25a9b7b1b0"
+    },
+    {
+      "path": "references/templates/unified-requirement-prd-template.md",
+      "size": 7069,
+      "sha256": "24397d6ace0908a3d97834b0dcac320a7470a661da19eeb61c3b23eaf7c94206"
+    },
+    {
+      "path": "references/tool-adapters.md",
+      "size": 2825,
+      "sha256": "6d55a05027e8003c32683d0c653b2da6009be9a74644e4b1d91ad6c427865512"
+    },
+    {
+      "path": "references/troubleshooting.md",
+      "size": 8793,
+      "sha256": "c82a54ee76c1c547e8af64dbd71a663f34168d257b25d8dc9ae932dc3a61ba2a"
+    },
+    {
+      "path": "schemas/acceptance-run.schema.json",
+      "size": 5033,
+      "sha256": "4a7f2911257d93bf39648ef03b3a1b4fcb74aeec9b3285b52f1f7e1c8d82b8e4"
+    },
+    {
+      "path": "schemas/agent-handoff.schema.json",
+      "size": 8553,
+      "sha256": "91c8b3bccffa3ccb8a48a8f4d91f7c84c677ab637d485bcf25a2002fde136009"
+    },
+    {
+      "path": "schemas/assumption-register.schema.json",
+      "size": 3560,
+      "sha256": "023312007787c3e157d464e34ae0750211fb5b4979187cb0dbdd8ec3cefeb771"
+    },
+    {
+      "path": "schemas/change-package.schema.json",
+      "size": 7375,
+      "sha256": "cfec31e29b3afdccc207384b951dbb573b5d2e7222710e8ea84a05a5d3a2eeb1"
+    },
+    {
+      "path": "schemas/clarification-transcript.schema.json",
+      "size": 2130,
+      "sha256": "d47ebd5da2efeabb3dc0446c0b37fe023463423cbe33ed68ae054530b2a7dfce"
+    },
+    {
+      "path": "schemas/context-plan.schema.json",
+      "size": 3712,
+      "sha256": "cd66c699891ae4c2ffb70cd08e15a6e815c8b88a14debd748e7cf91277c0bff6"
+    },
+    {
+      "path": "schemas/discovery-contract.schema.json",
+      "size": 4969,
+      "sha256": "afb06f4a8d744c3199d42910c1440a26139b915d561721dbd5b7785ad277d8da"
+    },
+    {
+      "path": "schemas/domain-candidate.schema.json",
+      "size": 1806,
+      "sha256": "5d136d7e986c6792e2a3101b851b2b18bd73bbfc1410309b9b729e93d1237e31"
+    },
+    {
+      "path": "schemas/domain-usage-log.schema.json",
+      "size": 1029,
+      "sha256": "3f1c741b519a0200f38ab82f6c67fbb999b31357c1a02261e30cf17ce0a1c6fa"
+    },
+    {
+      "path": "schemas/execution-state.schema.json",
+      "size": 5649,
+      "sha256": "d77200ff11b2de76a7f56a4b221b7b0dd1887aebc129d18dc47564d748421c41"
+    },
+    {
+      "path": "schemas/gate-result.schema.json",
+      "size": 4352,
+      "sha256": "6578218d2fdf130a607be9b614555542eca73efc2b46e11bb645b60b550e935c"
+    },
+    {
+      "path": "schemas/product-truth-fragment.schema.json",
+      "size": 2576,
+      "sha256": "140beb32fbaeaa7aa67ce03e76fb7927ef2465d810c2f82fc35a9db81dc48e70"
+    },
+    {
+      "path": "schemas/product-truth-index.schema.json",
+      "size": 1728,
+      "sha256": "46a1815b2c9edfa5f5ae0bb890c4465d63b71bb3cac8ef77ac4861471b4ee4fa"
+    },
+    {
+      "path": "schemas/product-truth.schema.json",
+      "size": 21688,
+      "sha256": "fd03c62734f8ef04cca41ed237d191cecf90a645fed0a80051acf349c4e1a801"
+    },
+    {
+      "path": "schemas/project-domain-capsule.schema.json",
+      "size": 6465,
+      "sha256": "383452d02d197bb0e7ffe4414f304c9bd72d973bb7df43ca937162ff9b151264"
+    },
+    {
+      "path": "schemas/requirement-intake.schema.json",
+      "size": 6111,
+      "sha256": "50849a7dfdd432e79a25c9d2503b162a0b2c6820b2fec9a551e24c1d1705591b"
+    },
+    {
+      "path": "schemas/requirement-pattern-library.schema.json",
+      "size": 1626,
+      "sha256": "5c08385f2baa48cac25c63734af6679b742139e956ce6ee9255a93907c6e484f"
+    },
+    {
+      "path": "schemas/requirement-register.schema.json",
+      "size": 6064,
+      "sha256": "2702e0ea33b744bc44fa6122f0fb2d8f8634f92699c5ab68afc233472d568767"
+    },
+    {
+      "path": "schemas/review-record.schema.json",
+      "size": 4973,
+      "sha256": "e24003d68b775a6ca5500664813d9ffed7893d24429ea0bffc09f38c21b52569"
+    },
+    {
+      "path": "schemas/review-workspace.schema.json",
+      "size": 53394,
+      "sha256": "e8ff1b1da46d97a0a8ee5e8cf818d3fb31f11d6f7dc9b528f859fc2ba05622f8"
+    },
+    {
+      "path": "schemas/spec-config.schema.json",
+      "size": 5363,
+      "sha256": "6cd8bfb571b507fe84f66b26bb3a3f2c346c11d26869ec296b28c9afa0d692fa"
+    },
+    {
+      "path": "schemas/stage0-inventory.schema.json",
+      "size": 12707,
+      "sha256": "50336dd6dce961d5256e22daffb40c23fc229f70754e6d70cb201361b21229c8"
+    },
+    {
+      "path": "schemas/traceability-ledger.schema.json",
+      "size": 2942,
+      "sha256": "236ad8ac2e6fe2b5e7fec875042f787acc80d88eb090b193cec6388047f24bd7"
+    },
+    {
+      "path": "scripts/ai_delivery_spec_cli.py",
+      "size": 75283,
+      "sha256": "4ee7825c4126b2bb896fda0641bdb1b40228112478aaec782e06e6154a7f30d1"
+    },
+    {
+      "path": "scripts/analyze_change_impact.py",
+      "size": 8227,
+      "sha256": "b34d50a71ba29df731642c2c3ae7dc582fb86a301c095f548ffa71a836be7a13"
+    },
+    {
+      "path": "scripts/build_review_workspace.py",
+      "size": 14157,
+      "sha256": "d0ec7f0a18539b697f0ffa0b7d47ea30d92f87d36c4acd72cab06019b30e5c08"
+    },
+    {
+      "path": "scripts/build_traceability_ledger.py",
+      "size": 5104,
+      "sha256": "adb6fe67e3045e61d0f4a8844945caed662bdc3e282eb80ef243ee84f6574a06"
+    },
+    {
+      "path": "scripts/change_package_contract.py",
+      "size": 3255,
+      "sha256": "aa7baedef4a0f306f4b3d4b8c244078de3ca2664a95f92daaadb3507d33fc592"
+    },
+    {
+      "path": "scripts/cli_support.py",
+      "size": 4062,
+      "sha256": "154d5689cd5625f424a0a41e043da80ce7a238267e7813c2aaf0dffcfc4f5656"
+    },
+    {
+      "path": "scripts/compile_clarification_transcript.py",
+      "size": 6299,
+      "sha256": "440c2e52958514475c41f789f3d308167d24de62cfb3f90e62832cf565f8bf21"
+    },
+    {
+      "path": "scripts/compile_product_truth.py",
+      "size": 7153,
+      "sha256": "50d767f34f51135e3890155dec548224a99d604918f9283732a2e641a7bfc87d"
+    },
+    {
+      "path": "scripts/context_notes.py",
+      "size": 18631,
+      "sha256": "d12ef4633a5125e3e36850ff3caeee6a56840db9c27c54bd4f4f990534ed53ef"
+    },
+    {
+      "path": "scripts/contextual_starter.py",
+      "size": 3570,
+      "sha256": "c11f04cf3a870f681e5879b68f33b3d27c8f8947d119262aefa6a9156b2ce3a3"
+    },
+    {
+      "path": "scripts/extract_interaction_ledger.py",
+      "size": 32713,
+      "sha256": "9344fe2840cf900b195fe18a70a59519c1e34f3a18fc2218c74ed22e6641573f"
+    },
+    {
+      "path": "scripts/manage_execution_state.py",
+      "size": 44300,
+      "sha256": "ebe52395af01360645aef943fe803f9e9645e5275b8cbd033d5af191adc32541"
+    },
+    {
+      "path": "scripts/plan_context.py",
+      "size": 13682,
+      "sha256": "cff5d0d7d0f5b806a6fe26053276974bc3d0789346077eb38b6e496a618540d7"
+    },
+    {
+      "path": "scripts/quality_gate.py",
+      "size": 149614,
+      "sha256": "ab2d6e7cf06aca11d2d117a7086c99aca95854d0562881cfaf01ddf3a38d3e4d"
+    },
+    {
+      "path": "scripts/query_domain.py",
+      "size": 35730,
+      "sha256": "600e331794d2fecbd9f2a489bbf67090a018333a57cf1f90a3eca5f7c9e3b1f8"
+    },
+    {
+      "path": "scripts/query_product_truth.py",
+      "size": 5950,
+      "sha256": "ad124c4d7907a5a2e6f3f543f3854b4bca4cafb2b40df23fea47f967c6b4d7ef"
+    },
+    {
+      "path": "scripts/render_mermaid_flow.py",
+      "size": 1067,
+      "sha256": "31dedab16d7df6bb600da92a7e0f93d1be280ae9dea2796582ae9bf305f3ac10"
+    },
+    {
+      "path": "scripts/requirement_contract.py",
+      "size": 38901,
+      "sha256": "ef850878a2059044ab7ae8b1a5b5601244a684c59b28187c36c56632da0d2b6c"
+    },
+    {
+      "path": "scripts/requirements.txt",
+      "size": 35,
+      "sha256": "3c11cb0435e8c94d57996ea09ab26733ab61aed7c3330327bf2ca3c420cd69bb"
+    },
+    {
+      "path": "scripts/review_runtime_probe.cjs",
+      "size": 4130,
+      "sha256": "106640502ae0665f309d9672b062639af524e17604661195111698f31ed6cf60"
+    },
+    {
+      "path": "scripts/review_target_runtime.js",
+      "size": 2695,
+      "sha256": "3492447f63a8c72ca2b46113d1110e14aed0f8315435488645429a2ebfa8e54b"
+    },
+    {
+      "path": "scripts/scan_prototype_css.py",
+      "size": 10091,
+      "sha256": "7d32223388e6accdff2b4b4d45f42f2db677ad40d7d4d86571fad2a0ffa63b8d"
+    },
+    {
+      "path": "scripts/scan_requirement_ambiguity.py",
+      "size": 39630,
+      "sha256": "ea3e513bc3c3d8e55461693e742616f7272a966fd8a76d8b76d3c71f92678914"
+    },
+    {
+      "path": "scripts/stage_contract.py",
+      "size": 54156,
+      "sha256": "8b4b0bf7e3148039b94eb23eb8ddbed6a04be301272fa3e03b5f796893a1d843"
+    },
+    {
+      "path": "scripts/team_preferences.py",
+      "size": 8017,
+      "sha256": "c159915facb4c51097009ac5ae292852f27283f418b2972a6222e7d3fb723568"
+    },
+    {
+      "path": "scripts/triage_requirement.py",
+      "size": 14654,
+      "sha256": "30bce5e11bb9b0abfe0a94672f14b91e38bce41675a562f0e20f28664527af34"
+    },
+    {
+      "path": "scripts/truth_references.py",
+      "size": 2145,
+      "sha256": "f1af6bffc39da166c1116de4f42d34adb5fbbadee63a1eb4e99945549ed4c699"
+    },
+    {
+      "path": "scripts/validators/contextual_review.py",
+      "size": 15236,
+      "sha256": "29d4b07b2c9735cf6013b3647b47c0e4aa656f505ea7893625dec7370f8b621a"
+    },
+    {
+      "path": "scripts/validators/gate_handoff_checks.py",
+      "size": 84820,
+      "sha256": "73f027b6f15bb32a4395a29f6a15df40dcf5f41e0ce9afe8fb5e177bb69da775"
+    },
+    {
+      "path": "scripts/validators/gate_prd_checks.py",
+      "size": 6608,
+      "sha256": "1875c199973a50106c2131666bae550e7540263ec53f877ebf2f392927aefd4b"
+    },
+    {
+      "path": "scripts/validators/gate_prototype_checks.py",
+      "size": 233655,
+      "sha256": "3614a7a9b8684abe055306e3a605c35463913c4241ea518f1710f07d45925e9b"
+    },
+    {
+      "path": "scripts/validators/prd_structure.py",
+      "size": 7380,
+      "sha256": "eefc5f6ea6113b4a8da68890f5d92b447cdd31f7df1aafcbb9bb051530ae4f5b"
+    },
+    {
+      "path": "scripts/validators/validate_acceptance_run.py",
+      "size": 16374,
+      "sha256": "187fe1de7562948d0fd1e51acf13fea03dc74eeba3a339ac868f229fa0f34f0d"
+    },
+    {
+      "path": "scripts/validators/validate_capsule_composition.py",
+      "size": 2760,
+      "sha256": "08603137d27897d892af61e028cfab73e36035e0314de95227d87982dee5e006"
+    },
+    {
+      "path": "scripts/validators/validate_change_package.py",
+      "size": 5185,
+      "sha256": "adb1d463c29dd85a9d98b3b05d0c56a458dfd2b7b32194a79dfa748f542de6f1"
+    },
+    {
+      "path": "scripts/validators/validate_coding_agent_contract.py",
+      "size": 9221,
+      "sha256": "7969fe57892c3024759e78716385416db6b961f9c03d3028519f376c35417cea"
+    },
+    {
+      "path": "scripts/validators/validate_ia_skeleton.py",
+      "size": 1486,
+      "sha256": "1fdc48cb08aa28e0de9706f1dce17ff0f5978aa7b1ba31d8fc11815589ff8427"
+    },
+    {
+      "path": "scripts/validators/validate_prd_quality.py",
+      "size": 182,
+      "sha256": "4865c776ea7185420eaa7479f7d3d2bef646ceb528864fe768458a0e40679605"
+    },
+    {
+      "path": "scripts/validators/validate_prd_semantics.py",
+      "size": 54036,
+      "sha256": "54a9ebc895ffd8eb61f839b2f53c03a4501ac54bb8346576e95df8849b4df935"
+    },
+    {
+      "path": "scripts/validators/validate_product_truth.py",
+      "size": 8985,
+      "sha256": "d707c5f50e27793398ec978013905d32ff865f715a4cb44138bb69555ceae5df"
+    },
+    {
+      "path": "scripts/validators/validate_project_domain_capsule.py",
+      "size": 3822,
+      "sha256": "f59db6f88a7b07fc0b160f2b458a2f49ca83f9b74971d9466ea7cb3c70caae07"
+    },
+    {
+      "path": "scripts/validators/validate_projection_consistency.py",
+      "size": 12888,
+      "sha256": "28e5ee6e0715b9e66041d55a4d8726cc06f418591cfa6cbc1613e7b46f05b655"
+    },
+    {
+      "path": "scripts/validators/validate_release_package.py",
+      "size": 3468,
+      "sha256": "1092e6e4e5c40a870a7e873d10737d6eb15c136a647c3298606cf8467bacf85b"
+    },
+    {
+      "path": "scripts/validators/validate_requirement_patterns.py",
+      "size": 1356,
+      "sha256": "80162f038c675c9e274c7e5ef540b304a1cb74ecff109bbd310f19c3b969a28d"
+    },
+    {
+      "path": "scripts/validators/validate_requirement_register.py",
+      "size": 4868,
+      "sha256": "be9880fabebab0151c568e408436d81ade841a5ad719a18eff3ab0aaa9f8b785"
+    },
+    {
+      "path": "scripts/validators/validate_review_record.py",
+      "size": 5862,
+      "sha256": "fc85e5840078995734c5d2a899ed0862d609cf4370d55c05f8b58be243f0bf6e"
+    },
+    {
+      "path": "scripts/validators/validate_spec_config.py",
+      "size": 1696,
+      "sha256": "48173c7e12adf29584a67d5ceb57810fd8a1a51d7ef8cf83dd62cef6ad092727"
+    },
+    {
+      "path": "scripts/validators/validate_traceability_ledger.py",
+      "size": 3352,
+      "sha256": "0c1bf6c4cc25e81563b52a66d73f1ebd663643c1c775cb95ca5b0103f360b9f6"
+    },
+    {
+      "path": "scripts/validators/validate_unified_prd.py",
+      "size": 1514,
+      "sha256": "57737ce41c7fee276745c57295b1146038d6ba6914c80615685b7b4292c8cf40"
+    },
+    {
+      "path": "scripts/validators/validate_validator_wiring.py",
+      "size": 18939,
+      "sha256": "acecaecafa4205c018b10bd8b0fe0a1c781e7b2aefadde5b3bc99317b254f5ba"
+    }
+  ]
+}

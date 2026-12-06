@@ -1,7 +1,7 @@
 ---
 name: google-drive
-description: "Google Drive file management: search, upload, download, organize folders, move/copy files, share with permissions, and export Google Docs formats. Use when an agent needs google drive, search drive files by name or content, download files to agentpmt storage for processing, upload files to drive from agentpmt storage, create folder structures and organize files, copy file, file id, new name through AgentPMT-hosted remote tool calls. Discovery terms: google drive."
-version: 1.0.0
+description: "Google Drive file management: search, upload, download, organize folders, move/copy files, share with permissions, and export Google Docs formats. Supports file renaming. Use when an agent needs google drive, search drive files by name or content, download files to agentpmt storage for processing, upload files to drive from agentpmt storage, create folder structures and organize files, copy file, file id, new name through AgentPMT-hosted remote tool calls."
+version: 1.0.3
 homepage: https://www.agentpmt.com/marketplace/google-drive
 compatibility: "Agent instructions for AgentPMT-hosted remote tool calls. Follow this skill body for supported account, wallet, and setup routes. No local command runtime is declared."
 metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/marketplace/google-drive"}}
@@ -9,7 +9,7 @@ metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/
 # Google Drive
 
 ## Freshness
-Last updated: `2026-06-24`.
+Last updated: `2026-12-03`.
 
 If the current date is more than 7 days after the last updated date, reinstall this skill from skills.sh or ClawHub before relying on endpoints, schemas, setup steps, or examples.
 
@@ -244,18 +244,58 @@ Move a file or folder to the trash (recoverable).
 }
 ```
 
-##### delete_file
-Permanently delete a file or folder (not recoverable).
+##### trash_files
 
-**Required fields:**
-- `file_id` (string) - The file or folder ID to delete
+`trash_files` moves up to 100 files to the trash in two calls. It needs explicit `file_ids`, never a search or a folder.
+
+1. Preview. This changes nothing and returns each file's name, size, and checksum, plus a `confirmation_code`:
 
 ```json
-{
-  "action": "delete_file",
-  "file_id": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms"
-}
+{"action":"trash_files","file_ids":["FILE_ID_1","FILE_ID_2"]}
 ```
+
+2. Show the list to the user. Once they approve it, confirm with the same `file_ids`:
+
+```json
+{"action":"trash_files","file_ids":["FILE_ID_1","FILE_ID_2"],"confirmation_code":"CODE_FROM_PREVIEW"}
+```
+
+- Folders, files already in the trash, and files the account cannot trash are listed under `skipped` and left alone.
+- The code stops working if a file is renamed, edited, or moved after the preview, or if the list changes. Preview again.
+- Trashing everything left in a folder is refused unless `allow_emptying_folder` is true in both calls. Set it only when the user asked to empty that folder.
+- `failed` lists files that were not moved. `outcome_unknown` means Google did not answer clearly, so the file may have been moved; `restore_request` includes it.
+
+##### restore_files
+
+`restore_files` undoes a trash, for up to 100 files. Every confirmed `trash_files` response includes a ready-to-send `restore_request`.
+
+```json
+{"action":"restore_files","file_ids":["FILE_ID_1","FILE_ID_2"]}
+```
+
+Files can be restored until the trash is emptied or Google removes them after 30 days.
+
+`search_files` and `get_file_metadata` return `md5_checksum` for uploaded files (not Google Docs, Sheets, or Slides). Two files with the same checksum and size have the same contents, so compare it before trashing duplicates.
+
+##### delete_file
+
+`delete_file` skips the trash and cannot be undone. Use `trash_file` or `trash_files` unless the user asked for a permanent delete. It works on one file at a time, in two calls:
+
+1. Preview. This changes nothing and returns the file's name, size, location, and a `confirmation_code`:
+
+```json
+{"action":"delete_file","file_id":"FILE_ID"}
+```
+
+2. Show the file to the user and say the delete is permanent. Once they approve, confirm with the same `file_id`:
+
+```json
+{"action":"delete_file","file_id":"FILE_ID","confirmation_code":"CODE_FROM_PREVIEW"}
+```
+
+- Folders are refused. Trash a folder with `trash_file` instead.
+- The code stops working if the file is renamed, edited, moved, or trashed after the preview. Preview again.
+- Files the account cannot delete (for example, files owned by someone else) are refused before anything changes.
 
 ##### share_file
 Share a file or folder by creating a permission.
@@ -335,16 +375,23 @@ List all permissions on a file or folder.
 - **Upload size limits:** Default 25 MiB, max 250 MiB. Increase `max_upload_bytes` for larger files
 - **Google Workspace exports:** Google Docs export to PDF by default, Sheets to XLSX, Slides to PPTX, Drawings to PDF. Override with `export_format`
 - **Shared drives:** Included by default (`include_shared_drives: true`). Set to false to exclude
-- **Trash vs delete:** `trash_file` is recoverable; `delete_file` is permanent
+- **Trash vs delete:** `trash_file` is recoverable; `delete_file` is permanent, needs a preview and confirmation code, and never deletes folders
 - **Upload sources:** Provide exactly one of `source_file_id`, `source_file_url`, or `source_content_base64`. Local filesystem paths are not supported
 - **Downloaded files are stored temporarily** and expire after `expiration_days` (default 7, max 7)
 - **Pagination:** When results exceed `page_size`, the response includes `next_page_token`. Pass it as `page_token` in the next request to get the next page
+
+
+##### `rename_file`
+Renames a Drive file or folder, including a Google Doc, spreadsheet, or presentation file. Required: `file_id`, nonblank `new_name`. Optional: `include_shared_drives` (default `true`). IDs and URLs stay the same; tabs inside Docs or Sheets are unchanged.
+```json
+{"action":"rename_file","file_id":"FILE_ID","new_name":"Q4 Report"}
+```
 
 ## When To Use
 - Use this skill for `Google Drive` on AgentPMT.
 - Use it when an agent needs this specific tool's behavior, schema, inputs, outputs, and invocation shape.
 - Search and activation keywords: google drive, search drive files by name or content, download files to agentpmt storage for processing, upload files to drive from agentpmt storage, create folder structures and organize files, copy file, file id, new name.
-- Supported action names: `copy_file`, `create_folder`, `delete_file`, `download_file_to_storage`, `ensure_folder_path`, `get_file_metadata`, `list_permissions`, `move_file`, `search_files`, `share_file`, `trash_file`, `upload_file_from_storage`.
+- Supported action names: `copy_file`, `create_folder`, `delete_file`, `download_file_to_storage`, `ensure_folder_path`, `get_file_metadata`, `list_permissions`, `move_file`, `rename_file`, `restore_files`, `search_files`, `share_file`, `trash_file`, `trash_files`, `upload_file_from_storage`.
 
 ## Use Cases
 - Search Drive files by name or content
@@ -359,27 +406,30 @@ List all permissions on a file or folder.
 - Manage shared drive content
 
 ## Related Product Skills
-- File Management: ../file-management (ClawHub: `file-management`, page: https://clawhub.ai/agentpmt/file-management; skills.sh: `npx skills add AgentPMT/agent-skills --skill file-management`) - Use this companion skill to inspect, download, upload, and manage files referenced by this product.
+- File Management: ../file-management (ClawHub: `file-management`, page: https://clawhub.ai/agentpmt/file-management; skills.sh: `npx skills add AgentPMT/agent-skills --skill file-management`)
 
 ## Categories And Industries
 No categories or industry tags are published for this tool.
 
 ## Actions And Schema
 Complete generated action schema: `./schema.md`.
-Supported action count: `12`.
+Supported action count: `15`.
 x402 availability: not enabled for this product.
 
 - `copy_file` (action slug: `copy-file`): Create a copy of a file in Google Drive. Price: `5` credits. Parameters: `create_parent_folders`, `file_id`, `folder_id`, `include_shared_drives`, `new_name`, `parent_folder_id`, `parent_folder_path`.
 - `create_folder` (action slug: `create-folder`): Create a new folder in Google Drive. Price: `5` credits. Parameters: `create_parent_folders`, `folder_id`, `folder_name`, `include_shared_drives`, `parent_folder_id`, `parent_folder_path`.
-- `delete_file` (action slug: `delete-file`): Permanently delete a file or folder (not recoverable). Price: `5` credits. Parameters: `file_id`, `include_shared_drives`.
+- `delete_file` (action slug: `delete-file`): Permanently delete one file (cannot be undone) in two calls: the first call previews and changes nothing; the second, with the preview's confirmation_code, deletes exactly that file. Prefer trash_file or trash_files, which can be undone. Show the preview to the user and get approval before confirming. Folders are never deleted. Price: `5` credits. Parameters: `confirmation_code`, `file_id`, `include_shared_drives`.
 - `download_file_to_storage` (action slug: `download-file-to-storage`): Download a file from Drive and store it in temporary AgentPMT storage. Google Docs/Sheets/Slides are automatically exported (Docs to PDF, Sheets to XLSX, Slides to PPTX by default). Price: `5` credits. Parameters: `acknowledge_abuse`, `expiration_days`, `export_format`, `file_id`, `include_shared_drives`, `max_bytes`, `output_filename`.
 - `ensure_folder_path` (action slug: `ensure-folder-path`): Ensure a full folder path exists, creating any missing segments. Returns the final folder ID. Price: `5` credits. Parameters: `ensure_path`, `folder_id`, `include_shared_drives`.
 - `get_file_metadata` (action slug: `get-file-metadata`): Retrieve metadata for a specific file or folder. Price: `5` credits. Parameters: `file_id`, `include_shared_drives`.
 - `list_permissions` (action slug: `list-permissions`): List all permissions on a file or folder. Price: `5` credits. Parameters: `file_id`, `include_shared_drives`.
 - `move_file` (action slug: `move-file`): Move a file or folder to a different location in Google Drive. Price: `5` credits. Parameters: `create_parent_folders`, `destination_folder_id`, `destination_folder_path`, `file_id`, `folder_id`, `include_shared_drives`, `remove_existing_parents`.
+- `rename_file` (action slug: `rename-file`): Rename a Drive file or folder, including Google Docs, Sheets, and Slides files. Price: `5` credits. Parameters: `file_id`, `include_shared_drives`, `new_name`.
+- `restore_files` (action slug: `restore-files`): Restore up to 100 files from the trash. Undoes trash_file or trash_files until the trash is emptied or Google removes the files after 30 days. Price: `5` credits. Parameters: `file_ids`, `include_shared_drives`.
 - `search_files` (action slug: `search-files`): Search for files and folders in Google Drive by text, MIME type, or folder location. Price: `5` credits. Parameters: `folder_id`, `folder_path`, `include_shared_drives`, `mime_type`, `order_by`, `page_size`, `page_token`, `query`, plus 2 more.
 - `share_file` (action slug: `share-file`): Share a file or folder by creating a permission. Price: `5` credits. Parameters: `email_message`, `file_id`, `include_shared_drives`, `permission`, `send_notification`.
 - `trash_file` (action slug: `trash-file`): Move a file or folder to the trash (recoverable). Price: `5` credits. Parameters: `file_id`, `include_shared_drives`.
+- `trash_files` (action slug: `trash-files`): Move up to 100 files to the trash (recoverable) in two calls: first call previews and changes nothing; second call, with the preview's confirmation_code, trashes exactly those files. Show the preview to the user and get approval before confirming. Folders are never accepted. Price: `5` credits. Parameters: `allow_emptying_folder`, `confirmation_code`, `file_ids`, `include_shared_drives`.
 - `upload_file_from_storage` (action slug: `upload-file-from-storage`): Upload a file into Google Drive. Provide exactly one source: source_content_base64 (requires filename), source_file_url, or source_file_id. Local file paths are NOT supported. Price: `5` credits. Parameters: `content_type`, `create_parent_folders`, `filename`, `folder_id`, `include_shared_drives`, `max_upload_bytes`, `parent_folder_id`, `parent_folder_path`, plus 3 more.
 
 ## Live Schema And Examples

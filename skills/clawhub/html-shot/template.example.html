@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Headline card example</title>
+<style>
+  :root {
+    --card-width: 1280px;
+    --card-height: 640px;
+    --paper: #d7f4a0;
+    --ink: #1b2540;
+    --muted: #394a42;
+  }
+  body {
+    box-sizing: border-box;
+    inline-size: var(--card-width);
+    min-block-size: var(--card-height);
+    margin: 0;
+    padding: 64px 76px;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 32px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1.75rem/1.35 system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei",
+                         "Noto Sans CJK SC", sans-serif;
+    overflow-wrap: anywhere;
+  }
+  header {
+    font-weight: 700;
+  }
+  main {
+    align-self: center;
+  }
+  h1 {
+    max-inline-size: 15ch;
+    margin: 0;
+    font-size: 7rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.055em;
+    text-wrap: balance;
+  }
+  p {
+    max-inline-size: 45ch;
+    margin: 24px 0 0;
+    font-size: 2rem;
+    color: var(--muted);
+  }
+  footer {
+    border-block-start: 2px solid currentColor;
+    padding-block-start: 18px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+  <header>html-shot</header>
+  <main>
+    <h1>Turn HTML into images.</h1>
+    <p>Social previews, screenshots and app icons.</p>
+  </main>
+  <footer>github.com/rockbenben/aishort-skills</footer>
+</body>
+</html>

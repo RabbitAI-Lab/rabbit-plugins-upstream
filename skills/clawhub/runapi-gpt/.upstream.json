@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/runapi-gpt",
   "slug": "runapi-gpt",
   "ownerHandle": null,
-  "version": "0.2.10",
-  "updatedAt": 1784761719058,
-  "contentHash": "2c915ccf7ff4ee63b9c875e231808fe6809b7a091e4dd491762aa8520333db0a",
-  "fetchedAt": "2026-07-26T18:07:41.286Z"
+  "version": "0.2.20",
+  "updatedAt": 1796051065186,
+  "contentHash": "3f47460b95c2879a2a5b9c249e8795220508a560e8b9cb1e82c973cd3624aadd",
+  "fetchedAt": "2026-12-06T16:38:40.113Z"
 }

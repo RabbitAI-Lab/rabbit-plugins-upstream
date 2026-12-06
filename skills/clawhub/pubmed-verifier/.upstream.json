@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/pubmed-verifier",
   "slug": "pubmed-verifier",
   "ownerHandle": null,
-  "version": "2.1.4",
-  "updatedAt": 1778492647488,
-  "contentHash": "0d425a70be07a7dfc2c83d6d784ebbc60b4cd8a9fa8ee68c4c196195517ec447",
-  "fetchedAt": "2026-07-26T19:25:01.280Z"
+  "version": "7.3.0",
+  "updatedAt": 1796481044940,
+  "contentHash": "7704907c15bcba35796fe3897b906e21a392c3ee371f2d3f664db50b179c40c8",
+  "fetchedAt": "2026-12-06T16:30:36.595Z"
 }

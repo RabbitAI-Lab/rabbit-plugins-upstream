@@ -2,9 +2,9 @@
 """Report candidate prose risks in Chinese academic drafts without rewriting.
 
 The read-only scanner is academically adapted from the user-owned
-``chinese-official-writing/scripts/prose_lint.py`` framework.  It preserves the
-Finding model, standard-library DOCX reading, protected spans, and text/JSON
-reporting while replacing official-document rules with academic-writing checks.
+official-writing lint framework.  It preserves the Finding model,
+standard-library DOCX reading, protected spans, and text/JSON reporting while
+replacing official-document rules with academic-writing checks.
 
 Matches and frequencies are review candidates, not proof that text is wrong or
 AI-generated.  Semantic decisions and any local rewrite belong to the model or
@@ -45,7 +45,9 @@ class InputReadError(Exception):
 
 Pattern = tuple[str, str, str, str, str]
 
-SEMANTIC_PATTERNS: tuple[Pattern, ...] = (
+PAIRED_SKELETON_MIN_COUNT = 3
+
+PAIRED_SKELETONS: tuple[Pattern, ...] = (
     (
         "low",
         "semantic-review",
@@ -95,6 +97,16 @@ SEMANTIC_PATTERNS: tuple[Pattern, ...] = (
         r"一方面[^。！？；;\n]{0,120}另一方面",
         "核对是否为真实的两个分析面向，而非机械制造平衡。",
     ),
+)
+
+SEMANTIC_PATTERNS: tuple[Pattern, ...] = (
+    (
+        "low",
+        "semantic-review",
+        "macro-opener",
+        r"随着(?:经济社会|科技|数字经济|人工智能|互联网|社会)?(?:的)?(?:不断|快速|深入|蓬勃)发展",
+        "删去空泛宏观时代起手帽，直接切入本文研究问题、对象与切入点。",
+    ),
     (
         "medium",
         "evidence-review",
@@ -116,6 +128,13 @@ SEMANTIC_PATTERNS: tuple[Pattern, ...] = (
         r"(?:这|这一(?:发现|结果|现象))[^。！？\n]{0,24}(?:充分)?(?:说明|表明)[^。！？\n]{0,36}(?:重要意义|重要价值|深远影响)",
         "核对结论强度和实际作用对象，避免从有限材料直接拔高意义。",
     ),
+    (
+        "low",
+        "claim-strength-review",
+        "elevated-cliche-tail",
+        r"谱写[^。！？\n]{0,18}新篇章|注入(?:了)?(?:强劲|强大|澎湃|源源不断的)?(?:动力|动能|活力)|(?:充分|生动|深刻)?(?:彰显了|折射出|凸显了)[^。！？\n]{0,24}(?:决心|价值|魅力|底色|精神|格局)",
+        "删去空壳拔高尾句，论断到位即停或落回具体实证含义。",
+    ),
 )
 
 DELIVERY_PATTERNS: tuple[Pattern, ...] = (
@@ -123,7 +142,7 @@ DELIVERY_PATTERNS: tuple[Pattern, ...] = (
         "high",
         "production-residue",
         "model-identity",
-        r"作为(?:一个)?\s*AI|我是(?:一个)?\s*AI|(?:本文|本稿|本报告|以上内容|以下内容|该文稿)[^。\n]{0,12}由\s*AI\s*(?:起草|生成|辅助生成)|as an ai(?: language)? model",
+        r"作为(?:一个)?\s*AI|我是(?:一个)?\s*AI|(?:本文|本稿|本报告|以上内容|以下内容)(?:系|是|均)?[^。\n]{0,8}由\s*AI\s*(?:起草|生成|辅助生成)|as an ai(?: language)? model",
         "删除模型身份或生成来源旁白；诚信披露应服从用户和机构要求另行处理。",
     ),
     (
@@ -136,8 +155,22 @@ DELIVERY_PATTERNS: tuple[Pattern, ...] = (
     (
         "high",
         "production-residue",
+        "english-thought-fragment",
+        r"^\s*(?:analysis\s*[:：]|reasoning\s*[:：]|we need(?: to)?\b|i need(?: to)?\b|i will\s+(?:draft|write|revise|produce|prepare|review|analy[sz]e|edit|summari[sz]e)\b|let['’]?s\b|the user (?:asked|asks|wants|requested)\b|given the (?:user|prompt|materials?|context)\b)[^\n]{0,160}",
+        "删除混入正文的英文推理或元指令碎片。",
+    ),
+    (
+        "medium",
+        "production-residue",
+        "material-reading-narration",
+        r"(?:从|根据|按)(?:现有|已有|已给|所给|目前|当前|用户(?:已)?提供的)(?:资料|材料|信息|内容|数据|素材)(?:来)?看[，,：:]?|受(?:当前|现有|已有|本轮|本次)?(?:资料|材料|信息|数据|素材)(?:范围|口径)?(?:所限|限制)|(?:本次|本轮)(?:数据|统计|材料)?(?:仅|只)(?:反映|说明|体现)(?:当期|当前|部分|现有|单一)[^，,；;。！？\n]{1,20}",
+        "删除“看材料写稿”式旁白，或改写为写明具体数据源与样本时段的学术口径交代。",
+    ),
+    (
+        "high",
+        "production-residue",
         "delivery-preface",
-        r"(?:以下|下面)(?:为|是)(?:按[^。\n]{0,16}要求)?(?:修改后|修订后|调整后|最终)?(?:的)?(?:正文|稿件|文稿|内容)",
+        r"(?:以下|下面)(?:为|是)(?:按[^。\n]{0,16}要求)?(?:修改后|修订后|调整后|最终)?(?:的)?(?:正文|稿件|文稿)",
         "删除交付前言，直接输出正文。",
     ),
     (
@@ -158,7 +191,7 @@ DELIVERY_PATTERNS: tuple[Pattern, ...] = (
         "high",
         "production-residue",
         "internal-gate",
-        r"(?:已|已经|现已)?通过(?:内容|质量|交付|发布)门禁|内部(?:校验|审校)(?:结果|通过|完成)|(?:路由|加载)(?:结果|过程|文件)|(?:writer|verifier)(?:[_\s-]?(?:输出|结果|模型|编号|上下文))|(?:测试样本|测试用例)(?:编号|输出|用于验证(?:本\s*Skill|提示词)|通过(?:门禁|校验))|提示词(?:检查|规则|内容)",
+        r"(?:已|已经|现已)?通过(?:内容|质量|交付|发布)门禁|内部(?:校验|审校)(?:结果|通过|完成)|(?:本轮|本次|规则|技能|Skill|reference)\s*(?:路由|加载)(?:结果|过程|文件)|(?:writer|verifier)_[A-Za-z0-9_-]+|(?:独立\s*verifier|writer\s*与\s*verifier)\s*(?:输出|结果|模型|编号|上下文)|(?:测试样本|测试用例)(?:用于验证(?:本\s*Skill|提示词)|通过(?:内容|质量|交付)?(?:门禁|校验))|(?:系统|内部|本\s*Skill)\s*提示词(?:检查|规则|内容)",
         "删除内部门禁、路由、测试或模型编排信息。",
     ),
     (
@@ -174,6 +207,44 @@ DELIVERY_PATTERNS: tuple[Pattern, ...] = (
         "small-print-tail",
         r"(?:以上|上述)(?:内容|说明)[^。\n]{0,32}(?:不作为(?:结论|依据)|仅供参考)|(?:小字说明|免责声明|边界说明)[：:][^\n]{0,100}",
         "核对是否为重复兜底或制作型小字说明；真实研究限制应融入对应论断。",
+    ),
+)
+
+# Final-body candidates for negative wrap-up tails.  Loaded only in body-only and
+# body-with-suggestions modes so that quoted materials, review output and the
+# suggestion section are never scanned as final-body text.  Findings are candidates
+# for semantic review; genuine research limits and necessary boundaries are kept.
+FINAL_BODY_PATTERNS: tuple[Pattern, ...] = (
+    (
+        "medium",
+        "semantic-review",
+        "unresolved-state-tail",
+        r"(?:尚未|仍未|暂未|还未|尚不|未(?![对就经按在]))[^。！？；\n]{0,24}"
+        r"(?:形成|作出|达成)[^。！？；\n]{0,28}"
+        r"(?:结论|定论|共识|一致意见)(?=[。！？]|\s|$)",
+        "若为泛化未决状态：保留未决含义，直接写具体研究事项与当前研究状态；"
+        "无论证作用则删除。针对具体对象的真实研究限制应保留。",
+    ),
+    (
+        "medium",
+        "semantic-review",
+        "protective-negative-inference",
+        r"(?:(?:尚|仍|还|目前)(?:不能|无法|不足以)|(?:不能|无法|不足以)\s*(?:仅凭|单凭|据此|直接据此|由此))[^。！？；\n]{0,70}"
+        r"(?:推定|判定|认定|判断|说明|证明|得出|确定)"
+        r"|(?:不能|无法|不足以)(?:直接|简单|充分|完全|立即|据此|由此|作出|做出)?(?:推定|判定|认定|判断|说明|证明)"
+        r"(?:[^。！？；\n]{0,50}(?:推定|判定|认定|判断|说明|证明|得出|确定))?"
+        r"|(?:尚|仍|还|目前)?(?:不能|无法|不足以)[^，,。！？；\n]{0,40}形成[^，,。！？；\n]{0,24}(?:结论|定论|共识)"
+        r"|(?:尚|仍|还|目前)?(?:不能|无法|不足以)[^，,。！？；\n]{0,40}作为[^，,。！？；\n]{0,20}依据",
+        "回读前文与材料：针对具体对象的真实研究限制应保留；只在无对象泛化、"
+        "成簇复现或段末兜底时考虑改为事项与状态的直接陈述。",
+    ),
+    (
+        "low",
+        "semantic-review",
+        "negative-boundary-tail",
+        r"[，；](?:但|但这|这|也|并|同时|并且|而且)?(?:也|并)?不(?:直接)?"
+        r"(?:代表|等同于|意味着|构成)[^。！？\n]{2,70}(?=[。！？]|\s|$)",
+        "相关不等于因果等真实边界应保留；只复核无对象泛化或成簇复现的句末否定收束。",
     ),
 )
 
@@ -213,6 +284,20 @@ FORMAT_PATTERNS: tuple[Pattern, ...] = (
         r"[\U0001F300-\U0001FAFF]",
         "论文正文通常不使用 Emoji；研究对象原文或编码材料除外。",
     ),
+    (
+        "medium",
+        "format",
+        "jiezhi-redundancy",
+        r"截至到",
+        "“截至”已含“到”义，通常写作“截至+时间点”或“截止到+时间点”。",
+    ),
+    (
+        "low",
+        "format",
+        "missing-subject-through-make",
+        r"(?:^|[。！？；\n]\s*)(?:通过|经过|由于)[^，,。！？；\n]{4,40}[，,]\s*(?:使|使得|让|令)",
+        "核对“通过/由于……，使/让……”句式是否缺主语，必要时删去两者之一。",
+    ),
 )
 
 # Thresholds locate concentrated language only.  They are not quotas or errors.
@@ -236,17 +321,84 @@ FREQUENCY_TERMS: dict[str, tuple[int, str]] = {
     "框架": (7, "academic-term"),
     "范式": (5, "academic-term"),
     "系统性": (5, "abstract-term"),
+    "抓手": (2, "jargon"),
+    "颗粒度": (2, "jargon"),
+    "倒逼": (2, "jargon"),
+    "多措并举": (2, "jargon"),
+    "靶向发力": (2, "jargon"),
+}
+
+# Approximate per-1,000-character density ceilings for longer chapters so normal
+# academic connectors/terms do not trigger noisy false positives.
+FREQUENCY_DENSITY_PER_1K: dict[str, float] = {
+    "此外": 2.0,
+    "同时": 2.5,
+    "因此": 2.0,
+    "进一步": 2.0,
+    "综上所述": 1.0,
+    "需要指出的是": 1.0,
+    "值得注意的是": 1.0,
+    "本文将": 1.5,
+    "本研究": 3.0,
+    "不应": 2.0,
+    "不宜": 2.0,
+    "不能": 2.5,
+    "并非": 2.0,
+    "赋能": 1.0,
+    "协同": 2.5,
+    "路径": 3.5,
+    "框架": 3.5,
+    "范式": 2.5,
+    "系统性": 2.5,
+    "抓手": 1.0,
+    "颗粒度": 1.0,
+    "倒逼": 1.0,
+    "多措并举": 1.0,
+    "靶向发力": 1.0,
 }
 
 DELIVERY_MODES = ("generic", "body-only", "body-with-suggestions", "review-only")
 SEVERITY_RANK = {"low": 1, "medium": 2, "high": 3}
-REFERENCE_HEADING = re.compile(r"^\s*(?:#{1,6}\s*)?参考文献\s*$")
+HEADING_NUMBER_PREFIX = (
+    r"(?:第[一二三四五六七八九十百\d]+[章节部分]\s*"
+    r"|(?:[一二三四五六七八九十]+|\d+(?:\.\d+)*)(?:[、.．]\s*|\s+))"
+)
+REFERENCE_HEADING = re.compile(
+    rf"^\s*(?:#{{1,6}}\s*)?{HEADING_NUMBER_PREFIX}?"
+    r"(?:(?:主要)?参\s*考\s*文\s*献(?:\s*[（(][^）)\n]{0,20}[）)])?(?:\s*列表)?|references|bibliography)"
+    r"\s*[:：]?\s*$",
+    re.IGNORECASE,
+)
 POST_REFERENCE_HEADING = re.compile(
-    r"^\s*(?:#{1,6}\s*)?(?:附录(?:\s*[A-Za-zＡ-Ｚａ-ｚ0-9一二三四五六七八九十]+)?|"
-    r"致谢|后记|作者简介|攻读(?:学位|硕士|博士)期间[^\n]{0,30})\s*$"
+    rf"^\s*(?:#{{1,6}}\s*)?{HEADING_NUMBER_PREFIX}?"
+    r"(?:附\s*录(?:\s*[A-Za-zＡ-Ｚａ-ｚ0-9一二三四五六七八九十]+)?(?:\s+[^\t.\n]{1,24})?"
+    r"|appendices|appendix(?:\s+[A-Z0-9]+)?|致\s*谢|acknowledg(?:e)?ments|后\s*记"
+    r"|作者简介|个人简历|(?:攻读|在学|在读)(?:学位|硕士|博士)?期间[^\t\n]{0,30}|补充与修改建议)"
+    r"\s*[:：]?\s*$",
+    re.IGNORECASE,
 )
 SUGGESTION_HEADING = re.compile(r"^\s*(?:#{1,6}\s*)?补充与修改建议\s*$")
-LIST_OR_HEADING = re.compile(r"^\s*(?:#{1,6}\s+|[-*+]\s+|\d+[.)、]\s+|[一二三四五六七八九十]+、)")
+LIST_OR_HEADING = re.compile(
+    r"^\s*(?:#{1,6}\s+|[-*+]\s+|•\s+|\d+[.)、]\s+|\d+(?:\.\d+){1,3}\s+\S"
+    r"|第[一二三四五六七八九十百\d]+[章节部分]\s+|[一二三四五六七八九十]+、)"
+)
+# Each gap starts with punctuation or whitespace, never a digit.  Requiring a
+# gap between digit runs avoids ambiguous partitions on malformed long markers.
+NUMERIC_CITATION_GAP = r"(?:[-–—,，]\s*|\s+(?:[-–—,，]\s*)?)"
+LATEX_ENVIRONMENT = re.compile(r"\\(?P<action>begin|end)\{(?P<name>[A-Za-z]+\*?)\}")
+LATEX_LITERAL_ENVIRONMENTS = frozenset(
+    {"verbatim", "verbatim*", "Verbatim", "BVerbatim", "LVerbatim", "SaveVerbatim", "lstlisting", "minted", "comment"}
+)
+LATEX_PROTECTED_ENVIRONMENTS = LATEX_LITERAL_ENVIRONMENTS | frozenset(
+    {
+        "math", "displaymath", "equation", "equation*", "eqnarray", "eqnarray*",
+        "align", "align*", "alignat", "alignat*", "flalign", "flalign*",
+        "gather", "gather*", "multline", "multline*", "aligned", "alignedat",
+        "gathered", "split", "cases", "matrix", "pmatrix", "bmatrix", "Bmatrix",
+        "vmatrix", "Vmatrix", "smallmatrix", "array", "tabular", "tabular*",
+        "tikzpicture", "quote", "quotation", "thebibliography",
+    }
+)
 PROTECTED_INLINE = tuple(
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
@@ -258,15 +410,50 @@ PROTECTED_INLINE = tuple(
         r"https?://[^\s<>，。；：！？、“”‘’（）【】]+",
         r"\b(?:doi:\s*)?10\.\d{4,9}/[-._;()/:A-Z0-9]+",
         r"\b[\w.+-]+@[\w.-]+\.[A-Z]{2,}\b",
-        r"\[(?:\d+\s*[-–—,，]?\s*)+\]",
+        rf"\[\d+(?:{NUMERIC_CITATION_GAP}\d+)*{NUMERIC_CITATION_GAP}?\]",
+        r"\[[A-Za-z][A-Za-z0-9_:-]{2,39}\](?!\()",
         r"[（(][^()（）\n]{0,36}(?:19|20)\d{2}[a-z]?[^()（）\n]{0,16}[）)]",
         r"[A-Za-z]:\\[^\s，。；：！？<>]+|(?<![\w\u4e00-\u9fff])/(?:[^/\s，。；：！？<>]+/)+[^/\s，。；：！？<>]+",
     )
 )
+ENGLISH_APOSTROPHE = re.compile(r"(?<=[A-Za-z0-9])’(?=[A-Za-z0-9]|\s|[,.;:)!?])")
+COMPOUND_TONGSHI_SUFFIX = re.compile(r"^(?:代|期|性|段|间|刻)")
+
+
+def _collect_docx_paragraph_text(element: ElementTree.Element, pieces: list[str]) -> None:
+    for child in element:
+        tag = child.tag.rsplit("}", 1)[-1]
+        if tag in ("Fallback", "txbxContent"):
+            continue
+        if tag == "t" and child.text:
+            pieces.append(child.text)
+        elif tag == "br":
+            pieces.append("\n")
+        elif tag == "tab":
+            pieces.append("\t")
+        else:
+            _collect_docx_paragraph_text(child, pieces)
+
+
+def _walk_docx_paragraphs(element: ElementTree.Element, paragraphs: list[str]) -> None:
+    for child in element:
+        tag = child.tag.rsplit("}", 1)[-1]
+        if tag == "Fallback":
+            continue
+        if tag == "p":
+            pieces: list[str] = []
+            _collect_docx_paragraph_text(child, pieces)
+            paragraphs.append("".join(pieces))
+            # Also collect paragraphs inside any nested textboxes once, without duplicating Fallback
+            for sub in child:
+                if sub.tag.rsplit("}", 1)[-1] != "Fallback":
+                    _walk_docx_paragraphs(sub, paragraphs)
+        else:
+            _walk_docx_paragraphs(child, paragraphs)
 
 
 def read_docx(path: Path) -> str:
-    """Read only the main DOCX body, excluding headers, comments, and review notes."""
+    """Read main DOCX body and table/textbox paragraphs, excluding headers, footers, footnotes, and comments."""
     try:
         with zipfile.ZipFile(path) as archive:
             if "word/document.xml" not in archive.namelist():
@@ -282,19 +469,7 @@ def read_docx(path: Path) -> str:
         raise InputReadError(f"无法读取 DOCX: {path}: {exc}") from exc
 
     paragraphs: list[str] = []
-    for paragraph in root.iter():
-        if paragraph.tag.rsplit("}", 1)[-1] != "p":
-            continue
-        pieces: list[str] = []
-        for element in paragraph.iter():
-            tag = element.tag.rsplit("}", 1)[-1]
-            if tag == "t" and element.text:
-                pieces.append(element.text)
-            elif tag == "br":
-                pieces.append("\n")
-            elif tag == "tab":
-                pieces.append("\t")
-        paragraphs.append("".join(pieces))
+    _walk_docx_paragraphs(root, paragraphs)
     return "\n".join(paragraphs)
 
 
@@ -336,7 +511,7 @@ def protected_masks(lines: list[str]) -> list[list[bool]]:
 
     in_fence = False
     in_display_math = False
-    in_latex_environment = False
+    latex_environments: list[str] = []
     in_references = False
     for line_index, line in enumerate(lines):
         stripped = line.strip()
@@ -356,44 +531,86 @@ def protected_masks(lines: list[str]) -> list[list[bool]]:
             mark(masks[line_index], 0, len(line))
             continue
 
-        if "\\begin{" in line:
-            in_latex_environment = True
-        if in_latex_environment:
-            mark(masks[line_index], 0, len(line))
-            if "\\end{" in line:
-                in_latex_environment = False
+        # Body containers (document, abstract, lists, etc.) leave their prose
+        # visible.  Only known non-prose environments protect their contents.
+        position = 0
+        for environment in LATEX_ENVIRONMENT.finditer(line):
+            action = environment.group("action")
+            name = environment.group("name")
+            if latex_environments:
+                mark(masks[line_index], position, environment.end())
+                if action == "end" and name == latex_environments[-1]:
+                    latex_environments.pop()
+                elif (
+                    action == "begin"
+                    and name in LATEX_PROTECTED_ENVIRONMENTS
+                    and latex_environments[-1] not in LATEX_LITERAL_ENVIRONMENTS
+                ):
+                    latex_environments.append(name)
+            else:
+                mark(masks[line_index], environment.start(), environment.end())
+                if action == "begin" and name in LATEX_PROTECTED_ENVIRONMENTS:
+                    latex_environments.append(name)
+            position = environment.end()
+        if latex_environments:
+            mark(masks[line_index], position, len(line))
+        if masks[line_index] and all(masks[line_index]):
             continue
 
+        # Formula and quote delimiters inside an already protected environment
+        # must not open or close a protection span in the surrounding prose.
+        available = visible_line(line, masks[line_index])
         if in_display_math:
             mark(masks[line_index], 0, len(line))
-            if "$$" in line:
+            if "$$" in available:
                 in_display_math = False
             continue
-        if line.count("$$") % 2 == 1:
-            first = line.find("$$")
+        if available.count("$$") % 2 == 1:
+            first = available.find("$$")
             mark(masks[line_index], first, len(line))
             in_display_math = True
-        elif "$$" in line:
+        elif "$$" in available:
             position = 0
             while True:
-                left = line.find("$$", position)
+                left = available.find("$$", position)
                 if left == -1:
                     break
-                right = line.find("$$", left + 2)
+                right = available.find("$$", left + 2)
                 if right == -1:
                     break
                 mark(masks[line_index], left, right + 2)
                 position = right + 2
 
     quote_pairs = {"“": "”", "‘": "’", '"': '"', "「": "」", "『": "』", "《": "》"}
+
+    def has_unpaired_future_close(start_line: int, symbol: str, close: str) -> bool:
+        if symbol == "《":
+            return False
+        for future_index in range(start_line + 1, min(len(lines), start_line + 9)):
+            fline = visible_line(lines[future_index], masks[future_index])
+            if symbol == close:
+                if fline.count(close) >= 2:
+                    return False
+                if close in fline:
+                    return True
+            else:
+                close_pos = fline.find(close)
+                open_pos = fline.find(symbol)
+                if open_pos != -1 and (close_pos == -1 or open_pos < close_pos):
+                    return False
+                if close_pos != -1:
+                    return True
+        return False
+
     active_close: str | None = None
     for line_index, line in enumerate(lines):
         if masks[line_index] and all(masks[line_index]):
             continue
+        available = visible_line(line, masks[line_index])
         index = 0
         while index < len(line):
             if active_close is not None:
-                right = line.find(active_close, index)
+                right = available.find(active_close, index)
                 if right == -1:
                     mark(masks[line_index], index, len(line))
                     break
@@ -402,23 +619,18 @@ def protected_masks(lines: list[str]) -> list[list[bool]]:
                 active_close = None
                 continue
 
-            openings = [(line.find(symbol, index), symbol) for symbol in quote_pairs]
+            openings = [(available.find(symbol, index), symbol) for symbol in quote_pairs]
             openings = [(position, symbol) for position, symbol in openings if position != -1]
             if not openings:
                 break
             left, symbol = min(openings)
             close = quote_pairs[symbol]
-            right = line.find(close, left + 1)
+            right = available.find(close, left + 1)
             if right != -1:
                 mark(masks[line_index], left, right + 1)
                 index = right + 1
                 continue
-            future_close = any(
-                close in future
-                for future in lines[line_index + 1 : line_index + 9]
-                if future.strip()
-            )
-            if future_close:
+            if has_unpaired_future_close(line_index, symbol, close):
                 mark(masks[line_index], left, len(line))
                 active_close = close
                 break
@@ -481,6 +693,40 @@ def add_pattern_findings(
                 )
 
 
+def paired_skeleton_findings(
+    path_label: str,
+    lines: list[str],
+    visible: list[str],
+    line_limit: int,
+) -> list[Finding]:
+    """Flag repeated contrast/parallel skeletons only when clustered in visible text."""
+    findings: list[Finding] = []
+    for severity, category, pattern_id, regex_text, advice in PAIRED_SKELETONS:
+        compiled = re.compile(regex_text, re.IGNORECASE)
+        hits: list[tuple[int, int, int]] = []
+        for line_index, candidate in enumerate(visible[:line_limit]):
+            for match in compiled.finditer(candidate):
+                hits.append((line_index, match.start(), match.end()))
+        if len(hits) < PAIRED_SKELETON_MIN_COUNT:
+            continue
+        first_line, start, end = hits[0]
+        findings.append(
+            Finding(
+                path=path_label,
+                line=first_line + 1,
+                column=start + 1,
+                severity=severity,
+                category=category,
+                pattern_id=pattern_id,
+                match=lines[first_line][start:end],
+                count=len(hits),
+                excerpt=excerpt(lines[first_line], start, end),
+                advice=f"全文可见区成簇出现 {len(hits)} 次；{advice}",
+            )
+        )
+    return findings
+
+
 def frequency_findings(
     path_label: str,
     lines: list[str],
@@ -488,7 +734,9 @@ def frequency_findings(
     line_limit: int,
 ) -> list[Finding]:
     findings: list[Finding] = []
+    visible_chars = sum(len(re.sub(r"\s+", "", line)) for line in visible[:line_limit])
     for term, (threshold, kind) in FREQUENCY_TERMS.items():
+        per_1k = FREQUENCY_DENSITY_PER_1K.get(term, float(threshold))
         positions: list[tuple[int, int]] = []
         for line_index, line in enumerate(visible[:line_limit]):
             start = 0
@@ -496,11 +744,21 @@ def frequency_findings(
                 column = line.find(term, start)
                 if column == -1:
                     break
+                if term == "同时" and COMPOUND_TONGSHI_SUFFIX.match(line[column + len(term) :]):
+                    start = column + len(term)
+                    continue
                 positions.append((line_index, column))
                 start = column + len(term)
         if len(positions) < threshold:
             continue
+        if visible_chars >= 1000 and len(positions) * 1000 <= visible_chars * per_1k:
+            continue
         line_index, column = positions[0]
+        density_note = (
+            f"（约 {len(positions) * 1000.0 / visible_chars:.1f} 次/千字）"
+            if visible_chars >= 1000
+            else ""
+        )
         findings.append(
             Finding(
                 path=path_label,
@@ -513,7 +771,7 @@ def frequency_findings(
                 count=len(positions),
                 excerpt=excerpt(lines[line_index], column, column + len(term)),
                 advice=(
-                    f"全文可见区出现 {len(positions)} 次；结合章节功能判断是否为必要术语、"
+                    f"全文可见区出现 {len(positions)} 次{density_note}；结合章节功能判断是否为必要术语、"
                     "真实衔接或机械复现，不按阈值自动换词。"
                 ),
             )
@@ -653,6 +911,117 @@ def structure_findings(
     return findings
 
 
+SIGNIFICANCE_TAIL_RE = re.compile(
+    r"为[^。！？；\n]{2,52}提供(?:了)?[^。！？；\n]{0,10}"
+    r"(?:理论支撑|实践支撑|实证支撑|支撑|依据|基础|参考|借鉴|启示|条件)[。！？]?$"
+)
+MIN_SUBSTANTIVE_PARAGRAPH = 45
+SIGNIFICANCE_WINDOW = 5
+SIGNIFICANCE_CLUSTER_MIN = 3
+
+
+def significance_tail_cluster_findings(
+    path_label: str,
+    lines: list[str],
+    visible: list[str],
+    line_limit: int,
+) -> list[Finding]:
+    """Report windows where significance-support tails cluster as paragraph closers."""
+    findings: list[Finding] = []
+    window: list[tuple[int, str | None]] = []
+    section = None
+    for line_no, text, block_section in paragraph_blocks(visible, line_limit):
+        if block_section != section:
+            section = block_section
+            window = []
+        compact = re.sub(r"\s+", "", text)
+        if len(compact) < MIN_SUBSTANTIVE_PARAGRAPH:
+            continue
+        tail = SIGNIFICANCE_TAIL_RE.search(text.rstrip())
+        window.append((line_no, tail.group(0) if tail else None))
+        if len(window) > SIGNIFICANCE_WINDOW:
+            window.pop(0)
+        hits = [(hit_line, hit_text) for hit_line, hit_text in window if hit_text]
+        if len(hits) >= SIGNIFICANCE_CLUSTER_MIN:
+            hit_line, hit_text = hits[-1]
+            hit_lines = ", ".join(str(item[0]) for item in hits)
+            findings.append(
+                Finding(
+                    path=path_label,
+                    line=hit_line,
+                    column=1,
+                    severity="low",
+                    category="structure-review",
+                    pattern_id="significance-tail-cluster",
+                    match=hit_text,
+                    count=len(hits),
+                    excerpt=lines[hit_line - 1].strip()[:56],
+                    advice=(
+                        f"近窗口 {len(window)} 个实质段中 {len(hits)} 段以同类意义支撑句尾收束"
+                        f"（约第 {hit_lines} 行）；结合章节功能核对是否拔高或凑意义，"
+                        "单次命中不构成问题。"
+                    ),
+                )
+            )
+            window = []
+    return findings
+
+
+EXTERNAL_NOTE_TITLES = (
+    "待确认事项",
+    "需确认事项",
+    "待补充事项",
+    "需补充信息",
+    "待补充材料",
+    "风险提醒",
+    "核验提示",
+    "写作说明",
+    "材料缺口",
+)
+EXTERNAL_NOTE_PREFIX = re.compile(
+    r"^(?:#{1,6}\s*|[一二三四五六七八九十]+、|\d+[.、．]|第[一二三四五六七八九十百\d]+[章节部分]|[（(][一二三四五六七八九十\d]+[)）])\s*"
+)
+EXTERNAL_NOTE_BOUNDARY = "：:，,。（()）【】 \t"
+
+
+def unexpected_external_note_findings(
+    path_label: str,
+    visible: list[str],
+    delivery_mode: str,
+    line_limit: int,
+) -> list[Finding]:
+    """Flag production-note headings inside a final body delivered without them."""
+    if delivery_mode not in ("body-only", "body-with-suggestions"):
+        return []
+    for line_index, line in enumerate(visible[:line_limit]):
+        stripped = line.strip()
+        if not stripped:
+            continue
+        remainder = EXTERNAL_NOTE_PREFIX.sub("", stripped, count=1).strip()
+        remainder = re.sub(r"^[（(][一二三四五六七八九十\d]+[)）]\s*", "", remainder)
+        for title in EXTERNAL_NOTE_TITLES:
+            if not remainder.startswith(title):
+                continue
+            tail = remainder[len(title) :].strip()
+            if tail and tail[0] not in EXTERNAL_NOTE_BOUNDARY:
+                continue
+            return [
+                Finding(
+                    path=path_label,
+                    line=line_index + 1,
+                    column=1,
+                    severity="high",
+                    category="production-residue",
+                    pattern_id="unexpected-external-note",
+                    match=stripped,
+                    count=1,
+                    excerpt=stripped[:56],
+                    advice="只交付正文的终稿不应附带待确认、需补充、风险提醒等制作性说明；移出正文或并入正文后建议。",
+                )
+            ]
+    return []
+
+
 def unbalanced_findings(
     path_label: str,
     lines: list[str],
@@ -660,7 +1029,8 @@ def unbalanced_findings(
     line_limit: int,
 ) -> list[Finding]:
     findings: list[Finding] = []
-    text = "\n".join(visible[:line_limit])
+    cleaned_lines = [ENGLISH_APOSTROPHE.sub("'", line) for line in visible[:line_limit]]
+    text = "\n".join(cleaned_lines)
     pairs = (("“", "”"), ("‘", "’"), ("「", "」"), ("『", "』"), ("《", "》"), ("（", "）"), ("【", "】"), ("[", "]"))
     for opening, closing in pairs:
         opening_count = text.count(opening)
@@ -668,8 +1038,8 @@ def unbalanced_findings(
         if opening_count == closing_count:
             continue
         target = opening if opening_count > closing_count else closing
-        line_index = next((index for index, line in enumerate(visible[:line_limit]) if target in line), 0)
-        column = visible[line_index].find(target) if visible else 0
+        line_index = next((index for index, line in enumerate(cleaned_lines) if target in line), 0)
+        column = cleaned_lines[line_index].find(target) if cleaned_lines else 0
         findings.append(
             Finding(
                 path=path_label,
@@ -703,14 +1073,48 @@ def scan(
 
     if delivery_mode != "review-only":
         add_pattern_findings(findings, path_label, lines, visible, SEMANTIC_PATTERNS, line_limit)
+        findings.extend(paired_skeleton_findings(path_label, lines, visible, line_limit))
         findings.extend(frequency_findings(path_label, lines, visible, line_limit))
-    add_pattern_findings(findings, path_label, lines, visible, DELIVERY_PATTERNS, len(lines))
+    if delivery_mode in ("body-only", "body-with-suggestions"):
+        add_pattern_findings(findings, path_label, lines, visible, FINAL_BODY_PATTERNS, line_limit)
+        findings.extend(
+            unexpected_external_note_findings(path_label, visible, delivery_mode, line_limit)
+        )
+    add_pattern_findings(findings, path_label, lines, visible, DELIVERY_PATTERNS, line_limit)
+    if line_limit < len(lines):
+        # Still guard against explicit AI-identity or thought-process leaks in suggestion appendices.
+        suggestion_guard = tuple(p for p in DELIVERY_PATTERNS if p[2] in ("model-identity", "thought-process"))
+        suggestion_findings: list[Finding] = []
+        add_pattern_findings(
+            suggestion_findings,
+            path_label,
+            lines[line_limit:],
+            visible[line_limit:],
+            suggestion_guard,
+            len(lines) - line_limit,
+        )
+        for item in suggestion_findings:
+            findings.append(
+                Finding(
+                    path=item.path,
+                    line=item.line + line_limit,
+                    column=item.column,
+                    severity=item.severity,
+                    category=item.category,
+                    pattern_id=item.pattern_id,
+                    match=item.match,
+                    count=item.count,
+                    excerpt=item.excerpt,
+                    advice=item.advice,
+                )
+            )
 
     if include_format:
-        add_pattern_findings(findings, path_label, lines, visible, FORMAT_PATTERNS, len(lines))
-        findings.extend(unbalanced_findings(path_label, lines, visible, len(lines)))
+        add_pattern_findings(findings, path_label, lines, visible, FORMAT_PATTERNS, line_limit)
+        findings.extend(unbalanced_findings(path_label, lines, visible, line_limit))
     if include_structure and delivery_mode != "review-only":
         findings.extend(structure_findings(path_label, lines, visible, line_limit))
+        findings.extend(significance_tail_cluster_findings(path_label, lines, visible, line_limit))
 
     unique: list[Finding] = []
     seen: set[tuple[str, int, int, str, str]] = set()
@@ -742,7 +1146,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--encoding", help="Encoding for plain-text inputs.")
     parser.add_argument("--json", action="store_true", help="Emit a JSON array of findings.")
     parser.add_argument("--format", action="store_true", help="Also report punctuation and format candidates.")
-    parser.add_argument("--structure", action="store_true", help="Also report repeated starts, overlap, and uniform rhythm.")
+    parser.add_argument(
+        "--structure",
+        action="store_true",
+        help="Also report repeated starts, overlap, uniform rhythm, and clustered significance tails.",
+    )
     parser.add_argument(
         "--delivery-mode",
         choices=DELIVERY_MODES,

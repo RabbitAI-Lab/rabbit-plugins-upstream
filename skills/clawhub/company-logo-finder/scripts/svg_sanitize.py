@@ -1,0 +1,1599 @@
+#!/usr/bin/env python3
+"""Clean an SVG so it is safe to inline in a web page or open in a browser.
+
+Rebuilds the file from an allowlist: only drawing elements and attributes are copied. Scripts, event handlers,
+foreignObject, links to other files (href, src and xlink:href pointing anywhere but #fragment, plus PNG, JPEG, GIF or
+WebP pictures embedded as data: in <image>), CSS @import, url() to anything but #id, expression(), javascript: and
+behaviors, and animation that rewrites a link or a handler are all removed. A DTD or entities make the file refused.
+Text inside the file is kept as drawing data only.
+
+find_logo.py and svg_recolor.py use this module; it also runs on its own:
+
+  python3 svg_sanitize.py logo.svg logo.clean.svg
+
+Python 3.9+ standard library only. Reads and writes local files only.
+"""
+import argparse
+import base64
+import collections
+import functools
+import html
+import math
+import re
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+VERSION = "1.0.0"
+SVG_NS = "http://www.w3.org/2000/svg"
+XLINK_NS = "http://www.w3.org/1999/xlink"
+XML_NS = "http://www.w3.org/XML/1998/namespace"
+MAX_BYTES = 10 * 1024 * 1024
+MAX_DEPTH = 128  # elements inside one another; a logo nests a few dozen at most
+
+EPILOG = """exit codes:
+  0  the clean SVG was written
+  1  unexpected error
+  2  the input is not a usable SVG (it does not parse, is not an SVG, has a DTD or entities, or nests elements
+     more than 128 deep)
+
+example:
+  python3 svg_sanitize.py public/logos/stripe.com.svg public/logos/stripe.com.clean.svg
+"""
+
+ELEMENTS = (
+    "svg", "g", "defs", "symbol", "use", "title", "desc", "switch", "a", "style",
+    "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan", "textPath", "image",
+    "linearGradient", "radialGradient", "stop", "clipPath", "mask", "pattern", "marker",
+    "filter", "feBlend", "feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix",
+    "feDiffuseLighting", "feDisplacementMap", "feDistantLight", "feDropShadow", "feFlood", "feFuncA", "feFuncB",
+    "feFuncG", "feFuncR", "feGaussianBlur", "feImage", "feMerge", "feMergeNode", "feMorphology", "feOffset",
+    "fePointLight", "feSpecularLighting", "feSpotLight", "feTile", "feTurbulence",
+    "animate", "animateMotion", "animateTransform", "set", "mpath",
+)
+ELEMENT_MAP = {name.lower(): name for name in ELEMENTS}
+# elements that run code or pull in other content: removing one counts as removing something unsafe
+UNSAFE_ELEMENTS = {"script", "foreignobject", "iframe", "embed", "object", "handler", "listener", "cursor", "font-face-uri",
+                   "font-face-src", "tref", "altglyph", "altglyphdef", "glyphref", "color-profile", "html", "body", "link",
+                   "meta", "base", "audio", "video", "canvas", "discard"}
+ANIMATIONS = {"animate", "animateMotion", "animateTransform", "set"}
+# elements whose href may point at a #fragment (image may also hold an embedded raster picture)
+LINKING = {"a", "use", "image", "feImage", "textPath", "mpath", "linearGradient", "radialGradient", "pattern", "filter",
+           "animate", "animateMotion", "animateTransform", "set"}
+NOT_DRAWN = {"defs", "clipPath", "mask", "symbol", "marker", "pattern", "linearGradient", "radialGradient", "filter",
+             "title", "desc", "style"}
+
+ATTRIBUTES = (
+    # core and structure
+    "id", "class", "style", "lang", "role", "focusable", "version", "baseProfile", "x", "y", "width", "height",
+    "viewBox", "preserveAspectRatio", "transform", "requiredFeatures", "requiredExtensions", "systemLanguage",
+    # presentation
+    "alignment-baseline", "baseline-shift", "clip", "clip-path", "clip-rule", "color", "color-interpolation",
+    "color-interpolation-filters", "color-rendering", "direction", "display", "dominant-baseline", "enable-background",
+    "fill", "fill-opacity", "fill-rule", "filter", "flood-color", "flood-opacity", "font", "font-family", "font-size",
+    "font-size-adjust", "font-stretch", "font-style", "font-variant", "font-weight", "glyph-orientation-horizontal",
+    "glyph-orientation-vertical", "image-rendering", "isolation", "letter-spacing", "lighting-color", "marker",
+    "marker-end", "marker-mid", "marker-start", "mask", "mask-type", "mix-blend-mode", "opacity", "overflow",
+    "paint-order", "pointer-events", "shape-rendering", "stop-color", "stop-opacity", "stroke", "stroke-dasharray",
+    "stroke-dashoffset", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-opacity", "stroke-width",
+    "text-anchor", "text-decoration", "text-rendering", "transform-origin", "transform-box", "unicode-bidi",
+    "vector-effect", "visibility", "word-spacing", "writing-mode",
+    # geometry and text
+    "cx", "cy", "r", "rx", "ry", "x1", "y1", "x2", "y2", "d", "points", "pathLength", "fx", "fy", "fr", "dx", "dy",
+    "rotate", "textLength", "lengthAdjust", "startOffset", "method", "spacing", "side",
+    # paint servers, clips, masks and markers
+    "gradientUnits", "gradientTransform", "spreadMethod", "offset", "patternUnits", "patternContentUnits",
+    "patternTransform", "clipPathUnits", "maskUnits", "maskContentUnits", "markerWidth", "markerHeight", "markerUnits",
+    "refX", "refY", "orient",
+    # filters
+    "filterUnits", "primitiveUnits", "filterRes", "in", "in2", "result", "stdDeviation", "edgeMode", "mode", "type",
+    "values", "operator", "k1", "k2", "k3", "k4", "radius", "scale", "xChannelSelector", "yChannelSelector",
+    "baseFrequency", "numOctaves", "seed", "stitchTiles", "tableValues", "slope", "intercept", "amplitude", "exponent",
+    "kernelMatrix", "kernelUnitLength", "order", "divisor", "bias", "targetX", "targetY", "preserveAlpha",
+    "surfaceScale", "specularConstant", "specularExponent", "diffuseConstant", "azimuth", "elevation", "z",
+    "pointsAtX", "pointsAtY", "pointsAtZ", "limitingConeAngle",
+    # animation
+    "attributeName", "attributeType", "begin", "dur", "end", "min", "max", "restart", "repeatCount", "repeatDur",
+    "calcMode", "keyTimes", "keySplines", "keyPoints", "from", "to", "by", "additive", "accumulate", "path",
+)
+ATTRIBUTE_MAP = {name.lower(): name for name in ATTRIBUTES}
+OPEN_ATTRIBUTE_RE = re.compile(r"^(?:data|aria)-[a-z0-9][a-z0-9_.-]*$")
+# what an animation may change: shapes, paint, opacity and transforms, never a link, a handler or a style
+ANIMATABLE = {"opacity", "fill", "fill-opacity", "stroke", "stroke-opacity", "stroke-width", "stroke-dasharray",
+              "stroke-dashoffset", "stop-color", "stop-opacity", "transform", "x", "y", "x1", "y1", "x2", "y2", "cx",
+              "cy", "r", "rx", "ry", "width", "height", "d", "points", "offset", "visibility", "display", "color",
+              "flood-color", "flood-opacity", "stddeviation", "dx", "dy", "pathlength", "gradienttransform",
+              "patterntransform", "startoffset", "font-size", "letter-spacing", "viewbox", "rotate"}
+CSS_FUNCTIONS = {"rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color", "color-mix", "url", "calc",
+                 "min", "max", "clamp", "var", "translate", "translatex", "translatey", "translate3d", "rotate",
+                 "rotatex", "rotatey", "rotatez", "scale", "scalex", "scaley", "scale3d", "matrix", "matrix3d", "skew",
+                 "skewx", "skewy", "perspective", "cubic-bezier", "steps", "linear", "blur", "brightness", "contrast",
+                 "drop-shadow", "grayscale", "hue-rotate", "invert", "opacity", "saturate", "sepia"}
+CSS_KEEP_AT = {"media", "supports"}
+CSS_KEYFRAMES = {"keyframes", "-webkit-keyframes"}
+_INVISIBLE_RE = re.compile("[\\x00-\\x20\\x7f-\\x9f\\u00ad\\u200b-\\u200f\\u2028\\u2029\\u2060\\ufeff]+")
+_SCRIPTY_RE = re.compile(r"(?:java|vb|live)script:|data:(?!image/(?:png|jpe?g|gif|webp)[;,])|expression\(|@import|"
+                         r"-moz-binding|behavior:|binding:")
+_RASTER_DATA_RE = re.compile(r"data:image/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]*", re.I)
+# a number is read one way only (digits, then a dot and digits): a pattern that could split a run of digits two ways
+# would try every split before it fails, quadratic in the length
+_NUMBER_RE = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
+_LENGTH_RE = re.compile(r"^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*(px|pt|pc|mm|cm|in)?$", re.I)
+MAX_NUMBER_CHARS = 64  # a number or length longer than this is not one a drawing writes, and is not read
+_UNIT_PX = {None: 1.0, "px": 1.0, "pt": 4.0 / 3.0, "pc": 16.0, "mm": 96.0 / 25.4, "cm": 96.0 / 2.54, "in": 96.0}
+
+
+class SvgError(ValueError):
+    """The input is not a usable SVG; the message says why in plain words."""
+
+
+class SvgTimeLimit(SvgError):
+    """The run's time limit came before the SVG was checked."""
+
+
+TIME_CHECK_EVERY = 256  # elements copied, selectors matched or drawing steps taken between looks at the clock
+
+
+def _in_time(deadline):
+    if deadline is not None and time.monotonic() > deadline:
+        raise SvgTimeLimit("reached the time limit (--time-limit) before it was checked")
+
+
+def _split(name):
+    if isinstance(name, str) and name.startswith("{"):
+        ns, local = name[1:].split("}", 1)
+        return ns, local
+    return "", name if isinstance(name, str) else ""
+
+
+def norm_text(value):
+    """A value as a browser reads it: entities decoded (twice, for double-escaped ones), every space, tab, line break
+    and control or invisible character removed, lowercase."""
+    text = str(value or "")
+    for _ in range(2):
+        text = html.unescape(text)
+    return _INVISIBLE_RE.sub("", text).lower()
+
+
+def _urls_are_fragments(normalized):
+    """Every url(...) in an already normalized value points at #id in this file."""
+    for m in re.finditer(r"url\(", normalized):
+        at = m.end()
+        while at < len(normalized) and normalized[at] in "'\"":
+            at += 1
+        if not normalized.startswith("#", at):
+            return False
+    return True
+
+
+def safe_value(value):
+    """An attribute value that loads nothing and runs nothing: no backslash escapes, no script schemes, no data: but
+    raster pictures, no url() but #id."""
+    if "\\" in str(value):
+        return False
+    text = norm_text(value)
+    return not _SCRIPTY_RE.search(text) and _urls_are_fragments(text)
+
+
+def is_fragment(value):
+    raw = str(value or "").strip()
+    return raw.startswith("#") and norm_text(raw).startswith("#") and safe_value(raw)
+
+
+def is_raster_data(value):
+    return bool(_RASTER_DATA_RE.fullmatch(str(value or "").strip()))
+
+
+# ---------------------------------------------------------------- CSS
+
+def _split_top(text, sep):
+    """Split on sep outside quotes and brackets."""
+    parts, depth, quote, start = [], 0, None, 0
+    for i, ch in enumerate(text):
+        if quote:
+            if ch == quote:
+                quote = None
+        elif ch in "'\"":
+            quote = ch
+        elif ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth = max(0, depth - 1)
+        elif ch == sep and depth == 0:
+            parts.append(text[start:i])
+            start = i + 1
+    parts.append(text[start:])
+    return parts
+
+
+def _safe_css_value(value):
+    text = norm_text(value)
+    if _SCRIPTY_RE.search(text) or not _urls_are_fragments(text):
+        return False
+    # a CSS function name touches its "(": spaces stay here so "and (min-width: 1px)" is no function, while
+    # invisible characters go so "image-set\u200b(" still counts as one
+    spaced = str(value or "")
+    for _ in range(2):
+        spaced = html.unescape(spaced)
+    spaced = re.sub("[\\x00-\\x08\\x0e-\\x1f\\x7f-\\x9f\\u00ad\\u200b-\\u200f\\u2060\\ufeff]+", "", spaced).lower()
+    for m in re.finditer(r"(?<![a-z0-9_-])(?=([a-z0-9_-]+))\1\(", spaced):
+        name = m.group(1).lstrip("0123456789")  # a name starts with a letter, _ or -
+        if name and name not in CSS_FUNCTIONS:
+            return False
+    return True
+
+
+def sanitize_declarations(text):
+    """Return (clean declarations, number removed) for a style attribute or a rule's body."""
+    kept, removed = [], 0
+    for decl in _split_top(text or "", ";"):
+        if not decl.strip():
+            continue
+        if ":" not in decl:
+            removed += 1
+            continue
+        prop, value = decl.split(":", 1)
+        prop = prop.strip().lower()
+        value = value.strip()
+        if (not re.fullmatch(r"-?[a-z][a-z0-9-]*", prop) or prop in ("behavior", "-moz-binding", "binding", "src")
+                or not value or not _safe_css_value(value)):
+            removed += 1
+            continue
+        kept.append("%s:%s" % (prop, value))
+    return ";".join(kept), removed
+
+
+def _css_blocks(text):
+    """Parse a style sheet into (prelude, body) pairs at the top level; body is None for an at-rule ending in ;."""
+    items, i, n = [], 0, len(text)
+    while i < n:
+        j, quote = i, None
+        while j < n:
+            ch = text[j]
+            if quote:
+                if ch == quote:
+                    quote = None
+            elif ch in "'\"":
+                quote = ch
+            elif ch in "{;":
+                break
+            j += 1
+        prelude = text[i:j].strip()
+        if j >= n:
+            if prelude:
+                items.append((prelude, None))
+            break
+        if text[j] == ";":
+            items.append((prelude, None))
+            i = j + 1
+            continue
+        depth, k, quote = 1, j + 1, None
+        while k < n and depth:
+            ch = text[k]
+            if quote:
+                if ch == quote:
+                    quote = None
+            elif ch in "'\"":
+                quote = ch
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+            k += 1
+        items.append((prelude, text[j + 1:k - 1] if depth == 0 else None))
+        i = k
+    return items
+
+
+def _strip_comments(css):
+    """The style sheet without its /* */ comments; an unclosed /* stays (and refuses the sheet)."""
+    out, pos = [], 0
+    while True:
+        start = css.find("/*", pos)
+        end = css.find("*/", start + 2) if start >= 0 else -1
+        if end < 0:
+            out.append(css[pos:])
+            return "".join(out)
+        out.append(css[pos:start])
+        pos = end + 2
+
+
+def sanitize_stylesheet(text, _depth=0):
+    """Return (clean style sheet, number removed): rules keep only safe declarations; @media and @supports keep their
+    safe rules, @keyframes its safe frames; @import, @font-face, @namespace and every other at-rule go."""
+    css = text or ""
+    if "\\" in css or "<" in css:
+        return "", 1
+    css = _strip_comments(css)
+    if "/*" in css or _depth > 3:
+        return "", 1
+    out, removed = [], 0
+    for prelude, body in _css_blocks(css):
+        low = norm_text(prelude)
+        if body is None:
+            removed += 1
+            continue
+        if prelude.startswith("@"):
+            name = re.match(r"@([a-z-]*)", prelude.lower()).group(1)
+            if name in CSS_KEEP_AT and _safe_css_value(prelude[len(name) + 1:]):
+                inner, gone = sanitize_stylesheet(body, _depth + 1)
+                removed += gone
+                if inner:
+                    out.append("%s{%s}" % (prelude, inner))
+                continue
+            if name in CSS_KEYFRAMES and re.fullmatch(r"@[a-z-]+\s+[A-Za-z0-9_-]+", prelude.strip()):
+                frames = []
+                for sel, decls in _css_blocks(body):
+                    clean, gone = sanitize_declarations(decls or "")
+                    removed += gone
+                    if decls is not None and re.fullmatch(r"[a-z0-9%.,\s]+", sel.lower()) and clean:
+                        frames.append("%s{%s}" % (sel, clean))
+                    elif decls is None:
+                        removed += 1
+                if frames:
+                    out.append("%s{%s}" % (prelude.strip(), "".join(frames)))
+                continue
+            removed += 1
+            continue
+        if not prelude or re.search(r"[{};]", prelude) or "url(" in low or ":" in re.sub(r"::?[a-z-]+(\([^()]*\))?", "", low):
+            removed += 1
+            continue
+        clean, gone = sanitize_declarations(body)
+        removed += gone
+        if clean:
+            out.append("%s{%s}" % (prelude, clean))
+    return "".join(out), removed
+
+
+# ---------------------------------------------------------------- sizes
+
+def parse_number(text):
+    text = str(text or "").strip()
+    if len(text) > MAX_NUMBER_CHARS or not _NUMBER_RE.match(text):
+        return None
+    value = float(text)
+    return value if math.isfinite(value) else None
+
+
+def parse_viewbox(text):
+    """(x, y, width, height) of a viewBox with four finite numbers and a positive width and height, else None."""
+    parts = [p for p in re.split(r"[\s,]+", str(text or "").strip()) if p]
+    if len(parts) != 4:
+        return None
+    nums = [parse_number(p) for p in parts]
+    if any(n is None for n in nums) or nums[2] <= 0 or nums[3] <= 0:
+        return None
+    return tuple(nums)
+
+
+def parse_length(text):
+    """A positive finite length in px (px, pt, pc, mm, cm or in), else None; percentages and em are not sizes."""
+    text = str(text or "").strip()
+    m = _LENGTH_RE.match(text) if len(text) <= MAX_NUMBER_CHARS else None
+    if not m:
+        return None
+    value = float(m.group(1)) * _UNIT_PX[(m.group(2) or "").lower() or None]
+    return value if math.isfinite(value) and value > 0 else None
+
+
+def _fmt(n):
+    return ("%.6f" % n).rstrip("0").rstrip(".") if n != int(n) else str(int(n))
+
+
+# ---------------------------------------------------------------- the sanitizer
+
+class _Counter:
+    def __init__(self, deadline=None):
+        self.unsafe = 0
+        self.other = 0
+        self.copied, self.deadline = 0, deadline
+
+
+def _copy(el, count):
+    """A clean copy of one element and its children, or None when the element is not allowed."""
+    count.copied += 1
+    if count.copied % TIME_CHECK_EVERY == 0:
+        _in_time(count.deadline)
+    ns, local = _split(el.tag)
+    name = ELEMENT_MAP.get(local.lower()) if ns in ("", SVG_NS) else None
+    if name is None:
+        if local.lower() in UNSAFE_ELEMENTS or ns not in ("", SVG_NS):
+            count.unsafe += 1
+        else:
+            count.other += 1
+        return None
+    if name in ANIMATIONS:
+        target = norm_text(el.attrib.get("attributeName")).split(":")[-1]
+        if (target and target not in ANIMATABLE) or not all(safe_value(el.attrib.get(k, "")) for k in
+                                                            ("to", "from", "by", "values", "path")):
+            count.unsafe += 1
+            return None
+    new = ET.Element("{%s}%s" % (SVG_NS, name))
+    for attr, value in el.attrib.items():
+        a_ns, a_local = _split(attr)
+        low = a_local.lower()
+        if a_ns == XLINK_NS and low == "href" or (not a_ns and low in ("href", "src")):
+            if low == "href" and name in LINKING and (is_fragment(value) or (name == "image" and is_raster_data(value))):
+                new.set("{%s}href" % XLINK_NS if a_ns else "href", value.strip())
+            else:
+                count.unsafe += 1
+            continue
+        if a_ns == XML_NS:
+            if low in ("space", "lang") and safe_value(value):
+                new.set(attr, value)
+            else:
+                count.unsafe += 1
+            continue
+        if a_ns:
+            count.other += 1
+            continue
+        if low.startswith("on") or low in ("base", "target", "download", "ping"):
+            count.unsafe += 1
+            continue
+        canonical = ATTRIBUTE_MAP.get(low) or (low if OPEN_ATTRIBUTE_RE.match(low) else None)
+        if canonical is None:
+            count.other += 1
+            continue
+        if canonical == "style":
+            clean, gone = sanitize_declarations(value)
+            count.unsafe += gone
+            if clean:
+                new.set("style", clean)
+            continue
+        if not safe_value(value):
+            count.unsafe += 1
+            continue
+        new.set(canonical, value)
+    if name == "style":
+        clean, gone = sanitize_stylesheet(el.text or "")
+        count.unsafe += gone
+        new.text = clean
+    else:
+        new.text = el.text
+    last = None
+    for child in el:
+        copy = _copy(child, count)
+        if copy is None:
+            # keep the text that followed the removed element
+            if child.tail:
+                if last is None:
+                    new.text = (new.text or "") + child.tail
+                else:
+                    last.tail = (last.tail or "") + child.tail
+            continue
+        copy.tail = child.tail
+        new.append(copy)
+        last = copy
+    return new
+
+
+# ---------------------------------------------------------------- the cascade, for what is drawn and how it is painted
+
+_COMPOUND_RE = re.compile(r"^(\*|[A-Za-z][\w-]*)?((?:[.#][\w-]+)*)$")
+MAX_STYLE_WORK = 2000000  # selector steps one file may take; a logo needs a tiny fraction of this
+ALWAYS, CONDITIONAL, NEVER = 0, 1, 2  # when a rule applies on a screen
+
+
+def local_name(el):
+    return _split(el.tag)[1] if isinstance(el.tag, str) else ""
+
+
+def _media_applies(query):
+    """ALWAYS for a media query every screen meets (screen, all, none given), NEVER for print only, else CONDITIONAL
+    (a color scheme, a width, a feature)."""
+    kinds = [q.strip().lower() for q in query.split(",")]
+    if all(k in ("", "screen", "all", "only screen", "only all") for k in kinds):
+        return ALWAYS
+    if all(k in ("print", "only print", "speech") for k in kinds):
+        return NEVER
+    return CONDITIONAL
+
+
+def style_rules(css, _when=ALWAYS):
+    """(selector list, body, when) for every rule of a style sheet; rules inside @media and @supports are included,
+    marked CONDITIONAL when they apply only on some screens or in some color schemes, and left out for print only."""
+    out = []
+    for prelude, body in _css_blocks(css or ""):
+        if body is None:
+            continue
+        if prelude.startswith("@"):
+            m = re.match(r"@(media|supports)\b(.*)$", prelude, re.I | re.S)
+            if m:
+                when = _media_applies(m.group(2)) if m.group(1).lower() == "media" else CONDITIONAL
+                when = max(when, _when)
+                if when != NEVER:
+                    out += style_rules(body, when)
+            continue
+        out.append((prelude, body, _when))
+    return out
+
+
+def _important(value):
+    """(the value without a closing !important, whether it had one)."""
+    text = value.rstrip()
+    at = text.rfind("!")
+    if at >= 0 and text[at + 1:].strip().lower() == "important":
+        return text[:at].rstrip(), True
+    return value, False
+
+
+def declarations(text, important=None):
+    """{property: value} of a style attribute or a rule's body (later wins). With important=False only the normal
+    declarations, with important=True only the !important ones (marker dropped), with None all of them."""
+    out = {}
+    for decl in _split_top(text or "", ";"):
+        if ":" in decl:
+            prop, value = decl.split(":", 1)
+            prop = prop.strip().lower()
+            value = value.strip()
+            value, flagged = _important(value)
+            if prop and (important is None or important == flagged):
+                out[prop] = value
+    return out
+
+
+def parse_selector(selector):
+    """[((tag, classes, ids), combinator)] for a selector made of tag, .class, #id and * joined by spaces or >; None
+    for anything more complex (pseudo-classes, attributes, sibling combinators)."""
+    tokens = re.findall(r"[^\s>]+|>", selector.strip())
+    comps, comb = [], " "
+    for tok in tokens:
+        if tok == ">":
+            if not comps or comb == ">":
+                return None
+            comb = ">"
+            continue
+        m = _COMPOUND_RE.match(tok)
+        if not m or not tok:
+            return None
+        tag = (m.group(1) or "*").lower()
+        classes = frozenset(re.findall(r"\.([\w-]+)", m.group(2)))
+        ids = frozenset(re.findall(r"#([\w-]+)", m.group(2)))
+        comps.append(((tag, classes, ids), comb))
+        comb = " "
+    return comps or None
+
+
+class Styles:
+    """What each element of a clean SVG declares, in cascade order: its presentation attributes, the <style> rules that
+    match it (by specificity, then order), its style attribute, then the !important rules and the style attribute's
+    !important part. Selectors are matched for tag, .class, #id, * and the descendant and child combinators; a rule
+    with a more complex selector is listed in `unmatched`. Rules for print only are left out."""
+
+    def __init__(self, root, deadline=None):
+        self.deadline = deadline
+        self.parents = {child: parent for parent in root.iter() for child in parent}
+        self.ids = {}
+        for el in root.iter():
+            ident = el.get("id")
+            if ident and ident not in self.ids:
+                self.ids[ident] = el
+        self.unmatched, self.by_key, self.memo, self.classes, self.work = [], {}, {}, {}, 0
+        order = 0
+        for el in root.iter():
+            if local_name(el) != "style":
+                continue
+            for selector_list, body, when in style_rules(el.text):
+                normal, important = declarations(body, False), declarations(body, True)
+                for selector in selector_list.split(","):
+                    comps = parse_selector(selector)
+                    if comps is None:
+                        self.unmatched.append(dict(normal, **important))
+                        continue
+                    tag, classes, ids = comps[-1][0]
+                    key = ("#", next(iter(ids))) if ids else (".", next(iter(classes))) if classes else ("", tag)
+                    spec = (sum(len(c[0][2]) for c in comps), sum(len(c[0][1]) for c in comps),
+                            sum(c[0][0] != "*" for c in comps))
+                    self.by_key.setdefault(key, []).append((spec, order, comps, normal, important, when))
+                    order += 1
+
+    def _class_set(self, el):
+        found = self.classes.get(el)
+        if found is None:
+            found = self.classes[el] = frozenset((el.attrib.get("class") or "").split())
+        return found
+
+    def _compound_ok(self, el, compound):
+        tag, classes, ids = compound
+        if tag != "*" and local_name(el).lower() != tag:
+            return False
+        if classes and not classes <= self._class_set(el):
+            return False
+        return not ids or ids == {el.attrib.get("id")}
+
+    def _matches(self, el, comps, i):
+        self.work += 1
+        if self.work % (TIME_CHECK_EVERY * 16) == 0:
+            _in_time(self.deadline)
+        if self.work > MAX_STYLE_WORK:
+            raise SvgError("has style rules too many or too complex to check")
+        if not self._compound_ok(el, comps[i][0]):
+            return False
+        if i == 0:
+            return True
+        parent = self.parents.get(el)
+        if comps[i][1] == ">":
+            return parent is not None and self._matches(parent, comps, i - 1)
+        while parent is not None:
+            if self._matches(parent, comps, i - 1):
+                return True
+            parent = self.parents.get(parent)
+        return False
+
+    def declared(self, el, conditional=True):
+        """{property: value} the element declares after the cascade (inherited values are not included); without the
+        rules inside @media and @supports that apply only on some screens when conditional is False."""
+        if (el, conditional) in self.memo:
+            return self.memo[(el, conditional)]
+        out = {k.lower(): v for k, v in el.attrib.items() if not k.startswith("{")}
+        keys = [("", "*"), ("", local_name(el).lower())] + [(".", c) for c in self._class_set(el)]
+        if el.get("id"):
+            keys.append(("#", el.get("id")))
+        found = []
+        for key in keys:
+            for rule in self.by_key.get(key, ()):
+                if (conditional or rule[5] == ALWAYS) and self._matches(el, rule[2], len(rule[2]) - 1):
+                    found.append(rule)
+        found.sort(key=lambda r: (r[0], r[1]))
+        style = el.get("style")
+        for rule in found:
+            out.update(rule[3])
+        out.update(declarations(style, False))
+        for rule in found:
+            out.update(rule[4])
+        out.update(declarations(style, True))
+        self.memo[(el, conditional)] = out
+        return out
+
+
+# ---------------------------------------------------------------- what the SVG draws
+
+SHAPES = {"path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "image"}
+_HIDDEN_VISIBILITY = ("hidden", "collapse")
+_NUMBER_UNIT_RE = re.compile(r"^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*([a-z%]*)$", re.I)
+_NUMBERS_RE = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
+_RASTER_MAGIC = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")
+
+
+def _keyword(value):
+    return str(value or "").strip().lower()
+
+
+def _measure(value):
+    """(number, unit) of a length such as 10, 2.5px, 50% or 3em, else None."""
+    text = str(value or "").strip()
+    m = _NUMBER_UNIT_RE.match(text) if len(text) <= MAX_NUMBER_CHARS else None
+    if not m:
+        return None
+    n = float(m.group(1))
+    return (n, m.group(2).lower()) if math.isfinite(n) else None
+
+
+def _positive(value):
+    m = _measure(value)
+    return m is not None and m[0] > 0
+
+
+def _zero_opacity(value):
+    m = _measure(value)
+    return m is not None and m[1] in ("", "%") and m[0] <= 0
+
+
+@functools.lru_cache(maxsize=4096)
+def _paints(value):
+    """A fill or stroke that puts color down: not none, not transparent, not a color with zero alpha."""
+    v = _keyword(value)
+    if v in ("none", "transparent", ""):
+        return False
+    m = re.fullmatch(r"(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\((.*)\)", v)
+    if m:
+        args = m.group(1)
+        alpha = args.split("/", 1)[1] if "/" in args else (args.split(",")[3] if args.count(",") == 3 else None)
+        return not _zero_opacity(alpha) if alpha is not None else True
+    return True
+
+
+_PATH_NUMBER_RE = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
+_PATH_ARITY = {"m": 2, "l": 2, "h": 1, "v": 1, "c": 6, "s": 4, "q": 4, "t": 2, "a": 7}
+
+
+class _Extent:
+    """Whether a run of points has length (two points apart) and area (three points not on one line), per subpath."""
+
+    def __init__(self):
+        self.length = self.area = False
+        self.first = self.second = None
+
+    def start(self, p):
+        self.first, self.second = p, None
+
+    def add(self, p, frm):
+        if p != frm:
+            self.length = True
+        if self.second is None:
+            if p != self.first:
+                self.second = p
+            return
+        (x0, y0), (x1, y1) = self.first, self.second
+        cross = (x1 - x0) * (p[1] - y0) - (y1 - y0) * (p[0] - x0)
+        scale = max(abs(x1 - x0), abs(y1 - y0), abs(p[0] - x0), abs(p[1] - y0))
+        if abs(cross) > 1e-9 * scale * scale:
+            self.area = True
+
+
+def _arc_bounds(x1, y1, args, end):
+    """Two corners of the box of the whole ellipse an arc lies on (its radii scaled up as SVG scales radii too small to
+    join the two ends), which holds the arc; the end alone for an arc drawn as a straight line."""
+    x2, y2 = end
+    rx, ry = abs(args[0]), abs(args[1])
+    if not rx or not ry or (x1, y1) == (x2, y2):
+        return [end]
+    try:
+        phi = math.radians(args[2] % 360.0)
+        cos, sin = math.cos(phi), math.sin(phi)
+        dx, dy = (x1 - x2) / 2.0, (y1 - y2) / 2.0
+        xp, yp = cos * dx + sin * dy, -sin * dx + cos * dy
+        lam = (xp / rx) * (xp / rx) + (yp / ry) * (yp / ry)
+        if lam > 1:
+            rx, ry = rx * math.sqrt(lam), ry * math.sqrt(lam)
+        num = (rx * ry) * (rx * ry) - (rx * yp) * (rx * yp) - (ry * xp) * (ry * xp)
+        den = (rx * yp) * (rx * yp) + (ry * xp) * (ry * xp)
+        coef = math.sqrt(max(0.0, num / den)) if den else 0.0
+        if args[3] == args[4]:
+            coef = -coef
+        cxp, cyp = coef * rx * yp / ry, -coef * ry * xp / rx
+        mx, my = cos * cxp - sin * cyp + (x1 + x2) / 2.0, sin * cxp + cos * cyp + (y1 + y2) / 2.0
+        hw, hh = math.hypot(rx * cos, ry * sin), math.hypot(rx * sin, ry * cos)
+        return [(mx - hw, my - hh), (mx + hw, my + hh)]
+    except (ArithmeticError, ValueError):
+        return [(math.inf, math.inf)]
+
+
+def _path_extent(d, bounds=None):
+    """(has length, has area) of a path's data, read as SVG reads it: a moveto first, each command with its full set of
+    numbers (an arc's two flags may be written as single digits run together, as SVGO writes them), repeated sets
+    continuing the command, and the drawing stopping at the first error. Given a list, bounds receives the box of what
+    is drawn (x0, y0, x1, y1: every point reached, the control points of each curve and the whole ellipse of each arc,
+    which hold the curve), or [None] when a number is too large to place; the path is then read to its end."""
+    text = str(d or "").strip()
+    m = re.fullmatch(r"path\(\s*(['\"])(.*)\1\s*\)", text, re.S)  # the CSS form d: path("...")
+    if m:
+        text = m.group(2)
+    ext, n, pos = _Extent(), len(text), 0
+    cx = cy = sx = sy = 0.0
+    cmd = last = None
+    ctrl = (0.0, 0.0)  # the last control point of the curve before, which S and T reflect
+
+    def skip(at):
+        while at < n and text[at] in " \t\r\n\f,":
+            at += 1
+        return at
+
+    def numbers(at, count, flags=()):
+        out = []
+        for i in range(count):
+            at = skip(at)
+            if i in flags:
+                if at < n and text[at] in "01":
+                    out.append(float(text[at]))
+                    at += 1
+                    continue
+                return None, at
+            m = _PATH_NUMBER_RE.match(text, at)
+            if not m:
+                return None, at
+            out.append(float(m.group(0)))
+            at = m.end()
+        return out, at
+
+    def reach(points):
+        for x, y in points:
+            if not (math.isfinite(x) and math.isfinite(y)):
+                bounds[:] = [None]
+            elif not bounds:
+                bounds.extend((x, y, x, y))
+            elif bounds[0] is not None:
+                bounds[:] = [min(bounds[0], x), min(bounds[1], y), max(bounds[2], x), max(bounds[3], y)]
+
+    while bounds is not None or not ext.area:
+        pos = skip(pos)
+        if pos >= n:
+            break
+        ch = text[pos]
+        if ch.isalpha():
+            if ch not in "MmZzLlHhVvCcSsQqTtAa" or (cmd is None and ch not in "Mm"):
+                break
+            cmd, pos = ch, pos + 1
+            if cmd in "Zz":
+                ext.add((sx, sy), (cx, cy))
+                cx, cy = sx, sy
+                last = "z"
+                continue
+        elif cmd is None or cmd in "Zz":
+            break
+        c, rel = cmd.lower(), cmd.islower()
+        args, pos = numbers(pos, _PATH_ARITY[c], (3, 4) if c == "a" else ())
+        if args is None:
+            break
+        if c == "h":
+            pts = [(cx + args[0] if rel else args[0], cy)]
+        elif c == "v":
+            pts = [(cx, cy + args[0] if rel else args[0])]
+        elif c == "a":
+            pts = [(cx + args[5], cy + args[6]) if rel else (args[5], args[6])]
+        else:
+            pts = [(cx + args[i], cy + args[i + 1]) if rel else (args[i], args[i + 1]) for i in range(0, len(args), 2)]
+        if c == "m":
+            cx, cy = sx, sy = pts[0]
+            ext.start(pts[0])
+            if bounds is not None:
+                reach(pts)
+            cmd = "l" if rel else "L"  # more pairs after a move are lines
+            last = "m"
+            continue
+        if c in "st":  # the first control point mirrors the curve before, or is the current point
+            mirrored = (2 * cx - ctrl[0], 2 * cy - ctrl[1]) if last in (("c", "s") if c == "s" else ("q", "t")) \
+                else (cx, cy)
+        if bounds is not None:
+            reach(pts)
+            if c in "st":
+                reach([mirrored])
+            elif c == "a":
+                reach(_arc_bounds(cx, cy, args, pts[-1]))
+        if c in "csq":
+            ctrl = pts[-2]
+        elif c == "t":
+            ctrl = mirrored
+        for p in pts:
+            ext.add(p, (cx, cy))
+        if c == "a" and args[0] and args[1] and pts[-1] != (cx, cy):
+            ext.area = True  # an arc of some radius between two points bulges
+        cx, cy = pts[-1]
+        last = c
+    return ext.length, ext.area
+
+
+def _points_extent(points, closed):
+    nums = [float(v) for v in _NUMBERS_RE.findall(points or "")]
+    pts = list(zip(nums[0::2], nums[1::2]))
+    ext = _Extent()
+    if not pts:
+        return False, False
+    ext.start(pts[0])
+    for prev, p in zip(pts, pts[1:] + (pts[:1] if closed else [])):
+        ext.add(p, prev)
+    return ext.length, ext.area
+
+
+def _raster_bytes(value):
+    """The picture embedded in a data: address, when it is a PNG, JPEG, GIF or WebP; else None."""
+    value = str(value or "").strip()
+    if not is_raster_data(value):
+        return None
+    try:
+        data = base64.b64decode(re.sub(r"\s+", "", value.split(",", 1)[1]), validate=True)
+    except ValueError:
+        return None
+    if data.startswith(_RASTER_MAGIC) or (data[:4] == b"RIFF" and data[8:12] == b"WEBP"):
+        return data
+    return None
+
+
+# steps one drawing check may take, every walk together (an element looked at in one state, <use> followed): a
+# base, and more for each element of a larger file. Of 13,504 real SVGs in the corpora the most any needs is 504
+# (an icon sprite of 879 elements) and none needs more than 2 per element; a small hostile file stops in about a
+# quarter second.
+DRAW_STEPS = 20000
+DRAW_STEPS_PER_ELEMENT = 2
+VISIBLE_OPACITY = 8 / 255.0  # paint fainter than this, every opacity on the way multiplied, shows nothing
+_ABS_UNITS = {"": 1.0, "px": 1.0, "pt": 4.0 / 3.0, "pc": 16.0, "mm": 96.0 / 25.4, "cm": 96.0 / 2.54, "in": 96.0}
+_ANGLE_UNITS = {"": 1.0, "deg": 1.0, "rad": 180.0 / math.pi, "grad": 0.9, "turn": 360.0}
+_IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+_ORIGIN_ZERO = ("", "0 0", "0px 0px", "0 0 0", "0px 0px 0px", "0% 0%", "left top", "top left")
+# one function of a transform list, from the first letter of its name (the separators between are skipped first)
+_TRANSFORM_FN_RE = re.compile(r"(?<![A-Za-z0-9])([A-Za-z][A-Za-z0-9]*)\s*\(([^()]*)\)")
+_HEX_RE = re.compile(r"#([0-9a-f]+)")
+_EMPTY = "empty"  # a clip that lets nothing through
+# properties a style rule with a selector too complex to match here could set to move, flatten, fade or cut shapes:
+# when one does, where the shapes fall is not judged, only whether they are painted
+_PLACING = {"opacity", "fill-opacity", "stroke-opacity", "stroke-width", "stroke-miterlimit", "transform",
+            "transform-origin", "transform-box", "translate", "rotate", "scale", "offset-path", "clip-path", "mask",
+            "filter", "x", "y", "cx", "cy", "r", "rx", "ry", "width", "height", "d", "points", "x1", "y1", "x2",
+            "y2", "overflow", "vector-effect", "marker", "marker-start", "marker-mid", "marker-end", "animation",
+            "animation-name", "mask-type", "clip-rule"}
+_State = collections.namedtuple("_State", "visibility fill stroke fill_opacity stroke_opacity stroke_width miter alpha "
+                                          "ctm window filtered flat lum")
+
+
+def _opacity(value):
+    """An opacity from 0 to 1 (a number or a percentage), 1 when none is given or it cannot be read."""
+    m = _measure(value)
+    if m is None or m[1] not in ("", "%"):
+        return 1.0
+    return min(1.0, max(0.0, m[0] / 100.0 if m[1] == "%" else m[0]))
+
+
+@functools.lru_cache(maxsize=4096)
+def _color_alpha(value):
+    """The alpha a paint puts down, from 0 to 1: that of #rgba, #rrggbbaa and the color functions, 0 for transparent,
+    1 for any other paint (a named color, a gradient, currentColor)."""
+    v = _keyword(value)
+    if v == "transparent":
+        return 0.0
+    m = _HEX_RE.fullmatch(v)
+    if m and len(m.group(1)) in (4, 8):
+        digits = m.group(1)[-1] * 2 if len(m.group(1)) == 4 else m.group(1)[-2:]
+        return int(digits, 16) / 255.0
+    m = re.fullmatch(r"(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\((.*)\)", v)
+    if m:
+        args = m.group(1)
+        alpha = args.split("/", 1)[1] if "/" in args else (args.split(",")[3] if args.count(",") == 3 else None)
+        if alpha is not None:
+            return _opacity(alpha)
+    return 1.0
+
+
+@functools.lru_cache(maxsize=4096)
+def _is_black(value):
+    """Whether a paint is black, which gives no light in a luminance mask: black, #000, rgb(0 0 0), hsl(h s 0%)."""
+    v = _keyword(value)
+    if v == "black":
+        return True
+    m = _HEX_RE.fullmatch(v)
+    if m:
+        digits = m.group(1)
+        return len(digits) in (3, 4, 6, 8) and set(digits[:6 if len(digits) > 4 else 3]) == {"0"}
+    m = re.fullmatch(r"(rgba?|hsla?)\((.*)\)", v)
+    if not m:
+        return False
+    parts = [p for p in re.split(r"[\s,/]+", m.group(2).strip()) if p]
+    zero = [_measure(p) is not None and _measure(p)[0] == 0 for p in parts[:3]]
+    return len(zero) == 3 and (all(zero) if m.group(1).startswith("rgb") else zero[2])
+
+
+def _multiply(m, n):
+    """The matrix m then n (n applied first to a point), each (a, b, c, d, e, f)."""
+    a, b, c, d, e, f = m
+    return (a * n[0] + c * n[1], b * n[0] + d * n[1], a * n[2] + c * n[3], b * n[2] + d * n[3],
+            a * n[4] + c * n[5] + e, b * n[4] + d * n[5] + f)
+
+
+def _transform(text):
+    """The matrix of an SVG transform list or a CSS transform (none: no change), or None when it cannot be read here (a
+    length relative to a box or a font, a 3D function, anything unknown)."""
+    text = str(text or "").strip()
+    if _keyword(text) in ("", "none"):
+        return _IDENTITY
+    out, pos = _IDENTITY, 0
+    while True:
+        while pos < len(text) and (text[pos].isspace() or text[pos] == ","):
+            pos += 1
+        if pos >= len(text):
+            break
+        fn = _TRANSFORM_FN_RE.match(text, pos)
+        if not fn:
+            return None
+        pos = fn.end()
+        name = fn.group(1).lower()
+        args = [_measure(t) for t in re.split(r"[\s,]+", fn.group(2).strip()) if t]
+        if any(a is None for a in args):
+            return None
+        plain = [a[0] if a[1] == "" else None for a in args]
+        sizes = [a[0] * _ABS_UNITS[a[1]] if a[1] in _ABS_UNITS else None for a in args]
+        turns = [math.radians(a[0] * _ANGLE_UNITS[a[1]]) if a[1] in _ANGLE_UNITS else None for a in args]
+        scales = [a[0] / 100.0 if a[1] == "%" else p for a, p in zip(args, plain)]
+        n = len(args)
+        if name == "matrix" and n == 6 and None not in plain:
+            step = tuple(plain)
+        elif name == "translate" and n in (1, 2) and None not in sizes:
+            step = (1.0, 0.0, 0.0, 1.0, sizes[0], sizes[1] if n == 2 else 0.0)
+        elif name in ("translatex", "translatey") and n == 1 and sizes[0] is not None:
+            step = (1.0, 0.0, 0.0, 1.0) + ((sizes[0], 0.0) if name == "translatex" else (0.0, sizes[0]))
+        elif name == "scale" and n in (1, 2) and None not in scales:
+            step = (scales[0], 0.0, 0.0, scales[-1], 0.0, 0.0)
+        elif name in ("scalex", "scaley") and n == 1 and scales[0] is not None:
+            step = (scales[0], 0.0, 0.0, 1.0, 0.0, 0.0) if name == "scalex" else (1.0, 0.0, 0.0, scales[0], 0.0, 0.0)
+        elif name == "rotate" and n in (1, 3) and turns[0] is not None and None not in sizes[1:]:
+            cos, sin = math.cos(turns[0]), math.sin(turns[0])
+            step = (cos, sin, -sin, cos, 0.0, 0.0)
+            if n == 3:  # about a point: there, turned, and back
+                px, py = sizes[1], sizes[2]
+                step = _multiply(_multiply((1.0, 0.0, 0.0, 1.0, px, py), step), (1.0, 0.0, 0.0, 1.0, -px, -py))
+        elif name in ("skewx", "skewy", "skew") and 1 <= n <= (2 if name == "skew" else 1) and None not in turns:
+            tx = math.tan(turns[0]) if name != "skewy" else 0.0
+            ty = math.tan(turns[-1]) if name == "skewy" else (math.tan(turns[1]) if n == 2 else 0.0)
+            step = (1.0, ty, tx, 1.0, 0.0, 0.0)
+        else:
+            return None
+        out = _multiply(out, step)
+    return out if all(math.isfinite(v) for v in out) else None
+
+
+def _own_transform(decl):
+    """(the element's own transform, None when its placement is not known here; whether it flattens all it holds to a
+    line or a point). Moved about another origin or box, it is not placed, but a flattening still counts."""
+    m = _transform(decl.get("transform"))
+    if m is None:
+        return None, False
+    flat = m[0] * m[3] - m[1] * m[2] == 0
+    if any(_keyword(decl.get(k)) not in ("", "none") for k in ("translate", "rotate", "scale", "offset-path")):
+        return None, flat
+    if m != _IDENTITY and (_keyword(decl.get("transform-origin")) not in _ORIGIN_ZERO
+                           or _keyword(decl.get("transform-box")) not in ("", "view-box")):
+        return None, flat
+    return m, flat
+
+
+def _length(value, default=0.0):
+    """A coordinate in user units (a number or an absolute unit), default when none is given; None for a percentage, em
+    and other lengths relative to something this check does not know."""
+    if _keyword(value) == "":
+        return default
+    m = _measure(value)
+    if m is None or m[1] not in _ABS_UNITS:
+        return None
+    return m[0] * _ABS_UNITS[m[1]]
+
+
+def _map_box(m, box):
+    """The box (x0, y0, x1, y1) around box after the matrix m; None when a number in it is not finite."""
+    xs, ys = [], []
+    for x, y in ((box[0], box[1]), (box[2], box[1]), (box[0], box[3]), (box[2], box[3])):
+        xs.append(m[0] * x + m[2] * y + m[4])
+        ys.append(m[1] * x + m[3] * y + m[5])
+    out = (min(xs), min(ys), max(xs), max(ys))
+    return out if all(math.isfinite(v) for v in out) else None
+
+
+def _overlaps(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def _shape_box(name, decl):
+    """The box of one basic shape, path or picture in its own units, before any stroke; None when it is not known."""
+    if name == "path":
+        bounds = []
+        _path_extent(decl.get("d"), bounds)
+        return tuple(bounds) if len(bounds) == 4 else None
+    if name in ("rect", "image"):
+        x, y, w, h = (_length(decl.get(k), None if k in ("width", "height") else 0.0)
+                      for k in ("x", "y", "width", "height"))
+        return None if None in (x, y, w, h) else (x, y, x + w, y + h)
+    if name == "circle":
+        x, y, r = (_length(decl.get(k)) for k in ("cx", "cy", "r"))
+        return None if None in (x, y, r) else (x - r, y - r, x + r, y + r)
+    if name == "ellipse":
+        rx, ry = decl.get("rx"), decl.get("ry")
+        rx = ry if _keyword(rx) in ("", "auto") else rx
+        ry = rx if _keyword(ry) in ("", "auto") else ry
+        x, y, rx, ry = _length(decl.get("cx")), _length(decl.get("cy")), _length(rx), _length(ry)
+        return None if None in (x, y, rx, ry) else (x - rx, y - ry, x + rx, y + ry)
+    if name == "line":
+        x1, y1, x2, y2 = (_length(decl.get(k)) for k in ("x1", "y1", "x2", "y2"))
+        return None if None in (x1, y1, x2, y2) else (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
+    if name in ("polyline", "polygon"):
+        nums = [float(v) for v in _NUMBERS_RE.findall(decl.get("points") or "")]
+        xs, ys = nums[0:len(nums) - len(nums) % 2:2], nums[1::2]
+        if not xs or not all(math.isfinite(v) for v in xs + ys):
+            return None
+        return (min(xs), min(ys), max(xs), max(ys))
+    return None
+
+
+def _fragment(value):
+    """The id a url(#id) value names, else None."""
+    m = re.fullmatch(r"url\(\s*(['\"]?)#([^'\"()\s]+)\1\s*\)", str(value or "").strip())
+    return m.group(2) if m else None
+
+
+_INHERITED = object()  # a stroke width the element leaves to its parent
+
+
+class _Facts:
+    """What one element declares, as the drawing check reads it (see _Drawing._facts)."""
+    __slots__ = ("decl", "animated", "hidden", "span_hidden", "paint", "fill_opacity", "stroke_opacity",
+                 "stroke_width", "miter", "opacity", "transform", "clip", "mask", "offset", "viewport",
+                 "filter", "non_scaling", "ref", "picture", "text", "spans", "tails")
+
+
+class _Drawing:
+    """Finds one painted, visible shape with real geometry, following <use> to what it shows. Each element is looked
+    at once per inherited state (a memo), so <use> chains that fan out cost no more than the elements they name.
+
+    Placed (place=True), it also follows where each shape lands and how much of it shows: transforms, clips, masks,
+    every opacity on the way and the SVG's own box, and a shape counts only when it reaches into that box with paint
+    left to see. Anything it cannot place (a percentage, a filter, an animation, a nested viewport) counts as shown."""
+
+    def __init__(self, styles, conditional, root=None, place=False, budget=None, limit=None):
+        self.styles, self.conditional, self.root, self.place = styles, conditional, root, place
+        self.memo, self.shapes, self.boxes, self.clips, self.covers = {}, {}, {}, {}, {}
+        self.facts, self.masks, self.mask_states = {}, {}, {}
+        # steps taken so far by every walk of this check (shared), and where this walk must stop
+        self.budget = budget if budget is not None else [0]
+        self.limit = limit if limit is not None else DRAW_STEPS
+        # a rule whose selector is too complex to match here may paint any shape
+        self.maybe_paint = any(_paints(d.get("fill")) or _paints(d.get("stroke")) for d in styles.unmatched)
+        window, self.markers, self.non_scaling = None, False, False
+        if place:
+            window = self._window(root)
+            for el in root.iter():
+                self.markers = self.markers or local_name(el) == "marker"
+                text = " ".join(list(el.attrib.values()) + ([el.text or ""] if local_name(el) == "style" else []))
+                self.non_scaling = self.non_scaling or "non-scaling-stroke" in text.lower()
+        self.start = _State("visible", "black", "none", 1.0, 1.0, 1.0, 4.0, 1.0,
+                            _IDENTITY if place else None, window, not place, False, False)
+
+    @staticmethod
+    def can_place(styles):
+        return not any(_PLACING & set(d) for d in styles.unmatched)
+
+    def _window(self, root):
+        """The area the SVG shows, in its own units: the viewBox, widened to the width and height it is drawn at when
+        those keep another shape; None (no limit) without a viewBox or when it lets its drawing overflow."""
+        box = parse_viewbox(root.get("viewBox"))
+        decl = self._declared(root)
+        if box is None or _keyword(decl.get("overflow")) in ("visible", "auto"):
+            return None
+        x, y, w, h = box
+        vw, vh = parse_length(decl.get("width")), parse_length(decl.get("height"))
+        fit = _keyword(root.get("preserveAspectRatio"))
+        if vw and vh and not fit.startswith("none") and "slice" not in fit:
+            scale = min(vw / w, vh / h)
+            ex, ey = vw / scale - w, vh / scale - h  # room beside the viewBox, on either side as it is aligned
+            x, y, w, h = x - ex, y - ey, w + 2 * ex, h + 2 * ey
+        return (x, y, x + w, y + h)
+
+    def _declared(self, el):
+        return self.styles.declared(el, self.conditional)
+
+    def _animated(self, el, decl):
+        names = {_keyword(child.get("attributeName")) for child in el if local_name(child) in ANIMATIONS}
+        if any(local_name(child) == "animateMotion" for child in el):
+            names.add("transform")
+        running = _keyword(decl.get("animation-name") or decl.get("animation"))
+        if running and running.split()[0] not in ("none", "initial", "unset", "inherit"):
+            names |= {"display", "opacity", "visibility", "*"}  # a CSS animation may change anything
+        return names
+
+    def _facts(self, el):
+        """What the element itself declares, read once per walk however many states it is met in: a long value, many
+        children or an embedded picture then costs once, not once per placement."""
+        f = self.facts.get(el)
+        if f is not None:
+            return f
+        f = self.facts[el] = _Facts()
+        name = local_name(el)
+        decl = f.decl = self._declared(el)
+        animated = f.animated = self._animated(el, decl)
+
+        def given(k):
+            return _keyword(decl.get(k)) not in ("", "inherit")
+
+        def moving(k):
+            return k in animated or "*" in animated
+
+        display_none, zero = _keyword(decl.get("display")) == "none", _zero_opacity(decl.get("opacity"))
+        f.span_hidden = display_none or zero
+        f.hidden = (display_none and "display" not in animated or zero and "opacity" not in animated
+                    or name == "svg" and any(_measure(decl.get(k)) is not None and _measure(decl.get(k))[0] <= 0
+                                             for k in ("width", "height")))
+        f.paint = tuple(_keyword(decl.get(k)) if given(k) else None for k in ("visibility", "fill", "stroke"))
+        f.fill_opacity = 1.0 if moving("fill-opacity") else _opacity(decl["fill-opacity"]) if given("fill-opacity") \
+            else None
+        f.stroke_opacity = 1.0 if moving("stroke-opacity") else _opacity(decl["stroke-opacity"]) \
+            if given("stroke-opacity") else None
+        f.stroke_width = _INHERITED
+        if moving("stroke-width"):
+            f.stroke_width = None
+        elif given("stroke-width"):
+            m = _measure(decl["stroke-width"])
+            f.stroke_width = None if m is None or m[1] not in _ABS_UNITS else _INHERITED if m[0] < 0 \
+                else m[0] * _ABS_UNITS[m[1]]
+        m = _measure(decl.get("stroke-miterlimit")) if given("stroke-miterlimit") else None
+        f.miter = m[0] if m is not None and m[1] == "" and m[0] >= 1 else None
+        f.opacity = 1.0 if moving("opacity") else _opacity(decl.get("opacity"))
+        f.transform = (None, False) if moving("transform") else _own_transform(decl)
+        f.clip = None if {"clip-path", "*"} & animated else _fragment(decl.get("clip-path"))
+        f.mask = None if {"mask", "*"} & animated else _fragment(decl.get("mask"))
+        f.offset = (_length(decl.get("x")), _length(decl.get("y"))) if name == "use" else None
+        f.viewport = (name == "svg" and el is not self.root) or (name == "symbol" and any(
+            el.get(k) is not None for k in ("viewBox", "x", "y", "width", "height")))
+        f.filter = _keyword(decl.get("filter")) not in ("", "none")
+        f.non_scaling = _keyword(decl.get("vector-effect")) == "non-scaling-stroke"
+        f.ref = (el.get("href") or el.get("{%s}href" % XLINK_NS) or "").strip()[1:] if name == "use" else None
+        f.picture = self._picture(el, decl) if name == "image" else False
+        f.text = bool((el.text or "").strip())
+        f.spans = [child for child in el if local_name(child) in ("tspan", "textPath", "a")]
+        f.tails = any((child.tail or "").strip() for child in el)
+        return f
+
+    def drawn(self, el, st=None, via_use=False, seen=frozenset(), depth=0):
+        st = st or self.start
+        key = (el, st, via_use)
+        if key in self.memo:
+            return self.memo[key]
+        self._step()
+        result = self.memo[key] = self._drawn(el, st, via_use, seen, depth)
+        return result
+
+    def _step(self):
+        self.budget[0] += 1
+        if self.budget[0] % TIME_CHECK_EVERY == 0:
+            _in_time(self.styles.deadline)
+        if self.budget[0] > self.limit:
+            raise SvgError("is too complex to check")
+
+    def _inherit(self, f, st):
+        """The state the element passes on: visibility, fill and stroke; placed, also the opacities (a group's opacity
+        multiplies what it holds), the stroke's width and miter limit."""
+        vis, fill, stroke = (st[i] if f.paint[i] is None else f.paint[i] for i in range(3))
+        if "visibility" in f.animated:
+            vis = "visible"
+        if not self.place or st.filtered:
+            return st._replace(visibility=vis, fill=fill, stroke=stroke)
+        return st._replace(visibility=vis, fill=fill, stroke=stroke,
+                           fill_opacity=st.fill_opacity if f.fill_opacity is None else f.fill_opacity,
+                           stroke_opacity=st.stroke_opacity if f.stroke_opacity is None else f.stroke_opacity,
+                           stroke_width=st.stroke_width if f.stroke_width is _INHERITED else f.stroke_width,
+                           miter=st.miter if f.miter is None else f.miter, alpha=st.alpha * f.opacity)
+
+    def _place_in(self, el, name, f, st, seen, depth):
+        """The state for what the element holds, or None when nothing in it can show: faded below VISIBLE_OPACITY,
+        flattened by a transform, clipped to nothing or outside the box, masked to nothing."""
+        if st.alpha < VISIBLE_OPACITY:
+            return None
+        ctm, flat, window = st.ctm, st.flat, st.window
+        if el is not self.root:  # the outer <svg>'s own transform moves its box, not its drawing within it
+            own, flattens = f.transform
+            flat = flat or flattens
+            ctm = _multiply(ctm, own) if ctm is not None and own is not None else None
+        if flat and not self.non_scaling:
+            return None
+        target = self.styles.ids.get(f.clip) if f.clip else None
+        if target is not None and local_name(target) == "clipPath":
+            region = self._clip_region(target, ctm)
+            if region == _EMPTY:
+                return None
+            if region is not None:
+                window = region if window is None else (max(window[0], region[0]), max(window[1], region[1]),
+                                                        min(window[2], region[2]), min(window[3], region[3]))
+                if window[0] >= window[2] or window[1] >= window[3]:
+                    return None
+        target = self.styles.ids.get(f.mask) if f.mask else None
+        if target is not None and local_name(target) == "mask" and self._mask_blank(target, ctm, window, seen, depth):
+            return None
+        if name == "use" and ctm is not None:  # x and y move what it shows, not the <use> itself
+            x, y = f.offset
+            ctm = None if x is None or y is None else _multiply(ctm, (1.0, 0.0, 0.0, 1.0, x, y))
+        if f.viewport:
+            ctm = None  # a viewport of its own: what it holds is not placed here
+        return st._replace(ctm=ctm, window=window, flat=flat, filtered=f.filter)
+
+    def _clip_region(self, clip, ctm):
+        """_EMPTY when the clip lets nothing through (no child with an inside), else the box it lets through in the
+        SVG's units (around everything its children cover), or None when that box is not known here."""
+        key = (clip, ctm)
+        if key not in self.clips:
+            local = region = self._clip_cover(clip)
+            if local is not _EMPTY:
+                own = self._facts(clip).transform[0]
+                region = None if None in (local, ctm, own) or _keyword(clip.get("clipPathUnits")) == \
+                    "objectboundingbox" else _map_box(_multiply(ctm, own), local)
+            self.clips[key] = region
+        return self.clips[key]
+
+    def _clip_cover(self, clip):
+        """_EMPTY, or the box the clip's children cover in its own units (None when that is not known here): read once
+        per walk, wherever the clip is used."""
+        if clip in self.covers:
+            return self.covers[clip]
+        box, unknown, inside = None, False, False
+        for child in clip:
+            name = local_name(child)
+            if name in ANIMATIONS or name in ("title", "desc", "metadata"):
+                continue
+            f = self._facts(child)
+            if _keyword(f.decl.get("display")) == "none" or _keyword(f.decl.get("visibility")) in _HIDDEN_VISIBILITY:
+                continue
+            if name not in SHAPES or name in ("text", "image") or f.animated:
+                unknown = True  # text, <use>, a group: browsers differ, so it lets something through
+                continue
+            own, flattens = _own_transform(f.decl)
+            if flattens or not self._extent(child, name, f.decl)[1]:
+                continue
+            inside = True
+            shape = self._box(child, name, f.decl)
+            placed = _map_box(own, shape) if None not in (own, shape) else None
+            if placed is None:
+                unknown = True
+            else:
+                box = placed if box is None else (min(box[0], placed[0]), min(box[1], placed[1]),
+                                                  max(box[2], placed[2]), max(box[3], placed[3]))
+        self.covers[clip] = _EMPTY if not inside and not unknown else None if unknown else box
+        return self.covers[clip]
+
+    def _mask_blank(self, mask, ctm, window, seen, depth):
+        """True when the mask lets nothing through: nothing in it is painted and shown, or (as a luminance mask, the
+        default) only black is."""
+        ident = mask.get("id")
+        if ident in seen:
+            return False
+        key = (mask, ctm, window)
+        if key not in self.masks:
+            if mask not in self.mask_states:  # mask content inherits from the mask and its ancestors
+                chain, node = [], mask
+                while node is not None:
+                    chain.append(node)
+                    node = self.styles.parents.get(node)
+                st = self.start._replace(lum=_keyword(self._facts(mask).decl.get("mask-type")) != "alpha")
+                for node in reversed(chain):
+                    st = self._inherit(self._facts(node), st)
+                self.mask_states[mask] = st._replace(alpha=1.0)
+            st = self.mask_states[mask]._replace(
+                window=window, ctm=None if _keyword(mask.get("maskContentUnits")) == "objectboundingbox" else ctm)
+            self.masks[key] = not any(self.drawn(child, st, False, seen | {ident}, depth + 1) for child in mask)
+        return self.masks[key]
+
+    def _painting(self, st):
+        """(whether the fill shows, whether the stroke shows) in this state."""
+        if not self.place or st.filtered:
+            return _paints(st.fill) or self.maybe_paint, _paints(st.stroke) or self.maybe_paint
+        fills = (_paints(st.fill) and st.fill_opacity * _color_alpha(st.fill) * st.alpha >= VISIBLE_OPACITY
+                 and not (st.lum and _is_black(st.fill)))
+        strokes = (_paints(st.stroke) and st.stroke_width != 0 and not (st.lum and _is_black(st.stroke))
+                   and st.stroke_opacity * _color_alpha(st.stroke) * st.alpha >= VISIBLE_OPACITY)
+        return fills or self.maybe_paint, strokes or self.maybe_paint
+
+    def _drawn(self, el, st, via_use, seen, depth):
+        name = local_name(el)
+        if depth > 200 or (name in NOT_DRAWN and not (via_use and name == "symbol")):
+            return False
+        f = self._facts(el)
+        if f.hidden:
+            return False
+        st = self._inherit(f, st)
+        if self.place and not st.filtered:
+            st = self._place_in(el, name, f, st, seen, depth)
+            if st is None:
+                return False
+        if name == "text":
+            return self._text_drawn(el, st, depth)
+        if name in SHAPES:
+            if st.visibility in _HIDDEN_VISIBILITY:
+                return False
+            if name == "image":
+                return f.picture and self._reaches(el, name, f, st, False)
+            # a fill shows only over some area, a stroke along some length (a line has no inside to fill)
+            fills, strokes = self._painting(st)
+            fills = fills and name != "line"
+            if not (fills or strokes):
+                return False
+            length, area = self._extent(el, name, f.decl)
+            if not (strokes and length or fills and area):
+                return False
+            if self.place and st.flat and not (strokes and f.non_scaling):
+                return False
+            return self._reaches(el, name, f, st, strokes)
+        if name == "use":
+            target = self.styles.ids.get(f.ref)
+            if target is None or f.ref in seen:
+                return False
+            return self.drawn(target, st, True, seen | {f.ref}, depth + 1)
+        return any(self.drawn(child, st, False, seen, depth + 1) for child in el)
+
+    def _extent(self, el, name, decl):
+        if el not in self.shapes:
+            self.shapes[el] = _shape_extent(name, decl)
+        return self.shapes[el]
+
+    def _box(self, el, name, decl):
+        if el not in self.boxes:
+            self.boxes[el] = _shape_box(name, decl)
+        return self.boxes[el]
+
+    def _reaches(self, el, name, f, st, strokes):
+        """Whether the shape, its stroke included, reaches into the area the SVG shows (True when that is not known)."""
+        if not self.place or st.filtered or st.window is None or st.ctm is None or f.animated:
+            return True
+        if self.markers and name in ("path", "line", "polyline", "polygon"):
+            return True  # markers on it may draw anywhere
+        box = self._box(el, name, f.decl)
+        if box is None:
+            return True
+        margin = 0.0
+        if strokes:
+            if st.stroke_width is None or f.non_scaling:
+                return True
+            margin = st.stroke_width / 2.0 * max(st.miter, 1.5)  # miter joins reach this far, square caps less
+        placed = _map_box(st.ctm, (box[0] - margin, box[1] - margin, box[2] + margin, box[3] + margin))
+        return placed is None or _overlaps(placed, st.window)
+
+    def _text_drawn(self, el, st, depth):
+        self._step()
+        f = self._facts(el)
+        fills, strokes = self._painting(st)
+        shows = st.visibility not in _HIDDEN_VISIBILITY and (fills or strokes)
+        if shows and (f.text or f.tails):
+            return True
+        for child in f.spans if depth < 200 else ():
+            span = self._facts(child)
+            if not span.span_hidden and self._text_drawn(child, self._inherit(span, st), depth + 1):
+                return True
+        return False
+
+    def _picture(self, el, decl):
+        href = el.get("href") or el.get("{%s}href" % XLINK_NS)
+        sizes = [_measure(decl.get(k)) for k in ("width", "height")]
+        return _raster_bytes(href) is not None and not any(s is not None and s[0] <= 0 for s in sizes)
+
+
+def _shape_extent(name, decl):
+    """(has length, has area) of one basic shape or path, from its geometry after the cascade."""
+    if name == "path":
+        return _path_extent(decl.get("d"))
+    if name == "rect":
+        ok = _positive(decl.get("width")) and _positive(decl.get("height"))
+    elif name == "circle":
+        ok = _positive(decl.get("r"))
+    elif name == "ellipse":
+        rx, ry = decl.get("rx"), decl.get("ry")
+        rx = ry if _keyword(rx) in ("", "auto") else rx
+        ry = rx if _keyword(ry) in ("", "auto") else ry
+        ok = _positive(rx) and _positive(ry)
+    elif name == "line":
+        ends = [_measure(decl.get(k)) or (0.0, "") for k in ("x1", "y1", "x2", "y2")]
+        return ends[:2] != ends[2:], False
+    elif name in ("polyline", "polygon"):
+        return _points_extent(decl.get("points"), name == "polygon")
+    else:
+        return False, False
+    return ok, ok
+
+
+def _draws(root, deadline=None):
+    """True when the SVG paints something: a visible shape with real geometry (a path with segments after its moveto,
+    a rectangle, circle or ellipse of positive size, a line of some length, a polyline or polygon of two points or
+    more, text with characters, an embedded picture), not hidden by display, visibility or zero opacity on itself or
+    an ancestor, with a fill or stroke; followed through <use>. It is enough that it draws on screens with or without
+    the rules that apply only to some (a color scheme, a width); rules for print only never count.
+
+    The shape must also show in the SVG's box: some of it inside the viewBox (as transforms, clips and nested boxes
+    place it), not flattened by a transform, not clipped or masked to nothing, and with paint at VISIBLE_OPACITY or more
+    once every opacity on the way is multiplied.
+
+    All the walks share one budget of DRAW_STEPS plus DRAW_STEPS_PER_ELEMENT for each element: placing may use half
+    of it, and a drawing too intricate to place shape by shape within that is judged by its paint alone, with the
+    rest. Past the whole budget, the SVG is too complex to check and counts as drawing nothing. Past the run's
+    deadline, SvgTimeLimit."""
+    _in_time(deadline)
+    try:
+        styles = Styles(root, deadline)
+    except (SvgError, RecursionError):
+        return False
+
+    budget = [0]
+    total = DRAW_STEPS + DRAW_STEPS_PER_ELEMENT * sum(1 for _ in root.iter())
+
+    def check(place, limit):
+        return any(_Drawing(styles, conditional, root, place, budget, limit).drawn(root) for conditional in (False, True))
+
+    if _Drawing.can_place(styles):
+        try:
+            return check(True, total // 2)
+        except SvgTimeLimit:
+            raise
+        except (SvgError, RecursionError):
+            pass
+    try:
+        return check(False, total)
+    except SvgTimeLimit:
+        raise
+    except (SvgError, RecursionError):
+        return False
+
+
+# the space after DOCTYPE is one character, then the class (which holds spaces too) reads the rest once
+_PLAIN_DOCTYPE_RE = re.compile(r"<!DOCTYPE\s[^\[\]<>]*>", re.I)
+
+
+def drop_plain_doctype(text):
+    """The text without its first DOCTYPE when that one has no internal subset (the plain SVG 1.0 or 1.1 line
+    Illustrator and potrace write); nothing is fetched from it, so dropping it changes nothing. A DOCTYPE with an
+    internal subset, a second DOCTYPE and any entity stay in place, and parse_svg refuses them."""
+    return _PLAIN_DOCTYPE_RE.sub("", text, count=1)
+
+
+def parse_svg(data):
+    """Parse SVG bytes or text into an ElementTree element, refusing DTDs and entities (a lone DOCTYPE with no internal
+    subset is dropped first). Raises SvgError."""
+    if isinstance(data, bytes):
+        if len(data) > MAX_BYTES:
+            raise SvgError("larger than 10 MB")
+        try:
+            text = data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            raise SvgError("not UTF-8 text")
+    else:
+        text = str(data)
+    text = drop_plain_doctype(text)
+    if re.search(r"<!DOCTYPE|<!ENTITY", text, re.I):
+        raise SvgError("has a DTD or entities")
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError as e:
+        raise SvgError("does not parse: %s" % e)
+    ns, local = _split(root.tag)
+    if ns not in ("", SVG_NS) or local.lower() != "svg":
+        raise SvgError("the root element is not <svg>")
+    stack = [(root, 1)]  # looked at without recursion, so a hostile depth is refused, not a crash
+    while stack:
+        el, depth = stack.pop()
+        if depth > MAX_DEPTH:
+            raise SvgError("nests elements more than %d deep" % MAX_DEPTH)
+        stack.extend((child, depth + 1) for child in el)
+    return root
+
+
+def serialize(root):
+    ET.register_namespace("", SVG_NS)
+    ET.register_namespace("xlink", XLINK_NS)
+    return ET.tostring(root, encoding="unicode")
+
+
+def sanitize_tree(root, deadline=None):
+    """Return (clean root, info) for a parsed SVG root; SvgTimeLimit past the deadline (time.monotonic())."""
+    count = _Counter(deadline)
+    clean = _copy(root, count)
+    box = parse_viewbox(clean.attrib.get("viewBox"))
+    if box is None:
+        if "viewBox" in clean.attrib:
+            del clean.attrib["viewBox"]
+        w, h = parse_length(clean.attrib.get("width")), parse_length(clean.attrib.get("height"))
+        if w and h:
+            box = (0.0, 0.0, w, h)
+            clean.set("viewBox", "0 0 %s %s" % (_fmt(w), _fmt(h)))
+    info = {"removed_unsafe": count.unsafe, "removed_other": count.other, "draws": _draws(clean, deadline),
+            "viewBox": clean.attrib.get("viewBox") if box else None,
+            "width": box[2] if box else None, "height": box[3] if box else None}
+    return clean, info
+
+
+def sanitize(data, deadline=None):
+    """Clean SVG bytes or text. Returns (clean UTF-8 bytes, info); raises SvgError when the input is not usable.
+
+    info: removed_unsafe (scripts, handlers, outside links, unsafe CSS and animation removed), removed_other (editor
+    data and unknown attributes dropped), draws (a visible shape with real geometry is painted, see _draws), viewBox,
+    width and height (None when the file has no usable viewBox or size). With a deadline (time.monotonic()), the
+    check stops there with SvgTimeLimit.
+    """
+    _in_time(deadline)
+    clean, info = sanitize_tree(parse_svg(data), deadline)
+    return serialize(clean).encode("utf-8"), info
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="svg_sanitize.py", description="Clean an SVG so it is safe to inline: keeps the "
+                                "drawing, removes scripts, handlers, outside links and unsafe CSS.", epilog=EPILOG,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("input", help="the SVG file")
+    p.add_argument("output", help="where to write the clean SVG (- prints it)")
+    p.add_argument("--version", action="version", version="%(prog)s " + VERSION)
+    args = p.parse_args(argv)
+    try:
+        with open(args.input, "rb") as fh:
+            data = fh.read(MAX_BYTES + 1)
+        clean, info = sanitize(data)
+    except (OSError, SvgError) as e:
+        sys.stderr.write("svg_sanitize.py: %s: %s\n" % (args.input, e))
+        return 2
+    if args.output == "-":
+        sys.stdout.write(clean.decode("utf-8") + "\n")
+        return 0
+    with open(args.output, "wb") as fh:
+        fh.write(clean + b"\n")
+    sys.stdout.write("%s -> %s (removed %d unsafe parts)\n" % (args.input, args.output, info["removed_unsafe"]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
