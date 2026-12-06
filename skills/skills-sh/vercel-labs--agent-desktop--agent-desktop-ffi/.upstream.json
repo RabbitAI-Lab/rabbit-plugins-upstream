@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/vercel-labs/agent-desktop/agent-desktop-ffi",
+  "repo": "vercel-labs/agent-desktop",
+  "skillId": "agent-desktop-ffi",
+  "branch": "main",
+  "pushedAt": "2026-12-05T06:06:12Z",
+  "contentHash": "055d3ba94caaf4aefd2f127c1752a94c402ec067a6fa930f9172d9359b502c62",
+  "fetchedAt": "2026-12-06T16:29:36.202Z"
+}

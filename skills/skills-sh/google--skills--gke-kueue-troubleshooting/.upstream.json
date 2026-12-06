@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-kueue-troubleshooting",
+  "repo": "google/skills",
+  "skillId": "gke-kueue-troubleshooting",
+  "branch": "main",
+  "pushedAt": "2026-12-06T12:56:30Z",
+  "contentHash": "64d7542e881a44eb37fd32535c0545450eb7412f6ad5f2857474ac893772e5e7",
+  "fetchedAt": "2026-12-06T16:29:06.594Z"
+}

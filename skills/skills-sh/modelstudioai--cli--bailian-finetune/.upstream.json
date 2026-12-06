@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/modelstudioai/cli/bailian-finetune",
+  "repo": "modelstudioai/cli",
+  "skillId": "bailian-finetune",
+  "branch": "main",
+  "pushedAt": "2026-12-04T11:54:40Z",
+  "contentHash": "3f822b0489590ec9ad2a6c5e143870962435073a7525dfaa468f5094a7994f57",
+  "fetchedAt": "2026-12-06T16:29:10.888Z"
+}

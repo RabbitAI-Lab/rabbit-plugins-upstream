@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/spanner-relational-to-graph",
+  "repo": "google/skills",
+  "skillId": "spanner-relational-to-graph",
+  "branch": "main",
+  "pushedAt": "2026-12-06T12:56:30Z",
+  "contentHash": "532e2877ed1f670c5bd56ef3ce85e07a6b9eacb1f1b4d23097c77abf053894e5",
+  "fetchedAt": "2026-12-06T16:29:06.687Z"
+}

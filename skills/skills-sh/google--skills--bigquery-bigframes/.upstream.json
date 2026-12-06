@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/bigquery-bigframes",
+  "repo": "google/skills",
+  "skillId": "bigquery-bigframes",
+  "branch": "main",
+  "pushedAt": "2026-12-06T12:56:30Z",
+  "contentHash": "516cac1e4f7a63ac21f8b60b65f67a9870f737ccea3f5ac8e13a3687e06ec556",
+  "fetchedAt": "2026-12-06T16:29:05.098Z"
+}
