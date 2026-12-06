@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/cloud-monitoring-promql-query",
+  "repo": "google/skills",
+  "skillId": "cloud-monitoring-promql-query",
+  "branch": "main",
+  "pushedAt": "2026-12-06T12:56:30Z",
+  "contentHash": "a6d0d91714f0a3309b119eb87acf67fb40db8021091124c4fbc1bd059c2fae5d",
+  "fetchedAt": "2026-12-06T16:29:05.657Z"
+}

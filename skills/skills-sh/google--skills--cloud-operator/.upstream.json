@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/cloud-operator",
+  "repo": "google/skills",
+  "skillId": "cloud-operator",
+  "branch": "main",
+  "pushedAt": "2026-12-06T12:56:30Z",
+  "contentHash": "4db2bc51546562c001466d881d5bd6ac375d0d6e21a40126f75f064dd01efb26",
+  "fetchedAt": "2026-12-06T16:29:06.257Z"
+}

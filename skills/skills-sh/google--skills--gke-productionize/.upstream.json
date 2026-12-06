@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-productionize",
+  "repo": "google/skills",
+  "skillId": "gke-productionize",
+  "branch": "main",
+  "pushedAt": "2026-12-06T12:56:30Z",
+  "contentHash": "d69d40d686171acde05fa721c3cbdc923003cdec29bdb2777adeaf3fc2ee0b12",
+  "fetchedAt": "2026-12-06T16:29:05.472Z"
+}
