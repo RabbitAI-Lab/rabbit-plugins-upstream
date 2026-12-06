@@ -2,6 +2,74 @@
 
 Detailed advanced command usage, loaded on demand.
 
+These are manual command references for an authorized human in a trusted
+offline session. Agents use only `scripts/agent-crash.sh` operations; an
+unsupported query needs a precise human handoff, not direct interpreter input.
+Protect dumps and output, and bound traversals to the object or range needed.
+
+## Quick Reference
+
+### Starting a Session
+
+These are human reference commands. Agents use the offline wrapper described in
+`SKILL.md`; raw RAM requires the loader and format checks in
+`references/vmcore-format.md`.
+
+```bash
+# Analyze a dump file
+crash vmlinux vmcore
+
+# Debug a running system
+crash vmlinux
+
+# Raw RAM loading is format- and tool-version-specific; see the reference above.
+```
+
+### Core Commands
+
+| Command | Purpose | Example |
+|---------|---------|---------|
+| `sys` | System info/panic reason; `-i` shows DMI | `sys`, `sys -i` |
+| `log` | Kernel message buffer | `log`, `log \| tail` |
+| `bt` | Stack backtrace | `bt`, `bt -a`, `bt -f` |
+| `struct` | View structures | `struct task_struct <addr>` |
+| `p/px/pd` | Print variables | `p jiffies`, `px current` |
+| `kmem` | Memory analysis | `kmem -i`, `kmem -S <cache>` |
+
+| Command | Purpose | Example |
+|---------|---------|---------|
+| `ps` | Process list | `ps`, `ps -m \| grep UN` |
+| `set` | Switch context | `set <pid>`, `set -p` |
+| `foreach` | Batch task operations | `foreach bt`, `foreach UN bt` |
+| `task` | task_struct contents | `task <pid>` |
+| `files` | Open files | `files <pid>` |
+
+| Command | Purpose | Example |
+|---------|---------|---------|
+| `rd` | Read memory | `rd <addr>`, `rd -p <phys>` |
+| `search` | Search memory | `search -k deadbeef` |
+| `vtop` | Address translation | `vtop <addr>` |
+| `list` | Traverse linked lists | `list task_struct.tasks -h <addr>` |
+
+### Context Management
+
+A crash session has a "current context" that affects `bt`, `files`, and `vm`:
+
+```console
+crash> set              # View current context
+crash> set <pid>        # Switch to specified PID
+crash> set <task_addr>  # Switch to task address
+crash> set -p           # Restore to panic task
+```
+
+### Session Control
+
+Interpreter features such as `set scroll off`, output redirection (`>`), GDB
+passthrough (`gdb`, `set gdb on`) and command files (`< file`) are for an
+authorized human in a trusted offline session. Agents must use the wrapper and
+never use these as a fallback. Review command files before human use and protect
+output paths.
+
 ## list - Linked List Traversal
 
 Traverse kernel linked lists, automatically following next/prev pointers:
@@ -44,6 +112,10 @@ crash> list -B -h <start_addr>
 
 Read and display memory contents:
 
+The `-r` option below writes a file. It is human-only: use a protected output
+path for an explicitly requested offline export. The agent wrapper rejects
+`-r` and other arbitrary options, even though the command is named `rd`.
+
 ```
 # Basic syntax
 rd [options] <address|symbol> [count]
@@ -67,8 +139,8 @@ rd [options] <address|symbol> [count]
 # Data size options
 -8      # 8-bit
 -16     # 16-bit
--32     # 32-bit (default)
--64     # 64-bit
+-32     # 32-bit (default on 32-bit targets)
+-64     # 64-bit (default on 64-bit targets; default unit is sizeof(long))
 
 # Range options
 -e addr     # display up to specified address
@@ -303,6 +375,7 @@ Advanced usage of stack backtrace:
 -T              # start from above task_struct
 -e              # search for exception frames in stack
 -v              # check for stack overflow
+-r              # raw stack data
 
 # Filtering
 -R symbol       # only show stacks referencing this symbol
@@ -329,7 +402,72 @@ crash> bt -R spin_lock         # only stacks containing spin_lock
 crash> bt -I ffffffff81000000 -S ffff880000000000  # custom start point
 ```
 
-## GDB Passthrough Mode
+## Scenario Recipes
+
+Short command sequences for common first questions. Each starts from saved
+evidence; follow `references/evidence-first-workflow.md` for the gates and the
+conclusion format.
+
+### Kernel BUG Location
+
+```console
+crash> sys                    # Confirm panic
+crash> log | tail -50         # View logs
+crash> bt                     # Call stack
+crash> bt -f                  # Raw stack-frame data; recover arguments from matching assembly
+crash> struct <type> <addr>   # Inspect data structures
+```
+
+### Deadlock Analysis
+
+```console
+crash> bt -a                  # All CPU call stacks
+crash> ps -m | grep UN        # Uninterruptible processes
+crash> foreach UN bt          # View waiting reasons
+crash> struct mutex <addr>    # Inspect lock state
+```
+
+### Memory Issues
+
+```console
+crash> kmem -i                # Memory statistics
+crash> kmem -S <cache>        # Inspect slab
+crash> vm <pid>               # Process memory mapping
+crash> search -k <pattern>    # Search memory
+```
+
+### Stack Overflow
+
+```console
+crash> bt -v                  # Check stack overflow
+crash> bt -r                  # Raw stack data
+```
+
+### Chained Queries
+
+```console
+crash> bt -f                  # Recover pointer candidates using matching assembly
+crash> struct file.f_path.dentry <addr>
+crash> struct dentry.d_inode <addr>
+crash> struct inode.i_pipe <addr>
+```
+
+### Batch Slab Inspection
+
+```console
+crash> kmem -S inode_cache     # Slab metadata, not inode reference-count validation
+```
+
+### Kernel Linked List Traversal
+
+```console
+crash> list task_struct.tasks -s task_struct.pid -h <start>
+crash> list -h <addr> -s dentry.d_name.name
+```
+
+## GDB Passthrough Mode — Human Reference Only
+
+Only an authorized human may use these examples in a trusted offline session. Agents must not bypass the restricted wrapper with GDB, shell escapes, command files, extensions, or output redirection. Review any scripts first and protect dump/output access.
 
 Directly use GDB commands:
 
@@ -362,3 +500,34 @@ crash> set gdb on
 (gdb) disassemble          # disassemble
 (gdb) list                 # source code listing
 ```
+
+## Dangerous Operations and Data Handling
+
+The following commands can cause system damage or data loss:
+
+| Command | Risk | Recommendation |
+|---------|------|----------------|
+| `wr` | Writes to live kernel memory | **Never use on production systems**: it can crash or corrupt the running kernel |
+| GDB passthrough | Unrestricted memory access | Human-only trusted offline reference; agents must not use passthrough |
+| Kprobes/ftrace/debugfs writes | Changes live instrumentation and may expose runtime data | Require explicit authorization, bounded capture, and cleanup |
+| Boot/service configuration | Persists across reboot or changes crash recovery | Back up current state and provide rollback before applying |
+| SysRq crash / `kdumpctl test` | Deliberately panics the host | Human-operated approved drill only; agents must not execute |
+
+Sensitive data handling:
+
+- A vmcore can contain kernel and process memory, including user process memory
+  and credentials, encryption keys and secrets, and network connection data and
+  passwords.
+- Restrict vmcore access to authorized personnel and store dumps in encrypted or
+  access-controlled directories.
+- Follow the storage system's approved retention and sanitization process for
+  disposal. `shred` cannot guarantee erasure on SSDs, snapshots, or
+  copy-on-write storage.
+
+Best practices:
+
+1. Analyze vmcore files in isolated or test environments when possible.
+2. Never share raw vmcore files publicly without sanitization.
+3. Record `makedumpfile -d` filtering and the resulting evidence gaps; filtering
+   alone does not prove sanitization.
+4. Document and audit crash analysis sessions for compliance.

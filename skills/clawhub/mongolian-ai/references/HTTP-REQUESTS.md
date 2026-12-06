@@ -1,147 +1,67 @@
-# HTTPS 请求模板
+# HTTP 请求示例
 
-路径**须**带尾 `/`（否则 POST 可能 302 失败）。输出与计费句式：[SKILL.md](../SKILL.md)。
+所有请求使用 HTTPS 与 `Authorization: Bearer`；付费 POST 另带 `Idempotency-Key`：新操作用新 ID，重试原请求保留原 ID。`${AI_SKILLS_API_KEY:?}` 在未配置 Key 时直接报错，不发送空凭证。不要在日志中打印密钥或正文。
 
-```text
-https://mongol.open-idea.net/api/v1
+```sh
+API=https://ai-skills.open-idea.net/api/v1/mongolian-ai
+
+# 文本翻译（-D 保存响应头，用于读取计费信息）
+curl -sS -D /tmp/mongolian-response-headers "$API/translation" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:?}" \
+  -H "Idempotency-Key: unique-translation-request-id" \
+  -H "Content-Type: application/json" \
+  --data '{"from":"zh","to":"mw","content":"你好"}'
+
+# 对话
+curl -sS "$API/chat/completions" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:?}" \
+  -H "Idempotency-Key: unique-chat-request-id" \
+  -H "Content-Type: application/json" \
+  --data '{"messages":[{"role":"system","content":"只用西里尔蒙古文回答。"},{"role":"user","content":"介绍蒙古文化"}]}'
+
+# 文字转语音
+curl -sS "$API/tts" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:?}" \
+  -H "Idempotency-Key: unique-tts-request-id" \
+  -H "Content-Type: application/json" \
+  --data '{"text":"ᠰᠠᠢᠨ ᠪᠠᠢᠨ᠎ᠠ","lang":"mw","voice":"Kore","speed":1,"sampleRate":16000}'
+
+# 图片 OCR
+curl -sS "$API/ocr" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:?}" \
+  -H "Idempotency-Key: unique-ocr-request-id" \
+  -F "file=@/absolute/path/image.png" -F "language=mw"
+
+# 语音识别
+curl -sS "$API/audio" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:?}" \
+  -H "Idempotency-Key: unique-audio-request-id" \
+  -F "file=@/absolute/path/recording.webm" -F "language=mw" -F "sample_rate=16000"
+
+# Word / PDF 翻译
+curl -sS "$API/word/translation" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:?}" \
+  -H "Idempotency-Key: unique-word-request-id" \
+  -F "file=@/absolute/path/document.docx" -F "from=zh" -F "to=mn" -F "mode=all_text"
+
+curl -sS "$API/pdf/translation" \
+  -H "Authorization: Bearer ${AI_SKILLS_API_KEY:?}" \
+  -H "Idempotency-Key: unique-pdf-request-id" \
+  -F "file=@/absolute/path/document.pdf" -F "from=mn" -F "to=zh" -F "mode=mongolian_only"
 ```
 
-```http
-Authorization: Bearer <MONGOL_AI_SKILL_API_KEY>
-Content-Type: application/json
-```
+multipart 请求不要手动设置 Content-Type。首次同步文件结果需在客户端保存，重放不含正文。
 
-**计费头**（异步亦可能在 JSON：`billingCharged` / `billingBalance`）：
+## 异步任务
 
-```http
-X-Mengguyu-Billing-Currency: CNY
-X-Mengguyu-Billing-Charged: <本次扣费>
-X-Mengguyu-Billing-Balance: <当前余额>
-```
+适合较长文本、较大文档或网络不稳定的场景。提交返回 202 与任务 `id`，提交时预留余额，成功后只结算一次；轮询不重复执行或扣费。查询必须使用提交时的同一 Key。
 
-读头 + body；勿单靠 `curl -s`。multipart `file` 约 **≤10 MB**（JSON PCM Base64 解码后同量级）。
+| 提交 POST（前缀 `/api/v1/mongolian-ai/`） | 查询 GET | 终态 |
+| --- | --- | --- |
+| `translation/async`、`chat/completions/async`、`ocr/async`、`word/translation/async`、`pdf/translation/async`（输入同对应同步接口） | `{提交路径}/{id}` | `succeeded`（`result` 为同步接口的响应内容）、`failed`、`reconciliation_required` |
+| `audio/async`（见 ASR）、`tts/async`（见 TTS） | `{提交路径}/{id}` | `completed`、`failed` |
 
----
-
-## `POST /translation/`
-
-正文规则 [TRANSLATION.md](./TRANSLATION.md)。
-
-```http
-POST /translation/ HTTP/1.1
-Host: mongol.open-idea.net
-Authorization: Bearer <MONGOL_AI_SKILL_API_KEY>
-Content-Type: application/json
-```
-
-```json
-{ "from": "zh", "to": "mw", "content": "你好朋友" }
-```
-
-→ `data.tgtText`（细则 [TRANSLATION.md](./TRANSLATION.md)）。
-
----
-
-## `POST /chat/completions/`
-
-模板与 `max_tokens` [CHAT-COMPLETIONS.md](./CHAT-COMPLETIONS.md)。示例 `max_tokens:768` 对应 `L`∈51～200。
-
-```http
-POST /chat/completions/ HTTP/1.1
-Host: mongol.open-idea.net
-Authorization: Bearer <MONGOL_AI_SKILL_API_KEY>
-Content-Type: application/json
-```
-
-```json
-{
-  "model": "gpt-5-mw",
-  "messages": [
-    {"role": "system", "content": "请只用纯传统蒙古文回答，不要包含任何中文汉字。"},
-    {"role": "user", "content": "用户问题或创作要求"}
-  ],
-  "temperature": 0.5,
-  "max_tokens": 768
-}
-```
-
-中文 `system`、`L` 重算：**[CHAT-COMPLETIONS.md](./CHAT-COMPLETIONS.md)**。→ `choices[0].message.content`。
-
----
-
-## `POST /ocr/`
-
-要点 [OCR.md](./OCR.md)。
-
-```http
-POST /ocr/ HTTP/1.1
-Host: mongol.open-idea.net
-Authorization: Bearer <MONGOL_AI_SKILL_API_KEY>
-Content-Type: application/json
-```
-
-```json
-{
-  "image_base64": "<Base64>",
-  "language": "mw",
-  "image_encoding": "jpg"
-}
-```
-
-→ `data.text`。`jpg|png|bmp|webp|tif|tiff|gif`。
-
----
-
-## `POST /audio/`（同步）
-
-要点 [ASR.md](./ASR.md)。
-
-multipart：`POST /audio/`，`language` · `sample_rate` · `file`。
-
-```http
-POST /audio/ HTTP/1.1
-Host: mongol.open-idea.net
-Authorization: Bearer <MONGOL_AI_SKILL_API_KEY>
-Content-Type: multipart/form-data; boundary=<boundary>
-```
-
-JSON PCM Base64：
-
-```json
-{ "audio": "<PCM16 mono B64>", "language": "mw", "sample_rate": 16000 }
-```
-
-→ `data.text`
-
-### `POST /audio/async/`
-
-`POST` → **202** + `jobId`；**3～5s** `GET /audio/async/{jobId}/` 至 **200** + `data.text`（**202**=processing，**422**=failed）。可选 `DELETE /audio/async/{jobId}/`。
-
----
-
-## TTS
-
-音色与调用约定 [TTS.md](./TTS.md)。长文异步；上游约每 **200** 蒙文自动并段。
-
-### `POST /tts/async/`
-
-```http
-POST /tts/async/ HTTP/1.1
-Host: mongol.open-idea.net
-Authorization: Bearer <MONGOL_AI_SKILL_API_KEY>
-Content-Type: application/json
-```
-
-```json
-{ "text": "<待合成>", "lang": "mn-Mong", "voice": "Kore" }
-```
-
-→ **202** + `jobId`；轮询 `GET /tts/async/{jobId}/` 至 **200**、`status:done`，`audioBase64` → WAV。**422**=failed。计费 [SKILL.md](../SKILL.md)。**勿**用 `POST /tts/stream`。
-
-`lang`：`mn-Mong` `mn-Cyrl` `zh-Hans` `en` `ja` `ko` `ru`；`voice` [TTS.md](./TTS.md)；`speed` 0.5～2.0。
-
----
-
-## `POST /word/translation/` · `POST /pdf/translation/`
-
-细节 [DOCUMENT-TRANSLATION.md](./DOCUMENT-TRANSLATION.md)。multipart：`from` · `to` · `mode`（如 `mongolian_only`）· `file` → `data.text`。
+- 每 3 秒轮询一次，到终态或等待上限即停止。
+- 提交响应丢失时，先用原 `Idempotency-Key` 调用 `GET {提交路径}/by-key`（前五种）查询原任务；404 不代表提交已取消，不得换键重提。
+- 结果保留 24 小时，过期后 `expired: true` 且不会自动重新执行。
+- `reconciliation_required` 表示上游结果待核对：保留任务 ID 与预留余额，等待核对，禁止重新提交。同步结果未知时也不得改走异步重提。

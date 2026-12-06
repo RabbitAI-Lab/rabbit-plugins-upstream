@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/spark-media",
   "slug": "spark-media",
   "ownerHandle": null,
-  "version": "1.0.3",
-  "updatedAt": 1784116591739,
-  "contentHash": "a87a1070515886063d93de8f21ef91a3d6ef642732cb5bd6ace28f7cde1d86c4",
-  "fetchedAt": "2026-07-26T18:13:58.618Z"
+  "version": "2.12.0",
+  "updatedAt": 1796304575317,
+  "contentHash": "7d234f4e25df320ecaec0c1bc301010d472fc911c7c6ce7a388f942e476c21ac",
+  "fetchedAt": "2026-12-06T16:33:27.413Z"
 }

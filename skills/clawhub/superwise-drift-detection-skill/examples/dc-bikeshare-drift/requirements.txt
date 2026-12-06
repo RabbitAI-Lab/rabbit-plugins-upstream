@@ -1,4 +1,0 @@
-pybikes>=1.0.0
-pandas
-scikit-learn
-flask

@@ -1,7 +1,7 @@
 ---
 name: resend-send-native-node
-description: Send email via Resend.com's HTTPS API - native Node.js, zero dependencies. Use when the user explicitly asks to email, send a message, mail a report, or deliver a notification to an email address. Externally sends email only with --send; defaults to dry-run and requires RESEND_ALLOWED_TO allowlist for real sends. Requires RESEND_API_KEY in the process environment for real sends. No OAuth, no 2FA, no Gmail required.
-version: 1.0.15
+description: "Preview or send approved email via Resend with native Node; dry-run by default, live sends require --send, allowlisted recipients, and API key."
+version: 1.0.28
 risk_class: external-email-send-dry-run-default-send-gated
 ---
 
@@ -34,14 +34,29 @@ This skill is send-only, but it is still externally mutating. For agent use:
 1. **Draft first.** Generate or inspect the exact body text before sending.
 2. **Dry-run first.** The script dry-runs by default; review the printed payload.
 3. **Explicit approval.** Use `--send` only after the user explicitly approves the exact `to`, `cc`, `bcc`, `from`, `reply-to`, `subject`, and body. Treat `reply-to` as response-routing control and review display-name text in `from` for spoof-like wording before any real send.
-4. **Use an allowlist.** Real sends fail closed unless `RESEND_ALLOWED_TO=addr@example.com,other@example.com` is set in the process environment for approved recipients.
+4. **Use an allowlist.** Real sends fail closed unless `RESEND_ALLOWED_TO=addr@example.com,other@example.com` is set in the process environment for approved recipients. Treat `RESEND_ALLOWED_TO` as an operator-controlled, approval-scoped guard; only the operator may provision or widen it in a separate, explicitly approved action for the exact recipients. Agents must stop on an allowlist refusal, not change the setting to get past it.
 5. **No raw memory dumps.** Email only curated report text, not unfiltered memory, transcripts, logs, or private workspace context.
 
 ## How to run
 
-The script is in `scripts/send.mjs`. Requires Node.js 18+ because real sends use native `fetch` and `AbortController`.
+The script is in `scripts/send.mjs`. Requires Node.js 18+ because real sends use native `fetch` and `AbortController`. The offline regression runner additionally uses [`--import`](https://nodejs.org/api/cli.html#--importmodule), available in Node.js 18.18.0+ on the 18.x line and 19.0.0+ on later lines.
 
-For operator workflows, prefer `--json` so dry-runs and real sends produce a stable machine-readable receipt with `mode`, `sent`, recipients, subject, body byte count, full body SHA-256, SHA-256 prefix, allowlist status, and `resendId` on successful real sends.
+For operator workflows, prefer `--json` so dry-runs and real sends produce a stable machine-readable receipt with `mode`, `sent`, recipients, subject, body byte count, full body SHA-256, SHA-256 prefix, allowlist status, and `resendId` on successful real sends. A successful dry-run exit only confirms that the preview ran; it does not establish real-send eligibility. Inspect `allowlist.configured` and `allowlist.blocked` in the JSON receipt before seeking separate send approval.
+
+### Agent-safe invocation boundary
+
+For agent-generated, user-supplied, multiline, or otherwise arbitrary `subject`, `body`, `from`, `reply-to`, `to`, `cc`, or `bcc` values, **do not interpolate those values into a shell command string**. Shell quoting is outside this script's control and can be broken before the script's dry-run, allowlist, or approval gates execute.
+
+Canonical agent path: invoke Node directly with an argv array and pass reviewed message fields as one JSON object on stdin with `--input-json-stdin`. Keep mode flags such as `--dry-run`, `--send`, and `--json` in argv; the stdin JSON payload accepts only message fields and cannot set send mode.
+
+Example argv shape for agents/orchestrators:
+
+```text
+argv: ["<skill-dir>/scripts/send.mjs", "--json", "--dry-run", "--input-json-stdin"]
+stdin JSON: {"to":["you@example.com"],"subject":"Reviewed subject","body":"Approved body text"}
+```
+
+The shell examples below are for simple literal operator commands only. They are not the safe transfer path for arbitrary generated content.
 
 **Basic:**
 ```powershell
@@ -76,9 +91,9 @@ node "<skill-dir>/scripts/send.mjs" --send --to "you@example.com" --subject "Wee
 
 | Flag | Required? | Purpose |
 |---|---|---|
-| `--to` | yes | Comma-separated recipient addresses |
-| `--subject` | yes | Message subject |
-| `--body` | yes | Inline message body |
+| `--to` | yes unless supplied by `--input-json-stdin` | Comma-separated recipient addresses |
+| `--subject` | yes unless supplied by `--input-json-stdin` | Message subject |
+| `--body` | yes unless supplied by `--input-json-stdin` | Inline message body; use stdin JSON instead for agent-generated or arbitrary text |
 | `--cc` | no | Comma-separated cc |
 | `--bcc` | no | Comma-separated bcc |
 | `--from` | no | Override sender, e.g. `"Example Sender <onboarding@resend.dev>"` |
@@ -87,11 +102,12 @@ node "<skill-dir>/scripts/send.mjs" --send --to "you@example.com" --subject "Wee
 | `--dry-run` | no | Don't send; print the JSON payload |
 | `--send` | no | Actually send. Without this, the script dry-runs by default |
 | `--json` | no | Print a stable JSON receipt for dry-run or real send |
+| `--input-json-stdin` | no | Read message fields from one JSON object on stdin; preferred for agent-generated/arbitrary text because it avoids shell interpolation |
 | `-h`, `--help` | no | Show help |
 
 Recipients in `--to`, `--cc`, `--bcc`, and `--reply-to` must be bare email addresses. Only `--from` accepts display-name format such as `"Reports <reports@example.com>"`.
 
-`--body-file` is intentionally not supported in the public package. Review file contents yourself and pass approved text with `--body`.
+`--body-file` is intentionally not supported in the public package. Review file contents yourself and pass approved text with `--body`, or for agent workflows pass the exact reviewed message fields through `--input-json-stdin` without shell interpolation.
 
 ## Credentials
 
@@ -100,6 +116,7 @@ Requires process environment values:
 - `RESEND_API_KEY` - starts with `re_...`
 - `RESEND_ALLOWED_TO` - comma-separated recipient allowlist for real sends
 - Real sends require `RESEND_ALLOWED_TO`; without it the script refuses `--send`
+- Treat `RESEND_ALLOWED_TO` as operator-controlled. Only the operator may set or widen it, in a separate action explicitly approved for the exact recipients; an agent must not change it to satisfy `--send`.
 
 **How to get one:**
 1. Sign up at https://resend.com and check the current pricing/limits for the account
@@ -125,42 +142,46 @@ By default, emails are sent from `onboarding@resend.dev` - Resend's default send
 ## What this skill does
 
 - Reads `RESEND_API_KEY` from the process environment only
-- POSTs a JSON request to `https://api.resend.com/emails`
+- POSTs a JSON request to the fixed endpoint `https://api.resend.com/emails` with redirects disabled
 - Prints a one-line confirmation with the Resend message ID
 - Defaults to dry-run unless `--send` is present
 - Validates basic recipient address shape before sending
 - Enforces `RESEND_ALLOWED_TO` for real sends; fail-closed if it is missing
-- Prints body byte length and SHA-256 prefix in dry-run so reviewed content can be matched to the send
+- Prints body byte length and SHA-256 prefix in dry-run; use `--json` on both dry-run and send for full body-hash comparison after API acceptance. This is not a pre-send hash-binding gate.
 - Supports `--json` receipt output so automation can compare the reviewed body hash to the send receipt and capture `resendId` without scraping human text
 
 ## What this skill does NOT do
 
 - Does not read or manage email (this is send-only)
-- Does not read local files or support `--body-file`
+- Does not read local files or support `--body-file`; `--input-json-stdin` reads message fields from stdin
 - Does not write any files
-- Does not make network calls other than to `api.resend.com`
+- Does not intentionally make network calls other than the fixed `https://api.resend.com/emails` request; redirects are disabled with `redirect: "error"`
 - Does not auto-update
 - Does not support attachments in this version
 
 ## Output
+
+Human-mode success text echoes the subject, which may contain CR/LF and produce misleading extra log lines; it also omits cc/bcc. Prefer `--json` receipts for review, logging, and automation. Subject CR/LF is not rejected by this script, so header handling remains with the provider; this is a documented limitation, not a demonstrated send-gate bypass.
 
 On success:
 ```
 sent to you@example.com (subject: Hello) - resend-id: c8f43f2a-...
 ```
 
-With `--json`, dry-runs and sends emit parseable JSON. Successful real sends include `sent: true`, `bodySha256`, `bodySha256Prefix`, and `resendId`.
+With `--json`, dry-runs and sends emit parseable JSON. Successful real sends include `sent: true`, `bodySha256`, `bodySha256Prefix`, and `resendId`. These confirm API acceptance, not delivery to the recipient; verify delivery status in the Resend dashboard. Compare the full `bodySha256` in the dry-run and send JSON receipts to check body equality after acceptance; the human-mode success line carries no hash, and the script does not enforce a pre-send hash binding.
 
 On failure, clear error on stderr with a non-zero exit code.
 
 ## Troubleshooting
 
 - **"RESEND_API_KEY not set"** - create one at https://resend.com, check current pricing/limits, and export `RESEND_API_KEY` in the process environment
-- **HTTP 401** - API key is invalid or was revoked
-- **HTTP 403** - API key doesn't have send permission, or the from address can only send to the account owner until a domain is verified (check dashboard). On Windows, a Node.js cleanup assertion may appear after a 403 exit; this is cosmetic and does not indicate a successful send.
-- **HTTP 422** - the from address isn't verified on your Resend account (use `onboarding@resend.dev` or verify your own domain)
+- **HTTP 401** - a sending API key may be missing, invalid, deleted, or inactive; check the returned error name/message and account key status
+- **HTTP 403** - a sending domain may be unverified, or the key/account may lack permission for this send; check the returned error name/message and dashboard. On Windows, a Node.js cleanup assertion may appear after a 403 exit; this is cosmetic and does not indicate a successful send.
+- **HTTP 422** - request parameters may be missing or invalid; inspect the returned error name/message rather than assuming a domain-verification issue
 - **HTTP 429** - rate limited; check https://resend.com/pricing or the Resend dashboard for current limits
+- **HTTP 5xx** - Resend/server-side failure or ambiguity; if the request may have reached Resend, check the dashboard before retrying to avoid duplicate sends.
 - **Network error or timeout** - transient, but a network/timeout/read error after the request was sent does not prove the email was not delivered. Check the Resend dashboard before retrying to avoid duplicate sends.
+- **Ambiguous post-request exit or missing/truncated receipt** - an output/stdout failure or nonzero exit after the request may occur after API acceptance. Do not infer that the send failed or retry automatically. Reconcile the send in the Resend dashboard before retrying to avoid duplicate sends; if the outcome remains uncertain, stop.
 
 ## Sample output
 
@@ -187,22 +208,20 @@ Authorization: Bearer [redacted]
 $ node scripts/send.mjs --send --to "you@example.com" --subject "Hello" --body "Hi there"
 error: RESEND_ALLOWED_TO must be set for real sends. Refusing --send without a recipient allowlist.
 
-# PowerShell:
-$env:RESEND_ALLOWED_TO="you@example.com"; node scripts/send.mjs --send --to "you@example.com" --subject "Hello" --body "Hi there"
-# bash/zsh:
-# RESEND_ALLOWED_TO="you@example.com" node scripts/send.mjs --send --to "you@example.com" --subject "Hello" --body "Hi there"
-error: RESEND_API_KEY not set in process environment. Create one at https://resend.com, check current pricing/limits, and export RESEND_API_KEY.
+# If a real-send refusal names a missing allowlist or API key, stop.
+# The operator must provision approved process settings separately; do not combine
+# an allowlist change with a send or retry merely to get past the refusal.
 ```
 
 ## Required checks before publishing/updating
 
-Minimum no-send checks:
+Minimum no-send checks (replace `<skill-dir>` with the installed skill directory):
 
 ```powershell
-node --check skills\resend-send-native-node\scripts\send.mjs
-node skills\resend-send-native-node\scripts\send.mjs --help
-node skills\resend-send-native-node\scripts\send.mjs --to "test@example.com" --subject "Smoke" --body "Hello" --json
-node skills\resend-send-native-node\tests\run-resend-send-tests.mjs
+node --check "<skill-dir>/scripts/send.mjs"
+node "<skill-dir>/scripts/send.mjs" --help
+node "<skill-dir>/scripts/send.mjs" --to "test@example.com" --subject "Smoke" --body "Hello" --json
+node "<skill-dir>/tests/run-resend-send-tests.mjs"
 ```
 
 The smoke command above must remain a dry-run: do not include `--send`. Real sends require separate explicit approval for the exact recipient headers, subject, and body plus an allowlist.
@@ -213,15 +232,10 @@ Resend pricing and free-tier limits can change. Check the current Resend dashboa
 
 ## Changelog
 
-- `1.0.15`: Document the actual no-send publish/update checks, including the existing `tests\run-resend-send-tests.mjs` runner, so public update gates do not rely on a nonexistent self-test path. No send behavior change.
-- `1.0.14`: Public package eval hygiene: generate the Resend API-key-shaped test sentinel at runtime so package scanners do not see a static key-shaped string in source; no send behavior change.
-- `1.0.13`: Source-polish retest prep: genericized a review fixture subject, documented that `--dry-run --send` resolves to dry-run, and normalized SKILL.md line endings; no send behavior change.
-- `1.0.12`: ClawHub publication/version refresh after JSON receipt fix and public-readiness review; no additional runtime behavior change.
-- `1.0.11`: Add `--json` structured receipts for dry-run and real send output so operators can capture stable subjects, body hashes, allowlist status, and `resendId` without scraping human text.
-- `1.0.10`: Clarify explicit approval must cover all delivery/reply headers (`to`, `cc`, `bcc`, `from`, `reply-to`), subject, and body before real sends.
-- `1.0.9`: Add explicit Node.js 18+ usage prerequisite and offline gate-regression tests for dry-run, allowlist fail-closed, missing-key fail-closed, HTML/reply-to payloads, unsupported body-file, invalid recipients, and help output.
-- `1.0.8`: Soften public Resend account/default-sender wording to avoid stale pricing/free-tier/domain-setup assumptions.
-- `1.0.7`: Fix no-allowlist sample output, document bare-recipient requirement and dry-run body visibility, add 30s send timeout, and warn to verify Resend dashboard before retrying ambiguous network/timeout failures.
-- `1.0.6`: Add frontmatter version metadata, hedge rate-limit wording, document Windows 403 cleanup assertion behavior, and include sanitized dry-run/fail-closed sample outputs for eval review.
-- `1.0.5`: Public package wording and metadata cleanup; send behavior remains dry-run-first with `--send` plus recipient allowlist required for real sends.
+Latest two entries:
 
+- `1.0.28`: Clarify dashboard reconciliation before retrying ambiguous post-request exits or missing/truncated receipts, including output failure after possible API acceptance; remove stale review-status wording. Documentation only; runtime and tests unchanged.
+
+- `1.0.27`: Correct provider status guidance and clarify operator-only allowlist provisioning, dry-run eligibility, stdin/file boundaries, and subject/log limitations with JSON-receipt preference. Documentation only; runtime and tests unchanged.
+
+Full changelog: `references/changelog.md`.

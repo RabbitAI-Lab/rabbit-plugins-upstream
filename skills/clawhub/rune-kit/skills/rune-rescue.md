@@ -1,6 +1,6 @@
 # rune-rescue
 
-> Rune L1 Skill | orchestrator | model: tier:mid
+> Rune L1 Skill | orchestrator | model: tier:heavy
 
 
 # rescue
@@ -149,7 +149,7 @@ Mark todo[1] `in_progress`. This phase runs once before any surgery.
 REQUIRED SUB-SKILL: rune-safeguard.md
 → Invoke `safeguard` with action: "characterize".
 → safeguard writes tests that capture CURRENT behavior (even buggy behavior).
-→ These tests are the rollback oracle — if they break, surgery went wrong.
+→ These tests are the rollback oracle — if they break, surgery went wrong. Also run `rune verify --oracle` against the pre-surgery binary or recorded fixtures when they exist (see [verify-cli](rune-verification/references/verify-cli.md)).
 → Capture: test file paths, test count.
 ```
 
@@ -477,7 +477,7 @@ Known failure modes for this skill. Check these before declaring done.
 ~$0.10-0.30 per session. Sonnet for surgery, opus for autopsy. Multi-session workflow.
 
 ---
-> **Rune Skill Mesh** — 66 skills, 248 connections + 45 signals, 14 extension packs
+> **Rune Skill Mesh** — 67 skills, 248 connections + 46 signals, 14 extension packs
 > [Landing Page](https://rune-kit.github.io/rune) · [Source](https://github.com/rune-kit/rune) (MIT)
-> **Rune Pro** ($49 lifetime) — 9 domain packs + context intelligence → [rune-kit/rune-pro](https://github.com/rune-kit/rune-pro)
-> **Rune Business** ($149 lifetime) — finance, legal, HR, enterprise-search packs → [rune-kit/rune-business](https://github.com/rune-kit/rune-business)
+> **Rune Pro** ($49 lifetime) — 9 domain packs + context intelligence → [rune-kit.github.io/rune#pricing](https://rune-kit.github.io/rune#pricing)
+> **Rune Business** ($149 lifetime) — finance, legal, HR, enterprise-search packs → [rune-kit.github.io/rune#pricing](https://rune-kit.github.io/rune#pricing)
