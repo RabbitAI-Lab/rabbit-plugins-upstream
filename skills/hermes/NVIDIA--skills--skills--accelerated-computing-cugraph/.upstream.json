@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/accelerated-computing-cugraph",
+  "identifier": "NVIDIA/skills/skills/accelerated-computing-cugraph",
+  "repo": "NVIDIA/skills",
+  "path": "skills/accelerated-computing-cugraph",
+  "branch": "main",
+  "pushedAt": "2026-12-05T10:09:23Z",
+  "contentHash": "20cde8562e6e41e77429306c8dfb42f2f1572cd4755f0e55abcca5fa0e0f8170",
+  "fetchedAt": "2026-12-06T16:27:32.495Z"
+}
