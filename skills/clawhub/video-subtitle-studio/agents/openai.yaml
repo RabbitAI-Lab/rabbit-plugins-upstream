@@ -1,0 +1,4 @@
+interface:
+  display_name: "六种风格视频字幕"
+  short_description: "一份转录生成极简、重点高亮、跟读、双语、说话人和品牌六种字幕"
+  default_prompt: "用 $video-subtitle-studio 给这条视频生成六种字幕样式，先看同一段的预览。"

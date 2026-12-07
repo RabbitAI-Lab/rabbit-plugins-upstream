@@ -14,18 +14,18 @@ Evidence coverage: 12 signals across 2 source families.
 
 ## Evidence
 
-- github-issues: [spec: trustworthy centred Mumble experience, performance, and platform parity](https://github.com/mongre25-droid/mumble/issues/12)
-- github-issues: [WAL replay caches a query plan per batch with no eviction — unbounded memory growth on large rebuilds](https://github.com/verveguy/liminis-context-graph/issues/238)
-- github-issues: [[Contract] — Multi-Outcome (Categorical) Markets](https://github.com/Arena1X/InsightArena/issues/1329)
-- github-issues: [[devkit/integration] Add integration test CI job](https://github.com/StellarCommons/stellar-fee-tracker/issues/499)
-- github-issues: [Table UI Definition: derive the "Cell components" list from the SELECT query, not from the whole schema](https://github.com/kitamura-tetsuo/outliner/issues/4238)
-- github-issues: [Reject empty payment batch payloads](https://github.com/mux-labs/mux-backend/issues/597)
-- github-issues: [Document Docker Compose local setup](https://github.com/mux-labs/mux-backend/issues/598)
-- hacker-news-search: [Clinical failure rates over the decades: yikes](https://news.ycombinator.com/item?id=49056211)
-- hacker-news-search: [LLM Usage in Debian: Three Proposals](https://news.ycombinator.com/item?id=49053737)
-- hacker-news-search: [Ask HN: How would you harden AI changes to a 1M-line legacy SaaS before review?](https://news.ycombinator.com/item?id=49053524)
-- hacker-news-search: [Engineering management after the cost of code collapsed](https://news.ycombinator.com/item?id=49050839)
-- hacker-news-search: [Buz – A fork of Bun using modern Zig, with sub-1s incremental builds](https://news.ycombinator.com/item?id=49045975)
+- github-issues: [Flaky tests](https://github.com/cyfrworks/cyfr/issues/405)
+- github-issues: [[P1][TiG][ART] DeX Shot V7 — Rig-ready TiG & Transition Art](https://github.com/newsdayads/tigeriq-ai-lab/issues/5805)
+- github-issues: [main-broken: developing-today/code id e2e nightly — layered breaks (bevy pin split, fmt drift, harness E0277/E0308; cache-throttle cause disproven)](https://github.com/developing-today/code/issues/13843)
+- github-issues: [[$175] [Sentry: APP-PPW] TrackExpense submits empty draft expense and returns 666 (Missing currency)](https://github.com/Expensify/App/issues/108281)
+- github-issues: [GAP-018: NoisemakerValidator rejects inline chain expressions passed as surface arguments](https://github.com/noisefactorllc/noisemaker-for-swift/issues/40)
+- segmentfault-search: [HarmonyOS 开发者社区](https://segmentfault.com/brand/harmonyos-next)
+- segmentfault-search: [javascript](https://segmentfault.com/t/javascript)
+- segmentfault-search: [typescript](https://segmentfault.com/t/typescript)
+- segmentfault-search: [ONES 研发管理](https://ones.cn/?utm_term=ONES%C2%A0%E7%A0%94%E5%8F%91%E7%AE%A1%E7%90%86&utm_campaign=%E9%A6%96%E9%A1%B5%E6%A0%87%E7%AD%BE&_channel_track_key=myqX1C0f&utm_source=%E6%80%9D%E5%90%A6%E8%BD%AC%20ONES)
+- segmentfault-search: [Writing Great Unit Tests: Best and Worst Practices](https://segmentfault.com/a/1190000009709754)
+- segmentfault-search: [Android自动化测试一 UiAutomator官方介绍](https://segmentfault.com/a/1190000045114982)
+- segmentfault-search: [CSCI 2134](https://segmentfault.com/a/1190000041402955)
 
 ## How This Skill Meets The Requirement
 

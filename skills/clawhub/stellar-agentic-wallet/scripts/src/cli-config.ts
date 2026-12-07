@@ -20,6 +20,13 @@ const DEFAULT_RPC_TESTNET = "https://soroban-testnet.stellar.org";
 
 export interface BaseConfig {
   secretFile: string;
+  /**
+   * An explicit wallet source must resolve to precisely the named file.
+   *
+   * Optional so existing code that builds a BaseConfig by hand keeps type
+   * checking; absent is treated as "not explicit", the safe reading.
+   */
+  secretFileExplicit?: boolean;
   identity?: string;
   network: "testnet" | "pubnet";
   horizonUrl: string;
@@ -84,7 +91,15 @@ export function parseBase(argv: string[]): {
     (network === "pubnet" ? DEFAULT_RPC_PUBNET : DEFAULT_RPC_TESTNET);
 
   return {
-    base: { secretFile, identity, network, horizonUrl, rpcUrl, assetSac },
+    base: {
+      secretFile,
+      secretFileExplicit,
+      identity,
+      network,
+      horizonUrl,
+      rpcUrl,
+      assetSac,
+    },
     rest,
   };
 }
