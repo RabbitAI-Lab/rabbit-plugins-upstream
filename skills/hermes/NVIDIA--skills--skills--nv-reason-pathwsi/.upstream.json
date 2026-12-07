@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/nv-reason-pathwsi",
+  "identifier": "NVIDIA/skills/skills/nv-reason-pathwsi",
+  "repo": "NVIDIA/skills",
+  "path": "skills/nv-reason-pathwsi",
+  "branch": "main",
+  "pushedAt": "2026-12-07T20:19:00Z",
+  "contentHash": "380c3e90d1e021eafce621fd50328ca8b19fefba043d69bfed5bd5205e578da6",
+  "fetchedAt": "2026-12-07T20:51:48.961Z"
+}

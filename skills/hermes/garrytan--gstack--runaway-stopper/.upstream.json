@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/garrytan/gstack/tree/main/runaway-stopper",
+  "identifier": "garrytan/gstack/runaway-stopper",
+  "repo": "garrytan/gstack",
+  "path": "runaway-stopper",
+  "branch": "main",
+  "pushedAt": "2026-12-07T20:42:02Z",
+  "contentHash": "ba452dc04edb46e5fd9dbb241a1b9658d241dd72e1aa73799ba09a0b8e55d6f7",
+  "fetchedAt": "2026-12-07T20:51:50.891Z"
+}

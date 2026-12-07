@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/cuphoton-propagate-uncertainty",
+  "identifier": "NVIDIA/skills/skills/cuphoton-propagate-uncertainty",
+  "repo": "NVIDIA/skills",
+  "path": "skills/cuphoton-propagate-uncertainty",
+  "branch": "main",
+  "pushedAt": "2026-12-07T20:19:00Z",
+  "contentHash": "1d6e9475a871543fc568b67f59aa38a9a7e16ee0e919d91af558aeedca8dd5ac",
+  "fetchedAt": "2026-12-07T20:51:48.584Z"
+}

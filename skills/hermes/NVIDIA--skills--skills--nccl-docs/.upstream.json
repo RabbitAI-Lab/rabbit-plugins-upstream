@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/nccl-docs",
+  "identifier": "NVIDIA/skills/skills/nccl-docs",
+  "repo": "NVIDIA/skills",
+  "path": "skills/nccl-docs",
+  "branch": "main",
+  "pushedAt": "2026-12-07T20:19:00Z",
+  "contentHash": "f1c64a9c38f1a4e670c57cdaef4f8dbb09fe0cbafc62a9a8dbf5b9fdd6b5502c",
+  "fetchedAt": "2026-12-07T20:51:48.848Z"
+}

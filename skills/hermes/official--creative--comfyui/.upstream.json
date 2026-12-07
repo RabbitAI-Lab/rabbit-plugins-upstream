@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NousResearch/hermes-agent/tree/main/optional-skills/creative/comfyui",
+  "identifier": "official/creative/comfyui",
+  "repo": "NousResearch/hermes-agent",
+  "path": "optional-skills/creative/comfyui",
+  "branch": "main",
+  "pushedAt": "2026-12-07T20:50:49Z",
+  "contentHash": "670b5637fea6206511cbb4fea4bb5352ede7906b7824e341dad729a63825c994",
+  "fetchedAt": "2026-12-07T20:51:57.483Z"
+}
