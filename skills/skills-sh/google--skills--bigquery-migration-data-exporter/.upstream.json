@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/bigquery-migration-data-exporter",
+  "repo": "google/skills",
+  "skillId": "bigquery-migration-data-exporter",
+  "branch": "main",
+  "pushedAt": "2026-12-07T18:18:25Z",
+  "contentHash": "741e3ff263e294a1dbcd01696362d1f6fbe011f317d159c4e09b860ddad0e772",
+  "fetchedAt": "2026-12-07T20:52:24.251Z"
+}

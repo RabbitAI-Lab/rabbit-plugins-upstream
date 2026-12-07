@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-inference",
+  "repo": "google/skills",
+  "skillId": "gke-inference",
+  "branch": "main",
+  "pushedAt": "2026-12-07T18:18:25Z",
+  "contentHash": "00fee0bfe65b0a00889ca8bcde8e94c24348eeca5766d9289016b6ff94cd4fc3",
+  "fetchedAt": "2026-12-07T20:52:22.656Z"
+}

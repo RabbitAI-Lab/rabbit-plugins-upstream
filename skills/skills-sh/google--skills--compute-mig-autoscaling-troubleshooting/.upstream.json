@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/compute-mig-autoscaling-troubleshooting",
+  "repo": "google/skills",
+  "skillId": "compute-mig-autoscaling-troubleshooting",
+  "branch": "main",
+  "pushedAt": "2026-12-07T18:18:25Z",
+  "contentHash": "576abd0298100e297d05759f0937dcc3dcb389907fb9782d0d2e835831cef085",
+  "fetchedAt": "2026-12-07T20:52:24.174Z"
+}

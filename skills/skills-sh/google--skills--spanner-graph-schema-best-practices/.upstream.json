@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/spanner-graph-schema-best-practices",
+  "repo": "google/skills",
+  "skillId": "spanner-graph-schema-best-practices",
+  "branch": "main",
+  "pushedAt": "2026-12-07T18:18:25Z",
+  "contentHash": "453f206013aea2dd78fad68e64f7e60b0900c3c5d96071025f105d2f64770376",
+  "fetchedAt": "2026-12-07T20:52:24.260Z"
+}

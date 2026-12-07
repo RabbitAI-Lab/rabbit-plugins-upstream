@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/google-cloud-filestore-nfs-browser",
+  "repo": "google/skills",
+  "skillId": "google-cloud-filestore-nfs-browser",
+  "branch": "main",
+  "pushedAt": "2026-12-07T18:18:25Z",
+  "contentHash": "1774c81dadd181aa7b5f14e789af4f054147fdb597eb6aef3e5abdd5c2c3bf34",
+  "fetchedAt": "2026-12-07T20:52:23.496Z"
+}

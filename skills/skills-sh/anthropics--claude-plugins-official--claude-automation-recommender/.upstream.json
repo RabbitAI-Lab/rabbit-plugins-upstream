@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/anthropics/claude-plugins-official/claude-automation-recommender",
+  "repo": "anthropics/claude-plugins-official",
+  "skillId": "claude-automation-recommender",
+  "branch": "main",
+  "pushedAt": "2026-12-07T20:17:00Z",
+  "contentHash": "83292e4c51c3035c66403d19bea67bbd341574e9cfac953cdda592e7f5d566af",
+  "fetchedAt": "2026-12-07T20:53:20.174Z"
+}
