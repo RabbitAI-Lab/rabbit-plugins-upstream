@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/cuphoton-run-transient-chain",
+  "identifier": "NVIDIA/skills/skills/cuphoton-run-transient-chain",
+  "repo": "NVIDIA/skills",
+  "path": "skills/cuphoton-run-transient-chain",
+  "branch": "main",
+  "pushedAt": "2026-12-07T20:19:00Z",
+  "contentHash": "a629e5a968e0bd743e84e60e715f78baad3671676942695931b66d681678c95f",
+  "fetchedAt": "2026-12-07T20:51:48.588Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/nv-monai-autoresearch",
+  "identifier": "NVIDIA/skills/skills/nv-monai-autoresearch",
+  "repo": "NVIDIA/skills",
+  "path": "skills/nv-monai-autoresearch",
+  "branch": "main",
+  "pushedAt": "2026-12-07T20:19:00Z",
+  "contentHash": "fd4f0836e234d17621e55b41b85a2a00d1af2b0ed25a1a2375d65b78d75115e2",
+  "fetchedAt": "2026-12-07T20:51:48.956Z"
+}

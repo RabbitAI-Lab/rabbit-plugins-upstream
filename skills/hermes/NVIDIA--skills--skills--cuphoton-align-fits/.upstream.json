@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/cuphoton-align-fits",
+  "identifier": "NVIDIA/skills/skills/cuphoton-align-fits",
+  "repo": "NVIDIA/skills",
+  "path": "skills/cuphoton-align-fits",
+  "branch": "main",
+  "pushedAt": "2026-12-07T20:19:00Z",
+  "contentHash": "f6ce344e9bfc9c04038a9832fb7dcc374cf869023539f461eec3cd73cd6ba5bc",
+  "fetchedAt": "2026-12-07T20:51:48.578Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/edge-llm-convert-model",
+  "identifier": "NVIDIA/skills/skills/edge-llm-convert-model",
+  "repo": "NVIDIA/skills",
+  "path": "skills/edge-llm-convert-model",
+  "branch": "main",
+  "pushedAt": "2026-12-07T20:19:00Z",
+  "contentHash": "4c9914473824cd3ef9134a02b1e964b21006e7f2049a6ce91d71cb2140b026ad",
+  "fetchedAt": "2026-12-07T20:51:48.780Z"
+}
