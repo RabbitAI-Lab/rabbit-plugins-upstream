@@ -1,0 +1,11 @@
+{
+  "version": "1.2.3",
+  "released_at": "2026-12-03",
+  "requires_node": ">=22",
+  "changes": [
+    "更新搜索统计说明，搜索由 Imagen Chat 服务端统一记录。"
+  ],
+  "changes_en": [
+    "Explain that Imagen Chat records searches on the server."
+  ]
+}

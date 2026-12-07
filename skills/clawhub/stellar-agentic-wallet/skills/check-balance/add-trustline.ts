@@ -6,10 +6,16 @@
  * to receive Classic USDC payments, swap on the DEX, or cash out, you do.
  *
  * Usage:
- *   npx tsx skills/check-balance/add-trustline.ts [base flags]
+ *   ./node_modules/.bin/tsx skills/check-balance/add-trustline.ts [base flags]
  *
  * Base flags: --secret-file, --network, --horizon-url  (see cli-config.ts)
+ *
+ * On mainnet (pubnet) the command asks for confirmation before it signs and
+ * submits, unless --yes is passed. Without a terminal and without --yes it
+ * stops before signing. Testnet does not prompt.
  */
+
+import * as readline from "node:readline/promises";
 
 import {
   Asset,
@@ -22,6 +28,7 @@ import {
 } from "@stellar/stellar-sdk";
 import { parseBase, type BaseConfig } from "../../scripts/src/cli-config.js";
 import { loadSecretFromBase } from "../../scripts/src/secret.js";
+import { takeSwitch, type SwitchValues } from "../../scripts/src/cli-switch.js";
 
 const USDC_ISSUERS: Record<string, string> = {
   testnet: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
@@ -31,19 +38,53 @@ const USDC_ISSUERS: Record<string, string> = {
 interface RunInputs {
   base: BaseConfig;
   secret: string;
+  /**
+   * Called on mainnet after the "already exists" check and before anything
+   * is signed. Return false to stop. Callers that already asked the user
+   * (onboard) leave it unset.
+   */
+  confirmMainnet?: () => Promise<boolean>;
 }
 
-function resolveInputs(): RunInputs {
-  const { base } = parseBase(process.argv.slice(2));
-  const secret = loadSecretFromBase(base);
-  return { base, secret };
+/** Parse --yes / -y from the arguments left over after the base flags. */
+export function parseYes(rest: string[]): boolean {
+  const switches: SwitchValues = new Map();
+  for (let i = 0; i < rest.length; i++) {
+    const last = takeSwitch(rest, i, ["--yes", "-y"], switches);
+    if (last === undefined) throw new Error(`Unknown argument: ${rest[i]}`);
+    i = last;
+  }
+  return switches.get("--yes") ?? false;
+}
+
+/**
+ * Mainnet gate for the CLI: --yes approves, a terminal is asked, and a
+ * non-interactive run without --yes is refused before any signing.
+ */
+export async function confirmMainnetTrustline(
+  yes: boolean,
+  isTTY: boolean,
+  ask: (prompt: string) => Promise<string>,
+): Promise<boolean> {
+  if (yes) return true;
+  if (!isTTY) {
+    console.error(
+      "Adding a mainnet trustline signs and submits a transaction (fee about 100 stroops, locks 0.5 XLM reserve). " +
+        "Not running on a terminal, so it cannot be confirmed here. Re-run with --yes once the user has approved.",
+    );
+    return false;
+  }
+  const ans = await ask(
+    "Add USDC trustline on mainnet? Signs and submits a transaction, locks 0.5 XLM reserve. (yes/no) ",
+  );
+  return ans.trim().toLowerCase() === "yes";
 }
 
 /**
  * Add a USDC Classic trustline. Exported so callers (e.g. onboard)
  * can invoke this in-process instead of spawning a child tsx call.
  * The CLI entry point at the bottom of this file wraps the same
- * function for direct `npx tsx add-trustline.ts` invocations.
+ * function for direct `./node_modules/.bin/tsx add-trustline.ts` invocations.
  */
 export async function runAddTrustline(inputs: RunInputs): Promise<void> {
   const { base, secret } = inputs;
@@ -68,6 +109,14 @@ export async function runAddTrustline(inputs: RunInputs): Promise<void> {
     console.log(`Trustline to USDC (${base.network}) already exists.`);
     console.log(`  Issuer: ${issuer}`);
     return;
+  }
+
+  if (base.network === "pubnet" && inputs.confirmMainnet) {
+    if (!(await inputs.confirmMainnet())) {
+      console.error("Trustline not added. Nothing was signed.");
+      process.exitCode = 1;
+      return;
+    }
   }
 
   console.log(`Adding USDC trustline on ${base.network}...`);
@@ -96,8 +145,21 @@ export async function runAddTrustline(inputs: RunInputs): Promise<void> {
 }
 
 async function main() {
-  const inputs = resolveInputs();
-  await runAddTrustline(inputs);
+  // Arguments are checked before the key is loaded.
+  const { base, rest } = parseBase(process.argv.slice(2));
+  const yes = parseYes(rest);
+  const secret = loadSecretFromBase(base);
+  await runAddTrustline({
+    base,
+    secret,
+    confirmMainnet: () =>
+      confirmMainnetTrustline(yes, Boolean(process.stdin.isTTY), async (prompt) => {
+        const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+        const ans = await rl.question(prompt);
+        rl.close();
+        return ans;
+      }),
+  });
 }
 
 // Run as CLI only when invoked directly (not when imported by

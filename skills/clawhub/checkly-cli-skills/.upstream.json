@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/checkly-cli-skills",
   "slug": "checkly-cli-skills",
   "ownerHandle": null,
-  "version": "1.0.10",
-  "updatedAt": 1784388565653,
-  "contentHash": "7951e83b5943c78dadb9cc097e9b51c5cc88e91e4a2a2df96e9ff81f7fdfaf40",
-  "fetchedAt": "2026-07-26T18:10:52.062Z"
+  "version": "1.0.25",
+  "updatedAt": 1796232056135,
+  "contentHash": "24f0ea39b2792193eb86954e9c1e7a70b3e60316461b5cfbf9c9cadafdac7905",
+  "fetchedAt": "2026-12-07T21:21:06.626Z"
 }

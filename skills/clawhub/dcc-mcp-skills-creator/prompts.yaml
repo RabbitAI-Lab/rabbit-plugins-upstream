@@ -6,7 +6,7 @@ prompts:
         description: Bounded summary of the completed user-visible task.
         required: true
       - name: stats_json
-        description: JSON returned by dcc-mcp-cli stats for the task scope.
+        description: JSON returned by dccmcp stats for the task scope.
         required: true
       - name: validation_summary
         description: Bounded summary of artifacts and acceptance checks.
@@ -39,6 +39,16 @@ prompts:
           stable workflow with one clear owner and no current skill covers it.
           Aggregate stats are supporting evidence, not proof of root cause. If
           total_calls is zero or validation is missing, return no_change.
+
+          For render, cook, bake, simulation, export, or other long-running work,
+          verify that the proposal starts one typed job, declares an honest
+          monolithic, chunked, or isolated strategy, and reports monotonic
+          status plus progress.current/progress.total/progress.message. Prefer
+          CLI --wait or the declared status tool over repeated shell/file scans.
+          A timeout must query the existing job id, never relaunch the work.
+          Do not propose scheduled polling unless the task evidence records an
+          explicit cross-session monitoring request; then require a read-only,
+          one-shot check that self-stops at terminal state.
 
           Return only this JSON shape:
           {

@@ -1,6 +1,6 @@
 ---
 name: onboard
-description: One-shot wallet readiness check for the Stellar agent wallet. Verifies the secret is loadable, the account is funded, the USDC Classic trustline is in place, and there is a USDC balance to pay with. Produces a scorecard with the exact next command for each missing piece. Optional --setup mode walks the user through adding the trustline and (on explicit request) swapping XLM for USDC. Triggers on "onboard", "set up wallet", "am I ready to pay", "first time", "get started", or before the user's first pay-per-call.
+description: One-shot wallet readiness check for the Stellar agent wallet. Verifies the secret is loadable, the account is funded, the USDC Classic trustline is in place, and there is a USDC balance to pay with. Produces a scorecard with the exact next command for each missing piece. Optional --setup mode walks the user through adding the trustline and (on explicit request) swapping XLM for USDC. Use when the user asks to set up this Stellar wallet or check its readiness for a Stellar payment.
 ---
 
 # onboard
@@ -11,11 +11,7 @@ not, prints the exact command to fix each gap.
 
 ## When to trigger
 
-- User says: "onboard", "set up wallet", "am I ready", "first time",
-  "get started", "check my wallet".
-- **Proactively, before the first pay-per-call.** If the user has never
-  paid and there's no selected wallet / USDC in sight, run onboard
-  rather than letting pay-per-call fail mid-flow.
+- The user requests setup of this Stellar wallet or an explicit Stellar payment-readiness check.
 
 ## Not for
 
@@ -28,11 +24,7 @@ not, prints the exact command to fix each gap.
 
 Run in order; the first failure is the one the user should fix first.
 
-1. **Secret resolvable.** Reads from `--identity <name>` or `--secret-file`
-   (default `.stellar-secret`), falling back to `.env.prod` then `.env` only
-   when a secret file is missing. Only
-   recognises these env keys, all validated against the Stellar strkey
-   format `S[A-Z0-9]{55}`:
+1. **Secret resolvable.** Select a Stellar CLI identity or a specific owner-only regular file. Without a selection the wallet uses the configured identity, working-directory wallet or dedicated wallet file. For an older wallet, select its exact file. Only explicitly named `.env` or `.env.prod` files are parsed as dotenv, using these entries:
    - `STELLAR_SECRET` (preferred)
    - `STELLAR_SECRET_KEY`, `STELLAR_PRIVATE_KEY`, `STELLAR_PRIVATE` (legacy)
 
@@ -59,19 +51,19 @@ Run in order; the first failure is the one the user should fix first.
 
 ```bash
 # Diagnose only — never spends, never writes.
-npx tsx skills/onboard/run.ts
+./node_modules/.bin/tsx skills/onboard/run.ts
 
 # Interactive: also offer to add the USDC trustline.
-npx tsx skills/onboard/run.ts --setup
+./node_modules/.bin/tsx skills/onboard/run.ts --setup
 
 # Setup + swap 10 XLM for USDC.
-npx tsx skills/onboard/run.ts --setup --swap 10
+./node_modules/.bin/tsx skills/onboard/run.ts --setup --swap 10
 
 # Machine-readable report.
-npx tsx skills/onboard/run.ts --json
+./node_modules/.bin/tsx skills/onboard/run.ts --json
 
 # Ack the gitignore warning when you really do want to proceed.
-npx tsx skills/onboard/run.ts --setup --i-know
+./node_modules/.bin/tsx skills/onboard/run.ts --setup --i-know
 ```
 
 Base flags (`--identity`, `--secret-file`, `--network`, `--horizon-url`, `--rpc-url`,
@@ -103,12 +95,12 @@ Secret:  /home/me/wallet/.stellar-secret (file)
   ✅ [secret] Secret loaded from /home/me/wallet/.stellar-secret (file)
   ✅ [xlm] XLM balance 3.0000000 (spendable 1.5000000)
   ❌ [trustline] USDC Classic trustline not set
-       Run: npx tsx skills/check-balance/add-trustline.ts --network pubnet
+       Run: ./node_modules/.bin/tsx skills/check-balance/add-trustline.ts --network pubnet
        (costs 0.5 XLM reserve + a few stroops for the tx fee)
   ❌ [usdc] USDC balance is zero — can't pay for anything yet
        You can get USDC by:
          (a) receiving a transfer to this address from another wallet or exchange, OR
-         (b) swapping XLM → USDC: npx tsx skills/check-balance/swap-xlm-to-usdc.ts --usdc <amount>
+         (b) swapping XLM → USDC: ./node_modules/.bin/tsx skills/check-balance/swap-xlm-to-usdc.ts --usdc <amount>
 
 🔐 Never commit .stellar-secret, .env, .env.prod, or .secrets/*.
    This wallet's secret key controls real USDC. Treat it like a password.

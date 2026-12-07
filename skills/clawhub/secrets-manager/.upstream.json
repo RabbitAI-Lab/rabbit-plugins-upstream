@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/secrets-manager",
   "slug": "secrets-manager",
   "ownerHandle": null,
-  "version": "1.1.9",
-  "updatedAt": 1784775221590,
-  "contentHash": "0861413370d16f503869afa1745c6b16f7c6d4b8f92db0d09feda7eb72658186",
-  "fetchedAt": "2026-07-26T18:07:39.226Z"
+  "version": "1.1.21",
+  "updatedAt": 1796256806830,
+  "contentHash": "770fb46c0b5857dd7731b3646d0f64ccf6aeb83497b402a74060dde06f6085f9",
+  "fetchedAt": "2026-12-07T21:20:48.901Z"
 }
