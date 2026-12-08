@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/dbt-sf-to-bq-translator",
+  "repo": "google/skills",
+  "skillId": "dbt-sf-to-bq-translator",
+  "branch": "main",
+  "pushedAt": "2026-12-08T18:35:42Z",
+  "contentHash": "bd5de4ceea972787a02e1fae55292fc4bd2ef01aabf6889d141a1e43a76b8304",
+  "fetchedAt": "2026-12-08T19:37:24.826Z"
+}

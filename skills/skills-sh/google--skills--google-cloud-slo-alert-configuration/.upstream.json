@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/google-cloud-slo-alert-configuration",
+  "repo": "google/skills",
+  "skillId": "google-cloud-slo-alert-configuration",
+  "branch": "main",
+  "pushedAt": "2026-12-08T18:35:42Z",
+  "contentHash": "1380dc53bd1c5b3e4dadf7fe877f188950f7cfca027114eab60a0844db23d51e",
+  "fetchedAt": "2026-12-08T19:37:24.619Z"
+}

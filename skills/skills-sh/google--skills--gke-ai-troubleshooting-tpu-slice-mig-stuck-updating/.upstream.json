@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-ai-troubleshooting-tpu-slice-mig-stuck-updating",
+  "repo": "google/skills",
+  "skillId": "gke-ai-troubleshooting-tpu-slice-mig-stuck-updating",
+  "branch": "main",
+  "pushedAt": "2026-12-08T18:35:42Z",
+  "contentHash": "69876373063c42ca20ae0765c00beedeba49506ccdccf39c4a3046bdf2e3dd7b",
+  "fetchedAt": "2026-12-08T19:37:24.982Z"
+}

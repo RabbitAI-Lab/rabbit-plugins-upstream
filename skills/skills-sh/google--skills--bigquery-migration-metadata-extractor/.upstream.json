@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/bigquery-migration-metadata-extractor",
+  "repo": "google/skills",
+  "skillId": "bigquery-migration-metadata-extractor",
+  "branch": "main",
+  "pushedAt": "2026-12-08T18:35:42Z",
+  "contentHash": "89e9dad5def2415aec0ef96465f6348eda40b078a081f0f61c8aa1cf9089595b",
+  "fetchedAt": "2026-12-08T19:37:25.216Z"
+}

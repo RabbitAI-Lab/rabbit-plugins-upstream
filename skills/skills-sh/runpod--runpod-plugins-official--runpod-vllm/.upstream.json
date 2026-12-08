@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/runpod/runpod-plugins-official/runpod-vllm",
+  "repo": "runpod/runpod-plugins-official",
+  "skillId": "runpod-vllm",
+  "branch": "main",
+  "pushedAt": "2026-12-08T15:07:11Z",
+  "contentHash": "1af89d5e7db785fff744a11e68022cbad40cb602a428242f03fd9c4f0454c8b3",
+  "fetchedAt": "2026-12-08T19:38:19.062Z"
+}

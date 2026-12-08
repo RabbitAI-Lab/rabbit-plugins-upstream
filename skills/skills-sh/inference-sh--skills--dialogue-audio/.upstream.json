@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/inference-sh/skills/dialogue-audio",
+  "repo": "inference-sh/skills",
+  "skillId": "dialogue-audio",
+  "branch": "main",
+  "pushedAt": "2026-12-04T14:50:10Z",
+  "contentHash": "694c3b9d1587696eb38978f5f1a5aa44aefb8a40e9d81bb839afe2478d104e45",
+  "fetchedAt": "2026-12-08T19:36:39.194Z"
+}

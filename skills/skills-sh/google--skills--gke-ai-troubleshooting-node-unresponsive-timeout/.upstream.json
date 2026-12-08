@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-ai-troubleshooting-node-unresponsive-timeout",
+  "repo": "google/skills",
+  "skillId": "gke-ai-troubleshooting-node-unresponsive-timeout",
+  "branch": "main",
+  "pushedAt": "2026-12-08T18:35:42Z",
+  "contentHash": "6993f42495bacd065625b860d2f87d2e1b007ef2289efac22c8534f73be4483f",
+  "fetchedAt": "2026-12-08T19:37:24.931Z"
+}
