@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/cute-dsl-deprecation-migration",
+  "identifier": "NVIDIA/skills/skills/cute-dsl-deprecation-migration",
+  "repo": "NVIDIA/skills",
+  "path": "skills/cute-dsl-deprecation-migration",
+  "branch": "main",
+  "pushedAt": "2026-12-08T17:18:27Z",
+  "contentHash": "322149acdabfbe206b84e74953c81b2cd6599874222e415770975dde610780a9",
+  "fetchedAt": "2026-12-08T19:37:17.277Z"
+}

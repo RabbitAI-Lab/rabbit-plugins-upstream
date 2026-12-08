@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/find-serving-recipe",
+  "identifier": "NVIDIA/skills/skills/find-serving-recipe",
+  "repo": "NVIDIA/skills",
+  "path": "skills/find-serving-recipe",
+  "branch": "main",
+  "pushedAt": "2026-12-08T17:18:27Z",
+  "contentHash": "a3898f33bb4cc51115a055319aabd9a21263faf17900472a199c87daecb084d7",
+  "fetchedAt": "2026-12-08T19:37:17.456Z"
+}

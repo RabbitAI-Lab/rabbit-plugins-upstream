@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/sionna-bench-paper2sionna",
+  "identifier": "NVIDIA/skills/skills/sionna-bench-paper2sionna",
+  "repo": "NVIDIA/skills",
+  "path": "skills/sionna-bench-paper2sionna",
+  "branch": "main",
+  "pushedAt": "2026-12-08T17:18:27Z",
+  "contentHash": "c95816bedfc94135e41c14b9d8f1184904d908513b6dd6d3c9856189c8625e5b",
+  "fetchedAt": "2026-12-08T19:37:17.793Z"
+}

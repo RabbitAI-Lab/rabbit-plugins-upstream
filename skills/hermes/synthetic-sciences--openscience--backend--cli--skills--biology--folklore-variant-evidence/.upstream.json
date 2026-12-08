@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/folklore-variant-evidence",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/folklore-variant-evidence",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/folklore-variant-evidence",
+  "branch": "main",
+  "pushedAt": "2026-12-08T12:58:06Z",
+  "contentHash": "dbf97b974fb7ab776c72d6de4bd150284d71d779ec0013fe8c201c8e93b227d7",
+  "fetchedAt": "2026-12-08T19:37:10.523Z"
+}
