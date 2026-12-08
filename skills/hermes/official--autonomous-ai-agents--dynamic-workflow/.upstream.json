@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NousResearch/hermes-agent/tree/main/optional-skills/autonomous-ai-agents/dynamic-workflow",
+  "identifier": "official/autonomous-ai-agents/dynamic-workflow",
+  "repo": "NousResearch/hermes-agent",
+  "path": "optional-skills/autonomous-ai-agents/dynamic-workflow",
+  "branch": "main",
+  "pushedAt": "2026-12-08T19:32:17Z",
+  "contentHash": "f62d00ebc12c0a4975c3470adbb8d3d8fce2f4c8bfddafab824e0aafd6d3890c",
+  "fetchedAt": "2026-12-08T19:37:38.626Z"
+}

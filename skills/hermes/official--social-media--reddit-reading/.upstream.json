@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NousResearch/hermes-agent/tree/main/optional-skills/social-media/reddit-reading",
+  "identifier": "official/social-media/reddit-reading",
+  "repo": "NousResearch/hermes-agent",
+  "path": "optional-skills/social-media/reddit-reading",
+  "branch": "main",
+  "pushedAt": "2026-12-08T19:32:17Z",
+  "contentHash": "934c1e0336360fadf9f39d052932561342062cc58b2d8d7f758688564f38cb99",
+  "fetchedAt": "2026-12-08T19:37:38.680Z"
+}
