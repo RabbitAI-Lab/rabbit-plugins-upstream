@@ -1,0 +1,15 @@
+{
+  "name": "agent-skill-publisher",
+  "version": "1.3.6",
+  "release_date": "2026-12-08",
+  "author": "EnderZhou",
+  "license": "MIT",
+  "runtime": {
+    "python": ">=3.10",
+    "PyYAML": ">=6,<7"
+  },
+  "network_required_for_local_packaging": false,
+  "target_client_import": "not_verified",
+  "build_id": "1.3.6-20261208-release",
+  "local_revision": "release-20261208"
+}

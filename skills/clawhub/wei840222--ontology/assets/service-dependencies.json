@@ -1,0 +1,27 @@
+{
+  "types": {
+    "Service": {
+      "required": [
+        "name"
+      ]
+    },
+    "Datastore": {
+      "required": [
+        "name"
+      ]
+    }
+  },
+  "relations": {
+    "depends_on": {
+      "from": [
+        "Service",
+        "Datastore"
+      ],
+      "to": [
+        "Service",
+        "Datastore"
+      ],
+      "acyclic": true
+    }
+  }
+}

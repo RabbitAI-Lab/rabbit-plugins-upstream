@@ -1,47 +1,62 @@
-## Description: <br>
-AI合同智能审查助手 reviews contract text, extracts key information, scores risk across nine dimensions, suggests clause revisions, cites legal references, generates negotiation guidance, and produces an interactive HTML review report. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+AI合同智能审查助手，帮助审查合同文本，进行9维风险评分、风险热力图可视化、条款修改建议、法律依据引用、谈判策略生成、关键信息提取、合同摘要、时间线可视化和条款结构化解析，并输出交互式HTML审查报告。
 
-## Publisher: <br>
-[bettermen](https://clawhub.ai/user/bettermen) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[bettermen](https://clawhub.ai/user/bettermen)
 
-## Use Case: <br>
-Developers, legal operations teams, and contract reviewers use this skill to analyze pasted or uploaded contracts, identify legal and business risks, extract structured contract details, and prepare review reports for human validation. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: The skill may process sensitive contract text. <br>
-Mitigation: Use explicit prompts, avoid submitting confidential contracts unless the environment is approved for that data, and review generated outputs before sharing. <br>
-Risk: The skill creates local report files that may contain contract details. <br>
-Mitigation: Store generated reports in an approved location and delete or protect files according to the user’s document-handling policy. <br>
-Risk: The skill claims offline use while evidence notes possible network paths. <br>
-Mitigation: Avoid URL-based inputs for confidential material and block or replace the report template’s CDN request with a local Chart.js copy. <br>
+## Use Case:
 
+External users, legal and operations teams, and developers use this skill to review Chinese/PRC-law contract drafts, extract key contract information, score risks across common review dimensions, and generate practical revision and negotiation guidance. It supports sales, labor, lease, service, NDA, investment, construction, and technology development contracts.
 
-## Reference(s): <br>
-- [ClawHub skill page](https://clawhub.ai/bettermen/contract-review) <br>
-- [Publisher profile](https://clawhub.ai/user/bettermen) <br>
-- [Project homepage](https://github.com/bettermen/contract-review) <br>
-- [General contract review checklist](references/checklist_general.md) <br>
-- [Risk scoring methodology](references/risk_scoring.md) <br>
-- [Law reference library](references/law_reference.md) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [text, markdown, code, shell commands, configuration, guidance] <br>
-**Output Format:** [Markdown guidance, JSON intermediate data, shell commands, and an HTML report file] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [May create local JSON and HTML report files while processing contract text.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-2.0.0 (source: server release metadata and skill frontmatter) <br>
+Risk: The skill handles sensitive contract text and has broad tool access.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Run it in a constrained workspace, narrow tool permissions before broad installation, and use only contracts you trust.
+
+Risk: Generated HTML reports can run injected or remote JavaScript.
+
+Mitigation: Sanitize report fields, vendor or integrity-pin Chart.js, and avoid opening reports generated from adversarial or third-party contracts until the template is fixed.
+
+Risk: The skill provides AI-assisted Chinese/PRC-law contract review and may be incomplete or wrong.
+
+Mitigation: Treat outputs as review assistance, not legal advice, and have important contracts checked by a qualified legal professional.
+
+## Reference(s):
+
+- [ClawHub skill page](https://clawhub.ai/bettermen/skills/contract-review)
+- [Project homepage](https://github.com/bettermen/contract-review)
+- [General contract review checklist](references/checklist_general.md)
+- [Risk scoring methodology](references/risk_scoring.md)
+- [Law reference](references/law_reference.md)
+- [Contract-type review checklists](references/)
+
+## Skill Output:
+
+**Output Type(s):** [text, markdown, code, shell commands, configuration, guidance, files]
+
+**Output Format:** [Markdown guidance with JSON data and an interactive HTML report file]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [May create key_info.json and contract-review-report.html; review outputs are AI-assisted and should be checked by a qualified legal professional for important contracts.]
+
+## Skill Version(s):
+
+2.0.0 (source: frontmatter and server release evidence)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

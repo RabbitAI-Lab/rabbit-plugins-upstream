@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/esp32-voice-assistant",
   "slug": "esp32-voice-assistant",
   "ownerHandle": null,
-  "version": "1.0.0",
-  "updatedAt": 1784446660367,
-  "contentHash": "ecf34288784cb2efe489dfe78c5c0c0d86c1bc6e7f421ae8c929f8bb4b20ba2e",
-  "fetchedAt": "2026-07-26T18:10:40.214Z"
+  "version": "1.2.0",
+  "updatedAt": 1796703336448,
+  "contentHash": "e7d8b3a902f861e275b62f39edf477222015724e0e2caee7879121e1e99c7d09",
+  "fetchedAt": "2026-12-08T19:38:29.207Z"
 }

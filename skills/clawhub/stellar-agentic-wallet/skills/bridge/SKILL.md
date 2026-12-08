@@ -20,17 +20,21 @@ Both map to the same Rozo `POST /payments` call. This skill exists to match natu
 - "I need USDC on arbitrum"
 - "Get my stellar usdc onto polygon"
 
+Ordinary USDT settlement is private beta outside this public wallet integration. USDT0 is a distinct Stellar asset on specific Rozo API routes. See [accepted currencies](https://docs.rozo.ai/start/accepted-currencies).
+
+Funding a Rozo quote requires confirming the actual source total including fees. For unattended funding, supply both `--yes` and `--max-source <USDC>` with a ceiling up to $5. A quote above that amount prompts again. The returned destination, token, amount and memo must match the request.
+
 ## Supported destinations
 
 Same as `send-payment`:
 
-| Chain | USDC | USDT |
+| Chain | USDC | USDT via this skill |
 |---|---|---|
-| Ethereum | ✅ | ✅ |
-| Arbitrum | ✅ | ✅ |
-| Base | ✅ | ✅ |
-| BSC | ✅ | ✅ |
-| Polygon | ✅ | ✅ |
+| Ethereum | ✅ | ❌ |
+| Arbitrum | ✅ | ❌ |
+| Base | ✅ | ❌ |
+| BSC | ✅ | ❌ |
+| Polygon | ✅ | ❌ |
 | Solana | ✅ | ❌ |
 
 Stellar→Stellar is obviously not a bridge, so it's excluded here (use `send-payment` for that).
@@ -46,13 +50,14 @@ Stellar→Stellar is obviously not a bridge, so it's excluded here (use `send-pa
 
 ```bash
 # Interactive
-npx tsx skills/bridge/run.ts
+./node_modules/.bin/tsx skills/bridge/run.ts
 
 # Explicit
-npx tsx skills/bridge/run.ts --chain base --amount 50 --my-address 0xAbCd...
+./node_modules/.bin/tsx skills/bridge/run.ts --chain base --amount 50 --my-address 0xAbCd...
 
-# Use the same wallet secret as the source (wallet-to-wallet)
-npx tsx skills/bridge/run.ts --chain base --amount 50 --my-address 0xAbCd... --yes
+# The confirmation prompt is the last look at the destination before real
+# funds move — let it run. --yes exists for automation that has already
+# verified the transaction independently; no example models it here.
 ```
 
 ## Why this is just a thin wrapper

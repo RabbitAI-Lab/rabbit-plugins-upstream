@@ -1,0 +1,4 @@
+interface:
+  display_name: "Podcast to Article"
+  short_description: "Turn podcast episodes into sourced, publication-ready articles."
+  default_prompt: "Use $podcast-to-article to write a blog post from this episode. Keep one concrete example and add timestamped source notes."

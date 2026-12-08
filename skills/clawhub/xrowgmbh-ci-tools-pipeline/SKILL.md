@@ -1,6 +1,6 @@
 ---
 name: ci-tools-pipeline
-description: Build and maintain GitLab CI/CD pipelines with the CI Tools Components Catalog at ci-tools.xrow.de. Use when creating or fixing .gitlab-ci.yml files, choosing CI Tools components, validating component inputs, or designing continuous delivery pipelines for applications, Helm charts, containers, packages, documentation, infrastructure, and GitOps.
+description: Build and maintain GitLab CI/CD pipelines with the CI Tools Components Catalog at ci-tools.xrow.de. Use when creating or fixing GitLab pipeline files, choosing CI Tools components, validating component inputs, or designing continuous delivery pipelines for applications, Helm charts, containers, packages, documentation, infrastructure, and GitOps.
 metadata: { "openclaw": { "requires": { "bins": ["glab", "curl", "jq"] }, "primaryEnv": "GITLAB_TOKEN" } }
 ---
 # CI Tools Pipeline Skill
@@ -11,14 +11,16 @@ Prefer catalog components over custom jobs when a component exists for the job t
 ## Quick Start
 
 1. Read the project `AGENTS.md` first, then inspect the repository layout, current `.gitlab-ci.yml`, and existing pipeline failures.
-2. Open the live catalog before choosing components:
+2. Look up candidate components in `{baseDir}/references/Components/<component>.md`
+   for the inputs, defaults, and examples bundled with this skill. Before
+   choosing an include, confirm availability and version in the live catalog:
    - Catalog: `https://ci-tools.xrow.de/`
    - Components index: `https://ci-tools.xrow.de/Components/`
    - Source: `https://gitlab.com/xrow-public/ci-tools`
 3. Select the smallest component set that covers the project:
    - Baseline: `common`, `workflow`, `semantic-release`
    - Hygiene: `label`, `pre-commit`, `spellcheck`, `trivy`
-   - Languages and test runners: `bash-unit-tests`, `lint-javascript`, `lint-json`, `lint-yaml`, `lint-markdown`, `lint-ansible`, `lint-helm`, `lint-tofu`
+   - Languages and test runners: `bashunit`, `lint-javascript`, `lint-json`, `lint-yaml`, `lint-markdown`, `lint-ansible`, `lint-helm`, `lint-tofu`
    - Build and package: `container`, `buildah`, `helm`, `helm-docs`, `package`, `package-skill`, `oras-push`
    - Docs and sites: `docusaurus`, `publish-sitemap`, `publish-wiki`
    - Delivery: `deploy-helm`, `deploy-argocd`, `gitops`, `app-of-apps`
@@ -85,7 +87,7 @@ include:
 ### Review Testing
 
 Keep review environments close to production while making destructive checks explicit and temporary.
-For Helm review tests, validate install, upgrade, readiness, ingress, cleanup, and storage behavior through chart values instead of ad hoc shell overrides.
+For Helm review tests, validate install, upgrade, readiness, ingress, cleanup, and storage behavior through chart values instead of custom shell overrides.
 Document any review-only threshold or fixture in the MR so reviewers can see why it differs from production defaults.
 
 ### Documentation
