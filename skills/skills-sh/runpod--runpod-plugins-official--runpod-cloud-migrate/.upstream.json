@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/runpod/runpod-plugins-official/runpod-cloud-migrate",
+  "repo": "runpod/runpod-plugins-official",
+  "skillId": "runpod-cloud-migrate",
+  "branch": "main",
+  "pushedAt": "2026-12-08T15:07:11Z",
+  "contentHash": "25cd09e5fc797c61225fc275c5bd229bf3057cf1765d1bb827c88f2ce98a4519",
+  "fetchedAt": "2026-12-08T19:38:19.065Z"
+}

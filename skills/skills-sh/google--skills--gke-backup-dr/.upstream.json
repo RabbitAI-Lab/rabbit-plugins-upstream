@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-backup-dr",
+  "repo": "google/skills",
+  "skillId": "gke-backup-dr",
+  "branch": "main",
+  "pushedAt": "2026-12-08T18:35:42Z",
+  "contentHash": "092d245706b0f7c1f2fa1246f5c7981db76e51acf69c5063a1dd93d0cbb98c3c",
+  "fetchedAt": "2026-12-08T19:37:24.327Z"
+}

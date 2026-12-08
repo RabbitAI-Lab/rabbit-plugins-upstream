@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/runpod/runpod-plugins-official/runpod-build-template",
+  "repo": "runpod/runpod-plugins-official",
+  "skillId": "runpod-build-template",
+  "branch": "main",
+  "pushedAt": "2026-12-08T15:07:11Z",
+  "contentHash": "012ba3cb5271e970cd7542672a00dc727bbe2ed7aa96c7b4980ab9e5805137cd",
+  "fetchedAt": "2026-12-08T19:38:19.028Z"
+}

@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/agent-platform-alert-configuration",
+  "repo": "google/skills",
+  "skillId": "agent-platform-alert-configuration",
+  "branch": "main",
+  "pushedAt": "2026-12-08T18:35:42Z",
+  "contentHash": "d3c0bc9b8ae24519454b786d137ba9ffb003a724a9b969deba028bcfda22bfb4",
+  "fetchedAt": "2026-12-08T19:37:24.215Z"
+}
