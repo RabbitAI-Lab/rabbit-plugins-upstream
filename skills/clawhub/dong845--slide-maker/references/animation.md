@@ -188,7 +188,7 @@ GIF (shared palette; `max_px` caps the longest side to help keep the file under 
 **Time:** the encode is a second or two for a short clip — the real cost is computing the frames, so a
 GIF slide fits the same compute-in-the-asset-step rhythm as a static figure, not a separate time sink.
 Keep it modest (a few-second loop, ~10–15 fps, longest side ~720–960px). *(This is for one looping clip
-embedded IN a slide; to narrate the WHOLE deck as a video, that's the separate `slides-to-video` skill.)*
+embedded IN a slide; to narrate the WHOLE deck as a video, that's the separate `topic-to-video` skill (formerly `slides-to-video`).)*
 ```python
 frames = [render_frame(t) for t in range(24)]      # your computed frames (PIL / ndarray / PNG path)
 dk.make_gif(frames, "results/kspace_fill.gif", fps=12, max_px=900)
@@ -237,6 +237,18 @@ transitions" as having animated the deck** — that box is ticked by the appear-
 transition keep it calm (fade/none, never cube/push/morph-everywhere), and record it in the motion
 manifest as one line (`transition: fade` / `transition: none`) — distinct from the per-slide
 `build:`/`static:` lines that carry the real work.
+
+**Morph — the one transition that IS design, on 1–3 beats.** `anim.morph(slide)` makes PowerPoint
+animate every object two neighbouring slides share: the key number on page 4 grows into the hero on
+page 5, a diagram assembles part by part across two pages, a photograph pushes in on its detail, a map
+pans to the next stop. Build the pair as two ordinary slides (the END state of the first is the START of
+the second, objects kept alike so Morph matches them by object; force a pair with `anim.morph_key(shape,
+"hero")` on both) and call `anim.morph()` on the SECOND. Spend it only where the deck turns — the reveal,
+the peak, the "before → after" — and only on a presented deck whose user has not opted out of motion.
+It writes a fade fallback, so Keynote, LibreOffice and older PowerPoint show a calm fade and the file stays
+valid. 🔴 The render cannot show it (LibreOffice draws the two end states): list the morph slides in the
+motion manifest (`transition: morph → slides 5, 9`; `anim.morph_slides(prs)` reads them back) and tell the
+user to watch them in PowerPoint.
 
 ## Record a motion manifest (so the critic can judge what it can't see)
 A static render — and the critic reviewing it — can't watch a reveal sequence. So as you

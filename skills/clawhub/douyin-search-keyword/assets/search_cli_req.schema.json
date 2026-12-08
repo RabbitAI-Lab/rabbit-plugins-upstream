@@ -2,7 +2,7 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
     "title": "抖音关键词搜索 - 命令行入参",
-    "description": "抖音实时关键词搜索, 命令行参数入参Schema详解",
+    "description": "抖音关键词搜索当次快照, 命令行参数入参Schema详解",
     "required": [
         "keyword"
     ],
@@ -43,6 +43,16 @@
                 1,
                 2,
                 3
+            ]
+        },
+        "content": {
+            "type": "number",
+            "description": "内容类型, 0: 不限, 1: 视频, 2: 图文",
+            "default": 0,
+            "enum": [
+                0,
+                1,
+                2
             ]
         },
         "limit": {

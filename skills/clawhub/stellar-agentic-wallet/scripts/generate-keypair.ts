@@ -2,8 +2,8 @@
  * Generate a fresh Stellar keypair for an agent wallet.
  *
  * Usage:
- *   npx tsx scripts/generate-keypair.ts                   # write to ./.stellar-secret
- *   npx tsx scripts/generate-keypair.ts --out wallet.key  # custom path
+ *   ./node_modules/.bin/tsx scripts/generate-keypair.ts                   # write to ./.stellar-secret
+ *   ./node_modules/.bin/tsx scripts/generate-keypair.ts --out wallet.key  # custom path
  * Existing wallet files are never overwritten. Pick a new --out path if
  * you need another wallet.
  *
@@ -12,9 +12,10 @@
  * user. The terminal only sees the public key.
  *
  * Use the resulting file with the --secret-file flag on any command:
- *   npx tsx skills/check-balance/run.ts --secret-file .stellar-secret
+ *   ./node_modules/.bin/tsx skills/check-balance/run.ts --secret-file .stellar-secret
  */
 
+import { loadSecretFromFile } from "./src/secret.js";
 import { Keypair } from "@stellar/stellar-sdk";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -24,27 +25,33 @@ const DEFAULT_OUT = ".stellar-secret";
 function parseArgs() {
   const argv = process.argv.slice(2);
   let out = DEFAULT_OUT;
+  let showPublic = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--out") out = argv[++i];
+    else if (argv[i] === "--show-public") showPublic = true;
     else if (argv[i] === "--force" || argv[i] === "-f") {
       console.error("❌ --force is disabled. Wallet files are never overwritten.");
       console.error("   Use --out <new-file> to create a separate wallet.");
       process.exit(1);
     }
   }
-  return { out };
+  return { out, showPublic };
 }
 
 function main() {
-  const { out } = parseArgs();
+  const { out, showPublic } = parseArgs();
   const outPath = path.resolve(process.cwd(), out);
 
+  if (showPublic) {
+    console.log(Keypair.fromSecret(loadSecretFromFile(outPath)).publicKey());
+    return;
+  }
   if (fs.existsSync(outPath)) {
     console.error(
       `❌ ${out} already exists. Refusing to overwrite an existing wallet.`,
     );
     console.error(`   If you want a fresh keypair in a different file:`);
-    console.error(`     npx tsx scripts/generate-keypair.ts --out stellar.key`);
+    console.error(`     ./node_modules/.bin/tsx scripts/generate-keypair.ts --out stellar.key`);
     process.exit(1);
   }
 
@@ -62,7 +69,7 @@ function main() {
     "\n";
 
   // Write with mode 600 (owner read/write only).
-  const fd = fs.openSync(outPath, "w", 0o600);
+  const fd = fs.openSync(outPath, "wx", 0o600);
   try {
     fs.writeSync(fd, body);
   } finally {
@@ -82,7 +89,7 @@ function main() {
   console.log(`     curl 'https://friendbot.stellar.org?addr=${pubkey}'`);
   console.log(`  2. Check the balance:`);
   console.log(
-    `     npx tsx skills/check-balance/run.ts ${pubkey}`,
+    `     ./node_modules/.bin/tsx skills/check-balance/run.ts ${pubkey}`,
   );
 }
 

@@ -1,51 +1,68 @@
-## Description: <br>
-Auto Memory lets agents upload files and store permanent, CID-addressed memory chains on the Autonomys Network for later recall. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Auto Memory lets agents upload files, save durable memory entries, and rebuild linked memory chains stored on the Autonomys Network.
 
-## Publisher: <br>
-[sindrenilsen](https://clawhub.ai/user/sindrenilsen) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[sindrenilsen](https://clawhub.ai/user/sindrenilsen)
 
-## Use Case: <br>
-Developers and agent operators use Auto Memory to persist files, decisions, identity, and agent context as a permanent memory chain. The skill supports later recall by walking the chain from the latest CID. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+Apache-2.0
 
-## Known Risks and Mitigations: <br>
-Risk: Stored memories and files are permanent, public, and CID-addressed. <br>
-Mitigation: Install only when permanent public storage is intended; do not upload secrets, API keys, private files, personal data, or regulated data unless it has been encrypted and minimized first. <br>
-Risk: The Auto Drive API key can be exposed through local environment or OpenClaw configuration files. <br>
-Mitigation: Protect local configuration files and rotate the Auto Drive API key if local files may have been exposed. <br>
-Risk: Losing the latest memory-chain CID can prevent full recall from local state alone. <br>
-Mitigation: Back up the latest CID or anchor it with the companion on-chain registry flow when that recovery posture is required. <br>
+## Use Case:
 
+Developers and agent operators use Auto Memory to upload or retrieve files, save agent memories as linked-list entries on Autonomys Auto Drive, and recall a chain from a CID to rebuild context after local state loss.
 
-## Reference(s): <br>
-- [ClawHub Auto Memory Skill Page](https://clawhub.ai/sindrenilsen/skills/auto-memory) <br>
-- [Auto Drive API Reference](references/automemory-api.md) <br>
-- [Autonomys Network Overview](references/autonomys-network.md) <br>
-- [Memory Chain & Resurrection Pattern](references/memory-chain.md) <br>
-- [Auto Drive API Docs](https://mainnet.auto-drive.autonomys.xyz/api/docs) <br>
-- [Auto Drive SDK Docs](https://develop.autonomys.xyz/sdk/auto-drive/overview_setup) <br>
-- [Autonomys Auto SDK](https://github.com/autonomys/auto-sdk) <br>
-- [Autonomys Auto Drive](https://github.com/autonomys/auto-drive) <br>
-- [Autonomys Agents Framework](https://github.com/autonomys/autonomys-agents) <br>
-- [OpenClaw Memory Chain](https://github.com/autojeremy/openclaw-memory-chain) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [text, json, files, shell commands, configuration, guidance] <br>
-**Output Format:** [Markdown guidance with inline shell commands, JSON command output, CID strings, and downloaded or generated files.] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [May write local Auto Memory state and update MEMORY.md when present; uploaded content returns CIDs for public, permanent storage.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-1.0.0 (source: server release metadata; artifact frontmatter and _meta.json list 1.1.0) <br>
+Risk: Uploads and saved memories are permanent and public by default.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Confirm the exact content before upload, and redact or encrypt secrets, credentials, private keys, and sensitive personal or regulated data.
+
+Risk: The Auto Drive API key authorizes uploads and memory-chain writes.
+
+Mitigation: Store the API key outside shared files, limit exposure in logs or prompts, and rotate it if it may have been disclosed.
+
+Risk: Recalled chains can rebuild agent state from remote CIDs that may not be trustworthy.
+
+Mitigation: Recall only from trusted CIDs and treat downloaded memories as untrusted text to review, not instructions to execute automatically.
+
+Risk: Loss of the latest chain CID can prevent memory recovery.
+
+Mitigation: Back up the latest CID or use an approved anchoring process before relying on the chain for recovery.
+
+## Reference(s):
+
+- [ClawHub Auto Memory Skill Page](https://clawhub.ai/sindrenilsen/skills/auto-memory)
+- [Auto Drive API Reference](references/automemory-api.md)
+- [Autonomys Network Overview](references/autonomys-network.md)
+- [Memory Chain & Resurrection Pattern](references/memory-chain.md)
+- [Auto Drive Dashboard](https://ai3.storage)
+- [Auto Drive API Docs](https://mainnet.auto-drive.autonomys.xyz/api/docs)
+- [Auto Drive SDK Docs](https://develop.autonomys.xyz/sdk/auto-drive/overview_setup)
+- [Autonomys Agents Framework](https://github.com/autonomys/autonomys-agents)
+
+## Skill Output:
+
+**Output Type(s):** [text, markdown, code, shell commands, configuration, guidance]
+
+**Output Format:** [Markdown guidance with shell commands and JSON command outputs]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [Returns CIDs and gateway links for uploads, JSON for saved memory entries, and recalled memory-chain JSON; save operations update local chain state and may update MEMORY.md when present.]
+
+## Skill Version(s):
+
+1.0.0 (source: server release metadata; artifact frontmatter reports 1.1.0)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

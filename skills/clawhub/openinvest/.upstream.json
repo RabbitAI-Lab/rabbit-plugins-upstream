@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/openinvest",
   "slug": "openinvest",
   "ownerHandle": null,
-  "version": "0.20.1",
-  "updatedAt": 1784329210952,
-  "contentHash": "cdc4edd1610efc332d29e4b85c357cc4a2f5c968504fa2cd9986e5498a673575",
-  "fetchedAt": "2026-07-26T18:11:21.587Z"
+  "version": "0.35.0",
+  "updatedAt": 1796730905294,
+  "contentHash": "c1e01ff44d17afefad085b07c1efae08147650d9194f1b28fe7a2e32f339f722",
+  "fetchedAt": "2026-12-08T19:37:39.402Z"
 }

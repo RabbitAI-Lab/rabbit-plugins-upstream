@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/video2text-ai",
   "slug": "video2text-ai",
   "ownerHandle": null,
-  "version": "1.0.0",
-  "updatedAt": 1784470299934,
-  "contentHash": "17feba25d6661c2fa92c78acfd83746ef822002910509708f395fd42879db734",
-  "fetchedAt": "2026-07-26T18:10:33.932Z"
+  "version": "1.1.2",
+  "updatedAt": 1796191909428,
+  "contentHash": "fe989061b1ceb18f19592589c47b1b80ec14d9ba23fbaa0b0f6d72182f02c12d",
+  "fetchedAt": "2026-12-08T19:49:04.308Z"
 }
