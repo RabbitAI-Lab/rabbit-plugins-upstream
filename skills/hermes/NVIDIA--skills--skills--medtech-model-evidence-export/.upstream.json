@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/medtech-model-evidence-export",
+  "identifier": "NVIDIA/skills/skills/medtech-model-evidence-export",
+  "repo": "NVIDIA/skills",
+  "path": "skills/medtech-model-evidence-export",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:47:07Z",
+  "contentHash": "1a64ae78a7ab0081f125d65bcdbcd0bf563ce1a0c83b932be6a27a5d6e2a745b",
+  "fetchedAt": "2026-12-09T22:32:35.669Z"
+}

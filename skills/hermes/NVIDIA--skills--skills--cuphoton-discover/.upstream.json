@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/cuphoton-discover",
+  "identifier": "NVIDIA/skills/skills/cuphoton-discover",
+  "repo": "NVIDIA/skills",
+  "path": "skills/cuphoton-discover",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:47:07Z",
+  "contentHash": "499600e8a1c5b40b0f82fd9414c1b0f52f05d325fb880a48dcff1849f4fc9bea",
+  "fetchedAt": "2026-12-09T22:32:35.439Z"
+}

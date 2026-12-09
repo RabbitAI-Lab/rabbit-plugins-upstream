@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-artifacts",
+  "identifier": "NVIDIA/skills/skills/tao-artifacts",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-artifacts",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:47:07Z",
+  "contentHash": "76189a000f4eb2265fd53f7604dd836263ad8c38935e7db6e7ccb68a2acc1a23",
+  "fetchedAt": "2026-12-09T22:32:35.934Z"
+}

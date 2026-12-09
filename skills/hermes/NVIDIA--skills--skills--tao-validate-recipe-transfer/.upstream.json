@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-validate-recipe-transfer",
+  "identifier": "NVIDIA/skills/skills/tao-validate-recipe-transfer",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-validate-recipe-transfer",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:47:07Z",
+  "contentHash": "fad05d58647c739e5d775f80f5d7857296694fddb067035d95c261941123022d",
+  "fetchedAt": "2026-12-09T22:32:36.112Z"
+}

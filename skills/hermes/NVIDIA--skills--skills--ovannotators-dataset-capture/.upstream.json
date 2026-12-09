@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/ovannotators-dataset-capture",
+  "identifier": "NVIDIA/skills/skills/ovannotators-dataset-capture",
+  "repo": "NVIDIA/skills",
+  "path": "skills/ovannotators-dataset-capture",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:47:07Z",
+  "contentHash": "ebd40d19d47d919c8d1cd3c297facc1d8948ffc52d7fa5a2002d582f3f09c664",
+  "fetchedAt": "2026-12-09T22:32:35.871Z"
+}

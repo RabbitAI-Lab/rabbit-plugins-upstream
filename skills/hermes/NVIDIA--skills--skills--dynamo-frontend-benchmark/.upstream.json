@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/dynamo-frontend-benchmark",
+  "identifier": "NVIDIA/skills/skills/dynamo-frontend-benchmark",
+  "repo": "NVIDIA/skills",
+  "path": "skills/dynamo-frontend-benchmark",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:47:07Z",
+  "contentHash": "8b22f9904b4580735be3d899bf638f197198ec5ff84fb1c0bd3ba9320ac5c402",
+  "fetchedAt": "2026-12-09T22:32:35.568Z"
+}

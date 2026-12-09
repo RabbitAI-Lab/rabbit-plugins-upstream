@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-run-deft-aoi-cosmos3",
+  "identifier": "NVIDIA/skills/skills/tao-run-deft-aoi-cosmos3",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-run-deft-aoi-cosmos3",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:47:07Z",
+  "contentHash": "da9c56fe3e30e5ddc7d9648e3c0689fe8472cf91fe46e983efb7ff4ef37ca40b",
+  "fetchedAt": "2026-12-09T22:32:35.990Z"
+}
