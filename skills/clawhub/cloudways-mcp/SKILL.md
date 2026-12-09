@@ -1,10 +1,11 @@
 ---
 name: cloudways-mcp
-version: 1.4.0
+version: 1.5.8
 license: MIT
 description: |
   Operational guide for managing Cloudways servers and applications, across one or several Cloudways accounts, via the official Cloudways MCP server (Cloudways' hosted MCP / Remote MCP, per their support docs).
-  Use whenever the user mentions Cloudways, a Cloudways server or app, server monitoring, app monitoring, bandwidth, disk usage, PHP/MySQL/traffic analytics, Varnish cache, app cloning, backups/restore on Cloudways, Git deployments on Cloudways, SSL/Let's Encrypt on Cloudways, malware scans / Security Suite, staging sync, team members, AgencyOS client billing, or running an audit/onboarding on a Cloudways-hosted client site.
+  Use when the user mentions Cloudways or a Cloudways server or app, including Cloudways monitoring, bandwidth, disk usage, PHP/MySQL/traffic analytics, Varnish cache, app cloning, backups/restore, Git deployments, SSL/Let's Encrypt, Security Suite malware scans, staging sync, team members, AgencyOS client billing, or an audit/onboarding of a Cloudways-hosted client site.
+  Network scope: the skill only uses the Cloudways MCP connection the user configured. Setup and automation recipes (cron, CI, webhooks) live in the repository docs for the user to run, not in this skill.
   Any write operation (start/stop/restart server, backup, restore, update CNAME, purge cache, change service state, git pull, SSL install/revoke, IP whitelist update, staging sync, team/billing changes, delete server/app) requires explicit confirmation of target server/app and intended action before execution.
 ---
 
@@ -12,7 +13,7 @@ description: |
 
 Managing Cloudways infrastructure through the Cloudways MCP server.
 
-> **Connection:** This skill targets the **official Cloudways (Remote) MCP** — an MCP hosted by Cloudways at `https://mcp.cloudways.com/mcp/` that you connect to directly. The source of truth for connecting is the **official article**: `support.cloudways.com/en/articles/14654372`. See `references/installation.md`.
+> **Connection:** This skill targets the **official Cloudways (Remote) MCP** — an MCP hosted by Cloudways at `https://mcp.cloudways.com/mcp/` that you connect to directly. The source of truth for connecting is the **official article**: `support.cloudways.com/en/articles/14654372`. See the setup guide (https://github.com/Digitizers/cloudways-mcp/blob/main/docs/installation.md).
 >
 > **Tool names match the official articles.** The tool catalog and workflows in this skill use the official Cloudways MCP tool names (verified against the setup article and the dedicated [tools article](https://support.cloudways.com/en/articles/15798823-cloudways-mcp-server-tools)). Always treat the live `mcp__cloudways*__*` tools as the source of truth if Cloudways changes them (see "Versioning and source of truth" below).
 
@@ -24,13 +25,13 @@ Managing Cloudways infrastructure through the Cloudways MCP server.
 
 | Intent | Load |
 |--------|------|
-| Initial installation/configuration of the MCP server | `references/installation.md` |
+| Initial installation/configuration of the MCP server | setup guide in the repository: https://github.com/Digitizers/cloudways-mcp/blob/main/docs/installation.md |
 | Don't know which tool exists / searching for a tool by name | `references/tools-catalog.md` |
 | Monitoring, status check, bandwidth, analytics | `references/workflows-monitoring.md` |
 | Cache clear, SSL, backup, restart, IP whitelist | `references/workflows-maintenance.md` |
 | New audit / onboarding a new client | `references/workflows-onboarding.md` |
-| Building an automated workflow for n8n/Make/Claude Code | `references/workflows-automation.md` |
-| Multiple Cloudways accounts / multi-account configuration | `references/installation.md` (Multi-account section) |
+| Building an automated workflow for n8n/Make/Claude Code | automation recipes in the repository: https://github.com/Digitizers/cloudways-mcp/blob/main/docs/workflows-automation.md |
+| Multiple Cloudways accounts / multi-account configuration | the setup guide, Multi-account section (https://github.com/Digitizers/cloudways-mcp/blob/main/docs/installation.md, in the repository, not in this skill) |
 
 **Load only what's needed.** Maximum 2-3 references per task. If the user just asks "show me my servers", don't load the entire catalog — call `server_list` directly.
 
@@ -48,11 +49,14 @@ Managing Cloudways infrastructure through the Cloudways MCP server.
 
 5. **`server_delete`, `app_delete`, and `app_cname_delete` = immediate destruction in production.** Requires double confirmation (W!): of both the operation and the specific domain/application/server.
 
-6. **Credentials.** Each account authenticates with its own **Access Token** (case-sensitive `X-Access-Token` header; roles + legacy-key migration in the Authentication section below). Don't print tokens in responses. Don't mix credentials between accounts. If the user asks to see them, refer them to platform.cloudways.com → API section.
+6. **One connection per account.** Each Cloudways account is its own MCP connection, set up by the user. Never use one account's connection for another, and never repeat connection secrets in a reply; the user manages them at platform.cloudways.com.
 
-7. **Read-only by default.** If the user just asks "show me / check / monitor" — always choose the appropriate read-only tool. Don't suggest a destructive operation unless the user explicitly asked for it.
+7. **Don't sweep the credential-returning tools.** `server_get`, `app_get` and `app_credentials` return master, database and SSH credentials inside their ordinary payloads. Running one of them over **every** server or **every** app pulls the account's secrets into the conversation, where they stay for the rest of it — and telling yourself to keep them out of the *report* comes too late to help. Use `server_list` / `app_list` for inventory; call the other three for a specific field nothing else returns, or for a task the user actually asked for.
+   **But do not read "inventory" as "credential-free."** The live server describes `app_list` as returning “ID, label, application type, version, domain, **and credentials**”, and both list tools are built from the same `GET /server` payload that makes `server_get` a credential tool. What makes them the right choice is that they answer the inventory question in **one call per account or per server** instead of one per app — not that their responses are known to be clean. Take the IDs and the fields you came for; never paste a raw list response into a report, a ticket or an automation. And when a job requires that no credential enter the transcript **at all**, build the roster outside the conversation — the Cloudways Platform UI, or a direct `GET /server` piped through a field filter on your side — and bring back only ids and labels.
 
-8. **`execute_tool` / toolset-proxy calls inherit their target tool's R/W/W! risk.** Most tools live in on-demand toolsets and are invoked through the `execute_tool` proxy (or surfaced via `get_toolset_tools`). Calling a write/destructive tool through the proxy is exactly as consequential as calling it directly — apply the **same** confirmation (and double-confirmation for W!) as you would for the named tool.
+8. **Read-only by default.** If the user just asks "show me / check / monitor" — always choose the appropriate read-only tool. Don't suggest a destructive operation unless the user explicitly asked for it.
+
+9. **`execute_tool` / toolset-proxy calls inherit their target tool's R/W/W! risk.** Most tools live in on-demand toolsets and are invoked through the `execute_tool` proxy (or surfaced via `get_toolset_tools`). Calling a write/destructive tool through the proxy is exactly as consequential as calling it directly — apply the **same** confirmation (and double-confirmation for W!) as you would for the named tool.
 
 ---
 
@@ -131,20 +135,13 @@ Wait for an explicit response. A literal "yes" only = confirmation. Implied cons
 
 ---
 
-## Authentication — quick overview
+## Connection — quick overview
 
-The official MCP is hosted at `https://mcp.cloudways.com/mcp/` and authenticates via two **case-sensitive** HTTP headers:
+The official MCP is hosted at `https://mcp.cloudways.com/mcp/`. The user sets up the connection; the endpoint, headers, client values and the legacy-key migration are in the setup guide (https://github.com/Digitizers/cloudways-mcp/blob/main/docs/installation.md).
 
-- `X-Access-Token` — a Cloudways **Access Token** generated in the platform
-- `X-Mcp-Host` — the client identifier (`claude-code` / `claude-desktop`; full list of official values in `references/installation.md`)
+Cloudways connections are **role-based**: **READ** (look-ups only), **LIMITED** (selected endpoint groups), **FULL ACCESS** (everything, including destructive actions). Suggest READ for monitoring-only work. This platform-level control **complements** (does not replace) this skill's write-confirmation discipline — even FULL ACCESS has no per-tool gating at the MCP layer.
 
-Tokens are **role-based (RBAC)**: **READ** (look-ups only), **LIMITED** (selected endpoint groups), **FULL ACCESS** (everything, including destructive actions). Start new integrations with READ and escalate only when a connection must write. This platform-level control **complements** (does not replace) this skill's write-confirmation discipline — even FULL ACCESS has no per-tool gating at the MCP layer.
-
-> **Legacy:** the old `X-CW-Email` + `X-CW-Api-Key` API-key headers are deprecated — the API key stops working on **October 15, 2026** — and until migrated such connections retain unrestricted full-account access. Migration: `references/installation.md`.
-
-Treat tokens like passwords and **never print them in responses**. If the user asks to see one, refer them to platform.cloudways.com.
-
-For the full connection, role guidance, and multi-account setup, see `references/installation.md`.
+Never repeat connection secrets in a reply. If the user asks for one, refer them to platform.cloudways.com.
 
 ---
 
@@ -158,7 +155,7 @@ mcp__cloudways-clientB__server_list
 mcp__cloudways-internal__server_list
 ```
 
-> The configuration (how multiple accounts are connected — one connection per account, each with its own credentials) is documented in `references/installation.md` section **Multi-account configuration**. The runtime rules are here.
+> The configuration (how multiple accounts are connected — one connection per account, each with its own credentials) is documented in the setup guide (https://github.com/Digitizers/cloudways-mcp/blob/main/docs/installation.md) section **Multi-account configuration**. The runtime rules are here.
 
 ### The golden rule: identify the account before every operation
 
@@ -172,7 +169,7 @@ mcp__cloudways-internal__server_list
 
 - **IDs don't cross accounts.** A server_id / app_id you received from `mcp__cloudways-clientA` is valid **only** against clientA. Never take an ID from one account's response and pass it to a tool of another connection.
 - **Per-account confirmation.** A write confirmation on one account does not apply to another. Every write operation on a new account = a new confirmation block (including the account line).
-- **Credentials don't mix.** Each connection has its own Access Token. Don't assume the same credentials work on another account.
+- **Connections don't mix.** Each account has its own connection. Don't assume one account's connection works on another.
 
 ### Cross-account search (read only)
 
@@ -204,18 +201,37 @@ Example tagging in the response:
 
 ### Health check before a weekend (production client)
 ```
-1. server_get                   → CPU/RAM/disk
+1. server_list                  → the fleet (server_get would add master credentials)
 2. monitoring_server_graph      → metrics (CPU/mem/etc.)
-3. monitoring_app_summary       → for each application
-4. copilot_insights_list        → open insights/alerts
-5. monitoring_server_summary    → disk/bandwidth; if disk > 80% — red flag
+3. app_list                     → per server, the application roster. server_list returns an
+                                  app COUNT, not the IDs step 4 needs. One call per server,
+                                  and rule 7 on what that one payload may carry
+4. monitoring_app_summary       → for each application from step 3
+5. copilot_insights_list        → open insights/alerts
+6. monitoring_server_summary    → disk/bandwidth; if disk > 80% — red flag
 ```
 
 ### Checking an app's details
 ```
-1. app_list                  → find the app
-2. app_get                   → details, FQDN, config
+1. app_list                  → find the app: id, label, type, version, domain
+2. app_settings_get          → its setting flags (XML-RPC, GEO-IP, password protection, …)
+3. monitoring_app_summary    → what it is doing right now
 ```
+
+(`app_get` is not in this list on purpose: it returns the application's **database
+credentials** beside fields the three calls above already give you. Step 1 is the roster you
+usually already hold from this conversation. Every app-scoped call takes a `server_id` beside
+the app id — `app_settings_get` and `monitoring_app_summary` included — so an app id on its own
+runs **nothing**, read or write; if you do not know the server, ask for it or for the app's
+name/URL. What differs between a read and a write is confirmation: a read on a known
+server/app pair can simply run, while a **write** needs name + URL from the roster first — a
+mistyped id that belongs to another app is still a valid id. When you hold no roster: for a
+**name** you are looking up, `app_list` on the server is the one API route (one call; rule 7
+says what its payload may carry — take the one row, paste none of it); for an **id** you already
+know, `app_list` is the wrong tool, because it covers every app on the server, and one
+`app_get` for that app — or the app's page in the UI — exposes strictly less. Reach for
+`app_get` otherwise only for a field none of these return, and accept what comes with
+it.)
 
 (SSL / Let's Encrypt **is** an MCP tool as of v1.2 — `security_lets_encrypt_install` / `_renew` / `_auto_renewal` / `_revoke`, via the security toolset. Install/renew are W; revoke is W!.)
 

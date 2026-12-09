@@ -2,8 +2,7 @@
  * Secret handling — file-based loader with guardrails.
  *
  * Rules enforced here:
- *   1. Secrets come from a file path. If the file is missing, falls back
- *      to STELLAR_SECRET in .env.prod then .env (same directory).
+ *   1. An explicit file or CLI identity selects exactly that source.
  *   2. The value must match the Stellar strkey pattern (S... 56 chars).
  *   3. We install a stdout/stderr wrapper that replaces any accidental
  *      occurrence of the secret with [REDACTED].
@@ -53,19 +52,13 @@ interface DotEnvHit {
   key: SecretEnvKey;
 }
 
-function tryLoadFromEnvFile(envPath: string): DotEnvHit | undefined {
-  let raw: string;
-  try {
-    raw = fs.readFileSync(envPath, "utf8");
-  } catch {
-    return undefined;
-  }
+function parseWalletEnv(raw: string): DotEnvHit | undefined {
   const vars = new Map<string, string>();
   for (const line of raw.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
     const m = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)/);
-    if (m) {
+    if (m && SECRET_ENV_KEYS.includes(m[1] as SecretEnvKey)) {
       const val = m[2].trim().replace(/^['"]|['"]$/g, "");
       vars.set(m[1], val);
     }
@@ -79,17 +72,9 @@ function tryLoadFromEnvFile(envPath: string): DotEnvHit | undefined {
   return undefined;
 }
 
-/**
- * Read a Stellar secret key from a file path.
- *
- * The file should contain a single line: the S... strkey. Any surrounding
- * whitespace is trimmed. Blank lines and lines starting with # are ignored
- * so the same file can carry a comment header if desired.
- *
- * Fallback: if the secret file does not exist, checks .env.prod then .env
- * (relative to the secret file's directory) for a STELLAR_SECRET= line.
- */
 export function loadSecretFromFile(path: string): string {
+  // A caller of this API passed the path itself, which is the same
+  // authorisation --secret-file carries.
   return loadSecretWithSource(path).secret;
 }
 
@@ -102,10 +87,41 @@ export function loadSecretFromBase(base: {
 
 export function loadSecretWithSourceFromBase(base: {
   secretFile: string;
+  secretFileExplicit?: boolean;
   identity?: string;
 }): { secret: string; source: SecretSource } {
   if (base.identity) return loadSecretFromIdentity(base.identity);
-  return loadSecretWithSource(base.secretFile);
+  if (base.secretFileExplicit) return loadSecretWithSource(base.secretFile);
+  let firstError: any;
+  for (const candidate of secretFileCandidates(base.secretFile)) {
+    try {
+      const loaded = loadSecretWithSource(candidate);
+      if (candidate !== base.secretFile) {
+        console.error(
+          `ℹ️  No ${base.secretFile} here; using the wallet at ${candidate}.\n` +
+            "   Confirm the public key before funding.",
+        );
+      }
+      return loaded;
+    } catch (err: any) {
+      // Move on ONLY when the file is genuinely absent. An unreadable file
+      // (EACCES, a permission-denied parent directory) must surface as
+      // itself: quietly signing with a different wallet than the one the user
+      // has in that directory is a worse outcome than failing.
+      if (err?.code !== "ENOENT") throw err;
+      firstError ??= err;
+    }
+  }
+  throw firstError;
+}
+
+/** Unnamed wallet commands try only the working directory and the dedicated wallet location. */
+export function secretFileCandidates(secretFile: string): string[] {
+  return [...new Set([secretFile, ownedSecretPath()])];
+}
+
+export function ownedSecretPath(): string {
+  return nodePath.join(os.homedir(), ".stellar-agent-wallet", ".stellar-secret");
 }
 
 export function loadSecretFromIdentity(
@@ -117,12 +133,10 @@ export function loadSecretFromIdentity(
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });
-  } catch (err: any) {
-    const detail = err?.stderr ? String(err.stderr).trim() : String(err);
+  } catch {
     throw new Error(
       `Could not read Stellar CLI identity "${identity}". ` +
-        `Check it with: stellar keys public-key ${identity}` +
-        (detail ? `\n${detail}` : ""),
+        `Check it with: stellar keys public-key ${identity}`,
     );
   }
 
@@ -136,7 +150,7 @@ export function loadSecretFromIdentity(
     );
   }
 
-  installRedactor(line);
+  installRedactor();
   const configHome =
     process.env.XDG_CONFIG_HOME ?? nodePath.join(os.homedir(), ".config");
   return {
@@ -150,6 +164,38 @@ export function loadSecretFromIdentity(
 }
 
 /**
+ * Print a one-line reminder that the loaded key is sitting in plaintext,
+ * with a pointer to the safer alternative.
+ *
+ * Both supported non-identity sources — a `.stellar-secret` file and a
+ * `STELLAR_SECRET`-style dotenv entry — are unencrypted: whoever reads
+ * the file owns the wallet. That is a deliberate trade-off for an agent
+ * skill, but it should never be invisible at runtime, so every process
+ * that loads such a key says so once on stderr.
+ *
+ * `--identity <name>` delegates to Stellar CLI key management instead
+ * and does not warn.
+ */
+let plaintextNotePrinted = false;
+
+function notePlaintextSecret(source: SecretSource): void {
+  if (source.kind === "identity") return;
+  if (plaintextNotePrinted) return;
+  plaintextNotePrinted = true;
+
+  const what =
+    source.kind === "env"
+      ? `${source.envKey ?? "STELLAR_SECRET"} in ${source.path}`
+      : source.path;
+  console.error(
+    `⚠️  Signing key loaded from ${what} (plaintext — anyone who reads it can spend this wallet).`,
+  );
+  console.error(
+    "   Safer: keep it in Stellar CLI key management and pass --identity <name>.",
+  );
+}
+
+/**
  * Like loadSecretFromFile but also returns where the secret came from.
  * onboard uses the source info to suggest a migration from legacy env
  * key names to the canonical STELLAR_SECRET.
@@ -157,41 +203,25 @@ export function loadSecretFromIdentity(
 export function loadSecretWithSource(
   path: string,
 ): { secret: string; source: SecretSource } {
+  const fd = fs.openSync(path, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
   let raw: string;
   try {
-    raw = fs.readFileSync(path, "utf8");
-  } catch (err: any) {
-    if (err?.code === "ENOENT") {
-      const dir = nodePath.dirname(nodePath.resolve(path));
-      const envFallbacks = [
-        nodePath.join(dir, ".env.prod"),
-        nodePath.join(dir, ".env"),
-      ];
-      for (const envPath of envFallbacks) {
-        const hit = tryLoadFromEnvFile(envPath);
-        if (hit) {
-          const legacyNote =
-            hit.key === PREFERRED_SECRET_ENV_KEY
-              ? ""
-              : ` (legacy key name — rename to ${PREFERRED_SECRET_ENV_KEY})`;
-          console.error(
-            `ℹ️  Secret file ${path} not found; loaded ${hit.key} from ${envPath}${legacyNote}`,
-          );
-          installRedactor(hit.value);
-          return {
-            secret: hit.value,
-            source: { path: envPath, kind: "env", envKey: hit.key },
-          };
-        }
-      }
-      throw new Error(
-        `Secret file not found at ${path}. Generate one with:\n` +
-          `  npx tsx scripts/generate-keypair.ts\n` +
-          `or pass an existing file via --secret-file <path>,\n` +
-          `or set one of ${SECRET_ENV_KEYS.join(", ")} in .env.prod or .env.`,
-      );
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile() || (stat.mode & 0o077) !== 0 ||
+        (process.getuid && stat.uid !== process.getuid())) {
+      throw new Error("Wallet source must be a regular file owned by you with owner-only permissions.");
     }
-    throw err;
+    raw = fs.readFileSync(fd, "utf8");
+  } finally {
+    fs.closeSync(fd);
+  }
+  if ([".env", ".env.prod"].includes(nodePath.basename(path))) {
+    const wallet = parseWalletEnv(raw);
+    if (!wallet) throw new Error("Selected dotenv file has no valid wallet entry.");
+    const source: SecretSource = { path: nodePath.resolve(path), kind: "env", envKey: wallet.key };
+    installRedactor();
+    notePlaintextSecret(source);
+    return { secret: wallet.value, source };
   }
 
   // Pick the first non-blank, non-comment line.
@@ -213,11 +243,13 @@ export function loadSecretWithSource(
     );
   }
 
-  installRedactor(line);
-  return {
-    secret: line,
-    source: { path: nodePath.resolve(path), kind: "file" },
+  installRedactor();
+  const fileSource: SecretSource = {
+    path: nodePath.resolve(path),
+    kind: "file",
   };
+  notePlaintextSecret(fileSource);
+  return { secret: line, source: fileSource };
 }
 
 
@@ -228,18 +260,22 @@ export function loadSecretWithSource(
  * This is a belt-and-braces defense — code should never pass the
  * secret to a print function in the first place.
  */
-function installRedactor(secret: string): void {
+let redactionInstalled = false;
+
+function installRedactor(): void {
+  if (redactionInstalled) return;
+  redactionInstalled = true;
   const origStdout = process.stdout.write.bind(process.stdout);
   const origStderr = process.stderr.write.bind(process.stderr);
 
   const redact = (chunk: any): any => {
     if (typeof chunk === "string") {
-      return chunk.includes(secret) ? chunk.split(secret).join(REDACTED) : chunk;
+      return chunk.replace(/S[A-Z0-9]{55}/g, REDACTED);
     }
     if (Buffer.isBuffer(chunk)) {
       const s = chunk.toString("utf8");
-      if (s.includes(secret)) {
-        return Buffer.from(s.split(secret).join(REDACTED), "utf8");
+      if (/S[A-Z0-9]{55}/.test(s)) {
+        return Buffer.from(s.replace(/S[A-Z0-9]{55}/g, REDACTED), "utf8");
       }
     }
     return chunk;

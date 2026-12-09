@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { connectApi, disconnectApi, disconnectEvmProvider, resolveNetwork, isMainnet } from './lib/network.js'
+import { connectApi, disconnectApi, disconnectEvmProvider, resolveNetwork, isMainnet, tokenSymbol, type NetworkId } from './lib/network.js'
 import { createWallet, importWallet, resolveMnemonic, listWallets, loadWallet, getWalletInfo, loadEvmAddress, loadEvmPrivateKey } from './lib/wallet.js'
 import { queryBalance } from './lib/balance.js'
 import { queryEvmBalance } from './lib/evm-balance.js'
@@ -10,8 +10,8 @@ import { connectEvmProvider, createEvmSigner, getMemoryChainContract } from './l
 import { anchorCid, getHeadCid } from './lib/memory-chain.js'
 import { fundEvm, withdrawToConsensus } from './lib/xdm.js'
 import { transferEvmTokens } from './lib/evm-transfer.js'
-import { normalizeEvmAddress, isConsensusAddress, isEvmAddress } from './lib/address.js'
-import { parseArgs, validateAmount as validateAmountOrThrow } from './lib/cli.js'
+import { normalizeAddress, normalizeEvmAddress, isConsensusAddress, isEvmAddress } from './lib/address.js'
+import { parseArgs, isConfirmed, UNCONFIRMED_EXIT_CODE, validateAmount as validateAmountOrThrow } from './lib/cli.js'
 
 function output(data: unknown): void {
   console.log(JSON.stringify(data, null, 2))
@@ -40,6 +40,58 @@ function validateAmount(amount: string, minimum?: number): void {
   } catch (err) {
     error(err instanceof Error ? err.message : String(err))
   }
+}
+
+type PendingTransaction =
+  | {
+      command: 'transfer' | 'evm-transfer' | 'fund-evm' | 'withdraw'
+      network: NetworkId
+      wallet: string
+      from: string
+      to: string
+      amount: string
+    }
+  | {
+      command: 'remark'
+      network: NetworkId
+      wallet: string
+      from: string
+      data: string
+    }
+
+function mainnetWarning(pending: PendingTransaction): string {
+  return pending.command === 'remark'
+    ? 'Mainnet: the fee is paid in real AI3 tokens.'
+    : 'Mainnet: this moves real AI3 tokens.'
+}
+
+/**
+ * Commands that move tokens or publish a remark sign only when --confirm is
+ * passed. Without it, print what would be sent, set exit status 2, and return
+ * false so the caller stops before any key is decrypted.
+ */
+function confirmedToSend(flags: Record<string, string>, pending: PendingTransaction): boolean {
+  let confirmed = false
+  try {
+    confirmed = isConfirmed(flags)
+  } catch (err) {
+    error(err instanceof Error ? err.message : String(err))
+  }
+  if (confirmed) return true
+
+  output({
+    confirmed: false,
+    ...pending,
+    symbol: tokenSymbol(pending.network),
+    ...(pending.command === 'remark' ? { notice: 'The data becomes a permanent, public on-chain record.' } : {}),
+    ...(isMainnet(pending.network) ? { warning: mainnetWarning(pending) } : {}),
+    next:
+      'Nothing was sent. Show the user these details, and re-run the same command with --confirm ' +
+      'only after they approve this exact transaction.',
+  })
+  console.error('Not sent: re-run with --confirm once the user has approved this transaction.')
+  process.exitCode = UNCONFIRMED_EXIT_CODE
+  return false
 }
 
 async function handleWallet(subcommand: string | undefined, flags: Record<string, string>): Promise<void> {
@@ -148,6 +200,12 @@ async function handleTransfer(flags: Record<string, string>): Promise<void> {
   validateAmount(amount)
 
   const network = resolveNetwork(flags.network)
+  const info = await getWalletInfo(from)
+  const toAddress = normalizeAddress(to)
+  if (!confirmedToSend(flags, { command: 'transfer', network, wallet: from, from: info.address, to: toAddress, amount })) {
+    return
+  }
+
   const pair = await loadWallet(from)
   const api = await connectApi(network)
 
@@ -167,6 +225,11 @@ async function handleRemark(flags: Record<string, string>): Promise<void> {
   if (!data) error('--data <string> is required')
 
   const network = resolveNetwork(flags.network)
+  const info = await getWalletInfo(from)
+  if (!confirmedToSend(flags, { command: 'remark', network, wallet: from, from: info.address, data })) {
+    return
+  }
+
   const pair = await loadWallet(from)
   const api = await connectApi(network)
 
@@ -196,7 +259,7 @@ async function handleAnchor(flags: Record<string, string>): Promise<void> {
   try {
     const signer = createEvmSigner(privateKey, provider)
     const contract = getMemoryChainContract(signer, network)
-    const result = await anchorCid(contract, cid, evmAddress, network)
+    const result = await anchorCid(contract, cid, evmAddress, network, from)
 
     if (isMainnet(network)) {
       result.warning = 'This was a mainnet transaction on Auto-EVM with real AI3 tokens.'
@@ -245,15 +308,18 @@ async function handleFundEvm(flags: Record<string, string>): Promise<void> {
   validateAmount(amount, 1)
 
   const network = resolveNetwork(flags.network)
+  const info = await getWalletInfo(from)
+  if (!confirmedToSend(flags, { command: 'fund-evm', network, wallet: from, from: info.address, to: info.evmAddress, amount })) {
+    return
+  }
 
-  // Load both consensus keypair (to sign the XDM extrinsic) and EVM address (destination)
+  // The consensus keypair signs the XDM extrinsic that credits the wallet's own EVM address
   const pair = await loadWallet(from)
-  const evmAddress = await loadEvmAddress(from)
 
   const api = await connectApi(network)
 
   try {
-    const result = await fundEvm(api, pair, evmAddress, amount, network)
+    const result = await fundEvm(api, pair, info.evmAddress, amount, network)
     output(result)
   } finally {
     await disconnectApi(api)
@@ -269,10 +335,13 @@ async function handleWithdraw(flags: Record<string, string>): Promise<void> {
   validateAmount(amount, 1)
 
   const network = resolveNetwork(flags.network)
-
-  // Load EVM private key (to sign the precompile tx) and wallet info (for consensus address)
-  const { privateKey } = await loadEvmPrivateKey(from)
   const info = await getWalletInfo(from)
+  if (!confirmedToSend(flags, { command: 'withdraw', network, wallet: from, from: info.evmAddress, to: info.address, amount })) {
+    return
+  }
+
+  // The EVM private key signs the precompile transaction that credits the wallet's own consensus address
+  const { privateKey } = await loadEvmPrivateKey(from)
 
   const provider = connectEvmProvider(network)
 
@@ -299,6 +368,10 @@ async function handleEvmTransfer(flags: Record<string, string>): Promise<void> {
 
   // Validate destination is an EVM address
   const toAddress = normalizeEvmAddress(to)
+  const info = await getWalletInfo(from)
+  if (!confirmedToSend(flags, { command: 'evm-transfer', network, wallet: from, from: info.evmAddress, to: toAddress, amount })) {
+    return
+  }
 
   // Load EVM private key from wallet (requires passphrase)
   const { privateKey } = await loadEvmPrivateKey(from)
@@ -333,7 +406,7 @@ async function handleBalances(flags: Record<string, string>, positional: string[
 
     const [consensus, evm] = await Promise.all([
       queryBalance(api, info.address, network),
-      queryEvmBalance(provider, info.evmAddress, network),
+      queryEvmBalance(provider, info.evmAddress, network, target),
     ])
 
     output({
@@ -347,6 +420,7 @@ async function handleBalances(flags: Record<string, string>, positional: string[
       evm: {
         address: evm.evmAddress,
         balance: evm.balance,
+        hint: evm.hint,
       },
       network,
       symbol: consensus.symbol,
@@ -367,16 +441,18 @@ async function handleEvmBalance(flags: Record<string, string>, positional: strin
   const network = resolveNetwork(flags.network)
 
   let evmAddress: string
+  let walletName: string | undefined
   if (isEvmAddress(target)) {
     evmAddress = normalizeEvmAddress(target)
   } else {
     evmAddress = await loadEvmAddress(target)
+    walletName = target
   }
 
   const provider = connectEvmProvider(network)
 
   try {
-    const result = await queryEvmBalance(provider, evmAddress, network)
+    const result = await queryEvmBalance(provider, evmAddress, network, walletName)
     output(result)
   } finally {
     await disconnectEvmProvider(provider)
@@ -397,19 +473,23 @@ Commands:
   balances <wallet-name> [--network chronos|mainnet]     Check both consensus + EVM balances
 
   transfer --from <wallet> --to <address> --amount <n>   Transfer tokens (consensus)
-           [--network chronos|mainnet]
+           [--network chronos|mainnet] [--confirm]
 
   evm-transfer --from <wallet> --to <0x-addr>            Transfer tokens (Auto-EVM)
-               --amount <n> [--network chronos|mainnet]
+               --amount <n> [--network chronos|mainnet] [--confirm]
 
   fund-evm --from <wallet> --amount <n>                  Bridge tokens: consensus → Auto-EVM
-           [--network chronos|mainnet]
+           [--network chronos|mainnet] [--confirm]
 
   withdraw --from <wallet> --amount <n>                  Bridge tokens: Auto-EVM → consensus
-           [--network chronos|mainnet]
+           [--network chronos|mainnet] [--confirm]
 
   remark --from <wallet> --data <string>                 Write on-chain remark
-         [--network chronos|mainnet]
+         [--network chronos|mainnet] [--confirm]
+
+  Without --confirm, transfer, evm-transfer, fund-evm, withdraw and remark only
+  print what they would send and exit with status 2. Pass --confirm after the
+  user approves that exact transaction.
 
   anchor --from <wallet> --cid <cid>                     Anchor a CID on the MemoryChain contract
          [--network chronos|mainnet]
@@ -424,9 +504,8 @@ Environment:
 }
 
 async function main(): Promise<void> {
-  const { command, subcommand, flags, positional } = parseArgs(process.argv)
-
   try {
+    const { command, subcommand, flags, positional } = parseArgs(process.argv)
     switch (command) {
       case 'wallet':
         await handleWallet(subcommand, flags)

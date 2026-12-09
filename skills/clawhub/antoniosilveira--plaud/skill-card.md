@@ -1,48 +1,60 @@
-## Description: <br>
-Use when working with Plaud recordings, including /plaud Telegram workflows, listing recent recordings, finding recordings by date or keyword, reading transcripts, summarizing notes, extracting action items, drafting follow-ups, exporting Plaud content, or diagnosing Plaud MCP/CLI authentication. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Helps agents work with Plaud recordings by listing and finding recordings, reading transcripts and summaries, extracting action items, drafting follow-ups, exporting content, and diagnosing Plaud MCP or CLI authentication.
 
-## Publisher: <br>
-[antoniosilveira](https://clawhub.ai/user/antoniosilveira) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[antoniosilveira](https://clawhub.ai/user/antoniosilveira)
 
-## Use Case: <br>
-OpenClaw users and agents use this skill to work with Plaud recordings through MCP, CLI, and Telegram workflows. It helps list and find recordings, summarize notes and transcripts, extract action items, draft follow-ups, export content, and diagnose authentication. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: The skill can access private Plaud recordings, transcripts, summaries, and notes through authenticated Plaud integrations. <br>
-Mitigation: Install only for the intended Plaud account and access only the specific recording, query, or date range needed for the user's task. <br>
-Risk: OAuth tokens and Plaud CLI or MCP credentials may grant access to sensitive recording data. <br>
-Mitigation: Keep Plaud authentication scoped to trusted environments, limit Telegram bot access to trusted chats, and disconnect or rotate credentials when access is no longer needed. <br>
-Risk: Using external Plaud MCP or CLI packages at @latest can change behavior without review. <br>
-Mitigation: Pin or review the external Plaud MCP and CLI package versions before deployment in sensitive or repeatable workflows. <br>
+## Use Case:
 
+Developers and OpenClaw users use this skill to help agents retrieve, summarize, search, export, and act on Plaud recording notes and transcripts through Plaud MCP, the Plaud CLI, or the /plaud Telegram workflow.
 
-## Reference(s): <br>
-- [Plaud CLI Reference](references/cli.md) <br>
-- [Plaud MCP Reference](references/mcp.md) <br>
-- [Plaud Workflow Patterns](references/workflows.md) <br>
-- [Plaud MCP documentation](https://docs.plaud.ai/documentation/plaud_app/mcp) <br>
-- [Plaud CLI documentation](https://docs.plaud.ai/documentation/plaud_app/cli) <br>
-- [Plaud documentation index](https://docs.plaud.ai/llms.txt) <br>
-- [Plaud website](https://www.plaud.ai/) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [text, markdown, shell commands, configuration, guidance, files] <br>
-**Output Format:** [Markdown and plain text with optional shell commands and exported files] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [May produce recording summaries, transcripts, metadata exports, action items, follow-up drafts, and authentication troubleshooting guidance.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-0.1.4 (source: ClawHub release metadata) <br>
+Risk: Setup may run mutable npm packages that can execute code with access to Plaud account data and local token files.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Install only trusted Plaud packages, prefer pinned and reviewed package versions instead of @latest, and review MCP or CLI authentication before use.
+
+Risk: Exported Plaud summaries and transcripts may contain private conversations or sensitive meeting details.
+
+Mitigation: Treat exported files as sensitive local data, store them in controlled locations, and share or retain them only when appropriate.
+
+## Reference(s):
+
+- [Plaud MCP Reference](references/mcp.md)
+- [Plaud CLI Reference](references/cli.md)
+- [Plaud Workflow Patterns](references/workflows.md)
+- [ClawHub Skill Page](https://clawhub.ai/antoniosilveira/skills/plaud)
+- [Plaud Website](https://www.plaud.ai/)
+- [Plaud MCP Documentation](https://docs.plaud.ai/documentation/plaud_app/mcp)
+- [Plaud CLI Documentation](https://docs.plaud.ai/documentation/plaud_app/cli)
+- [Plaud Documentation Index](https://docs.plaud.ai/llms.txt)
+
+## Skill Output:
+
+**Output Type(s):** [text, markdown, shell commands, configuration, guidance, files]
+
+**Output Format:** [Markdown guidance with inline commands and optional exported text, Markdown, and metadata files]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [May include local export packages containing metadata, summaries, and transcripts for a selected recording.]
+
+## Skill Version(s):
+
+0.1.4 (source: ClawHub release evidence)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

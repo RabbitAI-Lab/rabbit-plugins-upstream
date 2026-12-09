@@ -1,11 +1,11 @@
 # EPCB\_PrimitivePadHoleType enum
 
-焊盘钻孔类型
+Pad drilling type
 
 ## Signature
 
 ```typescript
-declare enum EPCB_PrimitivePadHoleType 
+enum EPCB_PrimitivePadHoleType
 ```
 
 ## Enumeration Members
@@ -14,64 +14,78 @@ declare enum EPCB_PrimitivePadHoleType
 
 Member
 
-
 </th><th>
 
 Value
 
-
 </th><th>
 
 Description
-
 
 </th></tr></thead>
 <tbody><tr><td>
 
 RECTANGLE
 
+</td><td>
+
+`'RECT'`
 
 </td><td>
 
-`"RECT"`
-
-
-</td><td>
-
-矩形（暂未开发）
-
+矩形（历史命名，与 [SQUARE](./EPCB_PrimitivePadHoleType.md) 同值）
 
 </td></tr>
 <tr><td>
 
 ROUND
 
+</td><td>
+
+`'ROUND'`
 
 </td><td>
 
-`"ROUND"`
+圆孔
 
+</td></tr>
+<tr><td>
+
+ROUND\_RECT
 
 </td><td>
 
-圆形
+`'ROUND_RECT'`
 
+</td><td>
+
+圆角矩形孔
 
 </td></tr>
 <tr><td>
 
 SLOT
 
-
 </td><td>
 
-`"SLOT"`
-
+`'SLOT'`
 
 </td><td>
 
 插槽
 
+</td></tr>
+<tr><td>
+
+SQUARE
+
+</td><td>
+
+`'RECT'`
+
+</td><td>
+
+方孔
 
 </td></tr>
 </tbody></table>

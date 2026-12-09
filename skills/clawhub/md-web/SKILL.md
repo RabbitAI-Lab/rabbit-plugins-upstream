@@ -1,114 +1,104 @@
 ---
 name: md-web
-version: 1.1.0
-description: Render a markdown file as a beautiful, shareable web page in the browser instead of dumping long text in chat. Use when the user wants to preview, view, share, export, or publish markdown as a web page, wants a shareable link to content, or when you need to present long markdown without flooding the conversation. Uploads the file to the user's own S3-compatible storage bucket; the rendered page is publicly accessible via the returned URL.
-tags: [markdown, web, docsify, s3, preview, share, publish, export]
-homepage: https://github.com/rockbenben/aishort-skills/tree/main/skills/md-web
+description: >-
+  Publish raw Markdown to a public Docsify link in the user's S3-compatible bucket,
+  or set up its shared viewer, on explicit request. 发布 Markdown 公开链接、初始化或更新查看器。
 
 metadata:
-  clawdbot:
+  version: "1.3.16"
+  openclaw:
+    homepage: https://github.com/rockbenben/aishort-skills/tree/main/skills/md-web
     emoji: "🌐"
     requires:
       bins: ["node"]
+    envVars:
+      - name: MD_WEB_ACCESS_KEY
+        required: false
+        description: Bucket access key fallback when access_key is omitted from config.json.
+      - name: MD_WEB_SECRET_KEY
+        required: false
+        description: Bucket secret key fallback when secret_key is omitted from config.json.
     files:
       - upload.js
       - "docsify-server/**"
 ---
 
-# MD Web - Markdown to Web Page
+# MD Web — Publish Raw Markdown to S3/Docsify
 
-Upload raw `.md` files to an S3-compatible storage bucket, where a pre-deployed Docsify server automatically renders them as web pages. This avoids sending long text in the conversation.
+Upload one raw `.md` file to the user's S3-compatible bucket under `md-web/`; a Docsify viewer in that bucket renders it at a public URL. `{SKILL_DIR}` is this skill's directory — always substitute the real path and quote all path arguments.
 
-## When to use this skill
+## Authorization & Security Guardrails
 
-**Uploaded content is publicly accessible.** Only use this skill when the user explicitly requests it:
+- **Document publication:** An explicit request to publish the document online or create a public link authorizes uploading the reviewed Markdown. Explain that the link is public. Resolve ambiguous sharing scope and redact out-of-scope content in a working copy. Local preview and drafting leave the document local.
+- **Viewer setup:** A setup request covers shared viewer files. Explain that setup uploads versioned assets and replaces the bucket-root `README.md` and `index.html`. Check the configured `expire_days` before setup: an absent value leaves lifecycle policy alone, a positive value sets expiry for `md-web/`, and `0` removes that rule. Ensure the request or previous authorization covers any retention operation and the shared writes before using the confirmation flag. Existing document URLs and assets for cached pages remain available.
+- **Credentials & untrusted HTML:** Config and deployment hints live in `~/.md-web/config.json` and `~/.md-web/.deployed` (legacy adjacent config migrates automatically with `0700`/`0600` permissions on macOS/Linux; Windows relies on user directory ACLs or `MD_WEB_ACCESS_KEY` / `MD_WEB_SECRET_KEY` env vars; no root/elevated privileges are ever needed). Keep secrets out of chat, version control, and shared output; prefer a dedicated bucket. The viewer renders inline HTML — its CSP blocks inline scripts and its route guard restricts loads to same-origin `md-web/`, but page elements are not sanitized, so review unfamiliar markup before publishing.
 
-- User wants to **show or preview content as a web page** in a browser
-- User wants to **generate, export, or publish** content as a web page
-- User wants a **shareable link** to content
-- User wants output **delivered as a web page** rather than as long text in chat
-- User wants to **compile or organize content and present it as a web page**
-- User invokes this skill by name (e.g., `/md-web`)
+## Workflow
 
-## How to use this skill
+For a viewer-only request, check configuration and go directly to viewer setup. For a document link, prepare and publish the Markdown.
 
-### Step 1: Check configuration
+### Check Configuration
 
-Check if `~/.md-web/config.json` exists (cross-platform: use the user's home directory). If it does NOT exist or has empty fields, follow the **Configuration** section below first.
+Check `~/.md-web/config.json` (`%USERPROFILE%\.md-web\config.json` on Windows).
+- If the user config exists, use it and fill in any missing required fields. The script checks this file first.
+- If it is absent, `upload.js` migrates a legacy `config.json` beside the script on the next setup or publish. If neither file exists, follow **First-Time Configuration** below.
 
-### Step 2: Prepare the markdown file
+### Prepare Markdown Input
 
-Either use an existing `.md` file, or write the content to a temporary file. Choose the temp path based on the current platform (e.g., `/tmp/` on Linux/macOS, system temp dir on Windows). Use whichever path works in the current shell environment.
+Use the user's existing `.md` file, or write chat content to a unique scratch file in the OS temp directory (`/tmp/`, `$TEMP`, `%TEMP%`, or `$env:TEMP`) and delete only that temp file after the upload attempt (never modify or delete a user file).
 
-### Step 3: Upload via upload.js
+Viewer constraints to respect before uploading:
+- The viewer uses the first H1 or H2 as its tab title and falls back to the viewer title. Preserve an existing document’s heading structure. The uploaded copy must contain text after YAML front matter is stripped.
+- Only the `.md` file is uploaded — use absolute `https://` URLs for images (relative paths break).
+- GFM, tables, `<details>`, and inline HTML render; **Mermaid and LaTeX/KaTeX do not render** (use tables, lists, or images instead).
+
+### Publish a document
 
 ```bash
-node {SKILL_DIR}/upload.js <local-file> <remote-key>
+node "{SKILL_DIR}/upload.js" "<local-file>" "<remote-key>"
 ```
 
-- `{SKILL_DIR}`: the base directory of this skill (shown at the top when skill is loaded)
-- `<remote-key>`: a descriptive lowercase name with hyphens (e.g., `api-docs.md`, `project-guide.md`). A timestamp is prepended automatically to avoid filename collisions.
-- On first run, the script auto-detects and deploys Docsify server files. No manual setup needed.
+- Supply a short descriptive slug such as `api-docs`. The script normalizes it to ASCII and falls back to `doc` if nothing usable remains. Each run generates a timestamped, randomized key under `md-web/`. If a write may already have succeeded, check the previous result before creating another public copy.
+- On `SETUP_REQUIRED`, the document has not been uploaded. Once viewer setup is authorized, run it below, then retry the document command.
 
-### Step 4: Return the result
+### Viewer setup
 
-- **On success**: the script prints the URL. Reply with only the filename and clickable link. Do NOT paste the markdown content into the chat.
-- **On failure** (non-zero exit code): report the error to the user, then fall back to sending the markdown content as text directly in the chat.
-
-Example success output:
-> `api-docs` - https://example.r2.dev/index.html#/md-web/20260305-091500-api-docs
-
-## Configuration
-
-This only needs to happen once. On subsequent runs, `config.json` already exists.
-
-1. Tell the user this skill needs an S3-compatible storage bucket with public access. Point them to `{SKILL_DIR}/README.md` for detailed setup instructions (Cloudflare R2 / AWS S3 / other S3-compatible services).
-2. Ask the user to provide these 5 required fields:
-   - **access_key**: API access key ID
-   - **secret_key**: API secret access key
-   - **endpoint**: S3 endpoint hostname, without `https://` (e.g., `ACCOUNT_ID.r2.cloudflarestorage.com`)
-   - **bucket**: bucket name
-   - **public_url**: public access URL. If the user has a custom domain bound to the bucket, use that (e.g., `https://docs.example.com`); otherwise use the default R2.dev URL (e.g., `https://pub-XXXX.r2.dev`). **Recommend custom domain** for production use — R2.dev URLs have rate limits.
-3. Ask about optional settings:
-   - **region**: S3 region. Use `auto` for Cloudflare R2, or the actual region for AWS S3 (e.g., `us-east-1`). Default is `auto`.
-   - **expire_days**: how many days before uploaded markdown files are automatically deleted from the bucket. Default is `30`. Set to `0` to keep files forever. The script sets an S3 lifecycle rule **scoped to the `md-web/` key prefix**, so only this skill's own uploads are affected — Docsify server files and any other objects in the bucket are never touched. **Note**: this requires the API token to have **Admin Read & Write** permission (not just Object Read & Write). If the token lacks permission, the script will warn but still upload normally — the user can set the lifecycle rule manually in the Cloudflare Dashboard instead.
-4. Write the config to `~/.md-web/config.json` (create the `~/.md-web/` directory if it doesn't exist). Use the user's home directory (`$HOME` on Unix, `%USERPROFILE%` on Windows):
-
-```json
-{
-  "access_key": "...",
-  "secret_key": "...",
-  "endpoint": "...",
-  "bucket": "...",
-  "region": "auto",
-  "public_url": "...",
-  "expire_days": 30
-}
+```bash
+node "{SKILL_DIR}/upload.js" --setup --confirm-shared-writes
 ```
 
-5. Then proceed with the upload.
+Use setup for a new bucket, a viewer upgrade, or an authorized retention change. Document publication does not apply retention settings. `SETUP_CONFLICT` means the active viewer changed or the provider lacks conditional-write support; inspect the active viewer before retrying. A `Warning: lifecycle —` means the viewer was deployed but retention was not confirmed. Check the bucket policy and coordinate with other administrators before retrying a policy change.
 
-## Important notes
+### Reply & Error Triage
 
-- Do NOT generate HTML. Just upload the raw `.md` file — Docsify handles rendering.
-- Do NOT send markdown content to the chat unless upload fails.
-- `upload.js` uses only Node.js built-in modules (zero dependencies).
-- All Docsify assets (JS/CSS) are bundled locally — no external CDN dependency at runtime.
+- After document publication, the last stdout line is the public document URL. Return it with the title or slug. For setup only, report the viewer address and any material retention warning.
+- **Failure:** Report the cause and the recovery step. Link to the existing local Markdown when available. For a document composed in chat, return the prepared text if the user still needs a copy.
 
-## External endpoints
+| Error contains | Likely cause & fix |
+| --- | --- |
+| `SignatureDoesNotMatch`, `InvalidAccessKeyId` | Wrong credentials or wrong `region` (`auto` for R2; exact region for AWS) |
+| `AccessDenied` on upload | Token lacks Object Read & Write or is scoped to another bucket |
+| `NoSuchBucket` | Typo in `bucket` or wrong account `endpoint` |
+| `CONFIG_MISSING` | Follow First-Time Configuration to create the user config. |
+| `CONFIG_INVALID` | Follow the specific diagnostic. For a JSON error, repair the existing file locally as a JSON object. Preserve its fields and keep credential values out of logs. |
+| `ENOTFOUND` or invalid endpoint/URL | Check the S3 API hostname in `endpoint` and the viewer's HTTP(S) address in `public_url` (prefer HTTPS). |
+| `Missing config fields` | Complete `config.json` or export `MD_WEB_ACCESS_KEY` / `MD_WEB_SECRET_KEY` |
+| Page shows "Looking for a document?" | Document expired (`expire_days`) or `public_url` points to another bucket |
 
-This skill connects only to the S3 endpoint configured by the user in `config.json`. No data is sent to the skill author or any third-party service.
+## First-Time Configuration
 
-| Endpoint | Purpose | Data sent |
-|----------|---------|-----------|
-| User's S3 endpoint (`config.json → endpoint`) | Upload .md files and Docsify server assets | File content, S3 auth headers |
-
-## Security & privacy
-
-- **Anything you upload becomes publicly accessible** at the returned URL — never upload secrets, credentials, PII, or other sensitive content.
-- Credentials (`access_key`, `secret_key`) are stored **in plaintext** in `~/.md-web/config.json` (outside the skill directory, safe from upgrades) and only sent to the user's own S3 endpoint for authentication. Protect this file — don't commit it or share it.
-- **Use a dedicated bucket.** Uploads live under the `md-web/` key prefix and the auto-expiry rule is scoped to it, but `expire_days: 0` clears the bucket's lifecycle config entirely — a dedicated bucket guarantees the skill never affects unrelated objects or lifecycle rules you set yourself.
-- No telemetry, analytics, or data collection by the skill itself.
-- `upload.js` uses only Node.js built-in modules — no third-party dependencies.
-
-By using this skill, markdown content is uploaded to **your own** S3-compatible storage bucket and made publicly accessible. No data is sent to the skill author or any third-party service. Only install if you trust the storage provider you configure.
+1. Explain that an S3-compatible bucket with public read access is required; reference [README.md](README.md) ([中文](README.zh.md)) for R2/S3/B2/Spaces/Wasabi/COS steps.
+2. Gather required fields (`endpoint` without `https://`, `bucket`, `public_url` — custom domain recommended over rate-limited `r2.dev` — and `access_key` / `secret_key` with **Object Read & Write**). Offer that the user edit `~/.md-web/config.json` directly or export `MD_WEB_ACCESS_KEY` / `MD_WEB_SECRET_KEY` (file takes precedence if both exist) to keep secrets out of chat.
+3. Optional fields: `region` (default `auto`; AWS needs real region e.g. `us-east-1`), `expire_days` (omit unless requested; requires provider lifecycle permission — R2 [Admin Read & Write](https://developers.cloudflare.com/r2/api/tokens/#permissions) or AWS [PutBucketLifecycleConfiguration](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketLifecycleConfiguration.html)).
+4. Create `~/.md-web/` (`0700` on macOS/Linux) and write `~/.md-web/config.json` (`0600` before writing secrets):
+   ```json
+   {
+     "access_key": "...",
+     "secret_key": "...",
+     "endpoint": "ACCOUNT_ID.r2.cloudflarestorage.com",
+     "bucket": "md-web",
+     "region": "auto",
+     "public_url": "https://pub-XXXX.r2.dev"
+   }
+   ```
+5. Continue with the requested operation under **Workflow**.

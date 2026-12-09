@@ -87,7 +87,7 @@ Flags: **R** = read-only · **W** = write (requires confirmation) · **W!** = de
 | `app_credentials` | R | Get SSH/SFTP credentials for an app. |
 | `app_credentials_create` | W | Create an additional SSH/SFTP credential. |
 | `app_credentials_update` | W! | Rename / change password of a credential — the old username/password stop working immediately. |
-| `app_credentials_delete` | W! | Delete an access credential. |
+| `app_credentials_delete` | W! | Remove an SSH/SFTP user from the application. |
 | `app_purge_cache` | W | Clear all cache layers (app, Varnish, object). |
 | `app_update_label` | W | Rename an application. |
 | `app_vulnerabilities_list` | R | List WordPress vulnerabilities with severity scores. |
@@ -189,7 +189,7 @@ Flags: **R** = read-only · **W** = write (requires confirmation) · **W!** = de
 | `monitoring_server_summary` | R | Server bandwidth and disk usage. |
 | `monitoring_server_usage` | R | Refresh server usage statistics. |
 | `monitoring_server_graph` | R | Monitoring graphs (CPU, memory…). |
-| `monitoring_app_summary` | R | Application-level usage metrics. |
+| `monitoring_app_summary` | R | Application-level usage: `type: bw` for bandwidth, `type: db` for **disk** size (not the database — the live tool's own wording). |
 | `analytics_app_traffic` | R | Traffic patterns and sources. |
 | `analytics_app_traffic_details` | R | Detailed traffic data for custom ranges. |
 | `analytics_app_php` | R | PHP performance / slow pages. |
@@ -318,7 +318,7 @@ Everything below was added in Cloudways MCP v1.2 and is documented in the [offic
 | `staging_sync_tables` | W! | Sync/refresh database tables between staging and production — overwrites the target's data. |
 | `staging_sync_code` | W! | Sync code and/or DB between staging and deployed production (push to live or pull to staging) — a wrong direction overwrites production. Confirm **direction** explicitly. |
 | `staging_auth_status_update` | W | Enable/disable htaccess (Basic Auth) on a staging app. |
-| `staging_htaccess_update` | W | Update the staging app's htaccess credentials. |
+| `staging_htaccess_update` | W | Change the staging app's Basic Auth login. |
 | `staging_logs_get` | R | Recent staging operation logs (syncs, refreshes, backups). |
 
 ## Team Members (new in v1.2)
@@ -420,7 +420,7 @@ In addition to the five `addon_*` tools above:
 
 ## Still not exposed (use UI or direct API)
 
-- **SSH-key listing** — keys are managed via `ssh_key_create`/`ssh_key_update`/`ssh_key_delete`, but there is no dedicated read/list tool. Key metadata **does** come back inside the `server_get` payload, so audit from there (or the Cloudways UI) rather than assuming the roster is unreadable.
+- **SSH-key listing** — keys are managed via `ssh_key_create`/`ssh_key_update`/`ssh_key_delete`, but there is no dedicated read/list tool. Key metadata **does** come back inside the `server_get` payload — along with that server's **master credentials**, which is why an audit should read the roster in the Cloudways UI (Server → Security) or via the direct API and record a count. Reach for `server_get` when you need the metadata for one specific server and accept what comes with it (safety rule 7).
 - **SafeUpdate (managed WordPress updates)** — the `safe_update` toolset is declared but empty in the current build (0 tools); scheduling, run-now, history, and auto-rollback are UI-only.
 - **Custom SSL install** — `security_remove_own_ssl` removes a custom cert, but there is no install counterpart; paste the cert in the UI or use the direct API.
 - **Bot Protection, Client Billing, CloudwaysCDN (legacy), reference-data "Lists API", OAuth token minting** — documented in Cloudways' tools article but **absent from the live MCP**; UI or direct API only.
