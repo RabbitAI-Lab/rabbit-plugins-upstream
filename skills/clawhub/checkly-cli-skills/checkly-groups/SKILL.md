@@ -7,6 +7,10 @@ description: Organize checks with CheckGroups for shared configuration, settings
 
 Organize checks with shared configuration.
 
+## Location validation
+
+Group `locations` cannot contain retired `me-south-1` (Bahrain). Remove or replace it, including in inherited `checks.locations` and the project test run location `cli.runLocation`; imports filter it from generated groups.
+
 ## Basic check group
 
 ```typescript
@@ -38,6 +42,23 @@ new ApiCheck('status-check', {
   },
 })
 ```
+
+## Reference an existing group
+
+```typescript
+import { CheckGroupV2 } from 'checkly/constructs'
+
+// Existing numeric group ID; use this reference as a check's group property.
+export const existingGroup = CheckGroupV2.fromId(123)
+```
+
+A reference links the existing group without managing its definition; legacy `CheckGroupV1.fromId()` produces the same reference. For tests of checks using either factory, CLI **10.7.1+** preserves the run-job `group: null`; no group stays `undefined`, while a declared group sends an object. The scheduling error `checkRunJobs[0].group.name is required` can indicate an older project CLI turned the reference into `{}`. Keep the reference rather than creating a replacement group; see `checkly-test`, `references/group-references.md`, for payload guidance.
+
+## Suite grouping and defaults
+
+Use `group` for check membership, including Playwright suites. A `playwrightChecks` config entry can refer to a config-declared `CheckGroupV2` or `CheckGroupV2.fromId()`. Removing a suite's group also removes its deployed membership. Migration warning: `groupId` and `groupName` are removed construct/config properties.
+
+For `CheckGroupV1` (also exported as `CheckGroup`), omitted retry strategy resolves to one immediate retry in another region. Declare `RetryStrategyBuilder.noRetries()` when no retries are intended. Migration warning: `doubleCheck` is removed. Group local-script properties remain supported; the removed local-script properties on `ApiCheck` must migrate to `setupScript` and `tearDownScript`.
 
 ## Hierarchical configuration
 

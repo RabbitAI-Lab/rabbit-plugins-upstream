@@ -1,19 +1,22 @@
-﻿# 接口路由
+# 接口路由
 
-每轮**重新**选接口。优先级：
+每轮重新判断，优先看输入文件：
 
-1. 图 → `POST /ocr/`（默认 `language=mw`，西里尔 `mn`）— 细节 [OCR.md](./OCR.md)
-2. 音 → `POST /audio/async/` + 轮询 `GET /audio/async/{jobId}/`；极短试 `POST /audio/` — [ASR.md](./ASR.md)
-3. TTS → `POST /tts/async/`；极短试 `POST /tts/`；**禁用** `POST /tts/stream` — [TTS.md](./TTS.md)
-4. 纯翻译 → `POST /translation/` — [TRANSLATION.md](./TRANSLATION.md)
-5. 蒙文 + 要中文说明 → `POST /chat/completions/` 中文模板 — [CHAT-COMPLETIONS.md](./CHAT-COMPLETIONS.md)
-6. 用户明确蒙文答 / 纯蒙无译词 → `POST /chat/completions/` 蒙文模板 — [CHAT-COMPLETIONS.md](./CHAT-COMPLETIONS.md)
-7. Word/PDF 文档蒙文翻译 → [DOCUMENT-TRANSLATION.md](./DOCUMENT-TRANSLATION.md)
+| 输入或意图 | 接口 |
+| --- | --- |
+| DOCX / PDF | /word/translation、/pdf/translation |
+| 图片、截图 | /ocr |
+| 音频 | /audio |
+| 给定原文的翻译、转换、“什么意思”、西里尔↔传统 | /translation |
+| 介绍、生成、写作、问答 | /chat/completions |
+| 朗读、配音、文字转语音 | /tts |
 
-传统蒙/西里尔：无译词多 **chat**；有译词 → **translation**（如 `mw→zh`）；蒙蒙互译 → **translation** `mn↔mw`（单次）；要中文解释蒙文 → **chat** 中文模板。无蒙字：创作/介绍 → **chat**；翻译/转换 → **translation**。冲突：**给定原文要译成另一文字** → translation；**写新稿** → chat。[CHAT-COMPLETIONS.md](./CHAT-COMPLETIONS.md) · [TRANSLATION.md](./TRANSLATION.md)
+- OCR/ASR 后只有用户还要翻译时才另调 /translation；两步分别付费，使用不同幂等键。不要用对话接口代替原文互译。
+- zh 是中文，mw 是传统蒙古文（U+1800–U+18AF），mn 是西里尔蒙古文。西里尔字符只是线索，不能把俄语等当作蒙古语。方向不明确或混合文字时询问用户；纯蒙古文交流默认用相同文字回复。
 
-**网页/长文**：净正文后 `POST /translation/`；若超过单次 `content` 上限则按 [TRANSLATION.md](./TRANSLATION.md) 分批，勿整篇用 chat 代替互译。
+## 职责边界
 
-## OCR / ASR 衔接
-
-OCR/ASR **成功后**只取 `data.text`；再译 → `POST /translation/`。[HTTP-REQUESTS.md](./HTTP-REQUESTS.md) · [OCR.md](./OCR.md) · [ASR.md](./ASR.md)
+- 蒙文邮件、通知、社媒文案等属于内容生成，用 /chat/completions；本 Skill 只生成正文，不代用户发送、发布或上传到第三方平台。
+- 网页翻译只处理用户提供或经授权工具提取的正文；本 Skill 不登录网站、不绕过访问控制、不抓取 URL。
+- 长文和批量翻译由调用侧按段落拆分，每段遵守 /translation 的长度、幂等和计费规则；不存在批量专用接口。
+- 定时任务、远程登录和跨机器编排由宿主工具负责；实际蒙语处理仍调用本 Skill 的平台接口。
