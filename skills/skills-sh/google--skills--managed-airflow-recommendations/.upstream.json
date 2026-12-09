@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/managed-airflow-recommendations",
+  "repo": "google/skills",
+  "skillId": "managed-airflow-recommendations",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:32:40Z",
+  "contentHash": "b05f29697a51d903f0aeb6e856207aa1847a776e7d542ed42494e5c4198e54d4",
+  "fetchedAt": "2026-12-09T22:33:21.530Z"
+}

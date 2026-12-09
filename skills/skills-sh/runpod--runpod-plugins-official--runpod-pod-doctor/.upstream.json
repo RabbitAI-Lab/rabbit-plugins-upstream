@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/runpod/runpod-plugins-official/runpod-pod-doctor",
+  "repo": "runpod/runpod-plugins-official",
+  "skillId": "runpod-pod-doctor",
+  "branch": "main",
+  "pushedAt": "2026-12-09T16:57:13Z",
+  "contentHash": "a010e63da45779396eb01143859fe7fbff4e6c3f1fe61104a294a8cd5c52f944",
+  "fetchedAt": "2026-12-09T22:34:20.823Z"
+}

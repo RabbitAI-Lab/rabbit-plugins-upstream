@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/servicehealth-incident-correlation",
+  "repo": "google/skills",
+  "skillId": "servicehealth-incident-correlation",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:32:40Z",
+  "contentHash": "dc05d18532f9bb9229ac477c79918ea561ff57d1a69dd97b4ae68ffa359c2440",
+  "fetchedAt": "2026-12-09T22:33:21.892Z"
+}

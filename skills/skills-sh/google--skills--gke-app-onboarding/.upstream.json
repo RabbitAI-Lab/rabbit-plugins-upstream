@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-app-onboarding",
+  "repo": "google/skills",
+  "skillId": "gke-app-onboarding",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:32:40Z",
+  "contentHash": "d2791d71ba537479fc535b31bd39ffe558471af6ce70f242d6b39328fe8f9753",
+  "fetchedAt": "2026-12-09T22:33:20.614Z"
+}

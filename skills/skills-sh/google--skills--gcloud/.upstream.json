@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gcloud",
+  "repo": "google/skills",
+  "skillId": "gcloud",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:32:40Z",
+  "contentHash": "0568c82b52409952f63fb89be99fcd0032b304722551fd753a857665d777b9a0",
+  "fetchedAt": "2026-12-09T22:33:20.257Z"
+}

@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-cluster-creation",
+  "repo": "google/skills",
+  "skillId": "gke-cluster-creation",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:32:40Z",
+  "contentHash": "d2cf3b7b1d1ca31adaf29e55c9a60f12e7c745448397e7d8d3be1200d198cf29",
+  "fetchedAt": "2026-12-09T22:33:20.607Z"
+}

@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-service-networking",
+  "repo": "google/skills",
+  "skillId": "gke-service-networking",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:32:40Z",
+  "contentHash": "5632dabdd171b9462279e0fafe6868789dcf32ec7b64b2f29b268bc470aa0213",
+  "fetchedAt": "2026-12-09T22:33:20.896Z"
+}
