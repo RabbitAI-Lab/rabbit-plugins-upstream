@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/aisim-deployment-search",
+  "identifier": "NVIDIA/skills/skills/aisim-deployment-search",
+  "repo": "NVIDIA/skills",
+  "path": "skills/aisim-deployment-search",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:47:07Z",
+  "contentHash": "ca3d7987d7ba3da5c76fd0994b73689c899982203e48102806188d67361c56c7",
+  "fetchedAt": "2026-12-09T22:32:35.350Z"
+}

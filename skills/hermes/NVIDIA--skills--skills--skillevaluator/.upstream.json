@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/skillevaluator",
+  "identifier": "NVIDIA/skills/skills/skillevaluator",
+  "repo": "NVIDIA/skills",
+  "path": "skills/skillevaluator",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:47:07Z",
+  "contentHash": "2711fd1f0e26db5e9c7ee855689081e8b1e6530fef8aabfb12ec4195bceef9fa",
+  "fetchedAt": "2026-12-09T22:32:35.924Z"
+}

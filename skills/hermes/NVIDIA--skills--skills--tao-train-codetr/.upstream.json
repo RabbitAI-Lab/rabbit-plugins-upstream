@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-train-codetr",
+  "identifier": "NVIDIA/skills/skills/tao-train-codetr",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-train-codetr",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:47:07Z",
+  "contentHash": "e5dcf07b4f1b6729c41e6d645f8c51ae2230b6ea3c6d158dd9f05a3cfb59189a",
+  "fetchedAt": "2026-12-09T22:32:36.028Z"
+}

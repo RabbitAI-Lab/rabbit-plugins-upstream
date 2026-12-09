@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/dynamo-deploy-recipe",
+  "identifier": "NVIDIA/skills/skills/dynamo-deploy-recipe",
+  "repo": "NVIDIA/skills",
+  "path": "skills/dynamo-deploy-recipe",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:47:07Z",
+  "contentHash": "10024f2d685a4d665329ebc89e95570dcd0b37c2f936d891d284ea7844766478",
+  "fetchedAt": "2026-12-09T22:32:35.566Z"
+}

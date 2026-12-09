@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-data-io",
+  "identifier": "NVIDIA/skills/skills/tao-data-io",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-data-io",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:47:07Z",
+  "contentHash": "70264fcec84b5a7b866ad862a7f3f5d749067e8a5deebb6c8c06d22033dd136f",
+  "fetchedAt": "2026-12-09T22:32:35.936Z"
+}

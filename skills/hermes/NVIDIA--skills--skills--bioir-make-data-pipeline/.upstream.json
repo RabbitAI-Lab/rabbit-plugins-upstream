@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/bioir-make-data-pipeline",
+  "identifier": "NVIDIA/skills/skills/bioir-make-data-pipeline",
+  "repo": "NVIDIA/skills",
+  "path": "skills/bioir-make-data-pipeline",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:47:07Z",
+  "contentHash": "a3a765496e2403dacd100ad6de6e6f5d41cd60f21c1c8bbc707c7eea423e367b",
+  "fetchedAt": "2026-12-09T22:32:35.667Z"
+}

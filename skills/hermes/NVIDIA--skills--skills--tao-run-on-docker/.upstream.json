@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-run-on-docker",
+  "identifier": "NVIDIA/skills/skills/tao-run-on-docker",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-run-on-docker",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:47:07Z",
+  "contentHash": "5eabf52e5649e9debe10c76eaf084e1cd6c689f03ec2a74acb6c5e71ff6d3645",
+  "fetchedAt": "2026-12-09T22:32:36.012Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/edge-llm-benchmark-accuracy",
+  "identifier": "NVIDIA/skills/skills/edge-llm-benchmark-accuracy",
+  "repo": "NVIDIA/skills",
+  "path": "skills/edge-llm-benchmark-accuracy",
+  "branch": "main",
+  "pushedAt": "2026-12-09T21:47:07Z",
+  "contentHash": "fa370fe1126df21f221b2bdb78dde34f2874ec0c79b4ef8da0ef503200bec4d7",
+  "fetchedAt": "2026-12-09T22:32:35.576Z"
+}
