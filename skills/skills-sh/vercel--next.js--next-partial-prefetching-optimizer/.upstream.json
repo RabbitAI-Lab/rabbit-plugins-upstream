@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/vercel/next.js/next-partial-prefetching-optimizer",
+  "repo": "vercel/next.js",
+  "skillId": "next-partial-prefetching-optimizer",
+  "branch": "canary",
+  "pushedAt": "2026-12-11T00:04:40Z",
+  "contentHash": "fdb0000a6e8add4c7408609550f032cf2ff717bd1492c6558a3dbd4e5bbe4f2f",
+  "fetchedAt": "2026-12-11T00:18:39.292Z"
+}

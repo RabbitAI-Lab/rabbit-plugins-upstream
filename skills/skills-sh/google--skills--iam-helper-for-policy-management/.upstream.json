@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/iam-helper-for-policy-management",
+  "repo": "google/skills",
+  "skillId": "iam-helper-for-policy-management",
+  "branch": "main",
+  "pushedAt": "2026-12-10T23:28:05Z",
+  "contentHash": "fd3f3714b72fa1eaec205717c608f7f38e8b2a985f36cb634e674d6045bcf8f4",
+  "fetchedAt": "2026-12-11T00:19:58.299Z"
+}

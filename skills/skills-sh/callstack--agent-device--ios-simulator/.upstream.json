@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/callstack/agent-device/ios-simulator",
+  "repo": "callstack/agent-device",
+  "skillId": "ios-simulator",
+  "branch": "main",
+  "pushedAt": "2026-12-10T23:21:43Z",
+  "contentHash": "e78ded49843b9184d226ee3a0ecd06b87125a9383931bc009485fa057b6141b2",
+  "fetchedAt": "2026-12-11T00:18:52.965Z"
+}

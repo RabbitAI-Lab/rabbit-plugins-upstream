@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/digitalsamba/agent-video-toolkit/ffmpeg",
+  "repo": "digitalsamba/agent-video-toolkit",
+  "skillId": "ffmpeg",
+  "branch": "main",
+  "pushedAt": "2026-12-10T23:53:56Z",
+  "contentHash": "b549d7f366593017b6ee1e323db6aca548562fff9c2bfc98c4b71a8b2f6fd3f4",
+  "fetchedAt": "2026-12-11T00:20:03.278Z"
+}

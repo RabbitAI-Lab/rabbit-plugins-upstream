@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-compute-classes",
+  "repo": "google/skills",
+  "skillId": "gke-compute-classes",
+  "branch": "main",
+  "pushedAt": "2026-12-10T23:28:05Z",
+  "contentHash": "dbb034c3aae4facdd0077bd721dc88a76f8ffab1f1beec5b97c5f5c21729bda5",
+  "fetchedAt": "2026-12-11T00:19:57.629Z"
+}

@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/compute-on-demand-reservations",
+  "repo": "google/skills",
+  "skillId": "compute-on-demand-reservations",
+  "branch": "main",
+  "pushedAt": "2026-12-10T23:28:05Z",
+  "contentHash": "6c7d5a07d272553fc661f2dc99bd902bb2867b01f341fcfe75e89eb4257679dc",
+  "fetchedAt": "2026-12-11T00:19:58.744Z"
+}
