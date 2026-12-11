@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/doca-telemetry-traceback-application",
+  "identifier": "NVIDIA/skills/skills/doca-telemetry-traceback-application",
+  "repo": "NVIDIA/skills",
+  "path": "skills/doca-telemetry-traceback-application",
+  "branch": "main",
+  "pushedAt": "2026-12-10T22:00:06Z",
+  "contentHash": "a18d2d0b3882f8540f1ffab6f75b3b8903fd280cd693b4db8c48b6c158675a1a",
+  "fetchedAt": "2026-12-11T00:18:12.536Z"
+}

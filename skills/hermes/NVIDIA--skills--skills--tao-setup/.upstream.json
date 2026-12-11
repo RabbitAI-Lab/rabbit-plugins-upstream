@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-setup",
+  "identifier": "NVIDIA/skills/skills/tao-setup",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-setup",
+  "branch": "main",
+  "pushedAt": "2026-12-10T22:00:06Z",
+  "contentHash": "da58c68fc70a963a53bc80bcaa8aed3946d47e3e2d9c0004fb8f50c4c6fb85d6",
+  "fetchedAt": "2026-12-11T00:18:12.766Z"
+}

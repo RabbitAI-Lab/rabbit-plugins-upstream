@@ -1,17 +1,6 @@
 <!--
-Copyright (c) 2026, NVIDIA CORPORATION.  All rights reserved.
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: CC-BY-4.0 AND Apache-2.0
 -->
 
 Full Phase 6 walkthrough — TAO Toolkit container inventory, container-based tao-core / tao-pytorch / tao-deploy testing, static (lint) tests, wheel builds, end-to-end pipeline validation (train → export → TRT build → TRT inference / evaluate), native vs TRT cross-check, interactive debug shells, and (optional) release Docker image build.
@@ -56,7 +45,7 @@ Phase 0 prepared these local image tags from the TAO Toolkit container reference
 
 | Repo | Local tag (prepared in Phase 0) | Underlying TAO Toolkit image (user-supplied) | Packages removed during prep |
 |------|---------------------------------|----------------------------------------------|------------------------------|
-| **tao-core** | `tao-pytorch-base:latest` (or `nvcr.io/nvidia/pytorch:24.03-py3`) | n/a — uses public NGC PyTorch image directly, or piggybacks on the prepared tao-pytorch image | n/a |
+| **tao-core** | `tao-pytorch-base:latest` (or `nvcr.io/nvidia/pytorch:24.03-py3`) | n/a — uses public NGC PyTorch image directly, or piggybacks on the prepared tao-pytorch image | n/a | <!-- unpinned: example public NGC base image -->
 | **tao-pytorch** | `tao-pytorch-base:latest` | tao-pytorch image (e.g. `nvcr.io/<org>/tao-toolkit:<version>-pyt`) | `nvidia_tao_pytorch`, `nvidia_tao_core` |
 | **tao-deploy** | `tao-deploy-base:latest` | tao-deploy image (e.g. `nvcr.io/<org>/tao-toolkit:<version>-deploy`) | `nvidia_tao_deploy`, `nvidia_tao_core` |
 | **tao-dataservices** | `tao-dataservices-base:latest` (optional) | tao-dataservices image (e.g. `nvcr.io/<org>/tao-toolkit:<version>-data-services`) | `nvidia_tao_ds`, `nvidia_tao_pytorch`, `nvidia_tao_core` |
@@ -111,7 +100,7 @@ docker run --rm --gpus all \
     pytest tests/cv_unit_test/<model_name>/ -v --color=yes -m 'cv_unit'"
 ```
 
-For the full functional suite (used before merging, much slower — equivalent to what NVIDIA's internal `ci/run_functional_tests.py` wrapper would invoke under the hood):
+For the full functional suite (used before merging, much slower):
 ```bash
 docker run --rm --gpus all \
   --shm-size=16G \

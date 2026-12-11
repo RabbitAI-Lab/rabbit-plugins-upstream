@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NousResearch/hermes-agent/tree/main/optional-skills/software-development/hermes-agent-skill-authoring",
+  "identifier": "official/software-development/hermes-agent-skill-authoring",
+  "repo": "NousResearch/hermes-agent",
+  "path": "optional-skills/software-development/hermes-agent-skill-authoring",
+  "branch": "main",
+  "pushedAt": "2026-12-11T00:16:33Z",
+  "contentHash": "48b988c8a537647879633848f1f7efcc6d27c7fc123d3667497e7412a5b21cc3",
+  "fetchedAt": "2026-12-11T00:18:28.220Z"
+}

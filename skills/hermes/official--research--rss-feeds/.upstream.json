@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NousResearch/hermes-agent/tree/main/optional-skills/research/rss-feeds",
+  "identifier": "official/research/rss-feeds",
+  "repo": "NousResearch/hermes-agent",
+  "path": "optional-skills/research/rss-feeds",
+  "branch": "main",
+  "pushedAt": "2026-12-11T00:16:33Z",
+  "contentHash": "42499b94f64373d19de9111575bdc354dd001bbdc9800099e693a17e91517089",
+  "fetchedAt": "2026-12-11T00:18:28.238Z"
+}

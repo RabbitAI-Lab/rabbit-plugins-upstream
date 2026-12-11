@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-run-deft-object-detection",
+  "identifier": "NVIDIA/skills/skills/tao-run-deft-object-detection",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-run-deft-object-detection",
+  "branch": "main",
+  "pushedAt": "2026-12-10T22:00:06Z",
+  "contentHash": "29fd81f582072d2383918be342d3b60081fbb8e31bec195fb1beaa7f8f9d23d2",
+  "fetchedAt": "2026-12-11T00:18:12.756Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-run-deft-od-aoi",
+  "identifier": "NVIDIA/skills/skills/tao-run-deft-od-aoi",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-run-deft-od-aoi",
+  "branch": "main",
+  "pushedAt": "2026-12-10T22:00:06Z",
+  "contentHash": "d9e95d38ec5cb619d27d9c5181f94b3f52fdf93b5681603e8abdf4ae594a4455",
+  "fetchedAt": "2026-12-11T00:18:12.758Z"
+}

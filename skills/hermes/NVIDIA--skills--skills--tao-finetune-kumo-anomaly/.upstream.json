@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-finetune-kumo-anomaly",
+  "identifier": "NVIDIA/skills/skills/tao-finetune-kumo-anomaly",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-finetune-kumo-anomaly",
+  "branch": "main",
+  "pushedAt": "2026-12-10T22:00:06Z",
+  "contentHash": "b5f5d17980f0ebd5841b38ce5abcf68dd26f2345313e3a0c925052a489ce5026",
+  "fetchedAt": "2026-12-11T00:18:12.732Z"
+}

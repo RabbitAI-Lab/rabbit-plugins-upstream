@@ -5,7 +5,7 @@
   "repo": "NVIDIA/skills",
   "path": "skills/tao-port-huggingface-model",
   "branch": "main",
-  "pushedAt": "2026-07-24T21:26:54Z",
-  "contentHash": "7a9e1fc8e68c63fb8587235fe4f8b1e119ac65acb6f17b2f432d857ce06d3ec3",
-  "fetchedAt": "2026-07-26T17:03:52.405Z"
+  "pushedAt": "2026-12-10T22:00:06Z",
+  "contentHash": "2bbf59c10c71e405435fd4d4bc03052452b01050341e7481adf58f3b0318e3aa",
+  "fetchedAt": "2026-12-11T00:18:12.744Z"
 }

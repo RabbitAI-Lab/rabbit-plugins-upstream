@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/qdrant/skills/tree/main/skills/qdrant-managed-cloud-quickstart",
+  "identifier": "qdrant/skills/skills/qdrant-managed-cloud-quickstart",
+  "repo": "qdrant/skills",
+  "path": "skills/qdrant-managed-cloud-quickstart",
+  "branch": "main",
+  "pushedAt": "2026-12-10T16:39:35Z",
+  "contentHash": "f6a8f199fb78b9518adc1e07a3c9a3eec6cf638080dc0029ad5f01c9fa8a955a",
+  "fetchedAt": "2026-12-11T00:18:06.446Z"
+}
