@@ -1,87 +1,51 @@
 ---
 name: sequenzy-email-marketing
-description: Primary agent guide for operating Sequenzy as an email-marketing platform. Use when Codex needs to authenticate, inspect identity, manage subscribers, create or edit campaigns/sequences/templates, control the campaign lifecycle (cancel, pause, resume, delete, duplicate), run campaign A/B tests, mutate lists/tags/segments, enroll subscribers into sequences, invite team members, triage and reply to inbox conversations, manage outbound webhooks, generate draft email content, send transactional email, read delivery stats, or decide whether a requested Sequenzy email-marketing workflow is currently supported. Prefer this over the generic sequenzy skill when both seem relevant.
+description: Primary agent guide for operating Sequenzy as an AI-native email marketing tool. Use when an AI agent needs to authenticate, inspect identity or workspace readiness, manage subscribers, create or edit campaigns/sequences/templates, control the campaign lifecycle (send, schedule, cancel, pause, resume, delete, duplicate), run campaign A/B tests, mutate lists/tags/segments, enroll subscribers into sequences, invite team members, triage and reply to inbox conversations, manage outbound webhooks, generate draft email content, send transactional email, read delivery stats or plan usage, or decide whether a requested Sequenzy email-marketing workflow is currently supported. Prefer this over the generic sequenzy skill when both seem relevant.
 ---
 
 # Sequenzy Email Marketing
 
-## Overview
-
-Use this as the default skill for Sequenzy email-marketing/product operations: subscribers, lists, tags, segments, campaigns, sequences, templates, AI email generation, transactional sends, delivery stats, dashboard URLs, CLI/MCP behavior, and currently-supported workflow checks. Prefer the `sequenzy` CLI for supported workflows, treat `packages/mcp/src/tools/index.ts` as the MCP source of truth when the task goes through MCP tools, and explicitly call out when a requested workflow is not wired in the current implementation. If both `sequenzy` and `sequenzy-email-marketing` match, load this skill first.
+Default router skill for operating Sequenzy via the `sequenzy` CLI, MCP server, or REST API. If both `sequenzy` and `sequenzy-email-marketing` match, load this skill first.
 
 ## Ground Rules
 
-1. Treat `packages/cli/src/index.tsx` as the source of truth for which commands are actually wired.
-2. Treat `packages/cli/src/commands/` and `packages/cli/src/api.ts` as the source of truth for CLI behavior, payload shape, and API routes.
-3. Treat `packages/mcp/src/tools/index.ts` as the source of truth for MCP tool names, arguments, and preflight validation.
-4. Do not promise support for commands or tools that only appear in docs or `--help` text without an attached implementation.
-5. Prefer `sequenzy login` for interactive auth and `SEQUENZY_API_KEY` for automation.
-6. Prefer inspection before mutation whenever the workflow allows it.
+1. **Sources of truth:** `sequenzy --help` / `sequenzy <cmd> --help` for CLI flags, the active MCP server's `tools/list` for MCP tools, and https://docs.sequenzy.com/api-reference for REST shapes. Never claim support for a command or tool you did not verify.
+2. **Start with orientation:** Call `get_workspace_brief` (CLI: `sequenzy workspace brief`) for a single-call summary of company profile, verified sending domains, pause state, plan usage, key permissions, accessible workspaces, active/hidden toolsets, and recent campaigns/sequences. Use `get_account` (`sequenzy account`) for full permission/role details and `get_account_usage` (`sequenzy account usage`) for plan quota and credits.
+3. **Auth:** Prefer `sequenzy login` (or `npx @sequenzy/setup` for MCP clients; Cursor/Windsurf/VS Code default to hosted Streamable HTTP at `https://api.sequenzy.com/v1/mcp` with OAuth, Claude Code/Codex default to stdio for local file uploads). For user-approved agent registration, follow https://www.sequenzy.com/auth.md. If MCP tools return `MCP_AUTH_REQUIRED`, relay `howToFix` rather than retrying.
+4. **Multi-workspace safety:** Personal keys (`seq_user_...`) can span multiple companies. Pass `companyId` (CLI: `--company`) explicitly on every call when a key accesses more than one workspace or parallel chats share an OAuth connection, instead of relying on shared `select_company` state.
+5. **Confirm before irreversible delivery or deletion:** Always check `check_email` and `render_email` (and send a test email with `send_test_email` / `campaigns test`) before live delivery. Get explicit user approval before `send_campaign`, `schedule_campaign`, `enable_sequence`, `send_email`, `reply_to_conversation`, or destructive deletes. Pass `--yes` on non-interactive CLI destructive commands once confirmed.
+6. **Never leak secrets:** Never paste API keys, webhook signing secrets, or credentials into chat, logs, or transcripts.
 
-## Supported Workflows
+## Permissions & Safety Boundaries
 
-Read [references/use-cases.md](references/use-cases.md) before executing anything non-trivial. The currently implemented CLI flows are:
+- **`agent_safe` preset:** Can read marketing data, draft campaigns/sequences/templates, manage segments (`segments:write`), and send test emails (`campaigns:test`, restricted to the key owner and workspace team members, capped at 25/day per workspace). Cannot send live campaigns or transactional mail without explicit send scopes.
+- **Workspace roles:** Effective access is the intersection of key scopes and workspace role. Inspect `roleRestrictedScopes` and `canSendLive` on `get_account` / `get_workspace_brief`. Marketers cannot send transactional mail or manage team, billing, integrations, API keys, or sending domains.
+- **Automation trigger check:** After subscriber writes (`add_subscriber`, tags, events), check `sequenceTriggersRan`. If `false` with `sequenceTriggersSkippedReason: "missing_scope"`, the write succeeded but no sequence started because the key lacks `automations:trigger`; report that plainly.
+- **Review holds:** Campaigns targeting held contacts or unproven senders return `waiting_approval`. Report this status to the user instead of retrying or re-importing.
 
-- login and logout
-- local auth/session check with `whoami`
-- account inspection with `account`
-- company inspection or creation with `companies list|get|create`
-- stats overview or stats by campaign/sequence ID
-- subscribers `list`, `add`, `get`, and `remove`, with `list` fetching every page by default and supporting tag, segment, and list filters
-- lists `list`, `create`, `update`, `delete`, `add-subscribers`, `remove-subscribers`, and `import` alias for bulk list population from emails, JSON, CSV, or newline files
-- tags `list`, `create`, `update`, and `delete`, with bare `sequenzy tags` still listing tag definitions for backwards compatibility
-- segments `list`, `create`, `update`, `delete`, and `count`, including `--match any`, nested filter roots, custom event filters, and saved-segment composition filters
-- templates `list`, `get`, `create`, `update`, and `delete`, with `list` supporting label filters and `create`/`update` accepting labels, raw HTML, or Sequenzy block JSON
-- campaigns `list`, `get`, `create`, `update` including label and reply-to updates, `schedule`, and `test`, with `list` supporting label filters, `create` accepting labels plus raw HTML, Sequenzy block JSON, or prompt-generated content, `update` accepting labels plus raw HTML or Sequenzy block JSON, and `schedule` returning a review preview link
-- campaign lifecycle control with `campaigns cancel` (stops scheduled, paused, waiting-approval, or sending campaigns immediately, no confirmation prompt), `campaigns pause` and `campaigns resume` for an active send (resume supports `--spread-over-hours`), `campaigns delete` (blocked while sending, scheduled, or paused - cancel first), and `campaigns duplicate` with `--mode campaign|ab_test|variant`
-- ab-tests `list`, `get`, `stats`, `restart`, `update-variant`, `create`, `add-variant`, `delete-variant`, and `delete`; create/add-variant/delete-variant/delete work on campaign A/B tests in draft status, variant A is the protected control, and `restart` reruns a finished sequence A/B test
-- MCP template and campaign tools support labels on list/create/update; MCP `update_campaign` also supports `replyTo` and `replyProfileId`, and MCP `schedule_campaign` schedules draft or already scheduled campaigns
-- MCP `search_subscribers` supports list filters through `list`, `listId`, or `listName`; MCP `add_subscribers_to_list` accepts up to 500 emails per call
-- sequences `list`, `get`, `create`, `update`, `enable`, `disable`, `delete`, `enroll`, and `cancel-enrollments`, including explicit discount action steps, cancellation by subscriber ID or event-property field values, and `update` branch insertion with tag, list, segment, event, clicked-link, and field conditions; event and clicked-link branch checks can use `activityScope` (`this_sequence`, `previous_email`, `ever`)
-- manual sequence enrollment with `sequences enroll` from emails, JSON, or files, optionally at a specific node with `--target-node-id`, reporting enrolled, skipped, and not-found subscribers
-- team `list`, `invite` with `--role admin|viewer` and owner-only `--billing-access`, and `cancel-invitation`
-- inbox `list` with status, search, unread, and pagination filters, `get`, `reply` including internal notes with `--note`, `close`, `reopen`, and `mark-read`
-- webhooks `list`, `create`, `update`, `delete`, `test`, `deliveries`, and `replay` for outbound webhook endpoints, with `create` returning a one-time signing secret that must be handled as sensitive
-- AI generation with `generate email`, `generate sequence`, and `generate subjects`
-- dashboard URL generation with CLI `urls`, MCP `get_app_urls`, and `appUrls`/`url` fields on campaign, sequence, template, and company results
-- websites `list`, `add`, `check`, and `guide`
-- products `list`, `sync`, `attach-file`, and `detach-file` for digital product delivery, with `attach-file --file` uploading local files via presigned URLs; attached files are exposed on `saas.purchase` events as `{{event.download.url}}` / `{{event.download.name}}` (MCP: `list_products`, `attach_product_file`, `remove_product_file`, `sync_products`)
-- API key creation with `api-keys create`, handled as sensitive output
-- send one transactional email by template or raw HTML
-- product feedback with `feedback`, sending missing-capability reports, bug reports, and other product feedback straight to the Sequenzy team (MCP: `submit_feedback`)
+## MCP Niche Toolsets & Prompts (Standard Surface)
 
-## Unsupported Or Placeholder Workflows
+- **Hidden niche toolsets:** To keep `tools/list` concise on `standard`, optional niche toolsets (`push`, `in_app`, `b2b_accounts`, `warehouse`, `data_exports`, `geofences`, `ad_audiences`, `popups`, `gallery_watch`) stay hidden unless the workspace already uses them or `?toolsets=...` / `SEQUENZY_MCP_TOOLSETS` enables them.
+- **Invoke without reconnecting:** Call `list_toolsets` (pass `toolset` + `includeSchemas: true` for schemas) and `call_toolset_tool` (or invoke any tool directly by exact name).
+- **Curated prompts:** On `standard`, `prompts/list` exposes `workspace-audit`, `launch-campaign`, `build-onboarding-sequence`, `diagnose-performance-drop`, `audit-deliverability`, and `triage-inbox`.
 
-Treat missing subcommands as unsupported even when the noun exists. The main remaining gap is campaign immediate send: there is no "send now" command, so schedule the campaign with a near-future `--at` timestamp instead. Bulk list population is supported through `sequenzy lists add-subscribers` and its `sequenzy lists import` alias, not through `subscribers add`. Whenever the user wanted something unsupported, report the gap with `sequenzy feedback "..." --category missing_capability` (MCP: `submit_feedback`) so it reaches the Sequenzy team.
+## Core Workflow Index
 
-## Execution Pattern
+- **Workspace & usage:** `workspace brief` / `get_workspace_brief`, `account` / `get_account`, `account usage` / `get_account_usage`, `companies list|get|create|update`, `urls` / `get_app_urls`.
+- **Audience:** `subscribers list|add|update|get|remove|import|event|tags|operations`, `lists`, `tags`, `segments list|create|update|delete|count`, `suppressions get|remove`. Store names in `firstName`/`lastName`, not custom attributes.
+- **Campaigns:** `campaigns list|get|create|update|from-audience|audience|render|check|test|send|schedule|unschedule|pause|resume|cancel|duplicate|delete|resend-to-non-openers|variations|goals|publish|unpublish`, plus `public-archive get|update`. Use `campaigns send <id>` (`send_campaign`) to send immediately (drafts or campaigns scheduled >60s out) and `campaigns schedule` (`schedule_campaign`) for future or recurring sends.
+- **Sequences & A/B tests:** `sequences list|get|create|update|enable|disable|delete|enroll|enroll-audience|cancel-enrollments|pause-subscribers|resume-subscribers|render|check|test|edit-emails|variations`, `sequences drafts create|update|get|list|apply|discard`, `sequences versions list|get|restore`, `ab-tests list|get|stats|create|update-variant|select-winner|restart`. Prefer `sequences drafts` (or MCP `create_sequence_draft` / `update_sequence_draft`) when proposing changes for review before applying live, and share the returned `reviewUrl` (`?draft=<id>`). Use `sequences pull|push` only for opt-in GitOps sequences-as-code.
+- **On-brand email authoring:** Always read `get_design_md` (`design-md get`) first. Author in Sequenzy `blocks` (which auto-apply brand theme, font, logo, and default footer; use `list` blocks instead of `<ul>`/`<ol>` in text blocks). Run `render_email` and `check_email` before reporting ready.
+- **Transactional & templates:** `send` (use `--idempotency-key` for scripted sends; `--track-as` for code-managed metrics), `transactional list|get|create|update|delete`, `templates`, `components`.
+- **Deliverability, inbox & analytics:** `websites list|add|check|verify|upgrade-dns`, `tracking domain|settings`, `receiving-domains`, `inbox address|list|get|reply|forward|close|reopen`, `stats`, `events`, `email-sends list|get`, `account-health`, `webhooks`, `integrations`.
 
-1. Check auth first with `sequenzy whoami` or by verifying `SEQUENZY_API_KEY` is set.
-2. Pick the narrowest command that matches the use case.
-3. Validate IDs, recipient email, subject, template, or content input before issuing a mutation.
-4. Surface CLI limitations directly instead of inventing a workaround.
-5. If the workflow is unsupported in the CLI, say whether the next-best path is the Sequenzy dashboard or direct API use, and report the gap with `sequenzy feedback "..." --category missing_capability` (MCP: `submit_feedback`).
-6. When you create, inspect, or schedule a campaign, sequence, template, or company and the user may want to review/edit it, surface the dashboard URL from `url`, `previewUrl`, or `appUrls` in the tool/CLI output. If needed, generate it with `sequenzy urls` or MCP `get_app_urls`.
-7. Destructive commands (`delete`, `delete-variant`, `cancel-invitation`, and similar) prompt for confirmation. Pass `--yes` (or `-y`) to skip the prompt; `--yes` is required when stdin is not a TTY, which covers most agent and CI runs.
-8. Treat API keys, webhook signing secrets, and other one-time credentials as sensitive output. Do not paste raw secret values into chat, logs, tickets, or public transcripts. Capture them to a user-approved secure destination such as a password manager, secret store, encrypted file, or local `.env` file outside version control; otherwise redact the value and report only where it was saved plus a short fingerprint.
-9. Call out implementation caveats that matter operationally, such as `whoami` using cached local auth state, sequence creation supporting both `--goal` and explicit step modes, explicit discount steps requiring Stripe before activation, generated sequences being capped at 10 emails, `campaigns test` being a stubbed success path in the current backend, and conditional email content requiring block JSON rather than raw HTML.
+## Product Feedback
 
-## Dashboard URLs
+When a Sequenzy tool fails unexpectedly or a workflow the user needs is missing, offer to report it to the Sequenzy team with `submit_feedback` (CLI: `sequenzy feedback`) and send it once the user agrees. Include only the reproduction details (`userIntent`, `toolCalls`, `expected`, `actual`, `resourceIds`); omit credentials, unrelated subscriber data, message content, and raw API payloads. (`submit_feedback` is available on the standard MCP surface and CLI, not on reviewed directory profiles.)
 
-Use `SEQUENZY_APP_URL` as the dashboard base when it is set; otherwise default to `https://sequenzy.com`.
+## Detailed References
 
-Prefer actual URLs returned by the CLI/MCP result:
-
-- sequence editor: `/dashboard/company/{companyId}/sequences/{sequenceId}`
-- campaign editor: `/dashboard/company/{companyId}/campaign/{campaignId}`
-- campaign preview/review: `/dashboard/company/{companyId}/campaign/{campaignId}?step=review`
-- template/email editor: `/dashboard/company/{companyId}/emails/{emailId}`
-- settings: `/dashboard/company/{companyId}/settings`
-- settings tab: `/dashboard/company/{companyId}/settings?tab={tab}`
-
-Useful settings tabs include `domain`, `tracking`, `localization`, `integrations`, `events`, `tags`, `goals`, `sync-rules`, `api-keys`, `widgets`, and `team`.
-
-## References
-
-- [references/command-reference.md](references/command-reference.md): exact command shapes, env vars, behavior, and caveats.
-- [references/use-cases.md](references/use-cases.md): decision trees and examples for the most common agent tasks.
+Load these on demand rather than guessing flags or edge cases:
+- [references/workflows.md](references/workflows.md): detailed domain setup, tracking/receiving domains, capture submission history, interactive previews, transactional labels, and operational caveats.
+- [references/use-cases.md](references/use-cases.md): decision trees, design.md workflow, saved AI style, MCP effect disclosures, and end-to-end recipes.
+- [references/command-reference.md](references/command-reference.md): exact CLI command shapes, env vars, pagination, and niche channel references (push, in-app, B2B accounts, warehouse, data exports, geofences, popups).

@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/utf8-encoder-skill",
   "slug": "utf8-encoder-skill",
   "ownerHandle": null,
-  "version": null,
-  "updatedAt": 1779219088402,
-  "contentHash": "356b6d06b97d4abfe71d353b42ca513d9f336c4354d25bc3ae2d0cb393902575",
-  "fetchedAt": "2026-07-26T18:43:40.044Z"
+  "version": "2.0.1",
+  "updatedAt": 1796864475351,
+  "contentHash": "c6bdfd45df9b3b6926732694957becc8b95ee9435265fe5136936ff9b4a5863b",
+  "fetchedAt": "2026-12-11T00:22:19.761Z"
 }

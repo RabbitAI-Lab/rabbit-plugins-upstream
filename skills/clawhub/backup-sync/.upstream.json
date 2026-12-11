@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/backup-sync",
   "slug": "backup-sync",
   "ownerHandle": null,
-  "version": "1.0.8",
-  "updatedAt": 1784757430198,
-  "contentHash": "8367984f6f0513eab5c894cabd34b71effc25d18edc1db8dc16516ec9051a295",
-  "fetchedAt": "2026-07-26T18:07:43.524Z"
+  "version": "1.0.10",
+  "updatedAt": 1796256806806,
+  "contentHash": "3789a5ef06d0d4e1b7b6e317283f10b114a41c1b2309181536dbff6547262aed",
+  "fetchedAt": "2026-12-11T00:32:19.557Z"
 }

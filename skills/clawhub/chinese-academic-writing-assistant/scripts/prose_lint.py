@@ -2,9 +2,9 @@
 """Report candidate prose risks in Chinese academic drafts without rewriting.
 
 The read-only scanner is academically adapted from the user-owned
-``chinese-official-writing/scripts/prose_lint.py`` framework.  It preserves the
-Finding model, standard-library DOCX reading, protected spans, and text/JSON
-reporting while replacing official-document rules with academic-writing checks.
+official-writing lint framework.  It preserves the Finding model,
+standard-library DOCX reading, protected spans, and text/JSON reporting while
+replacing official-document rules with academic-writing checks.
 
 Matches and frequencies are review candidates, not proof that text is wrong or
 AI-generated.  Semantic decisions and any local rewrite belong to the model or
@@ -23,6 +23,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Iterable
 from xml.etree import ElementTree
+
+sys.dont_write_bytecode = True
 
 
 @dataclass(frozen=True)
@@ -45,7 +47,17 @@ class InputReadError(Exception):
 
 Pattern = tuple[str, str, str, str, str]
 
-SEMANTIC_PATTERNS: tuple[Pattern, ...] = (
+PAIRED_SKELETON_THRESHOLDS: dict[str, tuple[int, float]] = {
+    "not-but": (2, 0.3),
+    "not-rather-but": (3, 0.8),
+    "rather-than": (3, 0.5),
+    "not-only": (3, 0.8),
+    "not-only-also": (2, 0.3),
+    "both-and": (3, 0.8),
+    "two-sides": (2, 0.3),
+}
+
+PAIRED_SKELETONS: tuple[Pattern, ...] = (
     (
         "low",
         "semantic-review",
@@ -95,12 +107,15 @@ SEMANTIC_PATTERNS: tuple[Pattern, ...] = (
         r"一方面[^。！？；;\n]{0,120}另一方面",
         "核对是否为真实的两个分析面向，而非机械制造平衡。",
     ),
+)
+
+SEMANTIC_PATTERNS: tuple[Pattern, ...] = (
     (
-        "medium",
-        "evidence-review",
-        "vague-attribution",
-        r"(?:有研究|相关研究|已有研究|学界普遍|有学者)(?:表明|显示|指出|认为)",
-        "核对相邻引用与来源层级；无可回查来源时不要保留模糊背书。",
+        "low",
+        "semantic-review",
+        "macro-opener",
+        r"随着(?:经济社会|科技|数字经济|人工智能|互联网|社会)?(?:的)?(?:不断|快速|深入|蓬勃)发展",
+        "删去空泛宏观时代起手帽，直接切入本文研究问题、对象与切入点。",
     ),
     (
         "low",
@@ -111,11 +126,52 @@ SEMANTIC_PATTERNS: tuple[Pattern, ...] = (
     ),
     (
         "low",
+        "semantic-review",
+        "ai-cliche-filler",
+        r"不难发现|毋庸讳言|总而言之|整体而言|从某种意义上(?:来)?说|尤为重要的是|双刃剑(?![”\"」]?(?:效应|作用))",
+        "真实论文极少使用此类提示套话或抽象比喻；改用直接陈述或具体机制对比。",
+    ),
+    (
+        "low",
         "claim-strength-review",
         "inflated-significance",
         r"(?:这|这一(?:发现|结果|现象))[^。！？\n]{0,24}(?:充分)?(?:说明|表明)[^。！？\n]{0,36}(?:重要意义|重要价值|深远影响)",
         "核对结论强度和实际作用对象，避免从有限材料直接拔高意义。",
     ),
+    (
+        "low",
+        "claim-strength-review",
+        "elevated-cliche-tail",
+        r"谱写[^。！？\n]{0,18}新篇章|注入(?:了)?(?:强劲|强大|澎湃|源源不断的)?(?:动力|动能|活力)|(?:充分|生动|深刻)?(?:彰显了|折射出|凸显了)[^。！？\n]{0,24}(?:决心|价值|魅力|底色|精神|格局)",
+        "删去空壳拔高尾句，论断到位即停或落回具体实证含义。",
+    ),
+    (
+        "low",
+        "semantic-review",
+        "pseudo-academic-buzzword",
+        r"双向赋能|同频共振|价值跃迁|生态闭环|走深走实|提质增效|打通最后一公里|重塑[^，,。！？；\n]{0,12}新格局",
+        "真实核心期刊罕用此类公文或空泛修辞词；请还原为具体主体、变量或模块间的可观测作用过程。",
+    ),
+    (
+        "low",
+        "semantic-review",
+        "coined-triad-slogan",
+        r"[“\"「]?[\u4e00-\u9fff]{2,6}[—－\-+＋][\u4e00-\u9fff]{2,6}(?:[—－\-+＋][\u4e00-\u9fff]{2,6})?[”\"」]?\s*(?:的)?(?:三位一体|双轮驱动|四维一体|多元协同|闭环)"
+        r"|[“\"「][\u4e00-\u9fff]{2,5}[—－][\u4e00-\u9fff]{2,5}[—－][\u4e00-\u9fff]{2,5}[”\"」]\s*(?:的)?(?:新范式|新格局|新生态|新路径|新模式)",
+        "核对是否为材料固有专名；避免自造三词破折号或加号口号标签替代具体机制论证。",
+    ),
+)
+
+VAGUE_ATTRIBUTION_RE = re.compile(
+    r"(?:既有研究|已有研究|相关研究|有研究|学界普遍|有学者)(?:表明|显示|指出|认为)"
+)
+SENTENCE_CITATION_RE = re.compile(
+    r"[\[［](?:[\d０-９]+(?:\s*[-–—－,，;；]\s*[\d０-９]+)*)[\]］]"
+    r"|\[\^(?:en)?\d+\](?!\s*[:：])"
+    r"|(?<=[\u4e00-\u9fffA-Za-z0-9）》」”])[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳](?=[。！？，；,;.!?）)\s]|$)"
+    r"|\\(?:cite[a-z*]*|footnote)\{"
+    r"|[（(][^）()\n]{1,160}(?:19|20)\d{2}[a-z]?[^）()\n]{0,80}[）)]"
+    r"|(?<=[\u4e00-\u9fff）)])\*(?=\s*[，,。！？；]|$)"
 )
 
 DELIVERY_PATTERNS: tuple[Pattern, ...] = (
@@ -123,7 +179,7 @@ DELIVERY_PATTERNS: tuple[Pattern, ...] = (
         "high",
         "production-residue",
         "model-identity",
-        r"作为(?:一个)?\s*AI|我是(?:一个)?\s*AI|(?:本文|本稿|本报告|以上内容|以下内容|该文稿)[^。\n]{0,12}由\s*AI\s*(?:起草|生成|辅助生成)|as an ai(?: language)? model",
+        r"作为(?:一个)?\s*AI|我是(?:一个)?\s*AI|(?:本文|本稿|本报告|以上内容|以下内容)(?:系|是|均)?[^。\n]{0,8}由\s*AI\s*(?:起草|生成|辅助生成)|as an ai(?: language)? model",
         "删除模型身份或生成来源旁白；诚信披露应服从用户和机构要求另行处理。",
     ),
     (
@@ -136,8 +192,22 @@ DELIVERY_PATTERNS: tuple[Pattern, ...] = (
     (
         "high",
         "production-residue",
+        "english-thought-fragment",
+        r"^\s*(?:analysis\s*[:：]|reasoning\s*[:：]|we need(?: to)?\b|i need(?: to)?\b|i will\s+(?:draft|write|revise|produce|prepare|review|analy[sz]e|edit|summari[sz]e)\b|let['’]?s\b|the user (?:asked|asks|wants|requested)\b|given the (?:user|prompt|materials?|context)\b)[^\n]{0,160}",
+        "删除混入正文的英文推理或元指令碎片。",
+    ),
+    (
+        "medium",
+        "production-residue",
+        "material-reading-narration",
+        r"(?:从|根据|按)(?:现有|已有|已给|所给|目前|当前|用户(?:已)?提供的)(?:资料|材料|信息|内容|数据|素材)(?:来)?看[，,：:]?|受(?:当前|现有|已有|本轮|本次)?(?:资料|材料|信息|数据|素材)(?:范围|口径)?(?:所限|限制)|(?:本次|本轮)(?:数据|统计|材料)?(?:仅|只)(?:反映|说明|体现)(?:当期|当前|部分|现有|单一)[^，,；;。！？\n]{1,20}",
+        "删除“看材料写稿”式旁白，或改写为写明具体数据源与样本时段的学术口径交代。",
+    ),
+    (
+        "high",
+        "production-residue",
         "delivery-preface",
-        r"(?:以下|下面)(?:为|是)(?:按[^。\n]{0,16}要求)?(?:修改后|修订后|调整后|最终)?(?:的)?(?:正文|稿件|文稿|内容)",
+        r"(?:以下|下面)(?:为|是)(?:按[^。\n]{0,16}要求)?(?:修改后|修订后|调整后|最终)?(?:的)?(?:正文|稿件|文稿)",
         "删除交付前言，直接输出正文。",
     ),
     (
@@ -151,14 +221,14 @@ DELIVERY_PATTERNS: tuple[Pattern, ...] = (
         "medium",
         "production-residue",
         "version-label-candidate",
-        r"脱敏版|修改版|修订版",
+        r"(?<!第[一二三四五六七八九十\d]版)(?<!量表)(?<!手册)(?<!中文版)(?:脱敏版|修改版|修订版)(?!本)",
         "该词可能是研究材料的正式版本名，也可能是制作标签；结合对象和用户要求判断。",
     ),
     (
         "high",
         "production-residue",
         "internal-gate",
-        r"(?:已|已经|现已)?通过(?:内容|质量|交付|发布)门禁|内部(?:校验|审校)(?:结果|通过|完成)|(?:路由|加载)(?:结果|过程|文件)|(?:writer|verifier)(?:[_\s-]?(?:输出|结果|模型|编号|上下文))|(?:测试样本|测试用例)(?:编号|输出|用于验证(?:本\s*Skill|提示词)|通过(?:门禁|校验))|提示词(?:检查|规则|内容)",
+        r"(?:已|已经|现已)?通过(?:内容|质量|交付|发布)门禁|内部(?:校验|审校)(?:结果|通过|完成)|(?:本轮|本次|规则|技能|Skill|reference)\s*(?:路由|加载)(?:结果|过程|文件)|(?:writer|verifier)_[A-Za-z0-9_-]+|(?:独立\s*verifier|writer\s*与\s*verifier)\s*(?:输出|结果|模型|编号|上下文)|(?:测试样本|测试用例)(?:用于验证(?:本\s*Skill|提示词)|通过(?:内容|质量|交付)?(?:门禁|校验))|(?:系统|内部|本\s*Skill)\s*提示词(?:检查|规则|内容)",
         "删除内部门禁、路由、测试或模型编排信息。",
     ),
     (
@@ -174,6 +244,54 @@ DELIVERY_PATTERNS: tuple[Pattern, ...] = (
         "small-print-tail",
         r"(?:以上|上述)(?:内容|说明)[^。\n]{0,32}(?:不作为(?:结论|依据)|仅供参考)|(?:小字说明|免责声明|边界说明)[：:][^\n]{0,100}",
         "核对是否为重复兜底或制作型小字说明；真实研究限制应融入对应论断。",
+    ),
+)
+
+# Final-body candidates for negative wrap-up tails.  Loaded only in body-only and
+# body-with-suggestions modes so that quoted materials, review output and the
+# suggestion section are never scanned as final-body text.  Findings are candidates
+# for semantic review; genuine research limits and necessary boundaries are kept.
+FINAL_BODY_PATTERNS: tuple[Pattern, ...] = (
+    (
+        "medium",
+        "semantic-review",
+        "unresolved-state-tail",
+        r"(?:尚未|仍未|暂未|还未|尚不|未(?![对就经按在]))[^。！？；\n]{0,24}"
+        r"(?:形成|作出|达成)[^。！？；\n]{0,28}"
+        r"(?:结论|定论|共识|一致意见)(?=[。！？]|\s|$)",
+        "若为泛化未决状态：保留未决含义，直接写具体研究事项与当前研究状态；"
+        "无论证作用则删除。针对具体对象的真实研究限制应保留。",
+    ),
+    (
+        "medium",
+        "semantic-review",
+        "semicolon-defensive-tail",
+        r"[；;]\s*(?:由于|鉴于|受限于|考虑到)?[^。！？；\n]{0,48}"
+        r"(?:(?:尚|仍|还|目前)(?:不能|无法|不足以)|(?:不能|无法|不足以)(?:仅凭|单凭|据此|直接据此|由此))[^。！？；\n]{0,36}"
+        r"(?:推断|推定|判定|认定|判断|说明|证明|得出|确定|外推)[^。！？；\n]{0,28}(?=[。！？]|\s|$)"
+        r"|[；;]\s*(?:这一|该|上述)(?:特征|机制|关系|结论|规律|效应|结果|发现)[^。！？；\n]{0,36}"
+        r"(?:仍需|尚待|有待)(?:结合|进一步|后续)?[^。！？；\n]{0,24}(?:核验|检验|验证)[^。！？；\n]{0,16}(?=[。！？]|\s|$)",
+        "真实论文极少在陈述段末拼接分号免责尾巴；具体成立条件宜前置入句首状语，整体推断边界集中归入研究设计或局限专节。",
+    ),
+    (
+        "medium",
+        "semantic-review",
+        "protective-negative-inference",
+        r"(?:(?:尚|仍|还|目前)(?:不能|无法|不足以)|(?:不能|无法|不足以)\s*(?:仅凭|单凭|据此|直接据此|由此))[^。！？；\n]{0,70}"
+        r"(?:推断|推定|判定|认定|判断|说明|证明|得出|确定|外推)"
+        r"|(?<!则)(?<!并)(?:不能|无法|不足以)(?:直接|简单|充分|完全|立即|据此|由此)(?:推断|推定|判定|认定|判断|说明|证明)"
+        r"(?:[^。！？；\n]{0,50}(?:推断|推定|判定|认定|判断|说明|证明|得出|确定))?"
+        r"|(?:尚|仍|还|目前)(?:不能|无法|不足以)[^，,。！？；\n]{0,40}形成[^，,。！？；\n]{0,24}(?:结论|定论|共识)"
+        r"|(?:尚|仍|还|目前)(?:不能|无法|不足以)[^，,。！？；\n]{0,36}作为(?!(?:认定|裁判|定案|合法性|执法|处罚|抗辩|请求权))[^，,。！？；\n]{0,20}依据",
+        "回读前文与材料：法学规范效力辨析与针对具体对象的真实研究限制应保留；无对象泛化或段末重复叠甲宜删去或归入局限专节。",
+    ),
+    (
+        "low",
+        "semantic-review",
+        "negative-boundary-tail",
+        r"[，；](?:但|但这|这|也|并|同时|并且|而且)?(?:也|并)?不(?:直接)?"
+        r"(?:代表|等同于|意味着|构成)[^。！？\n]{2,70}(?=[。！？]|\s|$)",
+        "相关不等于因果等真实边界应保留；只复核无对象泛化或成簇复现的句末否定收束。",
     ),
 )
 
@@ -213,40 +331,155 @@ FORMAT_PATTERNS: tuple[Pattern, ...] = (
         r"[\U0001F300-\U0001FAFF]",
         "论文正文通常不使用 Emoji；研究对象原文或编码材料除外。",
     ),
+    (
+        "medium",
+        "format",
+        "jiezhi-redundancy",
+        r"截至到",
+        "“截至”已含“到”义，通常写作“截至+时间点”或“截止到+时间点”。",
+    ),
+    (
+        "low",
+        "format",
+        "missing-subject-through-make",
+        r"(?:^|[。！？；\n]\s*)(?:通过|经过|由于)[^，,。！？；\n]{4,40}[，,]\s*(?:使|使得|让|令)",
+        "核对“通过/由于……，使/让……”句式是否缺主语，必要时删去两者之一。",
+    ),
 )
 
-# Thresholds locate concentrated language only.  They are not quotas or errors.
+# Empirical word thresholds calibrated on real Chinese core journal papers.
+# Natural connectors ("因此/进一步/协同/本研究") keep real-paper headroom; AI-heavy
+# fillers ("此外/与此同时/不仅如此/由此可见/本质上/换言之/总体而言") use tight ceilings.
+# Workplace/officialdom jargons are audited separately in JARGON_TERMS without per-1k dilution.
 FREQUENCY_TERMS: dict[str, tuple[int, str]] = {
     "此外": (3, "discourse-marker"),
     "同时": (4, "discourse-marker"),
-    "因此": (3, "discourse-marker"),
+    "与此同时": (2, "discourse-marker"),
+    "不仅如此": (2, "discourse-marker"),
+    "因此": (4, "discourse-marker"),
     "进一步": (3, "discourse-marker"),
     "综上所述": (2, "discourse-marker"),
+    "由此可见": (2, "discourse-marker"),
+    "换言之": (2, "discourse-marker"),
     "需要指出的是": (2, "metadiscourse"),
     "值得注意的是": (2, "metadiscourse"),
+    "总体而言": (2, "metadiscourse"),
+    "本质上": (2, "metadiscourse"),
+    "某种程度上": (2, "hedge-cliche"),
     "本文将": (3, "metadiscourse"),
     "本研究": (6, "metadiscourse"),
     "不应": (3, "negation"),
     "不宜": (3, "negation"),
     "不能": (4, "negation"),
     "并非": (3, "negation"),
-    "赋能": (2, "abstract-term"),
+    "赋能": (3, "abstract-term"),
     "协同": (5, "abstract-term"),
-    "路径": (7, "academic-term"),
-    "框架": (7, "academic-term"),
+    "路径": (6, "academic-term"),
+    "框架": (5, "academic-term"),
     "范式": (5, "academic-term"),
-    "系统性": (5, "abstract-term"),
+    "系统性": (4, "abstract-term"),
 }
+
+# Approximate per-1,000-character density ceilings calibrated to real published papers.
+FREQUENCY_DENSITY_PER_1K: dict[str, float] = {
+    "此外": 0.9,
+    "同时": 1.5,
+    "与此同时": 0.5,
+    "不仅如此": 0.3,
+    "因此": 2.2,
+    "进一步": 1.8,
+    "综上所述": 0.4,
+    "由此可见": 0.4,
+    "换言之": 0.4,
+    "需要指出的是": 0.4,
+    "值得注意的是": 0.6,
+    "总体而言": 0.4,
+    "本质上": 0.4,
+    "某种程度上": 0.3,
+    "本文将": 1.5,
+    "本研究": 3.0,
+    "不应": 2.0,
+    "不宜": 2.0,
+    "不能": 2.5,
+    "并非": 2.0,
+    "赋能": 1.2,
+    "协同": 2.2,
+    "路径": 2.3,
+    "框架": 1.5,
+    "范式": 2.5,
+    "系统性": 1.1,
+}
+
+# Non-specialist workplace/policy buzzwords absent or near-zero in flagship Chinese core journals.
+# Audited without length dilution so long chapters cannot hide scattered buzzwords.
+# Note: "倒逼" is a standard economics/policy term in top Chinese journals (0.25/10k in calibration) and excluded here;
+# "颗粒度" is exempted when used in technical compounds (时间/空间/数据/特征颗粒度).
+JARGON_TERMS: tuple[str, ...] = (
+    "抓手",
+    "痛点",
+    "堵点",
+    "卡点",
+    "颗粒度",
+    "多措并举",
+    "靶向发力",
+    "拉通",
+    "拉齐",
+    "组合拳",
+)
+TECH_GRANULARITY_PREFIX_RE = re.compile(
+    r"(?:时间|空间|数据|特征|任务|模型|计算|分析|观测|指标|网格|像素|时空|语义|词|句|细|粗)$"
+)
+LIMITATIONS_SECTION_HEADING_RE = re.compile(
+    r"(?:研究局限|局限与展望|不足与展望|不足与局限|局限性|研究不足|限制与展望|局限与未来|局限和展望)"
+)
+LEGIT_LIST_CONTEXT_RE = re.compile(
+    r"(?:边际贡献|主要贡献|创新点|主要创新|研究假说|研究假设|假设提出|变量定义|变量说明|变量选取|"
+    r"指标体系|指标说明|问卷维度|维度划分|研究目标|研究内容|技术路线|需求分析|功能需求|性能指标|"
+    r"算法步骤|对策建议|政策启示|政策建议|优化方案|改进措施|章节安排|结构安排|论文结构)"
+)
 
 DELIVERY_MODES = ("generic", "body-only", "body-with-suggestions", "review-only")
 SEVERITY_RANK = {"low": 1, "medium": 2, "high": 3}
-REFERENCE_HEADING = re.compile(r"^\s*(?:#{1,6}\s*)?参考文献\s*$")
-POST_REFERENCE_HEADING = re.compile(
-    r"^\s*(?:#{1,6}\s*)?(?:附录(?:\s*[A-Za-zＡ-Ｚａ-ｚ0-9一二三四五六七八九十]+)?|"
-    r"致谢|后记|作者简介|攻读(?:学位|硕士|博士)期间[^\n]{0,30})\s*$"
+HEADING_NUMBER_PREFIX = (
+    r"(?:第[一二三四五六七八九十百\d]+[章节部分]\s*"
+    r"|(?:[一二三四五六七八九十]+|\d+(?:\.\d+)*)(?:[、.．]\s*|\s+))"
 )
-SUGGESTION_HEADING = re.compile(r"^\s*(?:#{1,6}\s*)?补充与修改建议\s*$")
-LIST_OR_HEADING = re.compile(r"^\s*(?:#{1,6}\s+|[-*+]\s+|\d+[.)、]\s+|[一二三四五六七八九十]+、)")
+REFERENCE_HEADING = re.compile(
+    rf"^\s*(?:#{{1,6}}\s*)?{HEADING_NUMBER_PREFIX}?"
+    r"(?:(?:主要)?参\s*考\s*文\s*献(?:\s*[（(][^）)\n]{0,20}[）)])?(?:\s*列表)?|references|bibliography)"
+    r"\s*[:：]?\s*$",
+    re.IGNORECASE,
+)
+POST_REFERENCE_HEADING = re.compile(
+    rf"^\s*(?:#{{1,6}}\s*)?{HEADING_NUMBER_PREFIX}?"
+    r"(?:附\s*录(?:\s*[A-Za-zＡ-Ｚａ-ｚ0-9一二三四五六七八九十]+)?(?:\s+[^\t.\n]{1,24})?"
+    r"|appendices|appendix(?:\s+[A-Z0-9]+)?|致\s*谢|acknowledg(?:e)?ments|后\s*记"
+    r"|作者简介|个人简历|(?:攻读|在学|在读)(?:学位|硕士|博士)?期间[^\t\n]{0,30}|补充与修改建议)"
+    r"\s*[:：]?\s*$",
+    re.IGNORECASE,
+)
+SUGGESTION_HEADING = re.compile(r"^\s*(?:#{1,6}\s*)?(?:补充与修改建议|导师批注提取)\s*$")
+LIST_OR_HEADING = re.compile(
+    r"^\s*(?:#{1,6}\s+|[-*+]\s+|•\s+|\d+[.)、]\s+|\d+(?:\.\d+){1,3}\s+\S"
+    r"|第[一二三四五六七八九十百\d]+[章节部分]\s+|[一二三四五六七八九十]+、)"
+)
+# Each gap starts with punctuation or whitespace, never a digit.  Requiring a
+# gap between digit runs avoids ambiguous partitions on malformed long markers.
+NUMERIC_CITATION_GAP = r"(?:[-–—,，]\s*|\s+(?:[-–—,，]\s*)?)"
+LATEX_ENVIRONMENT = re.compile(r"\\(?P<action>begin|end)\{(?P<name>[A-Za-z]+\*?)\}")
+LATEX_LITERAL_ENVIRONMENTS = frozenset(
+    {"verbatim", "verbatim*", "Verbatim", "BVerbatim", "LVerbatim", "SaveVerbatim", "lstlisting", "minted", "comment"}
+)
+LATEX_PROTECTED_ENVIRONMENTS = LATEX_LITERAL_ENVIRONMENTS | frozenset(
+    {
+        "math", "displaymath", "equation", "equation*", "eqnarray", "eqnarray*",
+        "align", "align*", "alignat", "alignat*", "flalign", "flalign*",
+        "gather", "gather*", "multline", "multline*", "aligned", "alignedat",
+        "gathered", "split", "cases", "matrix", "pmatrix", "bmatrix", "Bmatrix",
+        "vmatrix", "Vmatrix", "smallmatrix", "array", "tabular", "tabular*",
+        "tikzpicture", "quote", "quotation", "thebibliography",
+    }
+)
 PROTECTED_INLINE = tuple(
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
@@ -258,20 +491,143 @@ PROTECTED_INLINE = tuple(
         r"https?://[^\s<>，。；：！？、“”‘’（）【】]+",
         r"\b(?:doi:\s*)?10\.\d{4,9}/[-._;()/:A-Z0-9]+",
         r"\b[\w.+-]+@[\w.-]+\.[A-Z]{2,}\b",
-        r"\[(?:\d+\s*[-–—,，]?\s*)+\]",
-        r"[（(][^()（）\n]{0,36}(?:19|20)\d{2}[a-z]?[^()（）\n]{0,16}[）)]",
+        rf"\[\d+(?:{NUMERIC_CITATION_GAP}\d+)*{NUMERIC_CITATION_GAP}?\]",
+        r"\[[A-Za-z][A-Za-z0-9_:-]{2,39}\](?!\()",
+        r"[（(][^()（）\n]{0,36}(?:19|20)\d{2}[a-z]?[^()（）\n]{0,36}[）)]",
         r"[A-Za-z]:\\[^\s，。；：！？<>]+|(?<![\w\u4e00-\u9fff])/(?:[^/\s，。；：！？<>]+/)+[^/\s，。；：！？<>]+",
     )
 )
+ENGLISH_APOSTROPHE = re.compile(r"(?<=[A-Za-z0-9])’(?=[A-Za-z0-9]|\s|[,.;:)!?])")
+COMPOUND_TONGSHI_SUFFIX = re.compile(r"^(?:代|期|性|段|间|刻)")
 
 
-def read_docx(path: Path) -> str:
-    """Read only the main DOCX body, excluding headers, comments, and review notes."""
+DIRECT_QUOTE_LEAD_RE = re.compile(
+    r"(?:(?:原话|指出|认为|写道|所言|说道?|表示|称|提到|记载|规定|坦言|强调|反映|回答|提出|定义|称为|简称|所谓|概括为|表述为|命名为)(?:为|是|道|说)?[：:，,]?|[：:])\s*$"
+)
+DIRECT_QUOTE_TAIL_RE = re.compile(
+    r"^\s*(?:\[\d|\\cite|\[\^\d+\]|[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]|[（(][^）)\n]{1,40}(?:19|20)\d{2})"
+)
+CLAUSE_PUNCT_IN_QUOTE_RE = re.compile(r"[，,；;。！？!?]")
+
+
+def _xml_attr(element: ElementTree.Element, local_name: str) -> str:
+    for key, value in element.attrib.items():
+        if key == local_name or key.endswith("}" + local_name):
+            return value
+    return ""
+
+
+def _collect_docx_paragraph_text(
+    element: ElementTree.Element,
+    pieces: list[str],
+    *,
+    include_note_refs: bool = False,
+) -> None:
+    for child in element:
+        tag = child.tag.rsplit("}", 1)[-1]
+        if tag in ("Fallback", "txbxContent"):
+            continue
+        if tag == "t" and child.text:
+            pieces.append(child.text)
+        elif tag == "br":
+            pieces.append("\n")
+        elif tag == "tab":
+            pieces.append("\t")
+        elif include_note_refs and tag in ("footnoteReference", "endnoteReference"):
+            note_id = _xml_attr(child, "id")
+            if note_id and note_id not in ("-1", "0"):
+                prefix = "en" if tag == "endnoteReference" else ""
+                pieces.append(f"[^{prefix}{note_id}]")
+        else:
+            _collect_docx_paragraph_text(child, pieces, include_note_refs=include_note_refs)
+
+
+def _walk_docx_paragraphs(
+    element: ElementTree.Element,
+    paragraphs: list[str],
+    *,
+    include_note_refs: bool = False,
+) -> None:
+    for child in element:
+        tag = child.tag.rsplit("}", 1)[-1]
+        if tag == "Fallback":
+            continue
+        if tag == "p":
+            pieces: list[str] = []
+            _collect_docx_paragraph_text(child, pieces, include_note_refs=include_note_refs)
+            paragraphs.append("".join(pieces))
+            # Also collect paragraphs inside any nested textboxes once, without duplicating Fallback
+            for sub in child:
+                if sub.tag.rsplit("}", 1)[-1] != "Fallback":
+                    _walk_docx_paragraphs(sub, paragraphs, include_note_refs=include_note_refs)
+        else:
+            _walk_docx_paragraphs(child, paragraphs, include_note_refs=include_note_refs)
+
+
+def _extract_docx_notes(archive: zipfile.ZipFile, part_name: str, prefix: str = "") -> list[str]:
+    if part_name not in archive.namelist():
+        return []
+    try:
+        root = ElementTree.fromstring(archive.read(part_name))
+    except ElementTree.ParseError:
+        return []
+    notes: list[str] = []
+    for item in root:
+        tag = item.tag.rsplit("}", 1)[-1]
+        if tag not in ("footnote", "endnote"):
+            continue
+        note_type = _xml_attr(item, "type")
+        note_id = _xml_attr(item, "id")
+        if note_type in ("separator", "continuationSeparator", "continuationNotice") or note_id in ("", "-1", "0"):
+            continue
+        paras: list[str] = []
+        _walk_docx_paragraphs(item, paras)
+        joined = " ".join(p.strip() for p in paras if p.strip())
+        if joined:
+            notes.append(f"[^{prefix}{note_id}]: {joined}")
+    return notes
+
+
+def _extract_docx_comments(archive: zipfile.ZipFile) -> list[str]:
+    if "word/comments.xml" not in archive.namelist():
+        return []
+    try:
+        root = ElementTree.fromstring(archive.read("word/comments.xml"))
+    except ElementTree.ParseError:
+        return []
+    comments: list[str] = []
+    for item in root:
+        if item.tag.rsplit("}", 1)[-1] != "comment":
+            continue
+        cid = _xml_attr(item, "id") or "?"
+        author = _xml_attr(item, "author") or "批注"
+        paras: list[str] = []
+        _walk_docx_paragraphs(item, paras)
+        joined = " ".join(p.strip() for p in paras if p.strip())
+        if joined:
+            comments.append(f"- [批注 #{cid} | {author}]: {joined}")
+    return comments
+
+
+def read_docx(
+    path: Path,
+    *,
+    include_notes: bool = False,
+    include_comments: bool = False,
+) -> str:
+    """Read main DOCX body and table/textbox paragraphs (optionally footnotes/endnotes and comments), excluding headers/footers."""
+    notes_lines: list[str] = []
+    comment_lines: list[str] = []
     try:
         with zipfile.ZipFile(path) as archive:
             if "word/document.xml" not in archive.namelist():
                 raise InputReadError(f"DOCX 缺少正文 XML: {path}")
             root = ElementTree.fromstring(archive.read("word/document.xml"))
+            if include_notes:
+                notes_lines.extend(_extract_docx_notes(archive, "word/footnotes.xml", ""))
+                notes_lines.extend(_extract_docx_notes(archive, "word/endnotes.xml", "en"))
+            if include_comments:
+                comment_lines.extend(_extract_docx_comments(archive))
     except FileNotFoundError as exc:
         raise InputReadError(f"文件不存在: {path}") from exc
     except zipfile.BadZipFile as exc:
@@ -282,29 +638,32 @@ def read_docx(path: Path) -> str:
         raise InputReadError(f"无法读取 DOCX: {path}: {exc}") from exc
 
     paragraphs: list[str] = []
-    for paragraph in root.iter():
-        if paragraph.tag.rsplit("}", 1)[-1] != "p":
-            continue
-        pieces: list[str] = []
-        for element in paragraph.iter():
-            tag = element.tag.rsplit("}", 1)[-1]
-            if tag == "t" and element.text:
-                pieces.append(element.text)
-            elif tag == "br":
-                pieces.append("\n")
-            elif tag == "tab":
-                pieces.append("\t")
-        paragraphs.append("".join(pieces))
-    return "\n".join(paragraphs)
+    _walk_docx_paragraphs(root, paragraphs, include_note_refs=include_notes)
+    sections = ["\n".join(paragraphs)]
+    if notes_lines:
+        sections.append("\n".join(notes_lines))
+    if comment_lines:
+        sections.append("## 导师批注提取\n" + "\n".join(comment_lines))
+    return "\n\n".join(sections)
 
 
-def read_text(path_arg: str, encoding: str | None) -> tuple[str, str]:
+def read_text(
+    path_arg: str,
+    encoding: str | None,
+    *,
+    include_docx_notes: bool = False,
+    include_docx_comments: bool = False,
+) -> tuple[str, str]:
     if path_arg == "-":
         return "<stdin>", sys.stdin.read()
 
     path = Path(path_arg)
     if path.suffix.lower() == ".docx":
-        return str(path), read_docx(path)
+        return str(path), read_docx(
+            path,
+            include_notes=include_docx_notes,
+            include_comments=include_docx_comments,
+        )
     try:
         raw = path.read_bytes()
     except FileNotFoundError as exc:
@@ -336,7 +695,7 @@ def protected_masks(lines: list[str]) -> list[list[bool]]:
 
     in_fence = False
     in_display_math = False
-    in_latex_environment = False
+    latex_environments: list[str] = []
     in_references = False
     for line_index, line in enumerate(lines):
         stripped = line.strip()
@@ -356,44 +715,86 @@ def protected_masks(lines: list[str]) -> list[list[bool]]:
             mark(masks[line_index], 0, len(line))
             continue
 
-        if "\\begin{" in line:
-            in_latex_environment = True
-        if in_latex_environment:
-            mark(masks[line_index], 0, len(line))
-            if "\\end{" in line:
-                in_latex_environment = False
+        # Body containers (document, abstract, lists, etc.) leave their prose
+        # visible.  Only known non-prose environments protect their contents.
+        position = 0
+        for environment in LATEX_ENVIRONMENT.finditer(line):
+            action = environment.group("action")
+            name = environment.group("name")
+            if latex_environments:
+                mark(masks[line_index], position, environment.end())
+                if action == "end" and name == latex_environments[-1]:
+                    latex_environments.pop()
+                elif (
+                    action == "begin"
+                    and name in LATEX_PROTECTED_ENVIRONMENTS
+                    and latex_environments[-1] not in LATEX_LITERAL_ENVIRONMENTS
+                ):
+                    latex_environments.append(name)
+            else:
+                mark(masks[line_index], environment.start(), environment.end())
+                if action == "begin" and name in LATEX_PROTECTED_ENVIRONMENTS:
+                    latex_environments.append(name)
+            position = environment.end()
+        if latex_environments:
+            mark(masks[line_index], position, len(line))
+        if masks[line_index] and all(masks[line_index]):
             continue
 
+        # Formula and quote delimiters inside an already protected environment
+        # must not open or close a protection span in the surrounding prose.
+        available = visible_line(line, masks[line_index])
         if in_display_math:
             mark(masks[line_index], 0, len(line))
-            if "$$" in line:
+            if "$$" in available:
                 in_display_math = False
             continue
-        if line.count("$$") % 2 == 1:
-            first = line.find("$$")
+        if available.count("$$") % 2 == 1:
+            first = available.find("$$")
             mark(masks[line_index], first, len(line))
             in_display_math = True
-        elif "$$" in line:
+        elif "$$" in available:
             position = 0
             while True:
-                left = line.find("$$", position)
+                left = available.find("$$", position)
                 if left == -1:
                     break
-                right = line.find("$$", left + 2)
+                right = available.find("$$", left + 2)
                 if right == -1:
                     break
                 mark(masks[line_index], left, right + 2)
                 position = right + 2
 
     quote_pairs = {"“": "”", "‘": "’", '"': '"', "「": "」", "『": "』", "《": "》"}
+
+    def has_unpaired_future_close(start_line: int, symbol: str, close: str) -> bool:
+        if symbol == "《":
+            return False
+        for future_index in range(start_line + 1, min(len(lines), start_line + 9)):
+            fline = visible_line(lines[future_index], masks[future_index])
+            if symbol == close:
+                if fline.count(close) >= 2:
+                    return False
+                if close in fline:
+                    return True
+            else:
+                close_pos = fline.find(close)
+                open_pos = fline.find(symbol)
+                if open_pos != -1 and (close_pos == -1 or open_pos < close_pos):
+                    return False
+                if close_pos != -1:
+                    return True
+        return False
+
     active_close: str | None = None
     for line_index, line in enumerate(lines):
         if masks[line_index] and all(masks[line_index]):
             continue
+        available = visible_line(line, masks[line_index])
         index = 0
         while index < len(line):
             if active_close is not None:
-                right = line.find(active_close, index)
+                right = available.find(active_close, index)
                 if right == -1:
                     mark(masks[line_index], index, len(line))
                     break
@@ -402,23 +803,30 @@ def protected_masks(lines: list[str]) -> list[list[bool]]:
                 active_close = None
                 continue
 
-            openings = [(line.find(symbol, index), symbol) for symbol in quote_pairs]
+            openings = [(available.find(symbol, index), symbol) for symbol in quote_pairs]
             openings = [(position, symbol) for position, symbol in openings if position != -1]
             if not openings:
                 break
             left, symbol = min(openings)
             close = quote_pairs[symbol]
-            right = line.find(close, left + 1)
+            right = available.find(close, left + 1)
             if right != -1:
+                inner = available[left + 1 : right]
+                if (
+                    symbol in ("“", "「")
+                    and 1 <= len(inner) <= 16
+                    and not CLAUSE_PUNCT_IN_QUOTE_RE.search(inner)
+                    and not DIRECT_QUOTE_LEAD_RE.search(line[max(0, left - 14) : left])
+                    and not DIRECT_QUOTE_TAIL_RE.match(line[right + 1 : min(len(line), right + 42)])
+                ):
+                    # Short unattributed emphasis/concept quotes stay visible so quoted buzzwords
+                    # (e.g. “痛点”, “抓手”, “技术赋能—制度重构—生态闭环”) are not silently exempted.
+                    index = right + 1
+                    continue
                 mark(masks[line_index], left, right + 1)
                 index = right + 1
                 continue
-            future_close = any(
-                close in future
-                for future in lines[line_index + 1 : line_index + 9]
-                if future.strip()
-            )
-            if future_close:
+            if has_unpaired_future_close(line_index, symbol, close):
                 mark(masks[line_index], left, len(line))
                 active_close = close
                 break
@@ -452,6 +860,22 @@ def body_limit(lines: list[str], delivery_mode: str) -> int:
     return len(lines)
 
 
+def _line_in_limitations_section(lines: list[str], line_limit: int) -> list[bool]:
+    """Track whether each line falls inside a dedicated Limitations/Outlook section."""
+    flags = [False] * line_limit
+    in_lim = False
+    for idx in range(line_limit):
+        stripped = lines[idx].strip()
+        if stripped and len(stripped) <= 48 and not stripped.endswith(("。", "；", "，")) and (
+            stripped.startswith("#")
+            or LIST_OR_HEADING.match(stripped)
+            or re.match(r"^(?:[（(][一二三四五六七八九十\d]+[)）]|[一二三四五六七八九十]+[、.．])\s*\S", stripped)
+        ):
+            in_lim = bool(LIMITATIONS_SECTION_HEADING_RE.search(stripped))
+        flags[idx] = in_lim
+    return flags
+
+
 def add_pattern_findings(
     findings: list[Finding],
     path_label: str,
@@ -459,11 +883,16 @@ def add_pattern_findings(
     visible: list[str],
     patterns: tuple[Pattern, ...],
     line_limit: int,
+    *,
+    exempt_limitations_ids: frozenset[str] = frozenset(),
 ) -> None:
     compiled = [(severity, category, pattern_id, re.compile(regex, re.IGNORECASE), advice)
                 for severity, category, pattern_id, regex, advice in patterns]
+    lim_flags = _line_in_limitations_section(lines, line_limit) if exempt_limitations_ids else None
     for line_index, candidate in enumerate(visible[:line_limit]):
         for severity, category, pattern_id, regex, advice in compiled:
+            if lim_flags is not None and lim_flags[line_index] and pattern_id in exempt_limitations_ids:
+                continue
             for match in regex.finditer(candidate):
                 findings.append(
                     Finding(
@@ -481,6 +910,108 @@ def add_pattern_findings(
                 )
 
 
+def _sentence_bounds_outside_parens(raw_line: str, start: int, end: int) -> tuple[int, int]:
+    """Find enclosing sentence boundaries without splitting on semicolons inside citation parentheses."""
+    depth = 0
+    sent_start = 0
+    for idx in range(start):
+        ch = raw_line[idx]
+        if ch in "(（[［":
+            depth += 1
+        elif ch in ")）]］":
+            depth = max(0, depth - 1)
+        elif depth == 0 and ch in "。！？；":
+            sent_start = idx + 1
+    depth = 0
+    for idx in range(sent_start, end):
+        ch = raw_line[idx]
+        if ch in "(（[［":
+            depth += 1
+        elif ch in ")）]］":
+            depth = max(0, depth - 1)
+    sent_end = len(raw_line)
+    for idx in range(end, len(raw_line)):
+        ch = raw_line[idx]
+        if ch in "(（[［":
+            depth += 1
+        elif ch in ")）]］":
+            depth = max(0, depth - 1)
+        elif depth == 0 and ch in "。！？；":
+            sent_end = idx + 1
+            break
+    return sent_start, sent_end
+
+
+def vague_attribution_findings(
+    path_label: str,
+    lines: list[str],
+    visible: list[str],
+    line_limit: int,
+) -> list[Finding]:
+    """Flag vague attributions unless the enclosing sentence already contains a citation."""
+    findings: list[Finding] = []
+    for line_index, candidate in enumerate(visible[:line_limit]):
+        raw_line = lines[line_index]
+        for match in VAGUE_ATTRIBUTION_RE.finditer(candidate):
+            if not match.group(0).startswith("学界普遍"):
+                sent_start, sent_end = _sentence_bounds_outside_parens(raw_line, match.start(), match.end())
+                if SENTENCE_CITATION_RE.search(raw_line[sent_start:sent_end]):
+                    continue
+            findings.append(
+                Finding(
+                    path=path_label,
+                    line=line_index + 1,
+                    column=match.start() + 1,
+                    severity="medium",
+                    category="evidence-review",
+                    pattern_id="vague-attribution",
+                    match=raw_line[match.start() : match.end()],
+                    count=1,
+                    excerpt=excerpt(raw_line, match.start(), match.end()),
+                    advice="核对相邻引用与来源层级；无可回查来源时不要保留模糊背书。",
+                )
+            )
+    return findings
+
+
+def paired_skeleton_findings(
+    path_label: str,
+    lines: list[str],
+    visible: list[str],
+    line_limit: int,
+) -> list[Finding]:
+    """Flag repeated contrast/parallel skeletons using length-calibrated thresholds."""
+    findings: list[Finding] = []
+    visible_chars = sum(len(re.sub(r"\s+", "", line)) for line in visible[:line_limit])
+    for severity, category, pattern_id, regex_text, advice in PAIRED_SKELETONS:
+        min_count, per_1k = PAIRED_SKELETON_THRESHOLDS.get(pattern_id, (3, 0.8))
+        compiled = re.compile(regex_text, re.IGNORECASE)
+        hits: list[tuple[int, int, int]] = []
+        for line_index, candidate in enumerate(visible[:line_limit]):
+            for match in compiled.finditer(candidate):
+                hits.append((line_index, match.start(), match.end()))
+        if len(hits) < min_count:
+            continue
+        if visible_chars >= 1000 and len(hits) * 1000 <= visible_chars * per_1k:
+            continue
+        first_line, start, end = hits[0]
+        findings.append(
+            Finding(
+                path=path_label,
+                line=first_line + 1,
+                column=start + 1,
+                severity=severity,
+                category=category,
+                pattern_id=pattern_id,
+                match=lines[first_line][start:end],
+                count=len(hits),
+                excerpt=excerpt(lines[first_line], start, end),
+                advice=f"全文可见区成簇出现 {len(hits)} 次；{advice}",
+            )
+        )
+    return findings
+
+
 def frequency_findings(
     path_label: str,
     lines: list[str],
@@ -488,7 +1019,9 @@ def frequency_findings(
     line_limit: int,
 ) -> list[Finding]:
     findings: list[Finding] = []
+    visible_chars = sum(len(re.sub(r"\s+", "", line)) for line in visible[:line_limit])
     for term, (threshold, kind) in FREQUENCY_TERMS.items():
+        per_1k = FREQUENCY_DENSITY_PER_1K.get(term, float(threshold))
         positions: list[tuple[int, int]] = []
         for line_index, line in enumerate(visible[:line_limit]):
             start = 0
@@ -496,11 +1029,21 @@ def frequency_findings(
                 column = line.find(term, start)
                 if column == -1:
                     break
+                if term == "同时" and COMPOUND_TONGSHI_SUFFIX.match(line[column + len(term) :]):
+                    start = column + len(term)
+                    continue
                 positions.append((line_index, column))
                 start = column + len(term)
         if len(positions) < threshold:
             continue
+        if visible_chars >= 1000 and len(positions) * 1000 <= visible_chars * per_1k:
+            continue
         line_index, column = positions[0]
+        density_note = (
+            f"（约 {len(positions) * 1000.0 / visible_chars:.1f} 次/千字）"
+            if visible_chars >= 1000
+            else ""
+        )
         findings.append(
             Finding(
                 path=path_label,
@@ -513,7 +1056,7 @@ def frequency_findings(
                 count=len(positions),
                 excerpt=excerpt(lines[line_index], column, column + len(term)),
                 advice=(
-                    f"全文可见区出现 {len(positions)} 次；结合章节功能判断是否为必要术语、"
+                    f"全文可见区出现 {len(positions)} 次{density_note}；结合章节功能判断是否为必要术语、"
                     "真实衔接或机械复现，不按阈值自动换词。"
                 ),
             )
@@ -521,6 +1064,89 @@ def frequency_findings(
     return findings
 
 
+def jargon_findings(
+    path_label: str,
+    lines: list[str],
+    visible: list[str],
+    line_limit: int,
+) -> list[Finding]:
+    """Flag workplace/policy buzzwords without per-1k length dilution."""
+    findings: list[Finding] = []
+    single_hits: list[tuple[str, int, int]] = []
+    for term in JARGON_TERMS:
+        positions: list[tuple[int, int]] = []
+        for line_index, line in enumerate(visible[:line_limit]):
+            start = 0
+            while True:
+                column = line.find(term, start)
+                if column == -1:
+                    break
+                if term == "颗粒度" and TECH_GRANULARITY_PREFIX_RE.search(lines[line_index][max(0, column - 4) : column]):
+                    start = column + len(term)
+                    continue
+                positions.append((line_index, column))
+                start = column + len(term)
+        if len(positions) >= 2:
+            line_index, column = positions[0]
+            findings.append(
+                Finding(
+                    path=path_label,
+                    line=line_index + 1,
+                    column=column + 1,
+                    severity="low",
+                    category="frequency-review",
+                    pattern_id="term-jargon",
+                    match=term,
+                    count=len(positions),
+                    excerpt=excerpt(lines[line_index], column, column + len(term)),
+                    advice=(
+                        f"非专名职场/公文流行词在可见区出现 {len(positions)} 次；"
+                        "除非系研究材料固有专名，宜转为平实准确的学术表达。"
+                    ),
+                )
+            )
+        elif len(positions) == 1:
+            single_hits.append((term, positions[0][0], positions[0][1]))
+
+    if len(single_hits) >= 2:
+        first_term, line_index, column = single_hits[0]
+        matched_terms = "、".join(item[0] for item in single_hits[:6])
+        findings.append(
+            Finding(
+                path=path_label,
+                line=line_index + 1,
+                column=column + 1,
+                severity="low",
+                category="semantic-review",
+                pattern_id="jargon-cluster",
+                match=matched_terms,
+                count=len(single_hits),
+                excerpt=excerpt(lines[line_index], column, column + len(first_term)),
+                advice=(
+                    f"全文成簇散落 {len(single_hits)} 类职场/公文流行词（{matched_terms}）；"
+                    "核对是否可还原为具体学术概念与机制表述。"
+                ),
+            )
+        )
+    return findings
+
+
+SUBHEADING_LINE_RE = re.compile(
+    r"^\s*(?:#{1,6}\s*(?:(?:\d+(?:\.\d+){0,3}|[一二三四五六七八九十]+[、.．]|[（(][一二三四五六七八九十\d]+[)）])\s*)?"
+    r"|(?:\d+\.\d+(?:\.\d+)?|[一二三四五六七八九十]+、|[（(][一二三四五六七八九十]+[)）])\s*)"
+    r"([\u4e00-\u9fffA-Za-z0-9“”‘’：:—－\-、，\s]{4,44})\s*$"
+)
+SYMMETRIC_COLON_HEADING_RE = re.compile(
+    r"^[\u4e00-\u9fff]{2,6}[与和及、][\u4e00-\u9fff]{2,6}\s*(?:[：:]|[—－]{1,2})\s*[\u4e00-\u9fff]{4,22}$"
+)
+DIMENSION_STARTER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("在…层面/维度/方面", re.compile(r"^在[\u4e00-\u9fff]{2,8}(?:层面|维度|方面)[，,]")),
+    ("从…视角/角度/维度看", re.compile(r"^从[\u4e00-\u9fff]{2,10}(?:视角|角度|维度|层面)(?:看|来看|而言)?[，,]")),
+)
+COLON_LABEL_LINE_RE = re.compile(
+    r"^\s*(?:[-*+•]\s*|[（(]?\d+[)）、.．]\s*|[一二三四五六七八九十]+[、.．]\s*|其[一二三四五六][，,、]\s*)"
+    r"(?:\*\*|__)?[\u4e00-\u9fff]{2,12}(?:\*\*|__)?[：:]\s*\S{14,}"
+)
 def paragraph_blocks(visible: list[str], line_limit: int) -> list[tuple[int, str, int]]:
     blocks: list[tuple[int, str, int]] = []
     current: list[str] = []
@@ -571,6 +1197,10 @@ def structure_findings(
 
     starts: dict[str, list[int]] = {}
     for line_no, text, _ in blocks:
+        if text.lower().startswith(("www.", "http://", "https://", "doi:")):
+            continue
+        if len(re.findall(r"[\u4e00-\u9fff]", text)) < 15:
+            continue
         compact = re.sub(r"^[^\u4e00-\u9fffA-Za-z0-9]+", "", text)
         compact = re.sub(r"\s+", "", compact)
         if len(compact) >= 6:
@@ -591,6 +1221,167 @@ def structure_findings(
                 count=len(line_numbers),
                 excerpt=lines[line_no - 1].strip()[:56],
                 advice=f"有 {len(line_numbers)} 段使用相同开头；结合段落主导任务判断是否机械复现。",
+            )
+        )
+
+    # Detect >=3 consecutive paragraphs using parallel dimension frames (e.g. "在制度层面， / 在技术层面， / 在组织层面，")
+    for label, dim_regex in DIMENSION_STARTER_PATTERNS:
+        streak: list[int] = []
+        for line_no, text, _ in blocks:
+            cleaned = text.lstrip()
+            if dim_regex.match(cleaned):
+                streak.append(line_no)
+            else:
+                if len(streak) >= 3:
+                    findings.append(
+                        Finding(
+                            path=path_label,
+                            line=streak[0],
+                            column=1,
+                            severity="low",
+                            category="structure-review",
+                            pattern_id="parallel-dimension-starters",
+                            match=label,
+                            count=len(streak),
+                            excerpt=lines[streak[0] - 1].strip()[:56],
+                            advice=(
+                                f"连续 {len(streak)} 段以“{label}”平行排比展开；"
+                                "真实论文宜按内在因果链或机制递进衔接，避免八股式分维度平铺。"
+                            ),
+                        )
+                    )
+                streak = []
+        if len(streak) >= 3:
+            findings.append(
+                Finding(
+                    path=path_label,
+                    line=streak[0],
+                    column=1,
+                    severity="low",
+                    category="structure-review",
+                    pattern_id="parallel-dimension-starters",
+                    match=label,
+                    count=len(streak),
+                    excerpt=lines[streak[0] - 1].strip()[:56],
+                    advice=(
+                        f"连续 {len(streak)} 段以“{label}”平行排比展开；"
+                        "真实论文宜按内在因果链或机制递进衔接，避免八股式分维度平铺。"
+                    ),
+                )
+            )
+
+    # Detect >=3 consecutive symmetric dual-phrase colon/dash subheadings ("XX与YY：ZZ的WW")
+    heading_streak: list[tuple[int, str]] = []
+    for idx, raw_line in enumerate(lines[:line_limit], start=1):
+        stripped = raw_line.strip()
+        if not stripped or stripped.endswith(("。", "；", "，")):
+            continue
+        hm = SUBHEADING_LINE_RE.match(stripped)
+        if not hm:
+            continue
+        title_body = re.sub(r"\s+", "", hm.group(1))
+        if SYMMETRIC_COLON_HEADING_RE.match(title_body):
+            heading_streak.append((idx, stripped))
+        else:
+            if len(heading_streak) >= 3:
+                first_ln, first_ht = heading_streak[0]
+                findings.append(
+                    Finding(
+                        path=path_label,
+                        line=first_ln,
+                        column=1,
+                        severity="low",
+                        category="structure-review",
+                        pattern_id="symmetric-colon-headings",
+                        match=first_ht[:40],
+                        count=len(heading_streak),
+                        excerpt=first_ht[:56],
+                        advice=(
+                            f"连续 {len(heading_streak)} 个小标题套用“X与Y：Z的W”双截棍对仗句式；"
+                            "真实论文标题宜直指具体研究命题或核心发现，长短随内容自然变化。"
+                        ),
+                    )
+                )
+            heading_streak = []
+    if len(heading_streak) >= 3:
+        first_ln, first_ht = heading_streak[0]
+        findings.append(
+            Finding(
+                path=path_label,
+                line=first_ln,
+                column=1,
+                severity="low",
+                category="structure-review",
+                pattern_id="symmetric-colon-headings",
+                match=first_ht[:40],
+                count=len(heading_streak),
+                excerpt=first_ht[:56],
+                advice=(
+                    f"连续 {len(heading_streak)} 个小标题套用“X与Y：Z的W”双截棍对仗句式；"
+                    "真实论文标题宜直指具体研究命题或核心发现，长短随内容自然变化。"
+                ),
+            )
+        )
+
+    # Detect >=3 consecutive bullet-prosing blocks ("(1) 四字标签：解释..." / "- **标签**：解释...")
+    # Exempt legitimate structured lists (marginal contributions, hypotheses, variable definitions, goals/requirements).
+    def _bullet_context_exempt(first_line_no: int) -> bool:
+        for back in range(1, 5):
+            prev_idx = first_line_no - 1 - back
+            if prev_idx < 0:
+                break
+            prev_line = lines[prev_idx].strip()
+            if not prev_line:
+                continue
+            if LEGIT_LIST_CONTEXT_RE.search(prev_line):
+                return True
+            if len(prev_line) > 80:
+                break
+        return False
+
+    bullet_streak: list[int] = []
+    for idx, vis_line in enumerate(visible[:line_limit], start=1):
+        stripped = vis_line.strip()
+        if not stripped:
+            continue
+        if COLON_LABEL_LINE_RE.match(stripped):
+            bullet_streak.append(idx)
+        else:
+            if len(bullet_streak) >= 3 and not _bullet_context_exempt(bullet_streak[0]):
+                findings.append(
+                    Finding(
+                        path=path_label,
+                        line=bullet_streak[0],
+                        column=1,
+                        severity="low",
+                        category="structure-review",
+                        pattern_id="numbered-colon-bullet-prose",
+                        match=lines[bullet_streak[0] - 1].strip()[:24],
+                        count=len(bullet_streak),
+                        excerpt=lines[bullet_streak[0] - 1].strip()[:56],
+                        advice=(
+                            f"连续 {len(bullet_streak)} 项采用“编号/小标签+冒号+短段”词条式罗列；"
+                            "除引言贡献、变量定义、假说或算法步骤外，核心分析宜改写为连贯论证散文。"
+                        ),
+                    )
+                )
+            bullet_streak = []
+    if len(bullet_streak) >= 3 and not _bullet_context_exempt(bullet_streak[0]):
+        findings.append(
+            Finding(
+                path=path_label,
+                line=bullet_streak[0],
+                column=1,
+                severity="low",
+                category="structure-review",
+                pattern_id="numbered-colon-bullet-prose",
+                match=lines[bullet_streak[0] - 1].strip()[:24],
+                count=len(bullet_streak),
+                excerpt=lines[bullet_streak[0] - 1].strip()[:56],
+                advice=(
+                    f"连续 {len(bullet_streak)} 项采用“编号/小标签+冒号+短段”词条式罗列；"
+                    "除引言贡献、变量定义、假说或算法步骤外，核心分析宜改写为连贯论证散文。"
+                ),
             )
         )
 
@@ -624,9 +1415,15 @@ def structure_findings(
     sentences: list[tuple[int, int]] = []
     for line_no, text, _ in blocks:
         for sentence in re.split(r"[。！？；]+", text):
-            length = len(re.sub(r"\s+", "", sentence))
-            if 12 <= length <= 120:
-                sentences.append((line_no, length))
+            compact_sent = re.sub(r"\s+", "", sentence)
+            length = len(compact_sent)
+            if not (12 <= length <= 120):
+                continue
+            cn_count = len(re.findall(r"[\u4e00-\u9fff]", compact_sent))
+            digit_count = sum(1 for ch in compact_sent if ch.isdigit())
+            if cn_count < 8 or digit_count > length * 0.35:
+                continue
+            sentences.append((line_no, length))
     for start in range(0, max(0, len(sentences) - 5)):
         window = sentences[start : start + 6]
         lengths = [length for _, length in window]
@@ -653,6 +1450,117 @@ def structure_findings(
     return findings
 
 
+SIGNIFICANCE_TAIL_RE = re.compile(
+    r"为[^。！？；\n]{2,52}提供(?:了)?[^。！？；\n]{0,10}"
+    r"(?:理论支撑|实践支撑|实证支撑|支撑|依据|基础|参考|借鉴|启示|条件)[。！？]?$"
+)
+MIN_SUBSTANTIVE_PARAGRAPH = 45
+SIGNIFICANCE_WINDOW = 5
+SIGNIFICANCE_CLUSTER_MIN = 3
+
+
+def significance_tail_cluster_findings(
+    path_label: str,
+    lines: list[str],
+    visible: list[str],
+    line_limit: int,
+) -> list[Finding]:
+    """Report windows where significance-support tails cluster as paragraph closers."""
+    findings: list[Finding] = []
+    window: list[tuple[int, str | None]] = []
+    section = None
+    for line_no, text, block_section in paragraph_blocks(visible, line_limit):
+        if block_section != section:
+            section = block_section
+            window = []
+        compact = re.sub(r"\s+", "", text)
+        if len(compact) < MIN_SUBSTANTIVE_PARAGRAPH:
+            continue
+        tail = SIGNIFICANCE_TAIL_RE.search(text.rstrip())
+        window.append((line_no, tail.group(0) if tail else None))
+        if len(window) > SIGNIFICANCE_WINDOW:
+            window.pop(0)
+        hits = [(hit_line, hit_text) for hit_line, hit_text in window if hit_text]
+        if len(hits) >= SIGNIFICANCE_CLUSTER_MIN:
+            hit_line, hit_text = hits[-1]
+            hit_lines = ", ".join(str(item[0]) for item in hits)
+            findings.append(
+                Finding(
+                    path=path_label,
+                    line=hit_line,
+                    column=1,
+                    severity="low",
+                    category="structure-review",
+                    pattern_id="significance-tail-cluster",
+                    match=hit_text,
+                    count=len(hits),
+                    excerpt=lines[hit_line - 1].strip()[:56],
+                    advice=(
+                        f"近窗口 {len(window)} 个实质段中 {len(hits)} 段以同类意义支撑句尾收束"
+                        f"（约第 {hit_lines} 行）；结合章节功能核对是否拔高或凑意义，"
+                        "单次命中不构成问题。"
+                    ),
+                )
+            )
+            window = []
+    return findings
+
+
+EXTERNAL_NOTE_TITLES = (
+    "待确认事项",
+    "需确认事项",
+    "待补充事项",
+    "需补充信息",
+    "待补充材料",
+    "风险提醒",
+    "核验提示",
+    "写作说明",
+    "材料缺口",
+)
+EXTERNAL_NOTE_PREFIX = re.compile(
+    r"^(?:#{1,6}\s*|[一二三四五六七八九十]+、|\d+[.、．]|第[一二三四五六七八九十百\d]+[章节部分]|[（(][一二三四五六七八九十\d]+[)）])\s*"
+)
+EXTERNAL_NOTE_BOUNDARY = "：:，,。（()）【】 \t"
+
+
+def unexpected_external_note_findings(
+    path_label: str,
+    visible: list[str],
+    delivery_mode: str,
+    line_limit: int,
+) -> list[Finding]:
+    """Flag production-note headings inside a final body delivered without them."""
+    if delivery_mode not in ("body-only", "body-with-suggestions"):
+        return []
+    for line_index, line in enumerate(visible[:line_limit]):
+        stripped = line.strip()
+        if not stripped:
+            continue
+        remainder = EXTERNAL_NOTE_PREFIX.sub("", stripped, count=1).strip()
+        remainder = re.sub(r"^[（(][一二三四五六七八九十\d]+[)）]\s*", "", remainder)
+        for title in EXTERNAL_NOTE_TITLES:
+            if not remainder.startswith(title):
+                continue
+            tail = remainder[len(title) :].strip()
+            if tail and tail[0] not in EXTERNAL_NOTE_BOUNDARY:
+                continue
+            return [
+                Finding(
+                    path=path_label,
+                    line=line_index + 1,
+                    column=1,
+                    severity="high",
+                    category="production-residue",
+                    pattern_id="unexpected-external-note",
+                    match=stripped,
+                    count=1,
+                    excerpt=stripped[:56],
+                    advice="只交付正文的终稿不应附带待确认、需补充、风险提醒等制作性说明；移出正文或并入正文后建议。",
+                )
+            ]
+    return []
+
+
 def unbalanced_findings(
     path_label: str,
     lines: list[str],
@@ -660,7 +1568,8 @@ def unbalanced_findings(
     line_limit: int,
 ) -> list[Finding]:
     findings: list[Finding] = []
-    text = "\n".join(visible[:line_limit])
+    cleaned_lines = [ENGLISH_APOSTROPHE.sub("'", line) for line in visible[:line_limit]]
+    text = "\n".join(cleaned_lines)
     pairs = (("“", "”"), ("‘", "’"), ("「", "」"), ("『", "』"), ("《", "》"), ("（", "）"), ("【", "】"), ("[", "]"))
     for opening, closing in pairs:
         opening_count = text.count(opening)
@@ -668,8 +1577,8 @@ def unbalanced_findings(
         if opening_count == closing_count:
             continue
         target = opening if opening_count > closing_count else closing
-        line_index = next((index for index, line in enumerate(visible[:line_limit]) if target in line), 0)
-        column = visible[line_index].find(target) if visible else 0
+        line_index = next((index for index, line in enumerate(cleaned_lines) if target in line), 0)
+        column = cleaned_lines[line_index].find(target) if cleaned_lines else 0
         findings.append(
             Finding(
                 path=path_label,
@@ -703,14 +1612,58 @@ def scan(
 
     if delivery_mode != "review-only":
         add_pattern_findings(findings, path_label, lines, visible, SEMANTIC_PATTERNS, line_limit)
+        findings.extend(vague_attribution_findings(path_label, lines, visible, line_limit))
+        findings.extend(paired_skeleton_findings(path_label, lines, visible, line_limit))
         findings.extend(frequency_findings(path_label, lines, visible, line_limit))
-    add_pattern_findings(findings, path_label, lines, visible, DELIVERY_PATTERNS, len(lines))
+        findings.extend(jargon_findings(path_label, lines, visible, line_limit))
+    if delivery_mode in ("body-only", "body-with-suggestions"):
+        add_pattern_findings(
+            findings,
+            path_label,
+            lines,
+            visible,
+            FINAL_BODY_PATTERNS,
+            line_limit,
+            exempt_limitations_ids=frozenset({"semicolon-defensive-tail", "protective-negative-inference"}),
+        )
+        findings.extend(
+            unexpected_external_note_findings(path_label, visible, delivery_mode, line_limit)
+        )
+    add_pattern_findings(findings, path_label, lines, visible, DELIVERY_PATTERNS, line_limit)
+    if line_limit < len(lines):
+        # Still guard against explicit AI-identity or thought-process leaks in suggestion appendices.
+        suggestion_guard = tuple(p for p in DELIVERY_PATTERNS if p[2] in ("model-identity", "thought-process"))
+        suggestion_findings: list[Finding] = []
+        add_pattern_findings(
+            suggestion_findings,
+            path_label,
+            lines[line_limit:],
+            visible[line_limit:],
+            suggestion_guard,
+            len(lines) - line_limit,
+        )
+        for item in suggestion_findings:
+            findings.append(
+                Finding(
+                    path=item.path,
+                    line=item.line + line_limit,
+                    column=item.column,
+                    severity=item.severity,
+                    category=item.category,
+                    pattern_id=item.pattern_id,
+                    match=item.match,
+                    count=item.count,
+                    excerpt=item.excerpt,
+                    advice=item.advice,
+                )
+            )
 
     if include_format:
-        add_pattern_findings(findings, path_label, lines, visible, FORMAT_PATTERNS, len(lines))
-        findings.extend(unbalanced_findings(path_label, lines, visible, len(lines)))
+        add_pattern_findings(findings, path_label, lines, visible, FORMAT_PATTERNS, line_limit)
+        findings.extend(unbalanced_findings(path_label, lines, visible, line_limit))
     if include_structure and delivery_mode != "review-only":
         findings.extend(structure_findings(path_label, lines, visible, line_limit))
+        findings.extend(significance_tail_cluster_findings(path_label, lines, visible, line_limit))
 
     unique: list[Finding] = []
     seen: set[tuple[str, int, int, str, str]] = set()
@@ -742,12 +1695,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--encoding", help="Encoding for plain-text inputs.")
     parser.add_argument("--json", action="store_true", help="Emit a JSON array of findings.")
     parser.add_argument("--format", action="store_true", help="Also report punctuation and format candidates.")
-    parser.add_argument("--structure", action="store_true", help="Also report repeated starts, overlap, and uniform rhythm.")
+    parser.add_argument(
+        "--structure",
+        action="store_true",
+        help="Also report repeated starts, overlap, uniform rhythm, and clustered significance tails.",
+    )
     parser.add_argument(
         "--delivery-mode",
         choices=DELIVERY_MODES,
         default="generic",
         help="Select final-body, body-with-suggestions, or review-output handling.",
+    )
+    parser.add_argument(
+        "--include-docx-notes",
+        action="store_true",
+        help="Also extract DOCX footnotes and endnotes.",
+    )
+    parser.add_argument(
+        "--include-docx-comments",
+        action="store_true",
+        help="Also extract DOCX marginal comments under a dedicated section.",
     )
     parser.add_argument("--strict", action="store_true", help="Return 1 when findings meet --fail-on; never rewrites.")
     parser.add_argument(
@@ -762,7 +1729,12 @@ def main(argv: list[str] | None = None) -> int:
     had_read_error = False
     for file_arg in args.files:
         try:
-            path_label, text = read_text(file_arg, args.encoding)
+            path_label, text = read_text(
+                file_arg,
+                args.encoding,
+                include_docx_notes=args.include_docx_notes,
+                include_docx_comments=args.include_docx_comments,
+            )
         except InputReadError as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             had_read_error = True
