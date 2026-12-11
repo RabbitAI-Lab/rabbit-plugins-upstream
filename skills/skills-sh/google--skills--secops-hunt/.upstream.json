@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/secops-hunt",
+  "repo": "google/skills",
+  "skillId": "secops-hunt",
+  "branch": "main",
+  "pushedAt": "2026-12-10T23:28:05Z",
+  "contentHash": "83d69e8c0fed224c3dc1c6243e830d132accc98cbda751c59b19f40cc50f37b5",
+  "fetchedAt": "2026-12-11T00:19:58.385Z"
+}

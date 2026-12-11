@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/inference-sh/skills/elevenlabs-stt",
+  "repo": "inference-sh/skills",
+  "skillId": "elevenlabs-stt",
+  "branch": "main",
+  "pushedAt": "2026-12-09T10:07:17Z",
+  "contentHash": "19263e98b269d3b0b7e6c01cfa6e4dcf7f7e0cc1d9685f1bde042ac8615afd37",
+  "fetchedAt": "2026-12-11T00:18:14.771Z"
+}

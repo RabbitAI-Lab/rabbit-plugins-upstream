@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-workload-identity",
+  "repo": "google/skills",
+  "skillId": "gke-workload-identity",
+  "branch": "main",
+  "pushedAt": "2026-12-10T23:28:05Z",
+  "contentHash": "f888d3a65eb20bca4c21e3f933d6c666ade4d5431b63ab4ffe7b4108c13d2630",
+  "fetchedAt": "2026-12-11T00:19:58.342Z"
+}

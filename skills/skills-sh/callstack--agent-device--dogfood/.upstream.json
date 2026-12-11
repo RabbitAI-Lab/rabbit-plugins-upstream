@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/callstack/agent-device/dogfood",
+  "repo": "callstack/agent-device",
+  "skillId": "dogfood",
+  "branch": "main",
+  "pushedAt": "2026-12-10T23:21:43Z",
+  "contentHash": "09925a582c82d514bcd9b2d2f351247692bc086c640f1ed10cde1156b84635f0",
+  "fetchedAt": "2026-12-11T00:18:52.952Z"
+}

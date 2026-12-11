@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/google-cloud-networking-observability",
+  "repo": "google/skills",
+  "skillId": "google-cloud-networking-observability",
+  "branch": "main",
+  "pushedAt": "2026-12-10T23:28:05Z",
+  "contentHash": "58e0c0250a77b06bcc9082dac286bef899a0dc80016d40b417a15ca44850741c",
+  "fetchedAt": "2026-12-11T00:19:57.293Z"
+}
