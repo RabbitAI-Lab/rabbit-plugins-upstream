@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/mdapi-conversion",
   "slug": "mdapi-conversion",
   "ownerHandle": null,
-  "version": "0.1.1",
-  "updatedAt": 1783540194527,
-  "contentHash": "b6e88f64a3565d50b30499b06878de8ac7cc2e377bce83322d8953554131f527",
-  "fetchedAt": "2026-07-26T18:17:54.095Z"
+  "version": "0.1.31",
+  "updatedAt": 1796940005743,
+  "contentHash": "223eb3cdfe620bb131627d0fd81a26f023b97b194bda053cff0643dfb2792fb6",
+  "fetchedAt": "2026-12-11T00:18:48.245Z"
 }

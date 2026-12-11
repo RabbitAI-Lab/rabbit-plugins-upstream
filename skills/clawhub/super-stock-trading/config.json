@@ -2,7 +2,7 @@
   "_comment": "超级股票操盘 Skill 配置文件。SKILL.md / scripts / daily_pipeline.py 均会读取本文件。首次使用请填入真实值或通过 scripts/install.sh 交互式生成。所有 API Key 字段为占位符，请勿提交真实密钥到公开仓库。",
   "skill": {
     "name": "super-stock-trading",
-    "version": "1.0.0",
+    "version": "1.2.0",
     "language": "zh-CN",
     "market": "A-Share",
     "entry": "SKILL.md"

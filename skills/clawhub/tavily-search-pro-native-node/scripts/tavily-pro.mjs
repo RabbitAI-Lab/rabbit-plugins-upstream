@@ -5,9 +5,9 @@
 // Requires Node 18+ (uses native fetch). Reads TAVILY_API_KEY from the process environment only.
 
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, appendFileSync } from "node:fs";
+import { closeSync, constants, existsSync, fstatSync, ftruncateSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, relative, resolve } from "node:path";
 
 const SEARCH_ENDPOINT = "https://api.tavily.com/search";
 const EXTRACT_ENDPOINT = "https://api.tavily.com/extract";
@@ -27,20 +27,65 @@ const DEFAULT_TTL = {
 const RETRY_MAX = 3;
 const RETRY_BASE_MS = 1000;
 const DEFAULT_TIMEOUT_MS = 30000;
+const MAX_TIMEOUT_MS = 120000; // Keep per-attempt timers within a useful, non-overflowing bound.
+const MAX_RETRY_WAIT_MS = 5000; // Retry-After cannot stall the caller indefinitely.
 
 // -------- utilities --------
 
+function redactSecret(text, secret) {
+  const value = String(text || "");
+  if (!secret) return value;
+  return value.split(secret).join("[redacted]");
+}
+
+function safeDiagnostic(value, secret, limit) {
+  let text;
+  try { text = typeof value === "string" ? value : JSON.stringify(value); }
+  catch { text = "unavailable error detail"; }
+  text = redactSecret(text, secret);
+  if (secret) text = text.split(JSON.stringify(secret).slice(1, -1)).join("[redacted]");
+  return redactSecret(text.replace(/[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/g, " "), secret).slice(0, limit);
+}
+
+function redactValue(value, secret) {
+  if (!secret) return value;
+  if (typeof value === "string") return redactSecret(value, secret);
+  if (Array.isArray(value)) return value.map((item) => redactValue(item, secret));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [redactSecret(key, secret), redactValue(item, secret)]));
+  }
+  return value;
+}
+
+function currentKey() { return (process.env.TAVILY_API_KEY || "").trim(); }
+function output(text) {
+  // JSON is redacted structurally before serialization; replacing serialized
+  // characters could corrupt JSON when a printable key contains punctuation.
+  process.stdout.write(text);
+}
+function validPayload(data, kind) {
+  const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
+  if (!record(data) || !Array.isArray(data.results) || !data.results.every(record)) return false;
+  return kind !== "extract" || data.failed_results === undefined || (Array.isArray(data.failed_results) && data.failed_results.every(record));
+}
+function checkedPayload(data, kind, key) {
+  if (!validPayload(data, kind)) die("invalid " + kind + " response shape");
+  return redactValue(data, key);
+}
+
 function die(msg, code = 1) {
-  process.stderr.write(`error: ${msg}\n`);
+  process.stderr.write(`error: ${safeDiagnostic(msg, currentKey(), 800)}\n`);
   process.exit(code);
 }
 
 function warn(msg) {
-  process.stderr.write(`warn: ${msg}\n`);
+  process.stderr.write(`warn: ${safeDiagnostic(msg, currentKey(), 800)}\n`);
 }
 
 function loadApiKey() {
-  const value = (process.env.TAVILY_API_KEY || "").trim();
+  const raw = process.env.TAVILY_API_KEY || "";
+  if (/[^\x20-\x7e]/.test(raw)) die("TAVILY_API_KEY must contain printable ASCII characters only");
+  const value = raw.trim();
   if (!value) die("TAVILY_API_KEY not set. Export it in the process environment.");
   warn("using TAVILY_API_KEY from env:TAVILY_API_KEY");
   return value;
@@ -67,27 +112,70 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+function isPrivateIpv4Literal(host) {
+  const m = String(host).match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (!m) return false;
+  const octets = m.slice(1).map(Number);
+  if (octets.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+  const [a, b] = octets;
+  if (a === 0) return true;
+  if (a === 10) return true;
+  if (a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  return false;
+}
+
+function ipv4FromMappedIpv6Host(host) {
+  const value = String(host).toLowerCase();
+  if (!value.startsWith("::ffff:")) return null;
+  const tail = value.slice("::ffff:".length);
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(tail)) return tail;
+  const m = tail.match(/^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
+  if (!m) return null;
+  const hi = Number.parseInt(m[1], 16);
+  const lo = Number.parseInt(m[2], 16);
+  if (hi > 0xffff || lo > 0xffff) return null;
+  return `${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`;
+}
+
 function isLocalOrPrivateUrl(raw) {
   let parsed;
   try { parsed = new URL(raw); } catch { return false; }
-  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.+$/, "");
   if (host === "localhost" || host.endsWith(".localhost")) return true;
+  if (host === "::" || host === "0:0:0:0:0:0:0:0") return true;
   if (host === "::1" || host === "0:0:0:0:0:0:0:1") return true;
+  const mappedIpv4 = ipv4FromMappedIpv6Host(host);
+  if (mappedIpv4 && isPrivateIpv4Literal(mappedIpv4)) return true;
   const ipv6Head = host.match(/^([0-9a-f]{1,4})(?::|$)/i)?.[1];
   if (ipv6Head) {
     const firstHextet = Number.parseInt(ipv6Head, 16);
     if (firstHextet >= 0xfc00 && firstHextet <= 0xfdff) return true;
     if (firstHextet >= 0xfe80 && firstHextet <= 0xfebf) return true;
   }
-  if (/^127\./.test(host) || /^10\./.test(host) || /^169\.254\./.test(host)) return true;
-  const m = host.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
-  if (m) {
-    const a = Number(m[1]);
-    const b = Number(m[2]);
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-  }
+  if (isPrivateIpv4Literal(host)) return true;
   return false;
+}
+
+function parseHttpUrlArg(raw) {
+  const value = String(raw);
+  if (/[\x00-\x20\x7f]/.test(value)) return { ok: false, reason: "invalid" };
+  if (value.includes("\\")) return { ok: false, reason: "invalid" };
+  if (!/^https?:\/\/(?!\/)/i.test(value)) return { ok: false, reason: "invalid" };
+  try {
+    const parsed = new URL(value);
+    if (parsed.username || parsed.password) return { ok: false, reason: "userinfo" };
+    const ok = (parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.hostname !== "";
+    return ok ? { ok: true, parsed } : { ok: false, reason: "invalid" };
+  } catch {
+    return { ok: false, reason: "invalid" };
+  }
+}
+
+function isHttpUrl(raw) {
+  return parseHttpUrlArg(raw).ok;
 }
 
 // -------- cache --------
@@ -102,61 +190,202 @@ function cachePath(key) {
   return join(CACHE_DIR, key + ".json");
 }
 
-function cacheRead(key, ttlSec) {
+function pathWithin(root, candidate) {
+  const rel = relative(resolve(root), resolve(candidate));
+  return rel === "" || (rel && !rel.startsWith("..") && !/^[A-Za-z]:[\\/]/.test(rel) && !rel.startsWith("\\") && !rel.startsWith("/"));
+}
+
+function samePath(a, b) {
+  const ar = resolve(a);
+  const br = resolve(b);
+  return process.platform === "win32" ? ar.toLowerCase() === br.toLowerCase() : ar === br;
+}
+
+function expectedCacheFileName(name) {
+  return /^[a-f0-9]{32}\.json$/.test(String(name));
+}
+
+function assertContainedDirSafe(dir, label) {
+  const homeRoot = resolve(homedir());
+  const intendedBase = resolve(homeRoot, ".openclaw", "cache", SKILL_DIR_NAME);
+  const intendedCache = resolve(intendedBase, "cache");
+  const resolvedDir = resolve(dir);
+  if (label === "usage log directory" && !samePath(BASE_DIR, intendedBase)) {
+    throw new Error("refusing usage log access: base path is not the intended skill cache path");
+  }
+  if (label === "cache directory" && !samePath(CACHE_DIR, intendedCache)) {
+    throw new Error("refusing cache access: cache path is not the intended skill cache path");
+  }
+  if (!pathWithin(homeRoot, resolvedDir)) throw new Error(`refusing persistent-state access: ${label} escapes home directory`);
+  const relParts = relative(homeRoot, resolvedDir).split(/[\\/]+/).filter(Boolean);
+  let cursor = homeRoot;
+  for (const part of relParts) {
+    cursor = join(cursor, part);
+    if (!existsSync(cursor)) continue;
+    const st = lstatSync(cursor);
+    if (st.isSymbolicLink()) throw new Error(`refusing persistent-state access: ${label} contains symlink indirection`);
+  }
+  if (!existsSync(resolvedDir)) mkdirSync(resolvedDir, { recursive: true });
+  const dirSt = lstatSync(resolvedDir);
+  if (!dirSt.isDirectory() || dirSt.isSymbolicLink()) throw new Error(`refusing persistent-state access: ${label} is not a normal directory`);
+  return true;
+}
+
+function assertCacheDirSafe() {
+  return assertContainedDirSafe(CACHE_DIR, "cache directory");
+}
+
+function assertUsageLogDirSafe() {
+  return assertContainedDirSafe(BASE_DIR, "usage log directory");
+}
+
+function assertContainedFileSafe(filePath, rootDir, expectedName, label) {
+  const resolvedFile = resolve(filePath);
+  const resolvedRoot = resolve(rootDir);
+  if (!pathWithin(resolvedRoot, resolvedFile)) throw new Error(`refusing ${label}: path escapes intended directory`);
+  if (expectedName && resolvedFile.split(/[\\/]+/).pop() !== expectedName) throw new Error(`refusing ${label}: unexpected filename`);
+  let st;
+  try { st = lstatSync(resolvedFile); }
+  catch (e) { if (e?.code !== "ENOENT") throw e; }
+  if (st) {
+    if (!st.isFile() || st.isSymbolicLink()) throw new Error(`refusing ${label}: target is not a normal file`);
+    const rootReal = realpathSync(resolvedRoot);
+    const fileReal = realpathSync(resolvedFile);
+    if (!pathWithin(rootReal, fileReal)) throw new Error(`refusing ${label}: target resolves outside intended directory`);
+  }
+  return true;
+}
+
+// Open the final filename exclusively on creation. O_NOFOLLOW protects the final
+// component on platforms that provide it; parent-directory races are not covered.
+function openRoutineWrite(filePath, label, append) {
+  const noFollow = constants.O_NOFOLLOW || 0;
+  const baseFlags = constants.O_WRONLY | noFollow | (append ? constants.O_APPEND : 0);
+  let fd;
+  try { fd = openSync(filePath, baseFlags | constants.O_CREAT | constants.O_EXCL, 0o600); }
+  catch (e) {
+    if (e?.code !== "EEXIST") throw e;
+    fd = openSync(filePath, baseFlags);
+  }
   try {
+    if (!fstatSync(fd).isFile()) throw new Error(`refusing ${label}: opened target is not a normal file`);
+    return fd;
+  } catch (e) {
+    closeSync(fd);
+    throw e;
+  }
+}
+
+function cacheRead(key, ttlSec) {
+  if (ttlSec === 0) return null;
+  try {
+    if (!expectedCacheFileName(key + ".json")) return null;
+    assertCacheDirSafe();
     const p = cachePath(key);
+    assertContainedFileSafe(p, CACHE_DIR, key + ".json", "cache read");
     const st = statSync(p);
     const ageMs = Date.now() - st.mtimeMs;
     if (ageMs > ttlSec * 1000) return null;
     return JSON.parse(readFileSync(p, "utf8"));
-  } catch {
+  } catch (e) {
+    if (e instanceof SyntaxError) warn(`cache read failed: ${e.message}`);
+    else if (e?.message?.startsWith?.("refusing ")) warn(e.message);
     return null;
   }
 }
 
 function cacheWrite(key, data) {
   try {
-    mkdirSync(CACHE_DIR, { recursive: true });
-    writeFileSync(cachePath(key), JSON.stringify(data), "utf8");
+    if (!expectedCacheFileName(key + ".json")) throw new Error("refusing cache write: unexpected cache key");
+    assertCacheDirSafe();
+    const p = cachePath(key);
+    assertContainedFileSafe(p, CACHE_DIR, key + ".json", "cache write");
+    const fd = openRoutineWrite(p, "cache write", false);
+    try {
+      ftruncateSync(fd, 0);
+      writeFileSync(fd, JSON.stringify(data), "utf8");
+    } finally { closeSync(fd); }
   } catch (e) {
     warn(`cache write failed: ${e.message}`);
   }
 }
 
-function cacheClear() {
-  try {
-    const entries = readdirSync(CACHE_DIR);
-    let n = 0;
-    for (const f of entries) {
-      if (f.endsWith(".json")) { rmSync(join(CACHE_DIR, f)); n++; }
-    }
-    return n;
-  } catch {
-    return 0;
+function assertCacheClearRootSafe() {
+  const homeRoot = resolve(homedir());
+  const intendedBase = resolve(homeRoot, ".openclaw", "cache", SKILL_DIR_NAME);
+  const intendedCache = resolve(intendedBase, "cache");
+  if (!samePath(BASE_DIR, intendedBase) || !samePath(CACHE_DIR, intendedCache)) {
+    die("refusing cache clear: cache path is not the intended skill cache path");
   }
+  if (!pathWithin(homeRoot, intendedCache)) die("refusing cache clear: cache path escapes home directory");
+  const relParts = relative(homeRoot, intendedCache).split(/[\\/]+/).filter(Boolean);
+  let cursor = homeRoot;
+  for (const part of relParts) {
+    cursor = join(cursor, part);
+    let st;
+    try { st = lstatSync(cursor); }
+    catch (e) { if (e?.code === "ENOENT") return false; throw e; }
+    if (st.isSymbolicLink()) die("refusing cache clear: cache path contains symlink indirection");
+  }
+  const cacheSt = lstatSync(CACHE_DIR);
+  if (!cacheSt.isDirectory() || cacheSt.isSymbolicLink()) die("refusing cache clear: cache path is not a normal directory");
+  return true;
+}
+
+function cacheClear() {
+  if (!assertCacheClearRootSafe()) return { deleted: 0, skipped: 0 };
+  const cacheReal = realpathSync(CACHE_DIR);
+  const entries = readdirSync(CACHE_DIR, { withFileTypes: true });
+  const deletions = [];
+  let skipped = 0;
+  for (const ent of entries) {
+    if (!expectedCacheFileName(ent.name)) { skipped++; continue; }
+    const target = join(CACHE_DIR, ent.name);
+    const st = lstatSync(target);
+    if (!ent.isFile() || st.isSymbolicLink()) die(`refusing cache clear: unexpected cache entry type for ${ent.name}`);
+    const targetReal = realpathSync(target);
+    if (!pathWithin(cacheReal, targetReal)) die(`refusing cache clear: cache entry resolves outside cache directory: ${ent.name}`);
+    deletions.push({ name: ent.name, target });
+  }
+  let deleted = 0;
+  for (const item of deletions) {
+    try {
+      rmSync(item.target);
+      deleted++;
+    } catch (e) {
+      die(`cache clear failed after deleting ${deleted} of ${deletions.length} cache entries: filesystem error ${/^[A-Z0-9_]{1,32}$/.test(e?.code) ? e.code : "UNKNOWN"}`);
+    }
+  }
+  return { deleted, skipped };
 }
 
 function cacheInfo() {
   try {
-    const entries = readdirSync(CACHE_DIR).filter(f => f.endsWith(".json"));
+    assertCacheDirSafe();
+    const entries = readdirSync(CACHE_DIR).filter(expectedCacheFileName);
     let totalBytes = 0;
     let oldest = Infinity;
     let newest = 0;
+    let count = 0;
     for (const f of entries) {
-      const st = statSync(join(CACHE_DIR, f));
+      const p = join(CACHE_DIR, f);
+      assertContainedFileSafe(p, CACHE_DIR, f, "cache info read");
+      const st = lstatSync(p);
+      if (!st.isFile() || st.isSymbolicLink()) throw new Error("refusing cache info read: target is not a normal file");
+      count++;
       totalBytes += st.size;
       if (st.mtimeMs < oldest) oldest = st.mtimeMs;
       if (st.mtimeMs > newest) newest = st.mtimeMs;
     }
     return {
       dir: CACHE_DIR,
-      count: entries.length,
+      count,
       bytes: totalBytes,
       oldestAgeMin: oldest === Infinity ? null : Math.floor((Date.now() - oldest) / 60000),
       newestAgeMin: newest === 0 ? null : Math.floor((Date.now() - newest) / 60000),
     };
-  } catch {
-    return { dir: CACHE_DIR, count: 0, bytes: 0, oldestAgeMin: null, newestAgeMin: null };
+  } catch (e) {
+    die(`cache info unavailable: ${e.message}`);
   }
 }
 
@@ -164,8 +393,11 @@ function cacheInfo() {
 
 function logUsage(entry) {
   try {
-    mkdirSync(BASE_DIR, { recursive: true });
-    appendFileSync(USAGE_LOG, JSON.stringify(entry) + "\n", "utf8");
+    assertUsageLogDirSafe();
+    assertContainedFileSafe(USAGE_LOG, BASE_DIR, "usage.log", "usage log write");
+    const fd = openRoutineWrite(USAGE_LOG, "usage log write", true);
+    try { writeFileSync(fd, JSON.stringify(redactValue(entry, currentKey())) + "\n", "utf8"); }
+    finally { closeSync(fd); }
   } catch (e) {
     warn(`usage log write failed: ${e.message}`);
   }
@@ -173,6 +405,12 @@ function logUsage(entry) {
 
 function readUsage(sinceMs) {
   try {
+    assertUsageLogDirSafe();
+    let st;
+    try { st = lstatSync(USAGE_LOG); }
+    catch (e) { if (e?.code === "ENOENT") return []; throw e; }
+    if (!st.isFile() || st.isSymbolicLink()) throw new Error("refusing usage log read: target is not a normal file");
+    assertContainedFileSafe(USAGE_LOG, BASE_DIR, "usage.log", "usage log read");
     const txt = readFileSync(USAGE_LOG, "utf8");
     const out = [];
     for (const line of txt.split(/\r?\n/)) {
@@ -184,8 +422,8 @@ function readUsage(sinceMs) {
       } catch { /* skip bad lines */ }
     }
     return out;
-  } catch {
-    return [];
+  } catch (e) {
+    die(`usage stats unavailable: ${e.message}`);
   }
 }
 
@@ -200,6 +438,7 @@ async function callWithBackoff(url, body, apiKey, { noRetry = false, timeoutMs =
     try {
       const resp = await fetch(url, {
         method: "POST",
+        redirect: "manual",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
@@ -207,8 +446,9 @@ async function callWithBackoff(url, body, apiKey, { noRetry = false, timeoutMs =
         body: JSON.stringify(body),
         signal: controller.signal,
       });
-      clearTimeout(timer);
+      if (resp.status >= 300 && resp.status < 400) return { ok: false, status: resp.status, detail: "redirect refused" };
       const text = await resp.text();
+      clearTimeout(timer);
       if (resp.ok) {
         try { return { ok: true, data: JSON.parse(text), status: resp.status }; }
         catch { return { ok: false, status: resp.status, detail: "invalid JSON from server" }; }
@@ -216,13 +456,16 @@ async function callWithBackoff(url, body, apiKey, { noRetry = false, timeoutMs =
       // Non-OK. Check if retryable.
       if (resp.status === 429 && i < attempts - 1) {
         const retryAfter = parseInt(resp.headers.get("retry-after") || "", 10);
-        const waitMs = !isNaN(retryAfter) ? retryAfter * 1000 : RETRY_BASE_MS * Math.pow(2, i);
+         const waitMs = Number.isSafeInteger(retryAfter) && retryAfter >= 0
+           ? Math.min(retryAfter * 1000, MAX_RETRY_WAIT_MS)
+           : RETRY_BASE_MS * Math.pow(2, i);
         await sleep(waitMs);
         continue;
       }
       let detail = text;
       try { const j = JSON.parse(text); detail = j.detail || j.error || text; } catch { /* plain text */ }
-      return { ok: false, status: resp.status, detail: String(detail).slice(0, 500), retryAfter: resp.headers.get("retry-after") };
+      const retryAfter = resp.headers.get("retry-after");
+      return { ok: false, status: resp.status, detail: safeDiagnostic(detail, apiKey, 500), retryAfter: retryAfter ? safeDiagnostic(retryAfter, apiKey, 80) : null };
     } catch (e) {
       clearTimeout(timer);
       lastErr = e;
@@ -230,15 +473,16 @@ async function callWithBackoff(url, body, apiKey, { noRetry = false, timeoutMs =
         await sleep(RETRY_BASE_MS * Math.pow(2, i));
         continue;
       }
-    }
+    } finally { clearTimeout(timer); }
   }
-  return { ok: false, status: 0, detail: `network error: ${lastErr?.message || "unknown"}` };
+  return { ok: false, status: 0, detail: `network error: ${safeDiagnostic(lastErr?.message || "unknown", apiKey, 500)}` };
 }
 
 async function callTavily(url, body, apiKey, options = {}) {
   if (process.env.TAVILY_PRO_SELFTEST === "1" && process.env.TAVILY_PRO_MOCK_JSON) {
-    try { return { ok: true, data: JSON.parse(process.env.TAVILY_PRO_MOCK_JSON), status: 200 }; }
-    catch { return { ok: false, status: 0, detail: "invalid TAVILY_PRO_MOCK_JSON" }; }
+    warn("MOCK TRANSPORT ACTIVE: Tavily response is an offline fixture, not a provider result");
+    try { return { ok: true, data: JSON.parse(process.env.TAVILY_PRO_MOCK_JSON), status: 200, mocked: true }; }
+    catch { return { ok: false, status: 0, detail: "invalid TAVILY_PRO_MOCK_JSON", mocked: true }; }
   }
   return callWithBackoff(url, body, apiKey, options);
 }
@@ -277,6 +521,12 @@ function consumeFlag(argv, name, hasValue) {
 function parsePositiveInt(value, label) {
   const n = Number(value);
   if (!Number.isInteger(n) || n < 1) die(`${label} must be a positive int`);
+  return n;
+}
+
+function parseBoundedTimeout(value) {
+  const n = parsePositiveInt(value, "--timeout-ms");
+  if (n > MAX_TIMEOUT_MS) die(`--timeout-ms must be 1-${MAX_TIMEOUT_MS}`);
   return n;
 }
 
@@ -327,7 +577,7 @@ function parseCommonSearchArgs(argv) {
         }
         case "--days": {
           const n = Number(v);
-          if (!Number.isInteger(n) || n < 1) die(`--days must be positive int`);
+          if (!Number.isInteger(n) || n < 1 || n > 365) die(`--days must be 1-365`);
           out.days = n; break;
         }
         case "--include":
@@ -340,7 +590,7 @@ function parseCommonSearchArgs(argv) {
           out.ttl = n; break;
         }
         case "--timeout-ms":
-          out.timeoutMs = parsePositiveInt(v, "--timeout-ms"); break;
+           out.timeoutMs = parseBoundedTimeout(v); break;
       }
       continue;
     }
@@ -355,7 +605,7 @@ function parseCommonSearchArgs(argv) {
 
 function formatSearchHuman(resp, args, elapsedMs, fromCache) {
   const lines = [];
-  lines.push(`Query: ${args.query}`);
+  lines.push(`Query: ${redactSecret(args.query, currentKey())}`);
   const meta = [`Topic: ${args.topic}`, `Depth: ${args.depth}`, `Results: ${(resp.results || []).length}/${args.max}`];
   if (fromCache) meta.push("cache: hit");
   lines.push(meta.join(" - "));
@@ -382,7 +632,7 @@ function formatSearchHuman(resp, args, elapsedMs, fromCache) {
   if (fromCache) parts.push("cached (0 credits)");
   else if (resp.response_time) parts.push(`api ${resp.response_time}s`);
   lines.push(`- ${parts.join(" - ")}`);
-  return asciiSafe(lines.join("\n"));
+  return redactSecret(asciiSafe(lines.join("\n")), currentKey());
 }
 
 async function cmdSearch(argv) {
@@ -407,13 +657,14 @@ async function cmdSearch(argv) {
   const key = cacheKey("search", body);
 
   if (!args.noCache) {
-    const cached = cacheRead(key, ttl);
+    const rawCached = cacheRead(key, ttl);
+    const cached = rawCached === null ? null : checkedPayload(rawCached, "search", apiKey);
     if (cached) {
       if (!args.noLog) {
         logUsage({ ts: Date.now(), kind: "search", query: args.query, depth: args.depth, topic: args.topic, cached: true, credits: 0 });
       }
-      if (args.json) { process.stdout.write(JSON.stringify(cached, null, 2) + "\n"); return; }
-      process.stdout.write(formatSearchHuman(cached, args, 0, true) + "\n");
+      if (args.json) { output(JSON.stringify(cached, null, 2) + "\n"); return; }
+      output(formatSearchHuman(cached, args, 0, true) + "\n");
       return;
     }
   }
@@ -424,21 +675,26 @@ async function cmdSearch(argv) {
 
   if (!result.ok) {
     if (!args.noLog) {
-      logUsage({ ts: Date.now(), kind: "search", query: args.query, depth: args.depth, topic: args.topic, cached: false, credits: 0, error: result.status });
+       logUsage({ ts: Date.now(), kind: "search", query: args.query, depth: args.depth, topic: args.topic, cached: false, credits: 0, error: result.status || "network" });
     }
     const retryHint = result.retryAfter ? ` (retry-after: ${result.retryAfter}s)` : "";
     die(`HTTP ${result.status}${retryHint}: ${result.detail}`);
   }
 
-  if (!args.noCache) cacheWrite(key, result.data);
+  if (!validPayload(result.data, "search")) {
+    if (!args.noLog) logUsage({ ts: Date.now(), kind: "search", query: args.query, depth: args.depth, topic: args.topic, cached: false, credits: 0, error: "invalid response shape" });
+    die("invalid search response shape");
+  }
+  result.data = checkedPayload(result.data, "search", apiKey);
+  if (!args.noCache && !result.mocked) cacheWrite(key, result.data);
 
   const credits = args.depth === "advanced" ? 2 : 1;
-  if (!args.noLog) {
+  if (!args.noLog && !result.mocked) {
     logUsage({ ts: Date.now(), kind: "search", query: args.query, depth: args.depth, topic: args.topic, cached: false, credits });
   }
 
-  if (args.json) { process.stdout.write(JSON.stringify(result.data, null, 2) + "\n"); return; }
-  process.stdout.write(formatSearchHuman(result.data, args, elapsed, false) + "\n");
+  if (args.json) { output(JSON.stringify(result.data, null, 2) + "\n"); return; }
+  output(formatSearchHuman(result.data, args, elapsed, false) + "\n");
 }
 
 // -------- subcommand: extract --------
@@ -465,7 +721,7 @@ function formatExtractHuman(resp, urls, elapsedMs, fromCache) {
   const parts = [`elapsed ${elapsedMs}ms`];
   if (fromCache) parts.push("cached (0 credits)");
   lines.push(`- ${parts.join(" - ")}`);
-  return asciiSafe(lines.join("\n"));
+  return redactSecret(asciiSafe(lines.join("\n")), currentKey());
 }
 
 function parseExtractArgs(argv) {
@@ -494,7 +750,7 @@ function parseExtractArgs(argv) {
       continue;
     }
     if (a === "--timeout-ms") {
-      out.timeoutMs = parsePositiveInt(flagValue(argv, i, a), "--timeout-ms");
+       out.timeoutMs = parseBoundedTimeout(flagValue(argv, i, a));
       i++;
       continue;
     }
@@ -516,8 +772,12 @@ async function cmdExtract(argv) {
 
   if (urls.length === 0) die(`extract needs at least one URL. Example: tavily-pro.mjs extract https://example.com`);
   for (const u of urls) {
-    if (!/^https?:\/\//i.test(u)) die(`invalid URL: ${u}`);
-    if (isLocalOrPrivateUrl(u)) die(`refusing local/private URL for Tavily extract: ${u}`);
+    const parsedUrl = parseHttpUrlArg(u);
+    if (!parsedUrl.ok) {
+      if (parsedUrl.reason === "userinfo") die("credential-bearing URLs are not allowed for Tavily extract");
+      die("invalid URL");
+    }
+    if (isLocalOrPrivateUrl(u)) die("refusing local/private URL for Tavily extract");
   }
 
   const apiKey = loadApiKey();
@@ -525,11 +785,12 @@ async function cmdExtract(argv) {
   const key = cacheKey("extract", body);
 
   if (!noCache) {
-    const cached = cacheRead(key, ttl);
+    const rawCached = cacheRead(key, ttl);
+    const cached = rawCached === null ? null : checkedPayload(rawCached, "extract", apiKey);
     if (cached) {
       if (!noLog) logUsage({ ts: Date.now(), kind: "extract", urls, depth: extractDepth, cached: true, credits: 0 });
-      if (json) { process.stdout.write(JSON.stringify(cached, null, 2) + "\n"); return; }
-      process.stdout.write(formatExtractHuman(cached, urls, 0, true) + "\n");
+      if (json) { output(JSON.stringify(cached, null, 2) + "\n"); return; }
+      output(formatExtractHuman(cached, urls, 0, true) + "\n");
       return;
     }
   }
@@ -539,20 +800,25 @@ async function cmdExtract(argv) {
   const elapsed = Date.now() - started;
 
   if (!result.ok) {
-    if (!noLog) logUsage({ ts: Date.now(), kind: "extract", urls, depth: extractDepth, cached: false, credits: 0, error: result.status });
+     if (!noLog) logUsage({ ts: Date.now(), kind: "extract", urls, depth: extractDepth, cached: false, credits: 0, error: result.status || "network" });
     const retryHint = result.retryAfter ? ` (retry-after: ${result.retryAfter}s)` : "";
     die(`HTTP ${result.status}${retryHint}: ${result.detail}`);
   }
 
-  if (!noCache) cacheWrite(key, result.data);
+  if (!validPayload(result.data, "extract")) {
+    if (!noLog) logUsage({ ts: Date.now(), kind: "extract", urls, depth: extractDepth, cached: false, credits: 0, error: "invalid response shape" });
+    die("invalid extract response shape");
+  }
+  result.data = checkedPayload(result.data, "extract", apiKey);
+  if (!noCache && !result.mocked) cacheWrite(key, result.data);
 
-  // Tavily extract: 1 credit per 5 URLs (basic), 2 per 5 (advanced).
+  // Local estimate, not provider billing: 1 credit per 5 requested URLs (basic), 2 per 5 (advanced).
   const rawCredits = extractDepth === "advanced" ? 2 : 1;
   const credits = Math.ceil(urls.length / 5) * rawCredits;
-  if (!noLog) logUsage({ ts: Date.now(), kind: "extract", urls, depth: extractDepth, cached: false, credits });
+  if (!noLog && !result.mocked) logUsage({ ts: Date.now(), kind: "extract", urls, depth: extractDepth, cached: false, credits });
 
-  if (json) { process.stdout.write(JSON.stringify(result.data, null, 2) + "\n"); return; }
-  process.stdout.write(formatExtractHuman(result.data, urls, elapsed, false) + "\n");
+  if (json) { output(JSON.stringify(result.data, null, 2) + "\n"); return; }
+  output(formatExtractHuman(result.data, urls, elapsed, false) + "\n");
 }
 
 // -------- subcommand: stats --------
@@ -586,7 +852,7 @@ function cmdStats(argv) {
     }, 0),
   };
 
-  if (jsonOut) { process.stdout.write(JSON.stringify(summary, null, 2) + "\n"); return; }
+  if (jsonOut) { output(JSON.stringify(summary, null, 2) + "\n"); return; }
 
   const hitRate = summary.total_calls ? Math.round(100 * summary.cache_hits / summary.total_calls) : 0;
   const lines = [];
@@ -600,7 +866,7 @@ function cmdStats(argv) {
   lines.push(`Errors:             ${summary.errors}`);
   lines.push(`Estimated credits used: ${summary.credits_used}`);
   lines.push(`Est. credits avoided by cache: ${summary.estimated_credits_avoided_by_cache}`);
-  process.stdout.write(lines.join("\n") + "\n");
+  output(lines.join("\n") + "\n");
 }
 
 // -------- subcommand: cache --------
@@ -608,17 +874,24 @@ function cmdStats(argv) {
 function cmdCache(argv) {
   const sub = argv[0] || "info";
   if (sub === "clear") {
-    rejectLeftovers(argv.slice(1), "cache clear");
-    const n = cacheClear();
-    process.stdout.write(`cleared ${n} cache entries from ${CACHE_DIR}\n`);
+    const flags = argv.slice(1);
+    rejectLeftovers(flags.filter(arg => arg !== "--confirm-cache-clear"), "cache clear");
+    if (flags.length !== 1 || flags[0] !== "--confirm-cache-clear") {
+      die("cache clear requires exactly one --confirm-cache-clear flag after human approval; flag acknowledges intent, not authenticated approval");
+    }
+    let result;
+    try { result = cacheClear(); }
+    catch (e) { die(`cache clear unavailable: filesystem error ${/^[A-Z0-9_]{1,32}$/.test(e?.code) ? e.code : "UNKNOWN"}`); }
+    const skipped = result.skipped ? ` (skipped ${result.skipped} non-cache entries)` : "";
+    output(`cleared ${result.deleted} cache entries from ${CACHE_DIR}${skipped}\n`);
     return;
   }
   if (sub === "info") {
     const info = cacheInfo();
     const { value: jsonOut, rest } = consumeFlag(argv.slice(1), "--json", false);
     rejectLeftovers(rest, "cache info");
-    if (jsonOut) { process.stdout.write(JSON.stringify(info, null, 2) + "\n"); return; }
-    process.stdout.write(
+    if (jsonOut) { output(JSON.stringify(info, null, 2) + "\n"); return; }
+    output(
       `Cache dir:   ${info.dir}\n` +
       `Entries:     ${info.count}\n` +
       `Total size:  ${(info.bytes / 1024).toFixed(1)} KB\n` +
@@ -633,23 +906,25 @@ function cmdCache(argv) {
 // -------- help --------
 
 function showHelp() {
-  process.stdout.write(
+  output(
     "Tavily Pro - research-grade web search\n" +
     "\n" +
     "Usage: tavily-pro.mjs <subcommand> [flags] [args...]\n" +
+    "Note: search/extract require TAVILY_API_KEY and send queries/URLs to Tavily.\n" +
     "\n" +
     "Subcommands:\n" +
     "  search \"query\"       Search the web via Tavily\n" +
     "  extract <url> ...    Extract clean content from one or more URLs\n" +
     "  stats                Show usage stats from the log\n" +
-    "  cache [info]|clear   Inspect or wipe the response cache; clear is local deletion\n" +
+    "  cache [info]|clear   Inspect or clear cached responses (local deletion)\n" +
+    "    clear --confirm-cache-clear  Required opt-in after human approval; does not authenticate approval\n" +
     "  help                 Show this message\n" +
     "\n" +
     "Search flags:\n" +
     "  --topic general|news     (default general)\n" +
-    "  --depth basic|advanced   (default basic; advanced = 2 credits)\n" +
+    "  --depth basic|advanced   (default basic; advanced = 2 estimated credits locally, not provider billing)\n" +
     "  --max N                  (1-20, default 5)\n" +
-    "  --days N                 (news only, default 7)\n" +
+    "  --days N                 (news only, 1-365, default 7)\n" +
     "  --include a,b,c          domains to include\n" +
     "  --exclude a,b,c          domains to exclude\n" +
     "  --raw-content            include full page text per result\n" +
@@ -657,13 +932,13 @@ function showHelp() {
     "Extract flags:\n" +
     "  --depth basic|advanced   (default basic)\n" +
     "\n" +
-    "Shared flags:\n" +
-    "  --json                   raw JSON output\n" +
+    "Search/extract flags:\n" +
+    "  --json                   raw JSON output (also supported by stats and cache info)\n" +
     "  --no-cache               skip cache lookup and don't write cache\n" +
     "  --no-log                 skip writing usage log\n" +
     "  --no-retry               don't retry on 429/network error\n" +
     "  --ttl SECONDS            override cache TTL; 0 disables cache reads but still writes fresh responses\n" +
-    "  --timeout-ms N           per-attempt network timeout (default 30000)\n" +
+    "  --timeout-ms N           per-attempt network timeout (1-120000, default 30000)\n" +
     "\n" +
     "Stats flags:\n" +
     "  --days N                 look back N days (default 30)\n" +
@@ -681,7 +956,9 @@ async function main() {
     return;
   }
   switch (sub) {
-    case "search":  await cmdSearch(rest);  break;
+    case "search":
+      if (rest.includes("-h") || rest.includes("--help")) die("search help flags are not supported; use the help subcommand");
+      await cmdSearch(rest); break;
     case "extract": await cmdExtract(rest); break;
     case "stats":   cmdStats(rest);         break;
     case "cache":   cmdCache(rest);         break;

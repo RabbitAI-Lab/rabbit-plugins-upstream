@@ -1,44 +1,55 @@
-## Description: <br>
-Google Calendar helps agents list calendars and events, create, update, delete, search, and quick-add events, manage recurrence, Google Meet links, attendees, and check free/busy availability through AgentPMT-hosted remote tool calls. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Google Calendar helps agents manage calendars, schedule and update events, quick-add natural language events, invite attendees, add Google Meet links, and check free/busy availability through AgentPMT-hosted remote tool calls.
 
-## Publisher: <br>
-[agentpmt](https://clawhub.ai/user/agentpmt) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[agentpmt](https://clawhub.ai/user/agentpmt)
 
-## Use Case: <br>
-External users and agents use this skill to manage Google Calendar schedules through AgentPMT, including meeting creation, updates, cancellation, attendee coordination, recurrence, Google Meet links, and availability checks. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: The skill can read calendar details and create, update, or delete events through AgentPMT. <br>
-Mitigation: Install only when comfortable granting Google Calendar permissions through AgentPMT, and require the agent to show the target event before making changes. <br>
-Risk: Deleting events, changing attendees, changing recurrence, or sending notifications can affect other participants. <br>
-Mitigation: Require explicit confirmation before deletion, attendee changes, recurrence changes, or notification-sending actions. <br>
+## Use Case:
 
+Developers and agent builders use this skill to connect agents to Google Calendar workflows such as finding meeting times, creating recurring meetings, updating events, adding attendees, and checking availability before booking.
 
-## Reference(s): <br>
-- [ClawHub Skill Page](https://clawhub.ai/agentpmt/skills/google-calendar) <br>
-- [AgentPMT Marketplace Page](https://www.agentpmt.com/marketplace/google-calendar) <br>
-- [Action Schema](artifact/schema.md) <br>
-- [AgentPMT Account MCP/REST Setup](https://clawhub.ai/agentpmt/agentpmt-account-mcp-rest-api-setup) <br>
-- [What Is AgentPMT](https://clawhub.ai/agentpmt/what-is-agentpmt) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [API Calls, JSON, Configuration instructions, Guidance] <br>
-**Output Format:** [Markdown instructions with JSON request examples] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Requires a Google OAuth connection with calendar permissions through AgentPMT; returned JSON is treated as the source of truth for tool calls.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-1.0.0 (source: frontmatter and server release evidence) <br>
+Risk: The skill can create, update, delete, quick-add, invite attendees to, and send notifications for calendar events through AgentPMT.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Review event details and notification settings before executing calendar-changing actions.
+
+Risk: Using the skill requires granting Google Calendar access through AgentPMT.
+
+Mitigation: Install only when the user is comfortable granting that access and prefer pinned or ClawHub-reviewed setup paths.
+
+## Reference(s):
+
+- [ClawHub Google Calendar skill page](https://clawhub.ai/agentpmt/skills/google-calendar)
+- [AgentPMT Google Calendar marketplace page](https://www.agentpmt.com/marketplace/google-calendar)
+- [Google Calendar schema](artifact/schema.md)
+
+## Skill Output:
+
+**Output Type(s):** [guidance, configuration, API calls]
+
+**Output Format:** [Markdown instructions with JSON tool-call examples and schema references]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [Remote calls return JSON responses from the Google Calendar integration.]
+
+## Skill Version(s):
+
+1.0.0 (source: frontmatter and server release evidence)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.
