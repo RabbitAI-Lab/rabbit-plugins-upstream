@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/dynamo-find-serving-recipe",
+  "identifier": "NVIDIA/skills/skills/dynamo-find-serving-recipe",
+  "repo": "NVIDIA/skills",
+  "path": "skills/dynamo-find-serving-recipe",
+  "branch": "main",
+  "pushedAt": "2026-12-10T22:00:06Z",
+  "contentHash": "417c648137a6b88edb990ab82ebd0993faa1eaed19d72a4114f37b6b4fb9c700",
+  "fetchedAt": "2026-12-11T00:18:12.542Z"
+}

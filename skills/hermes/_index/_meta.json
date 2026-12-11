@@ -2,16 +2,15 @@
   "source": "hermes",
   "url": "https://hermes-agent.nousresearch.com/docs/api/skills-index.json",
   "version": 1,
-  "generated_at": "2026-07-20T18:55:15.264264+00:00",
-  "skill_count": 90605,
+  "generated_at": "2026-12-10T18:32:27.330734+00:00",
+  "skill_count": 107771,
   "bySource": {
-    "browse-sh": 440,
-    "claude-marketplace": 1,
-    "clawhub": 69150,
-    "github": 438,
+    "browse-sh": 479,
+    "clawhub": 87021,
+    "github": 1242,
     "lobehub": 505,
-    "official": 104,
-    "skills.sh": 19967
+    "official": 141,
+    "skills.sh": 18383
   },
-  "fetchedAt": "2026-07-26T17:03:49.612Z"
+  "fetchedAt": "2026-12-11T00:18:02.841Z"
 }

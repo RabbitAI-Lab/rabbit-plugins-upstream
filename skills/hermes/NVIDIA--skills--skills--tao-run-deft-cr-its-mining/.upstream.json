@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-run-deft-cr-its-mining",
+  "identifier": "NVIDIA/skills/skills/tao-run-deft-cr-its-mining",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-run-deft-cr-its-mining",
+  "branch": "main",
+  "pushedAt": "2026-12-10T22:00:06Z",
+  "contentHash": "56a9bea55fb7972aba9e339272e8c870787d20f94d55a8daef51dfcaebc62d8c",
+  "fetchedAt": "2026-12-11T00:18:12.754Z"
+}

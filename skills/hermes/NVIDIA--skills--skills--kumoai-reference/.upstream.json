@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/kumoai-reference",
+  "identifier": "NVIDIA/skills/skills/kumoai-reference",
+  "repo": "NVIDIA/skills",
+  "path": "skills/kumoai-reference",
+  "branch": "main",
+  "pushedAt": "2026-12-10T22:00:06Z",
+  "contentHash": "755c0bd3c5f7ab082d7b68794bf420d2d8e91b6dea5f9be2d5f412a65a5f1266",
+  "fetchedAt": "2026-12-11T00:18:12.594Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/edge-llm-benchmark-performance",
+  "identifier": "NVIDIA/skills/skills/edge-llm-benchmark-performance",
+  "repo": "NVIDIA/skills",
+  "path": "skills/edge-llm-benchmark-performance",
+  "branch": "main",
+  "pushedAt": "2026-12-10T22:00:06Z",
+  "contentHash": "66f079042c7739b49dae6e7fa6ed04b74cb157a001aea6e52a4fb62ec12b70e6",
+  "fetchedAt": "2026-12-11T00:18:12.549Z"
+}

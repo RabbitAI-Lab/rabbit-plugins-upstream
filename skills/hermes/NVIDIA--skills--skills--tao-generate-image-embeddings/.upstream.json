@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-generate-image-embeddings",
+  "identifier": "NVIDIA/skills/skills/tao-generate-image-embeddings",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-generate-image-embeddings",
+  "branch": "main",
+  "pushedAt": "2026-12-10T22:00:06Z",
+  "contentHash": "2ea829360afc8667e5f9d211e15602af92ad6042c53a21fb46beff978708e5f5",
+  "fetchedAt": "2026-12-11T00:18:12.735Z"
+}

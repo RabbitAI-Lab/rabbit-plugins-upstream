@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-run-dinov3-ssl-deft",
+  "identifier": "NVIDIA/skills/skills/tao-run-dinov3-ssl-deft",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-run-dinov3-ssl-deft",
+  "branch": "main",
+  "pushedAt": "2026-12-10T22:00:06Z",
+  "contentHash": "dd4074ef37c1af3f1e9023df4456a23d41d39bfed6e592280b84d72dbbd2d353",
+  "fetchedAt": "2026-12-11T00:18:12.763Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/qdrant/skills/tree/main/skills/qdrant-search-quality",
+  "identifier": "qdrant/skills/skills/qdrant-search-quality",
+  "repo": "qdrant/skills",
+  "path": "skills/qdrant-search-quality",
+  "branch": "main",
+  "pushedAt": "2026-12-10T16:39:35Z",
+  "contentHash": "503fdcb14681b4483b2c42f2386ac5d252e476fb0ce7e55f144fb4fa2ba44864",
+  "fetchedAt": "2026-12-11T00:18:06.447Z"
+}

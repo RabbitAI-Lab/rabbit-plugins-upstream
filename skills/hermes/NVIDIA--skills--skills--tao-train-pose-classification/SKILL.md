@@ -4,7 +4,7 @@ description: Pose classification using ST-GCN (Spatial Temporal Graph Convolutio
   into action categories from pose-keypoint data. Use when training, evaluating, exporting, or running inference for a TAO
   pose-classification model. Trigger phrases include "train pose classification", "skeleton action recognition", "ST-GCN",
   "keypoint sequence classifier".
-license: Apache-2.0
+license: Apache-2.0 AND CC-BY-4.0
 compatibility: Requires docker + nvidia-container-toolkit.
 metadata:
   version: "0.1.0"
@@ -17,19 +17,81 @@ tags:
 
 # Pose Classification
 
+> **Standalone install?** If this session was not initialized by the TAO skill bank plugin, run the `tao-setup` skill first (host preflight, credentials, cross-skill discovery).
+
 Pose classification using ST-GCN (Spatial Temporal Graph Convolutional Network). Classifies skeleton sequences into action categories from pose keypoint data.
 
 Typically trained from scratch on skeleton data.
 
 The packaged PyTorch Pose Classification CLI supports `dataset_convert`, `train`, `evaluate`, `export`, and `inference`. `dataset_convert` is conditional: run it only when the input is raw DeepStream BodyPose JSON. If the dataset is already converted to TAO-ready `.npy` / `.pkl` files, start directly with `train` on those files and mark dataset conversion as `not run: preconverted dataset provided` in validation reports. This model does not expose deploy, prune, quantize, or standalone retrain actions. Resume/retrain behavior uses `pose_classification train -e ...` with `train.resume_training_checkpoint_path` populated.
 
+## Quick Start (docker run)
+
+Docker-native launch — no TAO SDK and no Python on the host. Use the local
+Docker/platform skill instead when it gives a stricter environment-specific
+command (non-root UID mapping, cache redirects, remote daemons).
+
+```bash
+TAO_PYT_IMAGE_DEFAULT=nvcr.io/nvidia/tao/tao-toolkit:7.3.0-pyt  # versions-key: images.tao_toolkit.pyt
+TAO_PYT_IMAGE="${TAO_PYT_IMAGE:-$TAO_PYT_IMAGE_DEFAULT}"
+RUN_ROOT="${RUN_ROOT:-$PWD}"
+DOCKER_COMMON=(
+  --rm --gpus all --shm-size=8g
+  --shm-size=8g
+  --ulimit memlock=-1
+  --ulimit stack=67108864
+  -v "$RUN_ROOT/data:/data:ro"
+  -v "$RUN_ROOT/specs:/specs:ro"
+  -v "$RUN_ROOT/results:/results"
+)
+```
+
+Dataset convert:
+
+```bash
+docker run "${DOCKER_COMMON[@]}" "$TAO_PYT_IMAGE" \
+  pose_classification dataset_convert -e /specs/dataset_convert.yaml
+```
+
+Train:
+
+```bash
+docker run "${DOCKER_COMMON[@]}" "$TAO_PYT_IMAGE" \
+  pose_classification train -e /specs/train.yaml
+```
+
+Evaluate:
+
+```bash
+docker run "${DOCKER_COMMON[@]}" "$TAO_PYT_IMAGE" \
+  pose_classification evaluate -e /specs/evaluate.yaml
+```
+
+Inference:
+
+```bash
+docker run "${DOCKER_COMMON[@]}" "$TAO_PYT_IMAGE" \
+  pose_classification inference -e /specs/inference.yaml
+```
+
+Export:
+
+```bash
+docker run "${DOCKER_COMMON[@]}" "$TAO_PYT_IMAGE" \
+  pose_classification export -e /specs/export.yaml
+```
+
+Every action takes its spec with `-e`; `results_dir` is set in the spec or
+overridden on the command line. Mount any pretrained-weights directory the spec
+references, and keep every in-container path consistent across actions.
+
 ## Dataclass Schemas
 
-Generated TAO Core schemas are packaged in `schemas/<action>.schema.json`, with `schemas/manifest.json` listing available actions. Each generated schema also emits `references/spec_template_<action>.yaml` from the schema top-level `default` field. AutoML enablement is declared at the model layer in `references/skill_info.yaml` via `automl_enabled`. Runnable AutoML still requires `schemas/train.schema.json` and `references/spec_template_train.yaml` to exist and parse. Use the packaged train schema for `automl_default_parameters`, `automl_disabled_parameters`, defaults, min/max bounds, enums, option weights, math conditions, dependencies, and popular parameters. Do not expect `~/tao-core` at runtime; maintainers regenerate schemas/templates before packaging the skill bank.
+Generated TAO Core schemas are packaged in `schemas/<action>.schema.json`, with `schemas/manifest.json` listing available actions. Each generated schema also emits `references/spec_template_<action>.yaml` from the schema top-level `default` field. AutoML enablement is declared at the model layer in `references/skill_info.yaml` via `automl_enabled`. Runnable AutoML for an action requires `schemas/<action>.schema.json` and `references/spec_template_<action>.yaml` to exist and parse. Use the packaged selected-action schema for `automl_default_parameters`, `automl_disabled_parameters`, defaults, min/max bounds, enums, option weights, math conditions, dependencies, and popular parameters. Do not expect `~/tao-core` at runtime; maintainers regenerate schemas/templates before packaging the skill bank.
 
 ## Train Action Policy
 
-This model is AutoML-enabled at the model layer. Before handling any train-stage request, read `references/skill_info.yaml` and resolve the run override from either an explicit `automl_policy` value or the user's workflow request. Use `automl_policy: on` by default and only expose `on` / `off` in new launch prompts. Treat phrases like "turn off AutoML", "disable AutoML", "no HPO", or "plain training" as `automl_policy: off` for this run only. When `automl_policy: on`, `automl_enabled: true`, and both `schemas/train.schema.json` and `references/spec_template_train.yaml` are packaged, route the train action through `tao-skill-bank:tao-run-automl` by default with this model's `skill_dir`. Preserve workflow/application overrides for datasets, specs, output directories, GPU/platform settings, parent checkpoints, and `automl_policy`. Use direct model training only when `automl_policy: off` or the packaged train schema/template is missing; in the missing-schema case, report that AutoML is enabled but not runnable for this model until schemas are generated.
+This model is AutoML-enabled at the model layer. Before handling any train-stage request, read `references/skill_info.yaml` and resolve the run override from either an explicit `automl_policy` value or the user's workflow request. Use `automl_policy: on` by default and only expose `on` / `off` in new launch prompts. Treat phrases like "turn off AutoML", "disable AutoML", "no HPO", or "plain training" as `automl_policy: off` for this run only. When `automl_policy: on`, `automl_enabled: true`, and both `schemas/train.schema.json` and `references/spec_template_train.yaml` are packaged, route the train action through `nvidia-tao-toolkit:tao-run-automl` by default with this model's `skill_dir`. Preserve workflow/application overrides for datasets, specs, output directories, GPU/platform settings, parent checkpoints, and `automl_policy`. Use direct model training only when `automl_policy: off` or the packaged train schema/template is missing; in the missing-schema case, report that AutoML is enabled but not runnable for this model until schemas are generated.
 
 Non-train actions such as `evaluate`, `inference`, `export`, and deploy flows stay in this model skill. The per-run `automl_policy` override does not change model metadata.
 
@@ -37,7 +99,10 @@ Non-train actions such as `evaluate`, `inference`, `export`, and deploy flows st
 
 - **Dataset type:** pose_classification
 - **Formats:** default
-- **Monitoring metric:** val_loss
+- **AutoML training metric:** `val_loss`, with `direction=minimize`
+- **Standalone evaluation metric:** `accuracy`, with `direction=maximize`. Use
+  `val_loss` to rank train-stage AutoML recommendations and use `accuracy` only
+  to verify that the selected checkpoint loads and evaluates successfully.
 
 ### Per-Action Dataset Requirements
 
@@ -137,7 +202,7 @@ Dataset conversion is optional for Pose Classification. Run `pose_classification
 
 ## Eval Dataset
 
-Optional. Validation data is provided alongside training as val_data.npy / val_label.pkl. TAO training emits `val_loss` as the TensorBoard validation scalar for this model; use `val_loss` with minimize direction for AutoML selection unless a custom evaluation hook supplies a different metric.
+Optional. Validation data is provided alongside training as val_data.npy / val_label.pkl. TAO training emits `val_loss` as the TensorBoard validation scalar for this model; use `val_loss` with minimize direction for AutoML selection unless a custom evaluation hook supplies a different metric. The standalone evaluate action emits `accuracy`; compare that value with the selected checkpoint's evaluation result, but do not substitute it for the train-stage `val_loss` ranking KPI.
 
 ## Important Parameters
 

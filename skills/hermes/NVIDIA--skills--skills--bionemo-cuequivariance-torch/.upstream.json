@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/bionemo-cuequivariance-torch",
+  "identifier": "NVIDIA/skills/skills/bionemo-cuequivariance-torch",
+  "repo": "NVIDIA/skills",
+  "path": "skills/bionemo-cuequivariance-torch",
+  "branch": "main",
+  "pushedAt": "2026-12-10T22:00:06Z",
+  "contentHash": "86c6e8b85ccdcde7bf0669332043059fd2861fa080515eacd6e73032f897b176",
+  "fetchedAt": "2026-12-11T00:18:12.466Z"
+}
