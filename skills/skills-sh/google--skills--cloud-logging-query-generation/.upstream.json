@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/cloud-logging-query-generation",
+  "repo": "google/skills",
+  "skillId": "cloud-logging-query-generation",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "d138523864e56eb0a7313120f6b0bfcb33adc500e6d74f88800bb99b3d6df73f",
+  "fetchedAt": "2026-12-12T00:37:57.265Z"
+}

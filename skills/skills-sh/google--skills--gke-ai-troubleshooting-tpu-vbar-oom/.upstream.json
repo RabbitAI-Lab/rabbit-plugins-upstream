@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-ai-troubleshooting-tpu-vbar-oom",
+  "repo": "google/skills",
+  "skillId": "gke-ai-troubleshooting-tpu-vbar-oom",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "e779e917d7035c1945da00b539d17b000b3a7b1d586a16de6d5673e6aaca4ca1",
+  "fetchedAt": "2026-12-12T00:37:57.621Z"
+}

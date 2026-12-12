@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/cloud-sql-basics",
+  "repo": "google/skills",
+  "skillId": "cloud-sql-basics",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "335f1d5a3f3b3dde53b235a27f914ad2cb294775dafbc07700f0c58f40f78c05",
+  "fetchedAt": "2026-12-12T00:37:56.672Z"
+}

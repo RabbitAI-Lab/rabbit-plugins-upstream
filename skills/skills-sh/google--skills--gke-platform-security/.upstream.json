@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-platform-security",
+  "repo": "google/skills",
+  "skillId": "gke-platform-security",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "9834a71d468248ee075c2a25c5377f14ad4cea8f41f64647bbc80db41518eb8a",
+  "fetchedAt": "2026-12-12T00:37:57.447Z"
+}

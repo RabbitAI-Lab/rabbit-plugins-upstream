@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/cloud-armor-crs-rule-upgrader",
+  "repo": "google/skills",
+  "skillId": "cloud-armor-crs-rule-upgrader",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "2eb1fef8ed6a9cea57650168a4dc440d72317ad7f48152d92a5ffdb3c48b72b8",
+  "fetchedAt": "2026-12-12T00:37:58.328Z"
+}

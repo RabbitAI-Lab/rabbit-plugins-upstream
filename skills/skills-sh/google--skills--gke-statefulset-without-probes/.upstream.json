@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-statefulset-without-probes",
+  "repo": "google/skills",
+  "skillId": "gke-statefulset-without-probes",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "aaaf5e4f1e3240c5186747e617023f4ce44a56501c73ff477ccd7cb7d5c33695",
+  "fetchedAt": "2026-12-12T00:37:58.606Z"
+}

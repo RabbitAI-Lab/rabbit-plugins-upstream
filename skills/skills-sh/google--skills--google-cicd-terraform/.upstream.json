@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/google-cicd-terraform",
+  "repo": "google/skills",
+  "skillId": "google-cicd-terraform",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "8b0bb6edb73b7626134eb2200ac2b970a9a83c339e4f9cd867ca2997a909589e",
+  "fetchedAt": "2026-12-12T00:37:58.664Z"
+}

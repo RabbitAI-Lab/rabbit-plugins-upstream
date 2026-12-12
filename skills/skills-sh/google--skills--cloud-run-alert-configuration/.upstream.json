@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/cloud-run-alert-configuration",
+  "repo": "google/skills",
+  "skillId": "cloud-run-alert-configuration",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "a849edd221b5620802d3e428a4a3094f00fb5ef3768d0597c1d2a346cca26a4e",
+  "fetchedAt": "2026-12-12T00:37:57.915Z"
+}

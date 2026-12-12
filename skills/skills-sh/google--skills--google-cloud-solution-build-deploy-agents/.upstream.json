@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/google-cloud-solution-build-deploy-agents",
+  "repo": "google/skills",
+  "skillId": "google-cloud-solution-build-deploy-agents",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "c4233d7c614c9d6176c892d8cf3c11a2425d011fd8726320c77c4cca45b553d3",
+  "fetchedAt": "2026-12-12T00:37:57.354Z"
+}

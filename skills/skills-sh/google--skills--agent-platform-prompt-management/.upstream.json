@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/agent-platform-prompt-management",
+  "repo": "google/skills",
+  "skillId": "agent-platform-prompt-management",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "a5162b4a58e737102806f574d97852dff5b49586de03e8626a155b292d36839a",
+  "fetchedAt": "2026-12-12T00:37:56.840Z"
+}

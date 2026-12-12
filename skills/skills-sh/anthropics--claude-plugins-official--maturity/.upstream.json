@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/anthropics/claude-plugins-official/maturity",
+  "repo": "anthropics/claude-plugins-official",
+  "skillId": "maturity",
+  "branch": "main",
+  "pushedAt": "2026-12-12T00:32:45Z",
+  "contentHash": "678be198ae64319b8d7af3de733600818e678bb72facd90a0d18ff871e0aaad0",
+  "fetchedAt": "2026-12-12T00:38:00.371Z"
+}

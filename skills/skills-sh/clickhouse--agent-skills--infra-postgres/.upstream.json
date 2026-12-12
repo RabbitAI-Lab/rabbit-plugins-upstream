@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/clickhouse/agent-skills/infra-postgres",
+  "repo": "clickhouse/agent-skills",
+  "skillId": "infra-postgres",
+  "branch": "main",
+  "pushedAt": "2026-12-11T12:08:57Z",
+  "contentHash": "6920b22eb0d09ac966a8b03e5df4c0ffd0ef8ac93c9357194885b1fa9b2bc316",
+  "fetchedAt": "2026-12-12T00:36:49.159Z"
+}

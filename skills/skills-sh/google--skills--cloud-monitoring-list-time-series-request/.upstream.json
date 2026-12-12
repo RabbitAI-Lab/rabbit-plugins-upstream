@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/cloud-monitoring-list-time-series-request",
+  "repo": "google/skills",
+  "skillId": "cloud-monitoring-list-time-series-request",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "d23c0254f50d2fdde8f109991e80650775db8b48866f7a8dfadfbdb588b251a4",
+  "fetchedAt": "2026-12-12T00:37:57.650Z"
+}

@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/google-cicd-release-orchestration",
+  "repo": "google/skills",
+  "skillId": "google-cicd-release-orchestration",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "d78ec7a70fb8bff00d24783bcf4cd3393f1d834fb6b4590bad246ca8d58b0c4c",
+  "fetchedAt": "2026-12-12T00:37:58.725Z"
+}

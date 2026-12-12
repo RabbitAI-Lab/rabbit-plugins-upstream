@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/anthropics/claude-plugins-official/climb",
+  "repo": "anthropics/claude-plugins-official",
+  "skillId": "climb",
+  "branch": "main",
+  "pushedAt": "2026-12-12T00:32:45Z",
+  "contentHash": "24ca7fe247227b295519c976a637205e2e3ca0953206a604d886524760639b66",
+  "fetchedAt": "2026-12-12T00:38:00.362Z"
+}

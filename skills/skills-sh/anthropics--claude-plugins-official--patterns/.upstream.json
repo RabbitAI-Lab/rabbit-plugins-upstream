@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/anthropics/claude-plugins-official/patterns",
+  "repo": "anthropics/claude-plugins-official",
+  "skillId": "patterns",
+  "branch": "main",
+  "pushedAt": "2026-12-12T00:32:45Z",
+  "contentHash": "e668d11a282d6a605641b43dab329616b1cc5491005539caf0ec60395aa2a55a",
+  "fetchedAt": "2026-12-12T00:38:00.348Z"
+}

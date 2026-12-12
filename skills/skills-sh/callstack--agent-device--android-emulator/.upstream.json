@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/callstack/agent-device/android-emulator",
+  "repo": "callstack/agent-device",
+  "skillId": "android-emulator",
+  "branch": "main",
+  "pushedAt": "2026-12-12T00:20:03Z",
+  "contentHash": "3fdabd74aad763d75e4ee702095b2826c51342b9c58c4139722f5d0e24238087",
+  "fetchedAt": "2026-12-12T00:36:52.508Z"
+}

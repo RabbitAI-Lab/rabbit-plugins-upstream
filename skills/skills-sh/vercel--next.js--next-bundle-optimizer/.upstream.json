@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/vercel/next.js/next-bundle-optimizer",
+  "repo": "vercel/next.js",
+  "skillId": "next-bundle-optimizer",
+  "branch": "canary",
+  "pushedAt": "2026-12-12T00:34:52Z",
+  "contentHash": "6df0d6e69a73f20d1813399468cddb4f56f2e229bc5974b2c8ba47c66867893f",
+  "fetchedAt": "2026-12-12T00:36:39.143Z"
+}

@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/agent-platform-inference",
+  "repo": "google/skills",
+  "skillId": "agent-platform-inference",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "b821bb3e640d61acdf0c00f6b9bcc425280b98b859fb7ea8b932011c37cde33f",
+  "fetchedAt": "2026-12-12T00:37:56.910Z"
+}

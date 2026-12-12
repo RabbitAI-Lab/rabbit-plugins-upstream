@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-ai-troubleshooting-tpu-vm-repair-stuck",
+  "repo": "google/skills",
+  "skillId": "gke-ai-troubleshooting-tpu-vm-repair-stuck",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "9cfa93a057a1423d468c1554624bc4a87d49b32a17d88a1c67dd019975a82cd7",
+  "fetchedAt": "2026-12-12T00:37:58.189Z"
+}

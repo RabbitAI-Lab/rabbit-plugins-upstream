@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/elevenlabs/skills/speech-engine",
+  "repo": "elevenlabs/skills",
+  "skillId": "speech-engine",
+  "branch": "main",
+  "pushedAt": "2026-12-08T14:00:55Z",
+  "contentHash": "bde424fca729b7ea88b01f5bfd44e368a8967428a7c631d98991e2a76b78bece",
+  "fetchedAt": "2026-12-12T00:36:32.918Z"
+}

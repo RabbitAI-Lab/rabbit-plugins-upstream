@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-ai-troubleshooting-tpu-metrics-monitoring",
+  "repo": "google/skills",
+  "skillId": "gke-ai-troubleshooting-tpu-metrics-monitoring",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "4eacf0ca7dadbf1fdc67bd292a3acf7244c22735ecb6e9beb0fe648f0534f087",
+  "fetchedAt": "2026-12-12T00:37:57.778Z"
+}

@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-batch-hpc",
+  "repo": "google/skills",
+  "skillId": "gke-batch-hpc",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "0f4f7262c42c7af37924d1c8580f7a39e33ab27a8debc425c97e27b76fb621b7",
+  "fetchedAt": "2026-12-12T00:37:57.226Z"
+}

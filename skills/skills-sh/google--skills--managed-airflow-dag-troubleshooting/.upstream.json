@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/managed-airflow-dag-troubleshooting",
+  "repo": "google/skills",
+  "skillId": "managed-airflow-dag-troubleshooting",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "f969329e9ce43906a59311ab7626411e617c7e549a8e74ab887bf9f82a5a6039",
+  "fetchedAt": "2026-12-12T00:37:57.848Z"
+}

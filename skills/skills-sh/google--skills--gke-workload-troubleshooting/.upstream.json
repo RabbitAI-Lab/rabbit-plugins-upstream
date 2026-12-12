@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-workload-troubleshooting",
+  "repo": "google/skills",
+  "skillId": "gke-workload-troubleshooting",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "485c0ba5ac8788e858f6dda6a618fa456f7ab50107536c93122fb8fa1fffcccf",
+  "fetchedAt": "2026-12-12T00:37:57.573Z"
+}

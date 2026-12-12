@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/getsentry/skills/claude-settings-audit",
+  "repo": "getsentry/skills",
+  "skillId": "claude-settings-audit",
+  "branch": "main",
+  "pushedAt": "2026-12-11T16:19:56Z",
+  "contentHash": "3c4e0a39c768b294ac9ee9a966e541ae61bcba26fa47a87323188170c4f988dd",
+  "fetchedAt": "2026-12-12T00:36:42.368Z"
+}

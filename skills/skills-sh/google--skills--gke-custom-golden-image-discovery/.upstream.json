@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-custom-golden-image-discovery",
+  "repo": "google/skills",
+  "skillId": "gke-custom-golden-image-discovery",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "5e48f47cf55389291bb74d96eaa0bcd38aa64cec9cd57d66ea1523d6c323bf0f",
+  "fetchedAt": "2026-12-12T00:37:57.839Z"
+}

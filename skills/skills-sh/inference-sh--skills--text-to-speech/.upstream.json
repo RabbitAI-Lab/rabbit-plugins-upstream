@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/inference-sh/skills/text-to-speech",
+  "repo": "inference-sh/skills",
+  "skillId": "text-to-speech",
+  "branch": "main",
+  "pushedAt": "2026-12-11T11:16:18Z",
+  "contentHash": "5f58b58eb92dde30a53eca8badee6ca89456ba16130bd2f42008c5ab8bfff0f9",
+  "fetchedAt": "2026-12-12T00:36:13.705Z"
+}
