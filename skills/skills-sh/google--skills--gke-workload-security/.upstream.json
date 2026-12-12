@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-workload-security",
+  "repo": "google/skills",
+  "skillId": "gke-workload-security",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "bc39d94affadaa364683525f5b796dfb9ec9d70105d30741b1fe6bab522186ef",
+  "fetchedAt": "2026-12-12T00:37:57.457Z"
+}

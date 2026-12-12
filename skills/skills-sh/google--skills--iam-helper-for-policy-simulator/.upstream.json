@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/iam-helper-for-policy-simulator",
+  "repo": "google/skills",
+  "skillId": "iam-helper-for-policy-simulator",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "f9322f3edc0f33e0dd1742a1d5f77e40beb55b56868edb6a2648049fd939b1cc",
+  "fetchedAt": "2026-12-12T00:37:57.709Z"
+}

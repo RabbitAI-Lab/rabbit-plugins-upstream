@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/anthropics/claude-plugins-official/faq",
+  "repo": "anthropics/claude-plugins-official",
+  "skillId": "faq",
+  "branch": "main",
+  "pushedAt": "2026-12-12T00:32:45Z",
+  "contentHash": "b979f2263e8e81bff021fb33a40cedc6019c856f573a6fb2765dc7d628e3ead1",
+  "fetchedAt": "2026-12-12T00:38:00.357Z"
+}

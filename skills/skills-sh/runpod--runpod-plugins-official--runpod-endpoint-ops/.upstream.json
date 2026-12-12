@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/runpod/runpod-plugins-official/runpod-endpoint-ops",
+  "repo": "runpod/runpod-plugins-official",
+  "skillId": "runpod-endpoint-ops",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:02:02Z",
+  "contentHash": "9ca2cd9e2d9da684e6870cb2cdf557e21f0937e48a0ceb54141ed392ffa06541",
+  "fetchedAt": "2026-12-12T00:38:04.760Z"
+}

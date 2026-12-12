@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-cluster-autoscaler",
+  "repo": "google/skills",
+  "skillId": "gke-cluster-autoscaler",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "396e4c5212844e2c255b4f4f88f5b8158f487d4dc35cf62cce5160237254979e",
+  "fetchedAt": "2026-12-12T00:37:57.315Z"
+}

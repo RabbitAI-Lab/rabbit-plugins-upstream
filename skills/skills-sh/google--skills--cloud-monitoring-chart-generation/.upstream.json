@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/cloud-monitoring-chart-generation",
+  "repo": "google/skills",
+  "skillId": "cloud-monitoring-chart-generation",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "b77afd01a1ea68591b7ce3095f58d1f77e3ac568562065dfc6b1de8efad0c72f",
+  "fetchedAt": "2026-12-12T00:37:57.525Z"
+}

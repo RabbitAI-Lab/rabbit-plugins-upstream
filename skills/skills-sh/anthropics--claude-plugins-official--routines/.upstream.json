@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/anthropics/claude-plugins-official/routines",
+  "repo": "anthropics/claude-plugins-official",
+  "skillId": "routines",
+  "branch": "main",
+  "pushedAt": "2026-12-12T00:32:45Z",
+  "contentHash": "a9846e487273d0fc4c56dc6516c2b05eafffb7b316755ffcf3aa6d3e34d5aeb7",
+  "fetchedAt": "2026-12-12T00:38:00.366Z"
+}

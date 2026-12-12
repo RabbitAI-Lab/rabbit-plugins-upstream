@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/agent-platform-eval-flywheel",
+  "repo": "google/skills",
+  "skillId": "agent-platform-eval-flywheel",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "0eaa00fc69c79bdcc5e030ec2fb0985672498905db6e15da22bbb07138535bef",
+  "fetchedAt": "2026-12-12T00:37:56.881Z"
+}

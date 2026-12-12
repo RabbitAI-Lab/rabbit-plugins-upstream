@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-storage-troubleshooting",
+  "repo": "google/skills",
+  "skillId": "gke-storage-troubleshooting",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "376b053c6435066db244bc2aa7c5ba34829a540ace13f1bd3b1c69afc78ab4f8",
+  "fetchedAt": "2026-12-12T00:37:58.022Z"
+}

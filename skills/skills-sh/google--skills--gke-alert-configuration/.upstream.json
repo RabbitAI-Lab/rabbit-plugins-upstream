@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-alert-configuration",
+  "repo": "google/skills",
+  "skillId": "gke-alert-configuration",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "f410ca071342d6366513a15a81d1f6ffff5204a301d73d3a96823da8c20c7212",
+  "fetchedAt": "2026-12-12T00:37:57.798Z"
+}

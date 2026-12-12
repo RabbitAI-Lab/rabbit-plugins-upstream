@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-observability",
+  "repo": "google/skills",
+  "skillId": "gke-observability",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "41be667df248a810139bc6ec3fe660c13b9aec39118a32b8ae6f71ff3026de8f",
+  "fetchedAt": "2026-12-12T00:37:57.101Z"
+}

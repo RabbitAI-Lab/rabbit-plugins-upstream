@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-upgrades",
+  "repo": "google/skills",
+  "skillId": "gke-upgrades",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "5ab76a436896bd30d9fedf08a48b2aa7fcbdc752690ee144f097198a345fc88d",
+  "fetchedAt": "2026-12-12T00:37:57.092Z"
+}

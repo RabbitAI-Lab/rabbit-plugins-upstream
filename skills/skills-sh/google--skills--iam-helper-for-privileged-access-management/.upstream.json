@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/iam-helper-for-privileged-access-management",
+  "repo": "google/skills",
+  "skillId": "iam-helper-for-privileged-access-management",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "f8b15552d165ac317df53a9078516f5c4417d00ad236b8adb2b568eff5c79638",
+  "fetchedAt": "2026-12-12T00:37:57.689Z"
+}

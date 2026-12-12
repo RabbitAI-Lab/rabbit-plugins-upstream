@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/managed-airflow-dag-authoring",
+  "repo": "google/skills",
+  "skillId": "managed-airflow-dag-authoring",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "91a782e6209e95c1337bbe0109e49a5e189826d0822f398870c7010e59c3c1e5",
+  "fetchedAt": "2026-12-12T00:37:57.669Z"
+}

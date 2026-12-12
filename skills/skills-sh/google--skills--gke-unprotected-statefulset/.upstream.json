@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-unprotected-statefulset",
+  "repo": "google/skills",
+  "skillId": "gke-unprotected-statefulset",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "05288ce3596a5a61e546bc1ce3da80892b90dd9e4dd36564f85877579768de9f",
+  "fetchedAt": "2026-12-12T00:37:58.625Z"
+}

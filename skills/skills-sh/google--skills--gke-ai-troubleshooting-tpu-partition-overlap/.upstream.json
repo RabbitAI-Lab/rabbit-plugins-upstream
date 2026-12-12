@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-ai-troubleshooting-tpu-partition-overlap",
+  "repo": "google/skills",
+  "skillId": "gke-ai-troubleshooting-tpu-partition-overlap",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "f8b293612bdafe22b231f134f2a279d2b3824c6d6d37080ab85712dd7278f647",
+  "fetchedAt": "2026-12-12T00:37:58.198Z"
+}

@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/agent-platform-agent-registry",
+  "repo": "google/skills",
+  "skillId": "agent-platform-agent-registry",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "feac0da3525f59814a8a09e06b39cd7fa53d2ad6c38a40fe4a02cfe1fb0f91ec",
+  "fetchedAt": "2026-12-12T00:37:58.775Z"
+}

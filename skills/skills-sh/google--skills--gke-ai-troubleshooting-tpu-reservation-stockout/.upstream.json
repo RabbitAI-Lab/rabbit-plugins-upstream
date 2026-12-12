@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-ai-troubleshooting-tpu-reservation-stockout",
+  "repo": "google/skills",
+  "skillId": "gke-ai-troubleshooting-tpu-reservation-stockout",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "d1f664941c5ac9fbb323ee4944ca069b103b8d51dc1d49efa68262b153076805",
+  "fetchedAt": "2026-12-12T00:37:58.207Z"
+}

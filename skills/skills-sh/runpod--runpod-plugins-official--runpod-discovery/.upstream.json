@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/runpod/runpod-plugins-official/runpod-discovery",
+  "repo": "runpod/runpod-plugins-official",
+  "skillId": "runpod-discovery",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:02:02Z",
+  "contentHash": "2aa17e63be944ff3ec45b70e3fa314ce8da85a6ba8a51927d63f9a99ab40ac41",
+  "fetchedAt": "2026-12-12T00:38:04.751Z"
+}

@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/cloud-monitoring-metric-selection",
+  "repo": "google/skills",
+  "skillId": "cloud-monitoring-metric-selection",
+  "branch": "main",
+  "pushedAt": "2026-12-11T21:51:25Z",
+  "contentHash": "d676eeab8548e90b5c50161d4f6baebef8bb6f14919d804bc3ea6a5e9efdb346",
+  "fetchedAt": "2026-12-12T00:37:57.285Z"
+}
