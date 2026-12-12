@@ -7,7 +7,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=./_lib.sh
+# shellcheck source=SCRIPTDIR/_lib.sh
 source "$SCRIPT_DIR/_lib.sh"
 am_warn_git_bash
 am_require_tools curl jq
@@ -23,6 +23,7 @@ for arg in "$@"; do
   esac
 done
 
+am_load_saved_key
 if [[ -z "${AUTO_DRIVE_API_KEY:-}" ]]; then
   echo "Error: AUTO_DRIVE_API_KEY not set." >&2
   echo "Get a free key at https://ai3.storage (sign in with Google/GitHub → Developers → Create API Key)" >&2

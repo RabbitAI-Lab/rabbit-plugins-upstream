@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/vmware-nsx-security",
   "slug": "vmware-nsx-security",
   "ownerHandle": null,
-  "version": "1.8.8",
-  "updatedAt": 1784668749264,
-  "contentHash": "c8777c3d18c4a57c12986a1a1032299ca05f365a63b75c3adf9bbb44fd0277a3",
-  "fetchedAt": "2026-07-26T18:08:52.675Z"
+  "version": "1.17.5",
+  "updatedAt": 1797079973310,
+  "contentHash": "5f4447560f004b733ddfa9d68c3444549e08e7089ede7d6127b1fcda4779a989",
+  "fetchedAt": "2026-12-12T23:12:08.206Z"
 }

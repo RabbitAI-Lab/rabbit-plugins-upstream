@@ -1,152 +1,81 @@
 ---
 name: "dr-agent-backup"
-description: "Backup and restore Daniel agents with git."
+description: "Set up, audit, repair, or restore a six-hour Azure DevOps workspace backup."
 ---
 
 # DR. Agent Backup
 
 Use when setting up, auditing, repairing, or restoring backup continuity for a Daniel-owned agent.
 
-Goal: agent memory and workspace state should survive VM loss or migration. Restore should be boring: clone/pull the repo, restore secrets separately, verify the agent starts, and reindex memory if needed.
+## Outcome
 
-## Core Policy
+One deterministic, non-LLM systemd user timer is the only process allowed to commit and push workspace backups. Every six hours it stages safe restore-relevant files, commits when needed, and pushes to the approved Azure DevOps remote. A failed run invokes one rate-limited failure notifier. Conversational agents and health checks never run an independent `git push`.
 
-1. Back up agent-owned workspace files to a Daniel-owned Azure DevOps git repository.
-2. Commit after meaningful memory or workspace changes.
-3. Never commit secrets, tokens, local credential stores, runtime logs, caches, databases, or bulky generated state unless explicitly approved.
-4. Treat git as continuity for human-readable source of truth, not a full machine image.
-5. Secrets and auth must be restored through the proper secret manager, env file, or provider login flow.
+## Required design
 
-## What To Track
+1. Use Pattern B1: a manifest-backed runner, not an agent/LLM or OpenClaw cron.
+2. Use one `systemd --user` timer with `OnBootSec=5min`, `OnUnitActiveSec=6h`, `AccuracySec=5min`, and `Persistent=true`.
+3. Make the runner load its manifest and credential contract at run time, set `GIT_TERMINAL_PROMPT=0`, and use the approved askpass helper.
+4. Stage only allowlisted restore-relevant paths under the global scope below. Preserve explicitly approved existing snapshot exceptions; do not delete existing backup data or rewrite history as part of a scope change.
+5. Scan staged names and text for high-risk credential patterns before committing.
+6. Commit only intentional staged changes, push the approved existing remote and branch, write a local ledger outside Git, and exit non-zero on any credential, staging, commit, remote, or push failure.
+7. Wire backup-run failure to a deterministic notifier. Alert immediately for failed runs, credentials, integrity, unsafe content and stale or missing backup receipts. Deduplicate only identical incidents, retry failed notification delivery, repeat unresolved incidents and escalate; never let cooldown hide a new failure.
+8. Add an independent read-only watchdog on a separate host for every in-scope backup. It must never commit or push; distinguish backup status from agent availability. Preserve explicit exclusions such as retired backups.
 
-Default include list:
+## Alert and watchdog contract
 
-- `AGENTS.md`
-- `SOUL.md`
-- `USER.md`
-- `TOOLS.md`
-- `MEMORY.md`
-- `HEARTBEAT.md` when present
-- `memory/**/*.md`
-- `memory/**/*.json` only when it is intentional durable state
-- `context_pipeline/**`
-- `automation/**` excluding runtime outputs and secrets
-- `skills/**` for workspace-local skills
-- `doc_reviews/**` when used as active review state
-- Project notes and templates Daniel expects to restore
+- Retry only positively identified transient remote-health errors (such as HTTP 500/502/503/504 or timeouts): three attempts five minutes apart. Unknown, mixed, authentication, integrity and stale-backup failures alert without this delay.
+- Poll at least every 15 minutes. Alert if the most recent verified backup is over eight hours old, its timer is disabled or stopped, its receipt is missing or invalid, or the target is unreachable for three checks. Interpret each runner's actual receipt format and separately verify remote alignment; no-change success is not necessarily a new push.
+- Retry failed notification delivery without marking it sent; repeat unresolved incidents every four hours and mark them urgent after 24 hours. Keep failure signatures separate so a changed or more serious issue is never suppressed by a previous alert.
+- Monitor the monitor and its notification path from a separate failure domain. If this or an independent delivery path is unavailable, explicitly report the gap; a host cannot report its own outage and no delivery can be guaranteed while its only route is down.
+- Test transient recovery, persistent failures, stale or malformed receipts, stopped timers, host outage, notifier failure and retry, suppression, escalation and recovery. Prove an actual scheduled trigger and delivery independently. Verify an isolated restore and explicitly report data outside its coverage.
+- Original work documents are outside the default Git backup. Their Markdown extracts do not preserve original files, images, layout, or other non-text content. Add a separate originals backup only when Daniel explicitly requests and approves one.
 
-Default exclude list:
+## Ownership rule
 
-- API keys, tokens, passwords, OAuth files, cookies, auth profiles
-- `.env`, `*.env`, `gateway.systemd.env`, and backups of env files
-- SQLite databases and WAL/SHM files unless explicitly approved
-- `node_modules/`, package caches, build outputs
-- raw session transcripts unless Daniel explicitly wants them tracked
-- inbound/outbound media files unless intentionally curated
-- temporary files, logs, downloads, generated archives
+The backup runner exclusively owns routine Git commit/push for the workspace. Agents may edit approved durable files but must leave them for the next runner. Do not use plain `git push` from an agent runtime; it does not inherit the runner's credential contract and creates false backup failures.
 
-## Setup Workflow
+## Preflight
 
-1. Confirm the Azure DevOps organization, project, and repo name.
-2. Confirm credential method:
-   - SSH deploy key
-   - Azure DevOps PAT stored outside git
-   - existing authenticated git credential helper
-3. Initialize or connect the workspace repo.
-4. Add a `.gitignore` that blocks secrets and runtime state.
-5. Run a dry-run status review before the first commit.
-6. Make the initial commit with a clear message.
-7. Push to Azure DevOps.
-8. Record the repo URL and restore notes in local memory or an approved ops file.
+Before enabling or manually running a new or repaired runner:
 
-## Commit Policy
+1. Confirm the existing approved Azure DevOps remote, branch, credential method, and valid provider target for failure notifications.
+2. Inspect `git status --short` and classify each restore-relevant dirty path as intentional durable content, intentional deletion, generated/runtime artifact, or unresolved.
+3. Keep raw session exports and state-migration artifacts untracked; do not broadly exclude curated daily memory files.
+4. Refuse to arm a runner over unresolved or sensitive content. Correct the manifest, exclusions, or worktree first.
+5. Verify the credential file exists with mode `600`, required key names are present without exposing values, and the askpass helper is executable.
 
-Commit after meaningful changes to:
+## Setup and repair
 
-- long-term memory
-- daily memory logs that contain decisions or restore-relevant facts
-- agent instructions or identity files
-- automation manifests and scripts
-- local skills or proposal-derived workflow files
-- context pipeline files
-- important operational notes
+1. Audit the existing manifest, runner, installed service/timer, failure handler, Git remote/branch, and worktree.
+2. Create or repair the manifest, runner, local ledger, service, timer, failure notifier, and focused tests.
+3. Validate JSON, Python/shell syntax, unit rendering, and `systemd-analyze --user verify`.
+4. Dry-run notification rendering without live delivery.
+5. Run one real backup after preflight is clean; verify its commit/push, ledger, and remote alignment.
+6. Install and enable the timer; verify it is enabled/active and has a next trigger.
+7. Retire duplicate backup timers and agent-driven push paths only after confirming the new owner is live; preserve distinct health monitoring until replacement coverage is proven.
+8. Deploy and validate the independent watchdog and recovery tests for each authorized agent. Do not claim fleet-wide coverage from a single-host pilot.
 
-Do not commit after every tiny transient log line if it adds noise. Batch related memory edits when they happen in one task.
+## Default tracked scope
 
-Recommended commit message style:
+Apply the same rules to every in-scope agent; retire or exempt an agent only when Daniel explicitly says so. Host-specific paths, transport credentials and identities are configuration, not policy exceptions.
 
-```text
-memory: capture gateway restore and embedding fix
-agent: update baseline behavior notes
-backup: add Azure DevOps restore procedure
-skill: revise agent baseline proposal
-```
+Include: agent identity and operating instructions, curated memories, intentional durable workspace configuration and automation, workspace skills, active document reviews, and **complete registered work-document Markdown extracts under `memory/documents/`**, including extracts whose ancestor is named `media`, `artifacts` or `scratch`. Never truncate an extract to fit a file-size limit. Scope exceptions must be explicit and recorded.
 
-## Before Commit Checklist
+Exclude: original uploaded documents and other media; credentials, API keys, environment files and auth profiles; operating-system and installed software files; project repository checkouts; caches, logs, raw transcripts, runtime state, databases and generated temporary files. Preserve separately approved existing snapshot exceptions and previously backed-up files; this rule does not authorize deletion or history rewriting.
 
-Run these checks before committing:
+Secret-scan new or changed extracts and recheck staged content before commit. Do not log findings or file contents. A file blocked for a possible secret must not enter the backup; continue backing up other safe material and mark document coverage **partial**, with independent, repeated alerts until resolved. An unavailable scanner is a failure, not a successful backup. Never treat an excluded, unsafe, unreadable or stale extract as covered.
 
-1. `git status --short`
-2. Inspect changed files.
-3. Check that no secret-bearing files are staged.
-4. If adding `.gitignore`, confirm it covers known OpenClaw secrets and runtime state.
-5. Commit only intentional files.
+The independent watchdog must check document coverage as well as the backup receipt: alert immediately for blocked or invalid coverage, and alert when a missing or changed extract remains unsaved beyond the backup freshness threshold. Monitor the watchdog itself from a separate host. Prove actual remote contents and an isolated restore, not merely a successful runner exit.
 
-If a secret appears staged, stop and unstage it. Do not rely on later cleanup.
+## Approval boundaries
 
-## Restore Workflow
+Ask Daniel before creating a repo or remote, changing credentials/PATs or access controls, using a new notification target or changing its cooldown, committing sensitive/customer data, deleting history, or rewriting commits.
 
-1. Install OpenClaw and baseline system packages.
-2. Clone the Azure DevOps repo into the expected workspace path.
-3. Restore secret files/env/auth using the approved secret path, not git.
-4. Install/enable required plugins and skills.
-5. Verify gateway service and lingering if this is a Linux user service.
-6. Run memory status and reindex if needed:
+## Shared release
 
-```bash
-openclaw memory status --index
-openclaw memory index --force
-```
+This is a shared fleet skill. Follow the shared-skill source-of-truth rule in `dr-agent-baseline`: after a behavior change, publish a new ClawHub version, verify the registry resolves it, then install/apply that exact release on each in-scope agent. Do not present a local Workshop or workspace revision as canonical.
 
-7. Verify channels and delivery targets.
-8. Run a small end-to-end DM test.
-9. Commit any restore-specific notes that are useful for next time.
+## Completion evidence
 
-## Agent Behavior
-
-Agents should run safe git checks and commits themselves when they have access.
-
-Ask Daniel before:
-
-- creating a new Azure DevOps repo
-- adding credentials or PATs
-- pushing to a new remote for the first time
-- changing access controls
-- committing files that may contain private/customer data beyond normal memory notes
-- deleting history or rewriting commits
-
-## Audit Workflow
-
-For an existing agent, audit backup health by checking:
-
-- Is the workspace a git repo?
-- Is the remote Azure DevOps and reachable?
-- Is `.gitignore` strong enough?
-- Are there uncommitted memory/workspace changes?
-- When was the last successful push?
-- Are secrets absent from tracked files?
-- Is there a documented restore path?
-
-Report the result as:
-
-- status
-- risks
-- next action
-
-Keep it short unless Daniel asks for full detail.
-
-## Boundaries
-
-This skill does not replace VM snapshots or system-level backups. It protects the agent's durable working memory and configuration source, not every runtime artifact.
-
-This skill does not store secrets in git.
+Report the runner and timer state, next trigger, real commit/push and remote alignment, notification policy, tracked/excluded scope, validation results, and any limitation. For a skill revision, also report the ClawHub version and verified fleet-application status. This skill does not replace VM snapshots or system backups.

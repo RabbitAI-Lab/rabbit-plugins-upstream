@@ -51,12 +51,96 @@ def _init_schema(conn: sqlite3.Connection) -> None:
             last_accessed TEXT NOT NULL,
             access_count  INTEGER NOT NULL DEFAULT 0,
             quality       REAL   NOT NULL DEFAULT 1.0,  -- 健康度质量分
-            importance    REAL   NOT NULL DEFAULT 0.5
+            importance    REAL   NOT NULL DEFAULT 0.5,
+            version       INTEGER NOT NULL DEFAULT 1,   -- 乐观锁版本号
+            namespace     TEXT NOT NULL DEFAULT 'public', -- 命名空间隔离
+            version_chain INTEGER NOT NULL DEFAULT 0    -- 快照链当前版本指针（v2.7）
         );
         CREATE INDEX IF NOT EXISTS idx_mem_day ON memories(day);
         CREATE INDEX IF NOT EXISTS idx_mem_hash ON memories(norm_hash);
         CREATE INDEX IF NOT EXISTS idx_mem_access ON memories(last_accessed);
+        -- idx_mem_namespace / idx_mem_version_chain created below after migration check
 
+        -- 归档表（forget 软删除后的恢复用）
+        CREATE TABLE IF NOT EXISTS memories_archive (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            original_id   INTEGER NOT NULL,
+            day           TEXT NOT NULL,
+            source        TEXT NOT NULL,
+            raw_text      TEXT NOT NULL,
+            norm_hash     TEXT NOT NULL,
+            tokens_json   TEXT NOT NULL,
+            importance    REAL NOT NULL DEFAULT 0.5,
+            namespace     TEXT NOT NULL DEFAULT 'public',
+            archived_at   TEXT NOT NULL,
+            reason        TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_arch_original ON memories_archive(original_id);
+        CREATE INDEX IF NOT EXISTS idx_arch_day ON memories_archive(day);
+        """
+    )
+    # Migration: 兼容旧库缺列（v2.6 的 version/namespace + v2.7 的 version_chain）
+    try:
+        cols = [row[1] for row in conn.execute("PRAGMA table_info(memories)")]
+        if "version" not in cols:
+            conn.execute("ALTER TABLE memories ADD COLUMN version INTEGER NOT NULL DEFAULT 1")
+        if "namespace" not in cols:
+            conn.execute("ALTER TABLE memories ADD COLUMN namespace TEXT NOT NULL DEFAULT 'public'")
+        if "version_chain" not in cols:
+            conn.execute("ALTER TABLE memories ADD COLUMN version_chain INTEGER NOT NULL DEFAULT 0")
+    except Exception:
+        pass
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_mem_namespace ON memories(namespace)")
+
+    # ── v2.7 时间机器：快照链 + 冲突决策审计 ──────────────────────────
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS versions (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            memory_id     INTEGER NOT NULL,              -- 归属记忆（不可变历史）
+            version       INTEGER NOT NULL,              -- 单调递增版本号
+            op            TEXT    NOT NULL,              -- deposit/modify/conflict/forget/rollback
+            ts            TEXT    NOT NULL,              -- ISO 时间戳
+            actor         TEXT    NOT NULL DEFAULT 'self', -- 操作来源
+            raw_text      TEXT    NOT NULL,
+            norm_hash     TEXT,
+            tokens_json   TEXT    NOT NULL DEFAULT '[]',
+            day           TEXT,
+            source        TEXT,
+            namespace     TEXT    NOT NULL DEFAULT 'public',
+            importance    REAL    NOT NULL DEFAULT 0.5,
+            evidence_json TEXT,                          -- 决策证据原文（冲突消解用）
+            UNIQUE(memory_id, version)
+        );
+        CREATE INDEX IF NOT EXISTS idx_ver_mem_ver ON versions(memory_id, version);
+        CREATE INDEX IF NOT EXISTS idx_ver_ts     ON versions(ts);
+        CREATE INDEX IF NOT EXISTS idx_ver_op     ON versions(op);
+
+        CREATE TABLE IF NOT EXISTS conflict_decisions (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            conflict_id   TEXT NOT NULL,
+            entity_name   TEXT,
+            predicate     TEXT,
+            old_value     TEXT,
+            new_value     TEXT,
+            final_value   TEXT,
+            strategy      TEXT,
+            actor         TEXT NOT NULL DEFAULT 'self',
+            evidence_json TEXT,
+            decided_at    TEXT NOT NULL,
+            version_id    INTEGER                       -- 关联 versions.id
+        );
+        CREATE INDEX IF NOT EXISTS idx_dec_conflict ON conflict_decisions(conflict_id);
+        CREATE INDEX IF NOT EXISTS idx_dec_time     ON conflict_decisions(decided_at);
+        CREATE INDEX IF NOT EXISTS idx_dec_entity   ON conflict_decisions(entity_name);
+        """
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_mem_version_chain ON memories(version_chain)")
+    conn.commit()
+
+    # Continue creating remaining tables
+    conn.executescript(
+        """
         CREATE TABLE IF NOT EXISTS entities (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,
             type       TEXT NOT NULL DEFAULT 'concept',
@@ -128,20 +212,61 @@ def _conn_local():
 
 
 # ── 记忆 ──────────────────────────────────────────────────────────────────
+# ── 快照链（v2.7 时间机器）──────────────────────────────────────────────
+def _next_chain_version(conn: sqlite3.Connection, memory_id: int) -> int:
+    """取某记忆下一个快照版本号（单调递增，不复用）。"""
+    row = conn.execute(
+        "SELECT COALESCE(MAX(version), 0) + 1 AS n FROM versions WHERE memory_id=?",
+        (memory_id,),
+    ).fetchone()
+    return int(row["n"])
+
+
+def _write_snapshot(conn: sqlite3.Connection, memory_id: int, op: str,
+                    raw_text: str, *, norm_hash: str | None = None,
+                    tokens_json: str = "[]", day: str | None = None,
+                    source: str | None = None, namespace: str = "public",
+                    importance: float = 0.5, actor: str = "self",
+                    evidence: dict | None = None) -> int:
+    """追加一条不可变快照，返回快照版本号。调用方需持有 _lock 并自行 commit。"""
+    ver = _next_chain_version(conn, memory_id)
+    now = datetime.now().isoformat(timespec="seconds")
+    conn.execute(
+        """INSERT INTO versions(memory_id, version, op, ts, actor, raw_text,
+                                norm_hash, tokens_json, day, source, namespace,
+                                importance, evidence_json)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (memory_id, ver, op, now, actor, raw_text, norm_hash, tokens_json,
+         day, source, namespace, importance,
+         json.dumps(evidence, ensure_ascii=False) if evidence else None),
+    )
+    conn.execute("UPDATE memories SET version_chain=? WHERE id=?", (ver, memory_id))
+    return ver
+
+
 def add_memory(day: str, source: str, raw_text: str, norm_hash: str,
-               tokens: list[str], importance: float = 0.5) -> int:
+               tokens: list[str], importance: float = 0.5,
+               namespace: str = "public") -> int:
     now = datetime.now().isoformat(timespec="seconds")
     with _lock:
         conn = get_conn()
         cur = conn.execute(
             """INSERT INTO memories(day, source, raw_text, norm_hash, tokens_json,
-                                    created_at, last_accessed, access_count, importance)
-               VALUES(?,?,?,?,?,?,?,0,?)""",
+                                    created_at, last_accessed, access_count, importance,
+                                    namespace)
+               VALUES(?,?,?,?,?,?,?,?,?,?)""",
             (day, source, raw_text, norm_hash, json.dumps(tokens, ensure_ascii=False),
-             now, now, importance),
+             now, now, 0, importance, namespace),
         )
+        mid = int(cur.lastrowid)
+        # v2.7: 首次沉淀即为快照链 v1（不可变历史起点）
+        _write_snapshot(conn, mid, "deposit", raw_text,
+                        norm_hash=norm_hash,
+                        tokens_json=json.dumps(tokens, ensure_ascii=False),
+                        day=day, source=source, namespace=namespace,
+                        importance=importance)
         conn.commit()
-        return int(cur.lastrowid)
+        return mid
 
 
 def find_by_hash(norm_hash: str):
@@ -150,6 +275,65 @@ def find_by_hash(norm_hash: str):
         "SELECT * FROM memories WHERE norm_hash=?", (norm_hash,)
     ).fetchone()
     return dict(row) if row else None
+
+
+def get_memory_version(memory_id: int) -> int | None:
+    """获取记忆当前版本号（乐观锁）。"""
+    conn = get_conn()
+    row = conn.execute(
+        "SELECT version FROM memories WHERE id=?", (memory_id,)
+    ).fetchone()
+    return row["version"] if row else None
+
+
+def update_memory_with_lock(memory_id: int, fields: dict) -> dict:
+    """
+    带乐观锁的记忆更新。
+
+    Args:
+        memory_id: 记忆 ID
+        fields: 要更新的字段 dict，必须包含 'version' 键表示期望的当前版本
+
+    Returns:
+        {"ok": True} 或 {"ok": False, "error": "WRITE_CONFLICT", "current_version": int}
+    """
+    with _lock:
+        conn = get_conn()
+        row = conn.execute(
+            "SELECT version FROM memories WHERE id=?", (memory_id,)
+        ).fetchone()
+        if not row:
+            return {"ok": False, "error": "NOT_FOUND"}
+        current_ver = row["version"]
+        expected_ver = fields.get("version", current_ver)
+        if current_ver != expected_ver:
+            return {"ok": False, "error": "WRITE_CONFLICT",
+                    "current_version": current_ver,
+                    "expected_version": expected_ver}
+        # 构建 SET 子句
+        allowed = {"raw_text", "importance", "quality", "namespace", "source"}
+        updates = {k: v for k, v in fields.items() if k in allowed}
+        if not updates:
+            return {"ok": True, "version": current_ver}
+        updates["version"] = current_ver + 1
+        set_clause = ", ".join("%s=?" % k for k in updates)
+        values = list(updates.values()) + [memory_id, current_ver]
+        conn.execute(
+            "UPDATE memories SET %s WHERE id=? AND version=?" % set_clause,
+            values)
+        # v2.7: 修改写快照（回滚才能回到修改前的状态）
+        new_row = conn.execute(
+            "SELECT * FROM memories WHERE id=?", (memory_id,)
+        ).fetchone()
+        _write_snapshot(conn, memory_id, "modify", new_row["raw_text"],
+                        norm_hash=new_row["norm_hash"],
+                        tokens_json=new_row["tokens_json"],
+                        day=new_row["day"], source=new_row["source"],
+                        namespace=new_row["namespace"],
+                        importance=new_row["importance"],
+                        actor=fields.get("actor", "self"))
+        conn.commit()
+        return {"ok": True, "version": current_ver + 1}
 
 
 def get_daily_log(day: str):
@@ -437,6 +621,246 @@ def wipe_memories_only() -> int:
         conn.execute("DELETE FROM entities")
         conn.commit()
         return 1
+
+
+# ── 归档（forget 软删除）────────────────────────────────────────────────
+def list_archive(limit: int = 200, offset: int = 0) -> list[dict]:
+    """列出归档的记忆（forget 后可恢复）。"""
+    conn = get_conn()
+    rows = conn.execute(
+        "SELECT * FROM memories_archive ORDER BY archived_at DESC LIMIT ? OFFSET ?",
+        (limit, offset)
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def restore_from_archive(archive_id: int) -> dict:
+    """从归档表恢复一条记忆。"""
+    with _lock:
+        conn = get_conn()
+        row = conn.execute(
+            "SELECT * FROM memories_archive WHERE id=?", (archive_id,)
+        ).fetchone()
+        if not row:
+            return {"ok": False, "error": "NOT_FOUND"}
+        d = dict(row)
+        # 检查是否已恢复
+        existing = conn.execute(
+            "SELECT id FROM memories WHERE id=?", (d["original_id"],)
+        ).fetchone()
+        if existing:
+            return {"ok": False, "error": "ALREADY_EXISTS"}
+        cur = conn.execute(
+            """INSERT INTO memories(id, day, source, raw_text, norm_hash, tokens_json,
+                                    created_at, last_accessed, access_count, importance,
+                                    version, namespace)
+               VALUES(?,?,?,?,?,?,?,?,
+                       COALESCE((SELECT access_count FROM memories WHERE id=?),0),
+                       ?,1,?)""",
+            (d["original_id"], d["day"], d["source"], d["raw_text"], d["norm_hash"],
+             d["tokens_json"], d["day"] + "T00:00:00", d["day"] + "T00:00:00",
+             d["original_id"], d["importance"], d["namespace"]),
+        )
+        conn.execute("DELETE FROM memories_archive WHERE id=?", (archive_id,))
+        conn.commit()
+        return {"ok": True, "restored_id": d["original_id"]}
+
+
+def archive_count() -> int:
+    """统计归档记忆数。"""
+    conn = get_conn()
+    return conn.execute("SELECT COUNT(*) FROM memories_archive").fetchone()[0]
+
+
+# ── 时间机器 API（v2.7）─────────────────────────────────────────────────
+def list_versions(memory_id: int) -> list[dict]:
+    """列出某条记忆的完整快照链（按版本号升序）。"""
+    conn = get_conn()
+    rows = conn.execute(
+        "SELECT * FROM versions WHERE memory_id=? ORDER BY version ASC",
+        (memory_id,),
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_snapshot(memory_id: int, version: int | None = None) -> dict | None:
+    """取指定版本快照；version=None 时取最新版本。"""
+    conn = get_conn()
+    if version is None:
+        row = conn.execute(
+            "SELECT * FROM versions WHERE memory_id=? ORDER BY version DESC LIMIT 1",
+            (memory_id,),
+        ).fetchone()
+    else:
+        row = conn.execute(
+            "SELECT * FROM versions WHERE memory_id=? AND version=?",
+            (memory_id, version),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def as_of_snapshot(memory_id: int, as_of: str) -> dict | None:
+    """查询某时间点（ISO 时间戳/日期）之前该记忆的最新快照。"""
+    conn = get_conn()
+    # 支持 YYYY-MM-DD 自动补全当天末尾，便于「上周三它记住了什么」
+    if len(as_of) == 10:
+        as_of = as_of + "T23:59:59"
+    row = conn.execute(
+        "SELECT * FROM versions WHERE memory_id=? AND ts<=? ORDER BY version DESC LIMIT 1",
+        (memory_id, as_of),
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def as_of_all(as_of: str, limit: int = 500) -> list[dict]:
+    """查询某时间点全库记忆快照（每条记忆在该时刻的最新版本）。"""
+    conn = get_conn()
+    if len(as_of) == 10:
+        as_of = as_of + "T23:59:59"
+    rows = conn.execute(
+        """SELECT v.* FROM versions v
+           JOIN (SELECT memory_id, MAX(version) AS mv FROM versions
+                 WHERE ts<=? GROUP BY memory_id) t
+             ON v.memory_id=t.memory_id AND v.version=t.mv
+           ORDER BY v.ts DESC LIMIT ?""",
+        (as_of, limit),
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def rollback(memory_id: int, target_version: int,
+             actor: str = "self") -> dict:
+    """
+    回滚到指定版本：生成一条新版本快照（追加），不覆盖历史。
+    旧版本快照永久只读可访问。
+    """
+    with _lock:
+        conn = get_conn()
+        snap = conn.execute(
+            "SELECT * FROM versions WHERE memory_id=? AND version=?",
+            (memory_id, target_version),
+        ).fetchone()
+        if not snap:
+            return {"ok": False, "error": "VERSION_NOT_FOUND"}
+        cur = conn.execute("SELECT * FROM memories WHERE id=?", (memory_id,)).fetchone()
+        if not cur:
+            return {"ok": False, "error": "MEMORY_NOT_FOUND"}
+        now = datetime.now().isoformat(timespec="seconds")
+        new_ver = _next_chain_version(conn, memory_id)
+        # 主表恢复到旧值，但 version/version_chain 单调递增（不回退）
+        conn.execute(
+            """UPDATE memories SET raw_text=?, norm_hash=?, tokens_json=?,
+                                   day=?, source=?, namespace=?, importance=?,
+                                   version=version+1, version_chain=?
+               WHERE id=?""",
+            (snap["raw_text"], snap["norm_hash"], snap["tokens_json"],
+             snap["day"], snap["source"], snap["namespace"], snap["importance"],
+             new_ver, memory_id),
+        )
+        conn.execute(
+            """INSERT INTO versions(memory_id, version, op, ts, actor, raw_text,
+                                    norm_hash, tokens_json, day, source, namespace,
+                                    importance, evidence_json)
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (memory_id, new_ver, "rollback", now, actor, snap["raw_text"],
+             snap["norm_hash"], snap["tokens_json"], snap["day"], snap["source"],
+             snap["namespace"], snap["importance"],
+             json.dumps({"rolled_back_from": target_version}, ensure_ascii=False)),
+        )
+        conn.commit()
+        return {"ok": True, "memory_id": memory_id,
+                "from_version": target_version, "new_version": new_ver,
+                "raw_text": snap["raw_text"]}
+
+
+def record_decision(conflict_id: str, entity_name: str, predicate: str,
+                    old_value: str, new_value: str, final_value: str,
+                    strategy: str, actor: str = "self",
+                    evidence: dict | None = None, version_id: int | None = None) -> int:
+    """记录一条冲突消解决策（谁/何时/基于什么证据覆盖旧值）。"""
+    conn = get_conn()
+    with _lock:
+        cur = conn.execute(
+            """INSERT INTO conflict_decisions(conflict_id, entity_name, predicate,
+                                              old_value, new_value, final_value,
+                                              strategy, actor, evidence_json,
+                                              decided_at, version_id)
+               VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+            (conflict_id, entity_name, predicate, old_value, new_value,
+             final_value, strategy, actor,
+             json.dumps(evidence, ensure_ascii=False) if evidence else None,
+             datetime.now().isoformat(timespec="seconds"), version_id),
+        )
+        conn.commit()
+        return int(cur.lastrowid)
+
+
+def list_decisions(entity_name: str | None = None,
+                   limit: int = 100) -> list[dict]:
+    """列出冲突消解决策链，可按实体名过滤。"""
+    conn = get_conn()
+    if entity_name:
+        rows = conn.execute(
+            "SELECT * FROM conflict_decisions WHERE entity_name=? "
+            "ORDER BY decided_at DESC LIMIT ?", (entity_name, limit),
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT * FROM conflict_decisions ORDER BY decided_at DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def scan_versions(from_ts: str, to_ts: str,
+                  entity_name: str | None = None) -> list[dict]:
+    """扫描时间区间内的全部快照（diff 报告的数据源）。"""
+    conn = get_conn()
+    sql = "SELECT * FROM versions WHERE ts>=? AND ts<=?"
+    args: list = [from_ts, to_ts]
+    if entity_name:
+        # 实体过滤：证据 JSON 或原文中出现实体名
+        sql += " AND (raw_text LIKE ? OR evidence_json LIKE ?)"
+        args += ["%" + entity_name + "%", "%" + entity_name + "%"]
+    sql += " ORDER BY ts ASC, version ASC"
+    rows = conn.execute(sql, args).fetchall()
+    return [dict(r) for r in rows]
+
+
+def forget_with_snapshot(memory_id: int, reason: str = "CLI forget request",
+                         actor: str = "self") -> dict:
+    """遗忘前先写一条 forget 快照，再归档（保证遗忘也可追溯/可回滚）。"""
+    with _lock:
+        conn = get_conn()
+        row = conn.execute(
+            "SELECT * FROM memories WHERE id=?", (memory_id,)
+        ).fetchone()
+        if not row:
+            return {"ok": False, "error": "NOT_FOUND"}
+        d = dict(row)
+        now = datetime.now().isoformat(timespec="seconds")
+        existing = conn.execute(
+            "SELECT id FROM memories_archive WHERE original_id=?", (memory_id,)
+        ).fetchone()
+        if not existing:
+            conn.execute(
+                """INSERT INTO memories_archive(original_id, day, source, raw_text,
+                   norm_hash, tokens_json, importance, namespace, archived_at, reason)
+                   VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                (memory_id, d["day"], d["source"], d["raw_text"], d["norm_hash"],
+                 d["tokens_json"], d["importance"], d.get("namespace", "public"),
+                 now, reason),
+            )
+        _write_snapshot(conn, memory_id, "forget", d["raw_text"],
+                        norm_hash=d["norm_hash"], tokens_json=d["tokens_json"],
+                        day=d["day"], source=d["source"],
+                        namespace=d.get("namespace", "public"),
+                        importance=d["importance"], actor=actor,
+                        evidence={"reason": reason})
+        conn.execute("DELETE FROM memories WHERE id=?", (memory_id,))
+        conn.commit()
+        return {"ok": True, "forgotten_id": memory_id, "archived": True,
+                "snapshot_version": d.get("version_chain", 0) + 1}
 
 
 if __name__ == "__main__":

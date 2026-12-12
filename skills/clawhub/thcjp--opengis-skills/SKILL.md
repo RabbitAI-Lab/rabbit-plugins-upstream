@@ -1,0 +1,303 @@
+---
+slug: "opengis-skills"
+name: "opengis-skills"
+version: "1.0.0"
+displayName: "opengis-skills"
+summary: "工作流程缺乏自动化。流程自动化改造，opengis skills场景优化工作流程效率。"
+license: "Apache-2.0"
+edition: "pro"
+description: |-
+  3D 技能分类索引，覆盖 3D 高斯泼溅（3DGS）编辑与 Web 三维可视化领域，当前收录浏览器端开源高斯泼溅编辑器 SuperSplat，按需加载即可获得 .ply 高斯模型清理、裁剪、压缩、动画与发布的精准 AI 辅助。 Use when 需要开发工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
+tags:
+  - 开发工具
+  - automation
+tools:
+  - read
+  - exec
+homepage: "https://skillhub.cn/skill/"
+suggested_price: "19.9 CNY/per_call"
+pricing_tier: "L2-进阶级"
+pricing_model: "per_call"
+---
+
+# opengis-skills
+
+关键词：opengis, skills
+
+## 适用场景
+
+3D 技能分类索引，覆盖 3D 高斯泼溅（3DGS）编辑与 Web 三维可视化领域，当前收录浏览器端开源高斯泼溅编辑器 SuperSplat，按需加载即可获得 .ply 高斯模型清理、裁剪、压缩、动画与发布的精准 AI 辅助。 Use when 需要开发工具领域自动化处理、数据分析和流程编排时使用。不适用于无明确需求的模糊场景。
+
+>
+> **上游博客（对应分类）：** <https://znlgis.github.io/>
+>
+> **许可证：** MIT
+
+## 概述
+
+本仓库是一个面向 **AI 编程助手 / Agent**（Claude、Cursor、Cline、Copilot Chat、DeepSeek 等）的技能（Skill）集合，涵盖开源 GIS、CAD、C#、AI、IoT、3D 六大领域共 59 个技能文件。
+
+每个技能以独立的 `SKILL.md` 文件组织，AI 工具可按需加载，作为「领域知识」注入到对话上下文，从而获得更准确的 API 调用、代码生成、错误排查和最佳实践建议。
+
+### 你需要什么？
+
+- **需要 GIS 空间数据处理？** → 加载 `gis/gdal/SKILL.md`
+- **需要用 QGIS 做批处理？** → 加载 `gis/qgis-process/SKILL.md`
+- **需要用 Java 做几何运算？** → 加载 `gis/jts/SKILL.md`
+- **需要发布地图服务？** → 加载 `gis/geoserver-rest-api/SKILL.md`
+- **需要一站式 GIS 全流程？** → 加载 `gis/opengis-all/SKILL.md`
+- **需要 CAD 参数化建模？** → 加载 `cad/freecad/SKILL.md`
+- **需要用 .NET 操作 Excel？** → 加载 `csharp/npoi/SKILL.md`
+- **需要搭建 LLM 应用？** → 加载 `ai/dify/SKILL.md`
+
+> **AI 使用提示：** 优先使用下方标签系统精准定位所需技能，按需加载 1-3 个 SKILL.md，避免全量加载导致上下文膨胀。
+
+---
+
+## 技能索引
+
+### 🌍 GIS — 地理信息系统（23 个）
+
+| 技能 | 简介 | 关键标签 |
+|------|------|---------|
+| [opengis-all](./gis/opengis-all/SKILL.md) | **一站式 GIS 索引**：GDAL + QGIS + GeoServer 全流程 | `entrypoint` `workflow` `fullstack` |
+| [gdal](./gis/gdal/SKILL.md) | GDAL 命令行：栅格/矢量处理事实标准 | `cli` `raster` `vector` `conversion` |
+| [gdal-api](./gis/gdal-api/SKILL.md) | GDAL/OGR 编程 API（C/C++/Python/.NET） | `api` `python` `cpp` `dotnet` |
+| [geotools](./gis/geotools/SKILL.md) | Java GIS 工具集 | `java` `geotools` `feature` |
+| [geoserver](./gis/geoserver/SKILL.md) | 开源地图服务器（WMS/WFS/WMTS/WCS） | `server` `wms` `wfs` `ogc` |
+| [geoserver-rest-api](./gis/geoserver-rest-api/SKILL.md) | GeoServer REST API 自动化管理 | `rest` `automation` `publish` |
+| [geoserver-cloud](./gis/geoserver-cloud/SKILL.md) | GeoServer 云原生微服务架构 | `cloud` `kubernetes` `docker` |
+| [pyqgis](./gis/pyqgis/SKILL.md) | QGIS Python 二次开发 | `python` `qgis` `plugin` |
+| [qgis-process](./gis/qgis-process/SKILL.md) | QGIS 命令行批处理 | `cli` `processing` `headless` |
+| [postgis](./gis/postgis/SKILL.md) | PostgreSQL 空间数据库扩展 | `database` `sql` `spatial` |
+| [cesiumjs](./gis/cesiumjs/SKILL.md) | 高性能 3D 地球可视化 | `javascript` `3d` `webgl` |
+| [openlayers](./gis/openlayers/SKILL.md) | 高性能 Web 2D 地图库 | `javascript` `webmapping` `2d` |
+| [geopandas](./gis/geopandas/SKILL.md) | Python 矢量空间数据处理 | `python` `pandas` `vector` |
+| [shapely](./gis/shapely/SKILL.md) | Python 几何对象与运算 | `python` `geometry` `analysis` |
+| [jts](./gis/jts/SKILL.md) | Java Topology Suite 几何引擎 | `java` `geometry` `spatial` |
+| [nettopologysuite](./gis/nettopologysuite/SKILL.md) | JTS 的 .NET 移植 | `dotnet` `geometry` `nuget` |
+| [geometry-api-java](./gis/geometry-api-java/SKILL.md) | Esri Geometry API for Java | `java` `esri` `geometry` |
+| [geometry-api-net](./gis/geometry-api-net/SKILL.md) | Esri Geometry API for .NET | `dotnet` `esri` `geometry` |
+| [sharpmap](./gis/sharpmap/SKILL.md) | .NET WinForms/Web 地图渲染库 | `dotnet` `legacy` `winforms` |
+| [mapsui](./gis/mapsui/SKILL.md) | .NET 跨平台地图控件 | `dotnet` `crossplatform` `maui` |
+| [opengis-utils-for-java](./gis/opengis-utils-for-java/SKILL.md) | OpenGIS Java 实用工具集 | `java` `utils` `toolkit` |
+| [opengis-utils-for-net](./gis/opengis-utils-for-net/SKILL.md) | OpenGIS .NET 实用工具集 | `dotnet` `utils` `toolkit` |
+| [geopipe-agent](./gis/geopipe-agent/SKILL.md) | GIS 数据流水线 Agent（YAML 驱动） | `agent` `pipeline` `yaml` `qc` |
+
+### 📐 CAD — 计算机辅助设计（17 个）
+
+| 技能 | 简介 | 关键标签 |
+|------|------|---------|
+| [ifoxcad](./cad/ifoxcad/SKILL.md) | AutoCAD .NET 二次开发框架 | `autocad` `dotnet` `plugin` |
+| [fy_layout](./cad/fy_layout/SKILL.md) | AutoCAD 自动布图工具 | `autocad` `layout` `automation` |
+| [clipper2](./cad/clipper2/SKILL.md) | 高性能 2D 多边形布尔运算与偏移 | `geometry` `polygon` `clipping` |
+| [clipper1](./cad/clipper1/SKILL.md) | Clipper 1.x（旧版本，仍广泛使用） | `geometry` `legacy` `polygon` |
+| [chili3d](./cad/chili3d/SKILL.md) | 纯 Web 3D CAD（基于 OCCT.js） | `web` `typescript` `wasm` `3d` |
+| [libredwg](./cad/libredwg/SKILL.md) | 自由 DWG 读写库 | `dwg` `converter` `library` |
+| [qcad](./cad/qcad/SKILL.md) | 开源 2D CAD（DXF 编辑器） | `dxf` `2d` `editor` |
+| [astral3d](./cad/astral3d/SKILL.md) | 工业 3D 可视化与编辑框架 | `visualization` `3d` `rendering` |
+| [kicad](./cad/kicad/SKILL.md) | 开源 EDA/PCB 设计套件 | `eda` `pcb` `electronics` |
+| [solvespace](./cad/solvespace/SKILL.md) | 轻量参数化 2D/3D CAD | `parametric` `constraint` `lightweight` |
+| [cadquery](./cad/cadquery/SKILL.md) | Python 脚本化参数化 3D CAD | `python` `scripting` `occt` |
+| [librecad](./cad/librecad/SKILL.md) | 开源 2D CAD（C++/Qt） | `dxf` `2d` `qt` |
+| [freecad](./cad/freecad/SKILL.md) | 开源参数化 3D CAD/BIM | `parametric` `bim` `python` |
+| [occt](./cad/occt/SKILL.md) | Open CASCADE Technology 几何内核 | `kernel` `geometry` `cpp` |
+| [openscad](./cad/openscad/SKILL.md) | 脚本式 3D CAD（CSG） | `scripting` `csg` `programmatic` |
+| [xbim](./cad/xbim/SKILL.md) | .NET BIM/IFC 工具集 | `dotnet` `bim` `ifc` |
+| [lightcad](./cad/lightcad/SKILL.md) | 轻量级 Web 2D CAD 框架 | `web` `2d` `lightweight` |
+
+### 🛠️ C# — .NET 生态（8 个）
+
+| 技能 | 简介 | 关键标签 |
+|------|------|---------|
+| [admin-net-backend](./csharp/admin-net-backend/SKILL.md) | Admin.NET 后端（基于 Furion） | `dotnet` `backend` `admin` |
+| [admin-net-frontend](./csharp/admin-net-frontend/SKILL.md) | Admin.NET 前端（Vue 3） | `vue` `frontend` `admin` |
+| [furion](./csharp/furion/SKILL.md) | .NET 极简企业级 Web 框架 | `dotnet` `webapi` `framework` |
+| [sod](./csharp/sod/SKILL.md) | PDF.NET SOD：ORM + SQL-MAP + OQL | `orm` `dotnet` `database` |
+| [npoi](./csharp/npoi/SKILL.md) | .NET Excel/Word 读写 | `excel` `office` `dotnet` |
+| [reogrid](./csharp/reogrid/SKILL.md) | .NET 电子表格控件 | `dotnet` `spreadsheet` `ui` |
+| [sqlsugar](./csharp/sqlsugar/SKILL.md) | 国产高性能多数据库 ORM | `orm` `dotnet` `database` |
+| [dotnet-reactor](./csharp/dotnet-reactor/SKILL.md) | .NET 商业级混淆/加壳/授权 | `dotnet` `obfuscation` `security` |
+
+### 🤖 AI — LLM/Agent（5 个）
+
+| 技能 | 简介 | 关键标签 |
+|------|------|---------|
+| [dify](./ai/dify/SKILL.md) | 开源 LLM 应用开发平台 | `llm` `rag` `workflow` `agent` |
+| [oh-my-openagent](./ai/oh-my-openagent/SKILL.md) | OpenCode 多模型编排插件（Agent Harness） | `agent` `opencode` `orchestration` |
+| [superpowers-zh](./ai/superpowers-zh/SKILL.md) | 中文 AI 编程方法论 Skills 集合 | `methodology` `chinese` `skill` |
+| [hermes-agent](./ai/hermes-agent/SKILL.md) | 自学习通用型 AI 智能体（终端优先） | `agent` `self-improving` `terminal` |
+| [openclaw](./ai/openclaw/SKILL.md) | 多通道个人 AI 助手 Gateway | `agent` `gateway` `assistant` |
+| [opencode](./ai/opencode/SKILL.md) | 模型无关的终端 AI 编码代理（配置即代码） | `agent` `coding-agent` `terminal` `mcp` |
+
+### 📡 IoT — 物联网（1 个）
+
+| 技能 | 简介 | 关键标签 |
+|------|------|---------|
+| [ke3036-keyes-pico](./iot/ke3036-keyes-pico/SKILL.md) | Keyes Raspberry Pi Pico 学习套件 | `micropython` `rp2040` `sensor` |
+
+### 🧊 3D — 三维/高斯泼溅（1 个）
+
+| 技能 | 简介 | 关键标签 |
+|------|------|---------|
+| [supersplat](./3d/supersplat/SKILL.md) | 浏览器端开源 3D 高斯泼溅编辑器（PlayCanvas） | `3dgs` `webgl` `typescript` `editor` |
+
+### 🗂️ Others — 其它（3 个）
+
+| 技能 | 简介 | 关键标签 |
+|------|------|---------|
+| [billionmail](./others/billionmail/SKILL.md) | 自托管邮件营销与事务邮件平台 | `email` `selfhosted` `marketing` |
+| [ruoyi-cloud](./others/ruoyi-cloud/SKILL.md) | 若依微服务版 Java 后台脚手架 | `java` `springcloud` `scaffold` |
+| [acme.sh](./others/acme.sh/SKILL.md) | 纯 Shell 的 ACME 客户端，自动签发/续期 SSL 证书 | `ssl` `acme` `lets-encrypt` `shell` |
+
+---
+
+## 标签索引
+
+通过标签快速定位目标技能：
+
+### 按语言/平台
+
+| 标签 | 相关技能 |
+|------|---------|
+| `python` | gdal-api, pyqgis, geopandas, shapely, cadquery, freecad |
+| `java` | geotools, jts, geometry-api-java, opengis-utils-for-java, ruoyi-cloud |
+| `dotnet` / `csharp` | gdal-api, nettopologysuite, geometry-api-net, sharpmap, mapsui, opengis-utils-for-net, ifoxcad, xbim, furion, sod, npoi, reogrid, sqlsugar, dotnet-reactor, admin-net-backend |
+| `javascript` / `typescript` | cesiumjs, openlayers, chili3d, admin-net-frontend |
+| `cpp` / `c` | gdal-api, occt, librecad, libredwg |
+
+### 按功能领域
+
+| 标签 | 相关技能 |
+|------|---------|
+| `geometry` | jts, nettopologysuite, shapely, geometry-api-java, geometry-api-net, clipper1, clipper2 |
+| `raster` | gdal, gdal-api, qgis-process |
+| `vector` | gdal, gdal-api, geopandas, geotools |
+| `server` / `wms` / `wfs` | geoserver, geoserver-cloud, geoserver-rest-api |
+| `3d` | cesiumjs, chili3d, freecad, occt, openscad, cadquery, solvespace, astral3d, supersplat |
+| `2d` | openlayers, qcad, librecad, sharpmap, lightcad |
+| `orm` / `database` | sod, sqlsugar, postgis |
+| `agent` / `llm` | dify, hermes-agent, openclaw, opencode, oh-my-openagent, geopipe-agent |
+| `pipeline` / `workflow` | dify, geopipe-agent, qgis-process |
+
+---
+
+## AI 工具使用指南
+
+### 按需加载（推荐）
+
+根据用户问题，只加载 1-3 个最相关的 SKILL.md：
+
+**场景示例：**
+
+| 用户需求 | 加载技能 |
+|---------|---------|
+| "帮我把 Shapefile 转成 GeoJSON" | `gis/gdal/SKILL.md` |
+| "用 Python 计算两个面的交集" | `gis/shapely/SKILL.md` |
+| "用 QGIS 批处理做缓冲区分析" | `gis/qgis-process/SKILL.md` |
+| "如何发布矢量数据到 GeoServer？" | `gis/geoserver-rest-api/SKILL.md` |
+| "PostGIS 怎么建空间索引？" | `gis/postgis/SKILL.md` |
+| "用 .NET 读取 Shapefile" | `gis/nettopologysuite/SKILL.md` |
+| "Java 几何运算怎么做？" | `gis/jts/SKILL.md` |
+| "前端展示 WMS 地图图层" | `gis/openlayers/SKILL.md` 或 `gis/cesiumjs/SKILL.md` |
+| "用 CAD 画个简单的 3D 零件" | `cad/openscad/SKILL.md` 或 `cad/cadquery/SKILL.md` |
+| "用 .NET 写一个 Web API 接口" | `csharp/furion/SKILL.md` |
+
+### 全量加载
+
+当用户需求横跨多个领域或不确定具体工具时，先加载本文件（根 SKILL.md）获取全局索引，再按需加载子技能。
+
+### Skill 加载方式
+
+不同 AI 工具加载 Skill 的方式：
+
+```bash
+# Claude Code / Claude
+@SKILL.md                    # 加载根入口（推荐）
+@gis/gdal/SKILL.md           # 加载 GDAL 技能
+@gis/opengis-all/SKILL.md    # 加载 GIS 全流程索引
+
+# Cursor
+在 .cursorrules 中引用或在对话中使用 @file 语法
+
+# Cline / Roo Code
+直接使用 @ 语法或通过 .clinerules 配置
+
+# VS Code Copilot Chat
+通过 /addContext 或 .github/copilot-instructions.md 配置
+
+# DeepSeek Chat
+对话中粘贴 SKILL.md 内容或引用文件路径
+```
+
+---
+
+## Skill 编写规范
+
+每个技能文件遵循统一规范：
+
+1. **YAML frontmatter** — `name`、`description`（中文）、`tags`（用于搜索）
+2. **引用块** — 项目地址、官方文档、许可证
+3. **概述** — 定位与特性矩阵
+4. **环境准备/安装**
+5. **核心 API/命令** — 含代码示例
+6. **典型工作流** — 端到端操作步骤
+7. **AI 使用建议** — AI 助手专项指导
+8. **常见问题（FAQ）**
+9. **参考资源**
+
+参考样板：`gis/gdal/SKILL.md`、`gis/jts/SKILL.md`
+
+---
+
+## 贡献指南
+
+1. 每个 Skill 以独立目录组织：`<category>/<project>/SKILL.md`
+2. 如需引用数据或大型文件，放在 `reference/` 子目录
+3. 基于上游官方文档编写，避免编造 API
+4. 保持中文为主，代码、命令、API 使用原文格式
+5. 提交 PR 时确保 YAML frontmatter 格式正确
+
+---
+
+## 许可证
+
+本仓库自身代码与文档遵循 MIT License。各 SKILL 中引用、介绍的上游开源项目，请以其各自仓库的许可证为准。
+
+---
+
+## 输入格式
+
+| 参数名 | 类型 | 必填 | 说明 |
+|--------|------|------|------|
+| content | string | 是 | opengis-skills处理的内容输入 |
+| format | string | 否 | 输入格式, 可选值: json/text/markdown |
+| options | object | 否 | 高级配置参数, 如输出风格、批量大小等 |
+
+## 输出格式
+
+```json
+{
+  "success": true,
+  "data": {
+    "result": "opengis-skills处理结果",
+    "metadata": {
+      "skill": "opengis-skills",
+      "version": "1.0.0",
+      "pricing_tier": "L2-进阶级"
+    }
+  },
+  "error": null
+}
+```
+
+## 依赖说明
+
+### 运行环境
+- **Agent平台**: 支持SKILL.md的任意AI Agent（Claude Code / Cursor / Codex / Gemini CLI等）
+- **操作系统**: Windows / macOS / Linux
+
+### 依赖项
+| 依赖项 | 类型 | 是否必需 | 获取方式 |
+|:-------|:-----|:---------|:---------|
+| LLM API | API | 必需 | 由Agent平台内置LLM提供 |
