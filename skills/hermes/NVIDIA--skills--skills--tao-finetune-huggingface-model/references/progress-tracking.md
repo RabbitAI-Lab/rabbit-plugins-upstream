@@ -1,17 +1,6 @@
 <!--
-Copyright (c) 2026, NVIDIA CORPORATION.  All rights reserved.
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: CC-BY-4.0 AND Apache-2.0
 -->
 
 # PROGRESS.md Tracking Reference
@@ -92,7 +81,7 @@ will see the debugging trail, not just the final scripts.
 - {{TIMESTAMP}} ✅ 635 GB disk free (≥ 40 GB required)
 - {{TIMESTAMP}} ✅ HF_TOKEN valid for {{MODEL_ID}}
 - {{TIMESTAMP}} ✅ GPU: A100-SXM4-80GB, driver 560.35.05, 1 GPU, 80 GB VRAM
-- {{TIMESTAMP}} ✅ NGC image selected: `nvcr.io/nvidia/pytorch:24.09-py3` (CUDA 12.6, PyTorch 2.5.0)
+- {{TIMESTAMP}} ✅ NGC image selected: `nvcr.io/nvidia/pytorch:24.09-py3` (CUDA 12.6, PyTorch 2.5.0) <!-- unpinned: example log entry -->
 - {{TIMESTAMP}} ✅ Wrote `meta/phase1_hardware.yaml`
 
 ## Phase 2 — Container Setup

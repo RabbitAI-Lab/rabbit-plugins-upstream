@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/garrytan/gstack/tree/main/deslop-shared-libs",
+  "identifier": "garrytan/gstack/deslop-shared-libs",
+  "repo": "garrytan/gstack",
+  "path": "deslop-shared-libs",
+  "branch": "main",
+  "pushedAt": "2026-12-12T00:35:01Z",
+  "contentHash": "268ff27686535e2667d0789e13e890ae23316c96cec0116a8503c53cfc99fac2",
+  "fetchedAt": "2026-12-12T00:36:10.439Z"
+}

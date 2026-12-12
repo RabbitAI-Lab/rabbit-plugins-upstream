@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/aisim-gpu-selection-and-sizing",
+  "identifier": "NVIDIA/skills/skills/aisim-gpu-selection-and-sizing",
+  "repo": "NVIDIA/skills",
+  "path": "skills/aisim-gpu-selection-and-sizing",
+  "branch": "main",
+  "pushedAt": "2026-12-11T23:11:55Z",
+  "contentHash": "b278bf082f0c5beda0b498ec94f904d94c533eb37114adfe29e8d057aa7fe0f4",
+  "fetchedAt": "2026-12-12T00:36:08.356Z"
+}

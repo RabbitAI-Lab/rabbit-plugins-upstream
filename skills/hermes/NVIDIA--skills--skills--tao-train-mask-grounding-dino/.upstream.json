@@ -5,7 +5,7 @@
   "repo": "NVIDIA/skills",
   "path": "skills/tao-train-mask-grounding-dino",
   "branch": "main",
-  "pushedAt": "2026-07-24T21:26:54Z",
-  "contentHash": "12aa253bf73239d051b852c4f55246117c2fdd554c6b43ce7d9bb29be5f976bd",
-  "fetchedAt": "2026-07-26T17:03:52.435Z"
+  "pushedAt": "2026-12-11T23:11:55Z",
+  "contentHash": "963c55106f82e857c5c5a579d2315a831ff3cc1d0224d224d402b48bc1ac8780",
+  "fetchedAt": "2026-12-12T00:36:09.163Z"
 }

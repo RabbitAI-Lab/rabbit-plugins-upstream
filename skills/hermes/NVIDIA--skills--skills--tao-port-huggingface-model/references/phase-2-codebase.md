@@ -1,17 +1,6 @@
 <!--
-Copyright (c) 2026, NVIDIA CORPORATION.  All rights reserved.
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: CC-BY-4.0 AND Apache-2.0
 -->
 
 Full Phase 2 walkthrough — task-type → reference-model mapping, reference-implementation reading list, backbone coverage check, and dataservices coverage check. See `task-type-guide.md` for per-task architectural details.
@@ -34,7 +23,7 @@ Before writing any code, search the submodules for the closest existing model to
 
 ### 2.1 Determine the task type and find the closest existing TAO model
 
-The HF model's `pipeline_tag` (from Phase 1.4) determines which TAO reference model to follow. **Different task types have fundamentally different architectures, losses, dataset formats, and deploy pipelines** — see [references/task-type-guide.md](references/task-type-guide.md) for full details.
+The HF model's `pipeline_tag` (from Phase 1.4) determines which TAO reference model to follow. **Different task types have fundamentally different architectures, losses, dataset formats, and deploy pipelines** — see [references/task-type-guide.md](task-type-guide.md) for full details.
 
 ```bash
 # Identify a similar model by task type and architecture

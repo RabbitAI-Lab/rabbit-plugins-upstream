@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/fastgen-add-network",
+  "identifier": "NVIDIA/skills/skills/fastgen-add-network",
+  "repo": "NVIDIA/skills",
+  "path": "skills/fastgen-add-network",
+  "branch": "main",
+  "pushedAt": "2026-12-11T23:11:55Z",
+  "contentHash": "cf956a1b042656eb8873b421ebcd66bcaa62eb54201d817581542ca304b40434",
+  "fetchedAt": "2026-12-12T00:36:08.618Z"
+}

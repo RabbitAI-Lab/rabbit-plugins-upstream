@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-token-efficient-execution",
+  "identifier": "NVIDIA/skills/skills/tao-token-efficient-execution",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-token-efficient-execution",
+  "branch": "main",
+  "pushedAt": "2026-12-11T23:11:55Z",
+  "contentHash": "d76517fb35454e02d389e39732ec70959d3fca7203f579abb9cbbb0090eeb831",
+  "fetchedAt": "2026-12-12T00:36:09.108Z"
+}
