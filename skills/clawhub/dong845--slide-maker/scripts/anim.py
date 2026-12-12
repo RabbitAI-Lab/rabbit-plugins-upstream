@@ -138,20 +138,136 @@ class Build:
             f'</p:seq></p:childTnLst></p:cTn></p:par>'
             f'</p:tnLst></p:timing>'
         )
-        # timing is the last child of <p:sld> (after cSld / clrMapOvr / transition)
-        self.slide._element.append(parse_xml(xml))
+        # 🔴 CT_Slide allows exactly ONE <p:timing> (maxOccurs=1) and orders its children
+        # cSld, clrMapOvr?, transition?, timing?, extLst? — so this can neither append blindly
+        # nor add a second one.
+        #
+        # It used to do both. Measured: two `Build(s)` on one slide, each calling apply(), left
+        # `['cSld', 'clrMapOvr', 'timing', 'timing']`; `prs.save()` raised nothing, LibreOffice
+        # rendered it happily, `lint_layout` reported clean, and `preflight_check.py` — which
+        # only asks whether the string 'p:timing' appears — read the duplicate as *more*
+        # compliant. PowerPoint is the one consumer that enforces the schema, so the first
+        # signal would have been a user seeing "PowerPoint found a problem and needs to repair".
+        # That is the failure class no gate in this toolkit could see: every check is geometric,
+        # pixel-based or semantic, and none of them looks at whether the part is well-formed
+        # against ECMA-376.
+        #
+        # A second apply() on one slide is a BUILD ERROR, not something to merge: the steps of
+        # the second Build were never in the first one's sequence, so silently keeping either
+        # tree ships a deck whose click order is not what the author wrote.
+        sld = self.slide._element
+        if sld.find(qn("p:timing")) is not None:
+            raise ValueError(
+                "anim: this slide already carries a <p:timing> — Build.apply() ran twice on it. "
+                "CT_Slide allows exactly one, and a second one makes the file schema-invalid: "
+                "PowerPoint refuses to open it while python-pptx, LibreOffice and every lint "
+                "here stay silent. Use ONE Build per slide and put every beat in its steps.")
+        node = parse_xml(xml)
+        ext = sld.find(qn("p:extLst"))
+        if ext is not None:
+            ext.addprevious(node)          # timing precedes extLst — append would invert them
+        else:
+            sld.append(node)
         return len(self.steps)
+
+
+# The slide-level transitions this writes. Deliberately short: SKILL.md's motion rule is that
+# transitions are "optional, secondary, off the critical path" and a deck with none plus good
+# appear-builds beats one with a fade on every slide — so this is a small set of calm, widely
+# supported elements, not a catalogue. `cut` is the honest way to say "no transition, explicitly".
+_TRANSITIONS = {
+    "fade": "<p:fade/>",
+    "cut": "<p:cut/>",
+    "wipe": '<p:wipe dir="d"/>',
+    "push": '<p:push dir="u"/>',
+}
+
+
+_MC_NS = "http://schemas.openxmlformats.org/markup-compatibility/2006"
+_P159_NS = "http://schemas.microsoft.com/office/powerpoint/2015/09/main"
+_P14_NS = "http://schemas.microsoft.com/office/powerpoint/2010/main"
+
+
+def _place_transition(slide, el):
+    """Put a transition where CT_Slide wants it: after clrMapOvr, before timing and extLst."""
+    sld = slide._element
+    if sld.find(qn("p:transition")) is not None or sld.find("{%s}AlternateContent" % _MC_NS) is not None:
+        raise ValueError("this slide already carries a transition — one per slide")
+    for tag in ("p:timing", "p:extLst"):
+        nxt = sld.find(qn(tag))
+        if nxt is not None:
+            nxt.addprevious(el)
+            return
+    sld.append(el)
+
+
+def morph(slide, duration=1.6):
+    """PowerPoint MORPH into this slide from the previous one — the cinematic move between two pages.
+
+    Morph animates every object the two slides share: a number grows into the hero, a diagram
+    assembles part by part, a photograph pushes in, a map pans. PowerPoint pairs objects BY OBJECT
+    (same picture, same text, same shape type); name a pair with `morph_key()` when the match must be
+    forced (a box that becomes a different box). Spend it on 1-3 beats a deck exists for — the
+    reveal, the turn, the peak — never on every slide: a morph everywhere is a screensaver.
+
+    Written as `mc:AlternateContent` with a FADE fallback, so viewers without Morph (Keynote,
+    LibreOffice, older PowerPoint) still get a calm fade and the file stays valid. 🔴 The render
+    check cannot see it — LibreOffice draws the two end states only; confirm the motion in
+    PowerPoint itself (`morph_slides(prs)` lists which slides carry one)."""
+    ms = int(duration * 1000)
+    xml = ('<mc:AlternateContent xmlns:mc="{mc}"><mc:Choice xmlns:p159="{p159}" Requires="p159">'
+           '<p:transition xmlns:p="{p}" xmlns:p14="{p14}" spd="slow" p14:dur="{ms}">'
+           '<p159:morph option="byObject"/></p:transition></mc:Choice>'
+           '<mc:Fallback><p:transition xmlns:p="{p}" spd="slow"><p:fade/></p:transition></mc:Fallback>'
+           '</mc:AlternateContent>').format(mc=_MC_NS, p159=_P159_NS, p=P_NS, p14=_P14_NS, ms=ms)
+    _place_transition(slide, parse_xml(xml))
+
+
+def morph_key(shape, key):
+    """Force Morph to pair this shape with the one carrying the same key on the neighbouring slide.
+
+    PowerPoint's rule: two shapes whose names both start with `!!` and are otherwise identical are
+    morphed into each other whatever they look like. Refuses a shape that carries a deckkit tag in
+    its name (chrome, bleed, motif, overlap…) — those names are lint declarations and renaming would
+    erase them; key a plain shape, or let Morph match by object."""
+    k = str(key or "").strip()
+    if not k or any(c in k for c in ":|"):
+        raise ValueError("morph_key(): give a short plain key like 'hero' (no ':' or '|')")
+    name = str(getattr(shape, "name", "") or "")
+    if name.startswith("deckkit") or ":" in name or "+" in name.split(" ")[0]:
+        raise ValueError("morph_key(): {!r} carries a deckkit tag in its name — key a plain shape, or rely "
+                         "on Morph's by-object matching".format(name[:60]))
+    shape.name = "!!" + k
+    return shape
+
+
+def morph_slides(prs):
+    """1-based numbers of the slides that morph in — for the hand-off note and a PowerPoint check."""
+    out = []
+    for i, s in enumerate(prs.slides, 1):
+        if s._element.find(".//{%s}morph" % _P159_NS) is not None:
+            out.append(i)
+    return out
 
 
 def slide_transition(slide, kind="fade", duration=0.5):
     """Add a simple slide-level transition (subtle; 'fade' is the safe default).
-    Goes before <p:timing> in the slide; call before Build.apply() if you use both."""
+
+    `kind` is one of 'fade' | 'cut' | 'wipe' | 'push' — for the cinematic move use `morph()`. Goes
+    before <p:timing> in the slide; call before Build.apply() if you use both."""
+    if kind not in _TRANSITIONS:
+        # Raise rather than fall back. `kind` was accepted and never read for as long as this
+        # function existed — grep found it exactly once in the file, in the signature — while the
+        # body hardcoded <p:fade/>, so every deck that asked for 'push' silently got a fade and
+        # nothing anywhere said so. A wrong name must now be louder than a wrong result.
+        raise ValueError("slide_transition(kind={!r}): unknown transition. One of: {}."
+                         .format(kind, " · ".join(sorted(_TRANSITIONS))))
     dur_ms = int(duration * 1000)
-    # PowerPoint transition element; p14 fade is widely supported
+    # PowerPoint transition element; p14 timing attr is widely supported
     xml = (
         f'<p:transition xmlns:p="{P_NS}" '
         f'xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" '
-        f'spd="med" p14:dur="{dur_ms}"><p:fade/></p:transition>'
+        f'spd="med" p14:dur="{dur_ms}">{_TRANSITIONS[kind]}</p:transition>'
     )
     el = parse_xml(xml)
     # insert before timing if present, else append

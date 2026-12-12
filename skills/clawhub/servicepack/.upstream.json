@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/servicepack",
   "slug": "servicepack",
   "ownerHandle": null,
-  "version": "1.2.8",
-  "updatedAt": 1785082352745,
-  "contentHash": "67551e649dd870dd7dbc548f7bec740dbb78468f6fa6287c8458afe9d7524571",
-  "fetchedAt": "2026-07-26T18:03:10.996Z"
+  "version": "1.12.0",
+  "updatedAt": 1797000508569,
+  "contentHash": "d8be5c2dd02e11bae19bcd6f78454277cb7a2cc6b5899421ce11ad5325b056fb",
+  "fetchedAt": "2026-12-12T00:37:03.219Z"
 }

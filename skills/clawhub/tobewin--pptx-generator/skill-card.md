@@ -1,40 +1,54 @@
-## Description: <br>
-PPT Generator creates editable PowerPoint presentations from JSON, with 11 slide types, five color schemes, and support for charts, tables, timelines, and images. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Generates editable PowerPoint presentations from JSON slide specifications, including cover, agenda, content, table, chart, timeline, image, quote, summary, and contact slides.
 
-## Publisher: <br>
-[tobewin](https://clawhub.ai/user/tobewin) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[tobewin](https://clawhub.ai/user/tobewin)
 
-## Use Case: <br>
-Developers, content authors, and agents use this skill to turn structured JSON slide descriptions into editable PPTX decks for reports, presentations, academic talks, and technical sharing. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: The skill runs a local workflow that reads JSON and local image paths and writes a PPTX file. <br>
-Mitigation: Run it in an environment appropriate to the task, review the requested file paths, and inspect the generated deck before sharing it. <br>
-Risk: Malformed or inaccurate input JSON can produce an incomplete or misleading presentation. <br>
-Mitigation: Validate the input JSON and review generated slides for content, layout, and data accuracy. <br>
+## Use Case:
 
+Developers, business users, and agents use this skill to turn structured JSON content into standard editable PPTX presentations for reports, lectures, pitches, and project updates.
 
-## Reference(s): <br>
-- [ClawHub skill page](https://clawhub.ai/tobewin/skills/pptx-generator) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [Files, Shell commands, Guidance] <br>
-**Output Format:** [Editable PPTX file generated from JSON input, with optional command-line status text] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Requires python3 and python-pptx; image slides read local image paths supplied in the JSON input.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-2.0.3 (source: server release metadata; artifact frontmatter reports 2.0.0) <br>
+Risk: The workflow depends on installing python-pptx from pip, so dependency version drift or an unpinned install can affect behavior.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Install in a virtual environment and pin the dependency version before using the generator in repeatable workflows.
+
+Risk: JSON slide input can reference local image paths and choose the output path, causing the script to read referenced files and write the requested PPTX file.
+
+Mitigation: Review JSON inputs before execution, especially image_path and output values, and run the generator in a workspace where intended reads and writes are acceptable.
+
+## Reference(s):
+
+- [ClawHub skill page](https://clawhub.ai/tobewin/skills/pptx-generator)
+- [Publisher profile](https://clawhub.ai/user/tobewin)
+
+## Skill Output:
+
+**Output Type(s):** [Files, Shell commands, Configuration instructions]
+
+**Output Format:** [PPTX file generated from JSON input, with Markdown and shell command guidance for the agent workflow]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [The generated presentation is editable in PowerPoint-compatible tools; JSON input controls slide type, style, content, images, footer, page numbers, and output path.]
+
+## Skill Version(s):
+
+2.0.3 (source: server release evidence; artifact frontmatter and script report 2.0.0)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/subgraph-registry",
   "slug": "subgraph-registry",
   "ownerHandle": null,
-  "version": "0.8.19",
-  "updatedAt": 1785046080463,
-  "contentHash": "d5c946479639c9a3c85887f464519295946a03f946327beb188bbc66c3718663",
-  "fetchedAt": "2026-07-26T18:03:43.554Z"
+  "version": "0.13.8",
+  "updatedAt": 1797015681218,
+  "contentHash": "070e67ddad4ba8f0c82248fe7151a83c2adb6df0a4baffd33c77f74bc7444032",
+  "fetchedAt": "2026-12-12T00:36:55.763Z"
 }

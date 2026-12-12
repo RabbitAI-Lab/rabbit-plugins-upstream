@@ -1,41 +1,58 @@
-## Description: <br>
-导入银行流水和账面记录，使用精确、模糊和关联匹配自动核销，并生成带待确认异常项的 HTML/JSON 对账结果。 <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+导入银行流水和账面记录，使用金额、日期、摘要和对方信息匹配交易，生成 JSON 结果和交互式 HTML 对账报告，并标注待确认异常项。
 
-## Publisher: <br>
-[bettermen](https://clawhub.ai/user/bettermen) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[bettermen](https://clawhub.ai/user/bettermen)
 
-## Use Case: <br>
-Finance teams and agents assisting finance operations use this skill to reconcile bank statement exports against ledger records, review automatically matched transactions, and focus manual attention on unmatched items. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: Bank statement, ledger, JSON result, and HTML report files may contain sensitive financial records. <br>
-Mitigation: Choose output locations intentionally, restrict access to generated reports, keep processing local, and delete result files when no longer needed. <br>
-Risk: Fuzzy and association matches can produce incorrect transaction pairings when dates, amounts, or descriptions are ambiguous. <br>
-Mitigation: Review low-confidence matches and all unmatched items before relying on the reconciliation result. <br>
+## Use Case:
 
+Finance teams and their agents use this skill to reconcile bank statement exports against accounting records, tune matching tolerances, and review generated exception reports before manual follow-up.
 
-## Reference(s): <br>
-- [Matching rules reference](references/matching_rules.md) <br>
-- [ClawHub skill page](https://clawhub.ai/bettermen/bank-reconciliation) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [Text, Shell commands, Configuration, JSON, HTML report, Guidance] <br>
-**Output Format:** [Markdown guidance with shell commands, plus local JSON and HTML report files] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Processes local Excel/CSV inputs and writes reconciliation_result.json and reconciliation_report.html by default.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-1.0.0 (source: server release metadata) <br>
+Risk: The skill handles sensitive financial records from bank statements and accounting exports.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Use a protected working directory, limit retention and sharing of generated files, and treat JSON and HTML outputs as sensitive financial records.
+
+Risk: The generated HTML report can run injected script from crafted input files.
+
+Mitigation: Review or fix the report generation path before installation, prefer json-only mode where practical, and open HTML reports only from trusted and reviewed source files.
+
+Risk: Unpinned runtime dependencies can change behavior across environments.
+
+Mitigation: Install pinned dependencies in an isolated environment before processing production financial data.
+
+## Reference(s):
+
+- [匹配规则参考](references/matching_rules.md)
+- [ClawHub skill page](https://clawhub.ai/bettermen/skills/bank-reconciliation)
+
+## Skill Output:
+
+**Output Type(s):** [text, markdown, code, shell commands, configuration, guidance, files]
+
+**Output Format:** [Markdown guidance with bash commands; generated reconciliation outputs are JSON and HTML files.]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [Processes local Excel/CSV financial records; json-only mode can avoid HTML report generation when a visual report is not needed.]
+
+## Skill Version(s):
+
+1.0.0 (source: server release metadata)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

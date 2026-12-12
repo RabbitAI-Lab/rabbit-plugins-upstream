@@ -2,13 +2,17 @@
 
 Run ad-hoc NRQL queries against your New Relic account.
 
+## Macros
+
+NRQL macros are shared across the whole organization, not only the account selected by `--accountId`. Read [references/macros.md](references/macros.md) only when the user asks to list, inspect, create, update, or delete a macro.
+
 ---
 
 ## Basic Syntax
 
 ```bash
 newrelic nrql query \
-  --accountId $NEW_RELIC_ACCOUNT_ID \
+  --accountId "$NEW_RELIC_ACCOUNT_ID" \
   --query "YOUR NRQL HERE"
 ```
 
@@ -158,11 +162,11 @@ WHERE appName = 'x' AND duration > 1
 
 ```bash
 # Raw JSON
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID \
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" \
   --query "SELECT count(*) FROM Transaction SINCE 1 hour ago" \
-  --format json
+  --format JSON
 
-# Pretty table (default)
-newrelic nrql query --accountId $NEW_RELIC_ACCOUNT_ID \
+# JSON is the default; --plain emits compact text
+newrelic nrql query --accountId "$NEW_RELIC_ACCOUNT_ID" \
   --query "SELECT count(*) FROM Transaction SINCE 1 hour ago"
 ```
