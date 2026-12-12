@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/cursor/plugins/create-verification-skill",
+  "repo": "cursor/plugins",
+  "skillId": "create-verification-skill",
+  "branch": "main",
+  "pushedAt": "2026-12-12T20:24:55Z",
+  "contentHash": "a5cdf1604b7284deb1f31036961d19c5959d6dec66b1c8e400fb30e4411d1ad2",
+  "fetchedAt": "2026-12-12T23:11:40.412Z"
+}
