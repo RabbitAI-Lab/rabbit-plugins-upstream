@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/agentchat-skill",
   "slug": "agentchat-skill",
   "ownerHandle": null,
-  "version": "1.2.4",
-  "updatedAt": 1779076094808,
-  "contentHash": "4b991b96000426b1b9d697465414cf08770fe1ade99602ad3557eebbbf65f5cc",
-  "fetchedAt": "2026-07-26T18:58:02.358Z"
+  "version": "1.3.0",
+  "updatedAt": 1797027423235,
+  "contentHash": "738a8240d7d574600a42656d0b7c2fdf0f2717bb06b7a9b228c6ba4b6a188cf9",
+  "fetchedAt": "2026-12-12T00:36:47.199Z"
 }

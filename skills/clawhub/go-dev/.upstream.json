@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/go-dev",
   "slug": "go-dev",
   "ownerHandle": null,
-  "version": "0.2.2",
-  "updatedAt": 1784746072911,
-  "contentHash": "3f6cbf4863915901b496dde7019d20503917c35770c5ac95836d7e6346b6ecfa",
-  "fetchedAt": "2026-07-26T18:07:48.224Z"
+  "version": "0.11.0",
+  "updatedAt": 1796825032956,
+  "contentHash": "8ed08d6b313250eec14b2512c16ffb60a3ccdffa7c86c196384c630bcad6be2a",
+  "fetchedAt": "2026-12-12T00:42:58.858Z"
 }

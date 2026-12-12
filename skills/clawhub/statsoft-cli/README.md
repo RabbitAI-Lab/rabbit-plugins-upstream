@@ -1,194 +1,172 @@
 # statsoft-cli
 
-[🇨🇳 中文 (Chinese)](./README_zh-CN.md) | [🇬🇧 English](./README.md)
+[🇨🇳 中文 (Chinese)](./README_zh-CN.md) | [🇬🇧 English (Current)](#)
 
-> 📝 **Changelog**: [CHANGELOG.md](./CHANGELOG.md)
+<div align="center">
+  <img src="assets/icon.svg" alt="statsoft-cli logo" width="120" height="120">
+</div>
 
----
-
-Cross-platform statistical software CLI integration for AI Agent (such as WorkBuddy / OpenClaw). 
-
-Supports 34 statistical software packages: SPSS Statistics, R, Stata, SAS, AMOS, CmdStan, EViews, GenStat, GraphPad Prism, Gretl, H2O.ai, JAGS, JASP, JMP, Julia, KNIME, LIMDEP, Mathematica, Matlab, Microfit, Minitab, Mplus, NCSS, NLOGIT, OpenBUGS, Orange, OriginLab Origin, OxMetrics, PSPP, Q (MRKS), Rattle, SHAZAM, Stat/Transfer, Statistica, TSP, Tanagra, Weka, jamovi. (Note: AMOS, GraphPad Prism, JASP, and jamovi are GUI-only — they can be detected and launched but have no CLI batch mode.)
-
-Multiple versions of the same software can coexist — for example, R4.5 and R4.0 can coexist, with a default version configured. Switch versions seamlessly by mentioning it in your prompt.
-
-Note: If your goal is to **seamlessly read various statistical data files or convert between formats without loss**, we strongly recommend installing the standalone skill **statdata-transfer**. This skill can perfectly achieve data format conversion without relying on any statistical software support.
-
-## Purpose
-
-Many statistical software packages have CLI (Command Line Interface) execution modes, but not everyone knows how to use them. This skill integrates these tools into the AI Agent environment for unified access, enabling statisticians to fully leverage these tools' capabilities. **The core value of this skill lies in activating historical code assets and solving the reusability problem in AI workflow automation**. Over years of project accumulation, teams have gathered reusable analysis code—R modeling scripts, SPSS syntax files, SAS macro programs, Stata do-files—and this skill brings them into a unified execution framework as standard AI workflow nodes.
-
-## Quick Start
-
-### One-Click Setup
-
-Trigger in AI Agent conversation:
-```
-Connect SPSS 26
-Configure R statistical software
-```
-
-The Agent will auto-detect the software path. **By default it only reports the detected path and does NOT modify `config.json`** (fail-closed / detection-only). To persist the result, opt in explicitly: set `STATSOFT_AUTO_WRITE=1` (non-interactive / agent) or `STATSOFT_CONFIRM=1` and answer `y` at the prompt (interactive).
-
-### Verify Installation
-
-```
-Run SPSS syntax: SHOW VERSION.
-Convert data.sav to data.dta
-```
+> **Cross-platform statistical software CLI integration for your AI Agent**
+>
+> You don't need to learn each tool's CLI — just tell the assistant which statistical software you want to use in plain language, and it detects, configures, and runs them inside your AI workflow. Covers 40 packages (R, Stata, SAS, SPSS, Python, Bayesian, ML…), bilingual (Chinese / English). By default it only **detects** — it never writes config or runs anything risky without your explicit go-ahead.
 
 ---
 
-## Use Cases
+## 1. How to Use It in a Chat (the Core)
 
-### 1. Multi-Software Mixed Workflow
-Seamlessly invoke R modeling + SPSS descriptive + Stata data prep in a single AI Agent session.
+statsoft-cli is a **conversational skill**: you simply name the tool and the action in natural language — no commands to memorize. As a WorkBuddy skill it **auto-loads with no extra installation**.
 
-### 2. Historical Code Asset Reuse
-Bring R scripts, SPSS syntax, SAS macros, Stata do-files into the AI workflow as standard nodes.
+> **Quick start:** just name a tool and an action — *"scan what statistics software I have"*, *"set up R for me"*, *"connect SPSS 26"* — and the assistant detects, configures, and (with your OK) runs it. **It will not push you into a long menu:** a clear request acts immediately; a routing menu only appears when you're undecided (see Example 7).
 
-### 3. Data Format Conversion
-Stat/Transfer (a supported CLI tool) migrates data between software (SAS ↔ SPSS ↔ Stata ↔ Excel). For general format conversion without statistical software, use the statdata-transfer skill.
+Below are real conversational examples ordered from simple to advanced, each tagged by difficulty (low / medium / high). Each shows **"You say"** and a sketch of **"The assistant replies"**, plus how to actually trigger the real action.
 
-### 4. SPSS Statistics Splash-Free Batch
-Execute `.sps` syntax via built-in Python engine, skipping splash screen.
+### Example 1 · Scan your disk and auto-configure (medium)
+**You say:**
+> Scan my computer for installed statistics software and set it all up automatically
 
-### 5. SAS Batch Automation
-Schedule SAS macro programs via SAS CLI for periodic reporting.
+**Assistant replies (sketch):**
+> Scanning your machine (about 30s)… Found R, SPSS Statistics, Stata MP, SAS — 4 tools.
+> By default I report only "installed / not" to protect your privacy; I can expand to show each install path and version if you want.
+> This is detection only — I have not written any config. To save these 4 tools, say "save the config".
 
-### 6. SPSS Modeler Batch
-Execute `.str` streams via `clemb.exe` in local mode.
+**📌 No menu forced (simple path):** you already named the action ("scan + auto-configure"), so the assistant **acts directly** without a routing menu. It only asks when you are undecided on the method (see Example 7).
 
-> 📚 **Full details for all 34 software packages** → see [`ADDITIONAL_SOFTWARE.md`](./ADDITIONAL_SOFTWARE.md)
+**📌 Trigger the real action:** scanning is read-only and changes nothing; say **"save the config"** / **"yes, write it"** to persist (with an automatic backup first).
+
+### Example 2 · Set up R (low)
+**You say:**
+> My R installation is at `D:\统计软件\R` — please set it up for me
+
+**Assistant replies (sketch):**
+> Got your path. I verified it: yes, it's a working R installation, and its command-line executable is there.
+> I'll back up the current config first, then record this R installation — saved, setup complete.
+> From now on you can just say "run my script with R".
+
+**📌 Trigger the real action:** the config write is backed up and confirmed with you before it happens; once confirmed, setup is complete. Running a script afterwards still asks for confirmation again.
+
+### Example 3 · Set up SPSS (low)
+**You say:**
+> I can't remember where SPSS is installed — scan my machine and set it up for me
+
+**Assistant replies (sketch):**
+> Scanning your machine… Found SPSS Statistics and located its executable.
+> I'll back up the current config first, then record the SPSS installation I found — saved, setup complete.
+> From now on you can just say "run my syntax with SPSS".
+
+**📌 Note:** you gave no path and no specific version, but named "SPSS + scan and set up", so the assistant acts directly without a routing menu; the config write is backed up and confirmed with you first. SPSS is Windows-only; on a non-Windows system it is hidden automatically.
+
+### Example 4 · Set up Minitab (low · GUI-only)
+**You say:**
+> Set up Minitab for me
+
+**Assistant replies (sketch):**
+> Found Minitab: `C:\Program Files\Minitab\Minitab.exe`.
+> Note: Minitab is **GUI-only** — I can detect it and give you a manual launch guide, but I will not drive it "headless" from the command line (that would only pop up the GUI window).
+> To save the detected location, say "save the config".
+
+**📌 Note:** GUI-only software (AMOS, GraphPad, JASP, jamovi, Minitab) gets **detection + a manual launch guide** only, never a fake headless execution.
+
+### Example 5 · Multi-software workflow (medium-high)
+**You say:**
+> In one session, use R for modeling and SPSS for descriptive stats
+
+**Assistant replies (sketch):**
+> Confirmed your R and SPSS are both available. I'll run SPSS descriptives first, then R modeling in the same session, asking for your confirmation before each execution.
+> (The assistant orders the steps by dependency and shows a dry-run before each one.)
+
+### Example 6 · Reuse historical code assets (high)
+**You say:**
+> I have a batch of old SPSS syntax and SAS macros I want to bring into my current AI workflow
+
+**Assistant replies (sketch):**
+> Sure. Two things to confirm first: should these run headless in batch, and what output format do you need?
+> I'll trial-run a sample with the matching engine to confirm arguments and output paths, then wire it into the workflow.
+> (The assistant confirms each item and gives an executable batch plan — detection throughout, actual execution needs your OK.)
+
+### Example 7 · Not sure what's installed (Complex menu)
+**You say:**
+> Set up my statistics tools, but I'm not sure which are installed or which versions I have
+
+**Assistant replies (sketch):**
+> Two ways to proceed — here's a menu:
+> **① How should I find your tools?**
+> - (a) Auto-scan my machine (~30s on Windows) — finds everything
+> - (b) I'll specify the paths myself (faster if you have ≤3)
+>
+> **② Can't decide?** → Say "what's the difference" and I'll explain scan vs manual before you choose.
+>
+> Pick ①(a)/(b), or ② to hear the explanation.
+
+**📌 Note:** When you name the goal but are undecided on *method* (scan vs manual paths), the assistant **pops a routing menu** to confirm step by step — instead of deciding for you or dumping a huge list.
+
+> 💡 **Language:** On a Chinese-locale system the assistant replies in Chinese; otherwise English. You can force-switch anytime (e.g. "用中文回复" / "switch to English").
 
 ---
 
-## Important Notes
+## 2. What You Can Do — 40 Packages
 
-Splash Screen: The 34 supported statistical software packages have **varying levels of CLI support**. Some are fully command-line driven, while others may still require GUI interaction during use. The specific behavior varies by software:
+| What you can do | Typical scenario | Try saying in chat |
+|:---|:---|:---|
+| Scan your disk & auto-configure | Find all installed statistics tools in one pass and set them up | "Scan my computer for statistics software and set it all up" |
+| Configure & detect a tool | R / SPSS / Stata / SAS / Minitab / Mplus / CmdStan / GNU Octave … | "Set up R" / "Connect SPSS 26" / "Set up GNU Octave" |
+| Run syntax / scripts | `.sps` / `.do` / `.sas` / `.R` via the tool's engine | "Run my Stata do-file in batch" |
+| Convert data formats | Stat/Transfer migrates SAS ↔ SPSS ↔ Stata ↔ Excel | "Convert data.sav to data.dta" |
+| Multi-software mix | R modeling + SPSS descriptive + Stata prep in one session | "Use R for modeling and SPSS for descriptives" |
+| Reuse historical code | Bring old R scripts / SPSS syntax / SAS macros into the workflow | "Wire my old R scripts into the workflow" |
+| GUI-only launch guide | AMOS / GraphPad / JASP / jamovi / Minitab — detect + manual launch | "How do I launch JASP?" |
 
-- ✅ **Pure CLI, no splash screen** (e.g., R, Stata, SAS, CmdStan, Julia, Gretl, Mathematica)
-- ⚠️ **CLI mode with brief splash screen** (e.g., JMP, Minitab, EViews, Statistica)
-- 🔴 **GUI required, cannot be avoided** (e.g., AMOS, GraphPad Prism, jamovi, JASP)
+Tools are auto-routed by platform; non-Windows auto-hides incompatible software. The full matrix is in the [Advanced Reference](ADVANCED.md).
 
-After configuration is complete, the AI Agent will provide detailed notifications about the behavior of each software.
+### All 40 packages supported (by platform)
+
+| Category | Count | Software |
+|:---|:---:|:---|
+| Cross-platform (Windows / macOS / Linux, CLI) | 23 | R, Stata, SAS, CmdStan, GenStat, Gretl, GNU Octave, H2O.ai, JAGS, Julia, KNIME, Mathematica, Matlab, OpenBUGS, Orange, OxMetrics, PSPP, Rattle, SHAZAM, Stat/Transfer, Tanagra, TSP, Weka |
+| Windows + limited cross-platform | 1 | Mplus |
+| Windows-only (CLI) | 11 | SPSS Statistics, EViews, JMP, LIMDEP, Microfit, NCSS, NLOGIT, Origin, Q (MRKS), SPSS Modeler, Statistica |
+| GUI-only (detection + manual launch guide only) | 5 | AMOS, GraphPad Prism, JASP, jamovi, Minitab |
+
+These 40 tools are the complete supported set; the five GUI-only tools are never driven headlessly from the command line.
 
 ---
 
-## Excluded Software
+## 3. First-Time FAQ
 
-The following software was evaluated but not included due to listed reasons. For data format conversion without statistical software dependency, see the statdata-transfer skill.
+**Q: Does it modify config.json automatically?**
+A: No. Detection is the default — it only reports what it finds. Writing config.json requires your explicit opt-in (set `STATSOFT_AUTO_WRITE` to `1`, or answering `y` at the prompt).
 
-| Software | Reason |
-|----------|--------|
-| Systat | Market severely squeezed by SPSS/R/Python, user base shrinking |
-| MaxStat | Niche positioning, very few users, limited functionality |
-| SmartPLS | GUI-only, no CLI or batch mode |
-| WinBUGS | Fully superseded by OpenBUGS (both Bayesian MCMC sampling) |
+**Q: Will it run my software or send data anywhere without asking?**
+A: No. Every execution, install, network fetch, and persistent write needs explicit confirmation or an opt-in flag. Read-only detection is the default.
+
+**Q: Does it drive GUI-only software (AMOS, GraphPad, JASP, jamovi, Minitab)?**
+A: No. These are detected and given a manual launch guide only; the skill never drives them via CLI / headless (e.g. `mtb.exe /run` opens the Minitab GUI, not headless).
+
+**Q: Is the output in Chinese on a Chinese system?**
+A: Yes. Output language follows your OS locale by default; you can force-switch anytime via a prompt.
+
+**Q: Do I need network access?**
+A: Offline by default. Network is used only to install local dependencies (R packages / software) and only with your explicit confirmation.
+
+**Q: I have several SAS versions installed — will it find the right one?**
+A: Yes. SAS detection is read-only and checks your explicit path, saved config, environment variables, the Windows registry, common install folders, and `PATH` (in that order). It reports every version it finds and recommends the best one; it never launches SAS just to detect it.
 
 ---
 
-## Platform Support
+## 4. Safety & Disclaimer
 
-### Core Software
+- **Fail-closed by default:** All persistence and sensitive operations are **off unless you explicitly authorize** them. Five gates (`STATSOFT_AUTO_WRITE` / `STATSOFT_CONFIRM` / `STATSOFT_REVEAL` / `STATSOFT_VERIFY` / `STATSOFT_CMDSTAN_RUN`) guard config writes, detail disclosure, binary launches, and untrusted native-code (Stan) compilation.
+- **Detection-only default:** Scanning reports only a boolean `installed` unless you opt into path/version disclosure.
+- **Local only:** No user data leaves your machine. Network use is limited to reading public docs / installing local dependencies, disclosed per action.
+- For details see [ADVANCED.md](ADVANCED.md) → Trust & Safety.
 
-| Software | Windows Script | Cross-Platform Script | Verify |
-|----------|---------------|----------------------|--------|
-| SPSS Statistics | `scripts/windows-only/SPSS/setup_spss.ps1` | — | `stats.com -production silent -nologo "exit.spj"` |
-| R | `scripts/windows-only/statsoft-r.ps1` | `scripts/cross-platform/R/setup_r.sh` | `Rscript --version` |
-| Stata | — | `scripts/cross-platform/Stata/setup_stata.sh` | `stata-mp -b do "exit"` |
-| SAS | `scripts/windows-only/statsoft-sas.ps1` | `scripts/cross-platform/SAS/setup_sas.sh` | `sas -version` |
+---
 
-(Full routing table with all additional software packages — see ADDITIONAL_SOFTWARE.md)
+## 5. Advanced Reference (for developers)
 
-## Project Structure
+CLI commands, the full platform-support matrix, project structure, activation boundary, and detailed Trust & Safety have moved to **[ADVANCED.md](ADVANCED.md)**. Ordinary users don't need it; Sections 1–4 cover daily use.
 
-```
-statsoft-cli/
-├── SKILL.md                          # Main skill file
-├── README_zh-CN.md                   # Chinese README
-├── ADDITIONAL_SOFTWARE.md            # Extended software configs
-├── LICENSE                           # MIT license
-├── config.json.example               # Config template
-├── scripts/
-│   ├── cross-platform/              # Cross-platform setup scripts
-│   │   ├── _platform-detect.sh      # Platform detection
-│   │   ├── scan/                    # System scan scripts
-│   │   │   └── scan_all.sh          # Batch detection (Linux/Mac/Win)
-│   │   ├── R/                       # R setup
-│   │   ├── Stata/                   # Stata setup
-│   │   ├── SAS/                     # SAS setup
-│   │   ├── CmdStan/                 # CmdStan (Bayesian MCMC)
-│   │   ├── Weka/                    # Weka (Data Mining)
-│   │   ├── KNIME/                   # KNIME (Workflow)
-│   │   ├── jamovi/                  # jamovi (Stats)
-│   │   ├── JASP/                    # JASP (Stats)
-│   │   ├── PSPP/                    # PSPP (SPSS alternative)
-│   │   ├── Mplus/                   # Mplus (SEM, Win/Mac)
-│   │   ├── JAGS/                    # JAGS (Bayesian MCMC)
-│   │   ├── SHAZAM/                  # SHAZAM (Econometrics)
-│   │   ├── OxMetrics/               # OxMetrics (Econometrics)
-│   │   ├── TSP/                     # TSP (Time Series)
-│   │   ├── Tanagra/                 # Tanagra (Data Mining)
-│   │   ├── Orange/                  # Orange (Data Mining)
-│   │   ├── H2O/                     # H2O.ai (AutoML)
-│   │   ├── GenStat/                 # GenStat (Statistics)
-│   │   ├── Mathematica/             # Mathematica (Math/Stats)
-│   │   ├── Rattle/                  # Rattle (R Data Mining)
-│   │   └── OpenBUGS/                # OpenBUGS (Bayesian)
-│   └── windows-only/                # Windows-only scripts
-│       ├── scan/
-│       │   └── scan_all.ps1         # Batch detection (Windows, registry-based)
-│       ├── SPSS/                    # SPSS Statistics + Modeler
-│       ├── JMP/                     # JMP JSL batch
-│       ├── GraphPad/                # GraphPad Prism
-│       ├── EViews/                  # EViews econometrics
-│       ├── Statistica/              # Statistica data mining
-│       ├── StatTransfer/            # Stat/Transfer data conversion
-│       ├── Mplus/                   # Mplus (Win/Mac)
-│       ├── AMOS/                    # AMOS (SPSS family)
-│       ├── Q_MRKS/                  # Q Research (MRKS)
-│       ├── Limdep/                  # LIMDEP (Econometrics)
-│       ├── NLOGIT/                  # NLOGIT (Discrete Choice)
-│       ├── SHAZAM/                  # SHAZAM (Econometrics)
-│       ├── Microfit/                # Microfit (Time Series)
-│       ├── statsoft-r.ps1           # R Windows wrapper
-│       └── statsoft-sas.ps1         # SAS Windows wrapper
-├── references/                       # Reference files
-│   ├── command-examples.md           # CLI examples
-│   ├── version-specifics.md          # Version differences
-│   ├── completion-prompts.md         # Completion templates
-│   └── config-templates.md           # Config templates
-└── tests/                            # Test files
+---
 
-## Usage
+**Version**: v2.9.2 | **License**: MIT | **Authors**: medstatstar, phoe-zip
 
-This skill activates only on an **explicit, narrowly scoped request** that names the target tool and action (for example `configure R`, `run Stata <file>`, `convert data.sav to data.dta`). Free-form phrases like "configure statistical software" are intentionally not auto-activated for high-risk execution.
-
-Trigger examples (require naming the tool/action):
-
-```
-Connect SPSS 26
-Configure R statistical software
-Convert data.sav to data.dta
-Run a Stata .do file in batch mode
-```
-
-Before any execution, install, network fetch, or persistent write, the skill requires explicit confirmation (interactive) or an opt-in environment flag (`STATSOFT_AUTO_WRITE=1` / `STATSOFT_CONFIRM=1`). Read-only detection is the default.
-
-Authorization & persistence model (explicit, to avoid ambiguity): the opt-in flags above are set **by the user** — the skill only **reads** them and **never writes** them or any other environment variable. The **only** file the skill may persist is its own `config.json`, and **only after** the explicit opt-in described above (with a timestamped `config.json.bak.*` backup; delete `config.json` to roll back). The skill does **not** write `~/.workbuddy/MEMORY.md` or anything outside its own directory.
-
-Non-trigger examples (treated as ordinary conversation, NOT activated):
-
-```
-I read a paper about R
-Can you explain what Stata is?
-```
-
-## Trust & Safety
-
-This skill executes **high-risk operations** (running local executables, modifying configs, network access). See SKILL.md for full Trust & Safety documentation.
-
-## License
-
-[MIT](LICENSE)
+For feature requests, bug reports, or other feedback, please contact the author directly at medstatstar@gmail.com (Wintone Zhang / 张文彤).

@@ -1,41 +1,55 @@
-## Description: <br>
-Scan OpenClaw/Hermes skills for risky permission patterns before installation. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Scan OpenClaw/Hermes skills for risky permission patterns before installation.
 
-## Publisher: <br>
-[itspremkumar](https://clawhub.ai/user/itspremkumar) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[itspremkumar](https://clawhub.ai/user/itspremkumar)
 
-## Use Case: <br>
-Developers and engineers use this skill to inspect third-party OpenClaw or Hermes skill folders before installation and to audit their own skills before publishing. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: The release includes a CI verifier that can execute Python code from scanned skill folders. <br>
-Mitigation: Run ci/verify_product.py only in a hardened sandbox with no secrets and limited filesystem and network access. <br>
-Risk: The security verdict is suspicious because the CI verifier behavior is under-disclosed. <br>
-Mitigation: Install only when you intend to use the documented local agent_sentinel.py scan command and review bundled CI files before use. <br>
+## Use Case:
 
+Developers, security reviewers, and skill publishers use Agent Sentinel to scan third-party ClawHub, OpenClaw, and Hermes skill folders before installation or publication. It reports risky permission patterns, supply-chain hygiene issues, and plain-language findings.
 
-## Reference(s): <br>
-- [ClawHub listing](https://clawhub.ai/itspremkumar/skills/agent-sentinel) <br>
-- [Publisher profile](https://clawhub.ai/user/itspremkumar) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [text, shell commands, guidance] <br>
-**Output Format:** [Plain text or JSON risk report with command-line status output] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Reports scanned file count, risk level, approval-gate status, shell hits, secret hits, and findings.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-2.0.1 (source: server release evidence) <br>
+Risk: The documented curl-from-main install command can fetch code that changes after this release was audited.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Use the packaged audited file or a pinned, verified release instead of downloading from the default branch.
+
+Risk: The included portfolio verifier can execute self-tests for candidate skills, which may run untrusted code.
+
+Mitigation: Run ci/verify_product.py only in a disposable sandbox with no secrets or sensitive filesystem access.
+
+## Reference(s):
+
+- [Agent Sentinel ClawHub Skill Page](https://clawhub.ai/itspremkumar/skills/agent-sentinel)
+- [README](artifact/README.md)
+- [SKILL](artifact/SKILL.md)
+
+## Skill Output:
+
+**Output Type(s):** [text, JSON, guidance]
+
+**Output Format:** [Plain text risk report or JSON object from the scan command]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [Reports files scanned, risk level, approval-gate detection, shell hits, secret hits, and findings.]
+
+## Skill Version(s):
+
+2.0.1 (source: ClawHub release metadata; artifact frontmatter states 2.0.0)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

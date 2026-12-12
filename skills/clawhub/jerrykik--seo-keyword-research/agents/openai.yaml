@@ -1,0 +1,4 @@
+interface:
+  display_name: "SEO Keyword Research"
+  short_description: "Research keywords and prioritize SEO pages"
+  default_prompt: "Use $seo-keyword-research with SignalDig MCP to find US English opportunities for signaldig.com, discover competitors and seeds, and recommend one page to build or improve."

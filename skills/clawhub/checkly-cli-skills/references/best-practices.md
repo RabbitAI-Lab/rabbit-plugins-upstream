@@ -1,5 +1,7 @@
 # Checkly CLI Best Practices
 
+Commands are written as `checkly <command>`. Install the pinned CLI in the project with `npm install --save-dev --save-exact checkly@10.10.0`, then run each command as `npx --no-install checkly <command>`; the project-local binary is not on `PATH`, and this form never downloads a different version.
+
 ## Project Organization
 
 ### Directory Structure
@@ -70,7 +72,7 @@ new ApiCheck('super-critical', {
 
 **Checkly CLI Authentication** (required for deployment):
 ```bash
-# Required by Checkly CLI for 'npx checkly deploy'
+# Required by Checkly CLI for 'checkly deploy'
 CHECKLY_API_KEY=cu_xxx
 CHECKLY_ACCOUNT_ID=12345
 ```
@@ -108,7 +110,7 @@ assertions: [
   AssertionBuilder.statusCode().equals(200),
   AssertionBuilder.responseTime().lessThan(500),
   AssertionBuilder.jsonBody('$.status').equals('ok'),
-  AssertionBuilder.jsonBody('$.data').isArray(),
+  AssertionBuilder.jsonBody('$.data[0]').isNotNull(),
 ]
 
 // ❌ Limited
@@ -141,6 +143,12 @@ await page.click('button')
 
 ## Testing
 
+### Review deploy plans and test gates
+
+Use `deploy --preview` for property-level review or `deploy --dry-run` for JSON. Apply the reviewed token with `--plan-token`; use `--fail-on-drift` when automation must refuse web edits. Omission resets deployment-owned properties, so encode intended values in code. See `checkly-deploy` for the reset table and baseline writes.
+
+Immediate post-deploy runs require `--schedule-on-deploy`; recurring check schedules remain configured. Empty test selections fail by default. Keep this failure in test gates, and leave reporters unset to select `ci` automatically in CI/agent runs.
+
 ### Test Locally First
 
 ```bash
@@ -148,13 +156,16 @@ await page.click('button')
 npx playwright test __checks__/new-feature.spec.ts
 
 # 2. Checkly runtime validation
-npx checkly test __checks__/new-feature.spec.ts
+checkly test __checks__/new-feature.spec.ts
 
-# 3. Deploy to production
-npx checkly deploy --force
+# 3. Preview, then deploy and confirm the plan
+checkly deploy --preview
+checkly deploy
 ```
 
 ### CI/CD Integration
+
+**Warning:** `checkly deploy --force` changes hosted monitoring without a confirmation prompt and deletes resources removed from code. Use it only in CI on a protected branch, review `checkly deploy --preview` output in the pull request, and add `--preserve-resources` to keep removed resources.
 
 ```yaml
 # Test on all branches, deploy only on main
@@ -162,13 +173,13 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - run: npx checkly test
+      - run: npx --no-install checkly test
   
   deploy:
     needs: test
     if: github.ref == 'refs/heads/main'
     steps:
-      - run: npx checkly deploy --force
+      - run: npx --no-install checkly deploy --force --preserve-resources
 ```
 
 ## Version Control
@@ -270,19 +281,19 @@ new ApiCheck('api-orders', { ... })
 ### Enable Verbose Output
 
 ```bash
-npx checkly test --verbose
+checkly test --verbose
 ```
 
 ### Verify Runtime Dependencies
 
 ```bash
-npx checkly test --verify-runtime-dependencies
+checkly test --verify-runtime-dependencies
 ```
 
 ### Check Configuration
 
 ```bash
-npx checkly validate
+checkly validate
 ```
 
 ## Related Resources

@@ -1,90 +1,37 @@
-# Easy Search Skill
+# Easy Search
 
-A powerful web search skill that doesn't require API keys. It uses direct HTTP requests and the duckduckgo_search library for reliable results.
+无需 API Key 的网页搜索工具：单引擎自动选引擎与健康/故障切换，多引擎并行聚合与相关性重排，GitHub / Stack Overflow 免 key 真实结果，链接兜底。默认只用 Python 标准库，`ddgs` / `requests` 是可选增强。
 
-## Features
-
-- **No API key required** - Uses public search interfaces
-- **9 search engines** - Google, Bing, DuckDuckGo, Baidu, Sogou, 360, Brave, Yandex, Startpage
-- **Auto engine selection** - Automatically picks the best available engine
-- **Snippet extraction** - Get result previews, not just titles
-- **Time filtering** - Filter by day/week/month/year
-- **Interactive mode** - Continuous searching with live engine switching
-- **Network diagnostics** - Built-in connectivity checking and proxy hints
-- **Proxy support** - Respects ALL_PROXY, HTTPS_PROXY environment variables
-- **Result caching** - Faster repeated searches
-- **Smart failover** - Auto-switches to backup engines on failure
-
-## Installation
+## 快速开始
 
 ```bash
-# Clone the repository
-git clone https://github.com/your-username/easy-search.git
-
-# Optional: Install dependencies for better results
-pip install duckduckgo-search requests
-```
-
-## Usage
-
-### Basic Search
-
-```bash
-# Simple search
-python3 scripts/search.py Python tutorial
-
-# Specify engine
-python3 scripts/search.py "AI news" --engine startpage
-
-# More results
-python3 scripts/search.py "React hooks" --results 10
-
-# Markdown output
-python3 scripts/search.py "machine learning" --format md
-```
-
-### Time Filtering
-
-```bash
-# News from last 24 hours
-python3 scripts/search.py "AI news" --time day
-
-# Results from last week
-python3 scripts/search.py "React 19" --time week
-```
-
-### Interactive Mode
-
-```bash
-python3 scripts/search.py --interactive
-```
-
-### Network Diagnostics
-
-```bash
+python3 scripts/search.py "Python asyncio tutorial"                      # 单引擎，JSON
+python3 scripts/search.py "AI 新闻" --region cn --time day --format md   # 国内网络
+python3 scripts/search.py "国产大模型 发布" --engines bing-cn,baidu,sogou --format md
+python3 scripts/search.py 'site:github.com "asyncio" -tutorial' --format md
+python3 scripts/search.py "asyncio" --vertical github,stackoverflow --format md
+python3 scripts/search.py "RAG 评测 filetype:pdf" --links --format md    # 零网络链接
+python3 scripts/search.py --check-engines
 python3 scripts/search.py --diagnose
+python3 scripts/search.py -i
 ```
 
-## Search Engines
+退出码：`0` 有结果或链接模式 ｜ `1` 无结果或引擎失败（聚合全失败也是 1）｜ `2` 参数错误。stdout 只输出结果，诊断走 stderr。
 
-| Engine | Best For | Notes |
-|--------|----------|-------|
-| `auto` | General use | Auto-selects best available engine |
-| `startpage` | Privacy, global | Privacy-focused, reliable parsing |
-| `duckduckgo` | Privacy, global | Uses library if installed |
-| `bing` | Global search | Good reliability |
-| `google` | Best results | May need proxy |
-| `baidu` | Chinese content | Strong anti-crawl |
-| `sogou` | Chinese content | Alternative to Baidu |
-| `brave` | Privacy-focused | Growing index |
-| `yandex` | Russian/Global | Works in some regions |
+## 输出与语言
 
-## Proxy Configuration
+`json`（默认）/ `md` / `csv` / `simple`。`EASYSEARCH_LANG=zh|en|auto` 决定提示与 md/simple 标签语言；代理提示仅在网络失败时出现。三种非 JSON 输出样例见 [SKILL.md](SKILL.md#outputs)。
 
-```bash
-export ALL_PROXY="http://127.0.0.1:7890"
-python3 scripts/search.py "your query"
-```
+## 文档
+
+- [SKILL.md](SKILL.md) — 完整调用规范、参数、边界、FAQ 与版本记录
+- [references/engines.md](references/engines.md) — 18 个引擎入口、分组、垂直站与可用性
+- [references/operators.md](references/operators.md) — 操作符、时间过滤与查询构造
+- [references/troubleshooting.md](references/troubleshooting.md) — 排障 FAQ
+
+## 版本
+
+当前 **v1.4.3**，变更记录见 [SKILL.md](SKILL.md#versions)。
 
 ## License
 

@@ -1,6 +1,10 @@
 {
-  "ownerId": "kn73vp5rarc3b14rc7wjcw8f8580t5d1",
+  "owner": "clawic",
   "slug": "copywriting",
-  "version": "1.0.0",
-  "publishedAt": 1783981048551
+  "displayName": "Copywriting",
+  "latest": {
+    "version": "1.0.0",
+    "publishedAt": 1783974106004
+  },
+  "history": []
 }

@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/flickies",
   "slug": "flickies",
   "ownerHandle": null,
-  "version": "0.3.11",
-  "updatedAt": 1785068273077,
-  "contentHash": "7fa01e1eb817e112e9247e2448039fcd38d6b58abc596c940d6b95b5873134a1",
-  "fetchedAt": "2026-07-26T18:03:30.202Z"
+  "version": "0.5.0",
+  "updatedAt": 1796821183615,
+  "contentHash": "dd0d211d8474507b1ee193378a5bcd200779632311c9d0ee8de0d6d593f73a4e",
+  "fetchedAt": "2026-12-12T00:42:59.236Z"
 }
