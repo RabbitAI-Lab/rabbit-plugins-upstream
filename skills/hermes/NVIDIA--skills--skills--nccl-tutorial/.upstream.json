@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/nccl-tutorial",
+  "identifier": "NVIDIA/skills/skills/nccl-tutorial",
+  "repo": "NVIDIA/skills",
+  "path": "skills/nccl-tutorial",
+  "branch": "main",
+  "pushedAt": "2026-12-11T23:11:55Z",
+  "contentHash": "cd97c62a99c81b9f3d3a71f98c72b57554f884134dd15e28de154d61abde62f2",
+  "fetchedAt": "2026-12-12T00:36:08.709Z"
+}

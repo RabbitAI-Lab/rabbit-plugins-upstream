@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/pinecone-io/skills/tree/main/skills/pinecone-postgres",
+  "identifier": "pinecone-io/skills/skills/pinecone-postgres",
+  "repo": "pinecone-io/skills",
+  "path": "skills/pinecone-postgres",
+  "branch": "main",
+  "pushedAt": "2026-12-11T15:13:00Z",
+  "contentHash": "d8db03555cf83dc3cad886742a7cf8c1a3da4b53fefe54f4194e29d4ab613a20",
+  "fetchedAt": "2026-12-12T00:35:59.981Z"
+}

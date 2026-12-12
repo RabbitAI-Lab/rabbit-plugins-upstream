@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-mine-od-images",
+  "identifier": "NVIDIA/skills/skills/tao-mine-od-images",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-mine-od-images",
+  "branch": "main",
+  "pushedAt": "2026-12-11T23:11:55Z",
+  "contentHash": "ba47925ad4e94d3b844314d1542978931306b91dcecb426f9898555a5038f9d0",
+  "fetchedAt": "2026-12-12T00:36:09.050Z"
+}

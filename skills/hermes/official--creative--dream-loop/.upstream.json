@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NousResearch/hermes-agent/tree/main/optional-skills/creative/dream-loop",
+  "identifier": "official/creative/dream-loop",
+  "repo": "NousResearch/hermes-agent",
+  "path": "optional-skills/creative/dream-loop",
+  "branch": "main",
+  "pushedAt": "2026-12-12T00:17:06Z",
+  "contentHash": "7918e2139105aa0fad57184d363a04634b1175399bf44f56d04eacb75be3545c",
+  "fetchedAt": "2026-12-12T00:36:16.833Z"
+}

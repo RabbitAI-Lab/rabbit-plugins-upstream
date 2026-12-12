@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-generate-od-defects",
+  "identifier": "NVIDIA/skills/skills/tao-generate-od-defects",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-generate-od-defects",
+  "branch": "main",
+  "pushedAt": "2026-12-11T23:11:55Z",
+  "contentHash": "55393c1b58586e7edd612c3ff5ab4bd46cd33a3856f89cf4721b90c6f7ca5dc1",
+  "fetchedAt": "2026-12-12T00:36:09.035Z"
+}

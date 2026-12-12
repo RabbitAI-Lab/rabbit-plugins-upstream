@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/pinecone-io/skills/tree/main/skills/pinecone-help",
+  "identifier": "pinecone-io/skills/skills/pinecone-help",
+  "repo": "pinecone-io/skills",
+  "path": "skills/pinecone-help",
+  "branch": "main",
+  "pushedAt": "2026-12-11T15:13:00Z",
+  "contentHash": "4a6990d49db37414a4156451138769cfcc5d5fcc19c015e3df9113b7f210b113",
+  "fetchedAt": "2026-12-12T00:35:59.979Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/ovannotators-dataset-quickstart",
+  "identifier": "NVIDIA/skills/skills/ovannotators-dataset-quickstart",
+  "repo": "NVIDIA/skills",
+  "path": "skills/ovannotators-dataset-quickstart",
+  "branch": "main",
+  "pushedAt": "2026-12-11T23:11:55Z",
+  "contentHash": "9b523bd6a8c032617e96f65fe3fda88174e8f2f23e4319f0ba621443f1fda65f",
+  "fetchedAt": "2026-12-12T00:36:08.947Z"
+}

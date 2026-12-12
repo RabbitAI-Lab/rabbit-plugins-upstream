@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-prepare-anomalygennext-inputs",
+  "identifier": "NVIDIA/skills/skills/tao-prepare-anomalygennext-inputs",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-prepare-anomalygennext-inputs",
+  "branch": "main",
+  "pushedAt": "2026-12-11T23:11:55Z",
+  "contentHash": "a8ee5000a9f014aca74cd3dc6200646ae2ce5bf4716b0af8f00e605a5a920650",
+  "fetchedAt": "2026-12-12T00:36:09.055Z"
+}

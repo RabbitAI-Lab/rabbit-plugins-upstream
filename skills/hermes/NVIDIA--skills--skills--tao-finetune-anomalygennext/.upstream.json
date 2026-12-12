@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-finetune-anomalygennext",
+  "identifier": "NVIDIA/skills/skills/tao-finetune-anomalygennext",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-finetune-anomalygennext",
+  "branch": "main",
+  "pushedAt": "2026-12-11T23:11:55Z",
+  "contentHash": "06a4a98d99a178631598583138e9c3c051a67760335131ea2294f8667ceaddfc",
+  "fetchedAt": "2026-12-12T00:36:09.004Z"
+}
