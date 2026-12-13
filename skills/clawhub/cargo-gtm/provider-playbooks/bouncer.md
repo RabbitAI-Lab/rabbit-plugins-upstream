@@ -6,7 +6,9 @@ last-reviewed: 2026-07-09
 
 # bouncer (Bouncer)
 
-Dedicated email verification. **One credits-based action, 0.3 credits** — 3× the priority-stack default `waterfall.verifyEmail` (0.1) and 30× the bulk option `icypeas.verifyEmail` (0.01), making it the second-most-expensive verify tier in the catalog (only `hunter.verifyEmail` at 1 costs more). On credits it almost never earns a call; its real audience is users with an **existing Bouncer subscription** who wire their own API key into a connector and run verification on their plan instead of cargo credits.
+Dedicated email verification. **One credits-based action, 0.3 credits** — 3× the single-provider default `waterfall.verifyEmail` (0.1) and 30× the bulk option `icypeas.verifyEmail` (0.01), making it the second-most-expensive verify tier in the catalog (only `hunter.verifyEmail` at 1 costs more). On credits it almost never earns a call; its real audience is users with an **existing Bouncer subscription** who wire their own API key into a connector and run verification on their plan instead of cargo credits.
+
+> **Email, phone and LinkedIn-from-email default to Cargo's native tools, not to this provider.** Find email (`email_waterfall`), Find phone (`phone_waterfall`), Find LinkedIn URL from email (`find_linkedin_url_from_personal_email`) and Verify email (`email_validator`) are Cargo-maintained waterfalls with far higher coverage than any single provider ([`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default)). The chains and "default" rungs on this page rank the single-provider tier, which runs only when the user names a provider, explicitly asks for the cheapest path, or the tool is missing from the workspace. Say which.
 
 ## Credits-based actions
 
@@ -20,7 +22,7 @@ The connector also accepts your own Bouncer API key (`apiKey`) — same action, 
 
 - ✅ **Existing Bouncer subscription** — the user already pays Bouncer; create an own-key connector and the 0.3-credit price stops mattering.
 - ✅ **Deliberate extra opinion on high-value contacts** — a different underlying provider when `waterfall.verifyEmail` and `zeroBounce.verifyEmail` disagree and the contact is worth a third check.
-- ❌ **Default verify step** — `waterfall.verifyEmail` (0.1) is the priority default (see [`../references/alternatives.md`](../references/alternatives.md), Verify email alternatives).
+- ❌ **Default verify step** — `waterfall.verifyEmail` (0.1) is the single-provider default (see [`../references/alternatives.md`](../references/alternatives.md), Verify email alternatives).
 - ❌ **Second opinion by default** — `zeroBounce.verifyEmail` (0.1) gives an independent verdict at a third of the price.
 - ❌ **Bulk verification** — `icypeas.verifyEmail` (0.01) is 30× cheaper on large lists.
 
@@ -31,12 +33,12 @@ The connector also accepts your own Bouncer API key (`apiKey`) — same action, 
 ```bash
 # Only on rows where waterfall and zeroBounce disagreed, and the contact justifies 0.3
 cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"bouncer","actionSlug":"verifyEmail","config":{}}' \
+  --action '{"kind":"connector","integrationSlug":"bouncer","actionSlug":"verifyEmail"}' \
   --records '[{"email":"alice@acme.com"},{"email":"bob@globex.com"}]' \
   --wait-until-finished
 ```
 
-The catalog dump documents no output schema for this action — inspect the first run's output (resolve the action's output schema via `cargo-orchestration`, or read the run's `runContext`) before filtering on field names.
+Output fields: `email`, `status` (Bouncer's verdict), `reason`, `score`, `provider`, `toxic`, `toxicity`, plus `domain.{name, acceptAll, disposable, free}`, `account.{role, disabled, fullMailbox}` and `dns.{type, record}`. An `undeliverable` verdict returns **no data at all** (the row is empty, the run title carries the reason), so filter on an empty output, not on `status = "undeliverable"`.
 
 ## Cost traps
 
@@ -54,9 +56,15 @@ The catalog dump documents no output schema for this action — inspect the firs
 
 ## Action shape
 
-`{"kind":"connector","integrationSlug":"bouncer","actionSlug":"verifyEmail","config":{}}`. **No `connectorUuid` in `config`.**
+`{"kind":"connector","integrationSlug":"bouncer","actionSlug":"verifyEmail"}`. **No `connectorUuid` in `config`.**
 
 ## Pairs with
 
 - [`../recipes/outreach-activation.md`](../recipes/outreach-activation.md) — the verify step before personalization; never sequence unverified emails.
 - [`../recipes/prospecting.md`](../recipes/prospecting.md) — the verify rung of the find → enrich → verify → sync spine.
+
+## Recurring use
+
+- **No scheduled fit — per-record verification only.** Recurring verification inside a play belongs on the default rung `waterfall.verifyEmail` (0.1) or bulk `icypeas.verifyEmail` (0.01); bouncer enters recurring flows only via an own-key connector.
+- **In-play gate:** run only where the bouncer verdict column is still empty **and** `email` is non-empty — an email verifies once; re-evaluation must not re-bill settled rows.
+- **Decay caveat:** deliverability does age, but scheduled re-verification of a whole list goes to the cheap rungs (or the user's Bouncer plan), never through the 0.3-credit price.

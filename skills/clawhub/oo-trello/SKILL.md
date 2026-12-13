@@ -5,7 +5,7 @@ allowed-tools: [Bash(oo *)]
 metadata:
   title: "Trello"
   author: "OOMOL"
-  version: "1.0.1"
+  version: "1.0.8"
   services: ["trello"]
   icon: "https://static.oomol.com/logo/third-party/trello.svg"
 ---
@@ -42,19 +42,23 @@ Each action is listed below with a one-line description; actions that change sta
 - `add_card_label` — Add a Trello label to a card. [write]
 - `add_card_member` — Assign a Trello member to a card. [write]
 - `add_checkitem` — Add a check item to a Trello checklist. [write]
-- `archive_card` — Archive a Trello card. [write]
-- `archive_list` — Archive a Trello list. [write]
+- `archive_card` — Archive a Trello card. [destructive]
+- `archive_list` — Archive a Trello list. [destructive]
 - `create_board` — Create a Trello board. [write]
 - `create_card` — Create a Trello card in a list. [write]
 - `create_checklist` — Create a Trello checklist on a card. [write]
 - `create_list` — Create a Trello list on a board. [write]
+- `download_card_attachment` — Download a file uploaded to a Trello card into temporary file storage. For external links, use get_card_attachment.
 - `get_board` — Get a Trello board by ID.
 - `get_card` — Get a Trello card by ID or short link.
+- `get_card_attachment` — Get metadata for one attachment on a Trello card.
 - `get_member` — Get a Trello member, defaulting to the authenticated member.
 - `list_board_cards` — List Trello cards on a board.
 - `list_board_labels` — List Trello labels on a board.
 - `list_board_lists` — List Trello lists on a board.
 - `list_board_members` — List Trello members on a board.
+- `list_card_activity` — List activity on a Trello card, newest first. Pass the last action ID as before to read the next page.
+- `list_card_attachments` — List uploaded files and external links attached to a Trello card.
 - `list_card_checklists` — List Trello checklists on a card.
 - `list_card_comments` — List comment actions on a Trello card.
 - `list_member_boards` — List Trello boards visible to a member.
@@ -92,14 +96,17 @@ These are **one-time** steps — do not repeat them on every call. Run a step on
   oo auth login
   ```
 
-- **`scope_missing` / `credential_expired` / `app_not_ready` / `app_not_found`** — Trello is not connected, or the connection expired or lacks a scope. Connect once (auth type: custom credential) at:
+- **`scope_missing` / `credential_expired` / `app_not_ready` / `app_not_found`** — Trello is not connected, or the connection expired or lacks a scope. Connect once (auth type: OAuth2, custom credential) at:
 
   ```text
-  https://console.oomol.com/app-connections?provider=trello
+  https://console.oomol.com/connections/trello
   ```
 
-- **HTTP 402 / `OOMOL_INSUFFICIENT_CREDIT`** — billing stop. Recharge at `https://console.oomol.com/billing/token-recharge` before retrying.
+- **`OOMOL_INSUFFICIENT_CREDIT`** — OOMOL billing stop. Recharge at `https://console.oomol.com/billing/token-recharge` before retrying.
+
+- **HTTP 402 without `OOMOL_INSUFFICIENT_CREDIT`** — the third-party account itself has no active plan or credit. Report the provider error message as is; do not ask the user to recharge OOMOL.
 
 ## Resources
 
 - Trello homepage: https://trello.com
+- API documentation: https://developer.atlassian.com/cloud/trello/rest/

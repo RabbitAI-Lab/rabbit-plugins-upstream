@@ -1,0 +1,19 @@
+{
+  "types": {
+    "Document": {
+      "required": [
+        "title"
+      ]
+    }
+  },
+  "relations": {
+    "cites": {
+      "from": [
+        "Document"
+      ],
+      "to": [
+        "Document"
+      ]
+    }
+  }
+}
