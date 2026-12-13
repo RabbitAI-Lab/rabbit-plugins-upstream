@@ -12,7 +12,8 @@ time, `check_permission` consults the active Config:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from collections.abc import Iterable, Mapping
+from typing import TYPE_CHECKING, Any
 
 from outlook_mcp.errors import PermissionDeniedError, ReadOnlyError
 
@@ -27,6 +28,7 @@ CATEGORY_MAIL_SEND = "mail_send"
 CATEGORY_MAIL_DRAFTS = "mail_drafts"
 CATEGORY_MAIL_TRIAGE = "mail_triage"
 CATEGORY_MAIL_FOLDERS = "mail_folders"
+CATEGORY_MAIL_RULES = "mail_rules"
 CATEGORY_CALENDAR_WRITE = "calendar_write"
 CATEGORY_CONTACTS_WRITE = "contacts_write"
 CATEGORY_TODO_WRITE = "todo_write"
@@ -36,6 +38,7 @@ VALID_CATEGORIES: set[str] = {
     CATEGORY_MAIL_DRAFTS,
     CATEGORY_MAIL_TRIAGE,
     CATEGORY_MAIL_FOLDERS,
+    CATEGORY_MAIL_RULES,
     CATEGORY_CALENDAR_WRITE,
     CATEGORY_CONTACTS_WRITE,
     CATEGORY_TODO_WRITE,
@@ -63,4 +66,47 @@ def check_permission(config: Config, category: str, tool_name: str) -> None:
     if category not in config.allow_categories:
         raise PermissionDeniedError(tool_name, category)
 
+    return None
+
+
+def missing_categories(config: Config, needs: Iterable[Mapping[str, Any]]) -> list[dict]:
+    """The needs whose category ``allow_categories`` withholds, without raising.
+
+    For the intent plan tools, which never gate (intent contracts §9.1): a plan whose
+    needs are withheld comes back for review only, not stored (§5.8). Each need is a
+    ``{category, doing, emails}`` dict; ``read_only`` is the caller's separate check.
+    An empty ``allow_categories`` withholds nothing.
+    """
+    if not config.allow_categories:
+        return []
+    return [dict(need) for need in needs if need["category"] not in config.allow_categories]
+
+
+def mail_send_withheld(config: Config) -> bool:
+    """True when a whitelist is in force and ``mail_send`` is not on it."""
+    return bool(config.allow_categories) and CATEGORY_MAIL_SEND not in config.allow_categories
+
+
+def check_sends_mail(config: Config, tool_name: str, doing: str, *, emails: bool = True) -> None:
+    """Enforce ``mail_send`` on a write that emails other people as a side effect.
+
+    A tool's own category covers what it is named for. A meeting invitation or
+    an RSVP comment is also an email — caller-written text, delivered by
+    Exchange to an address the call names — and that is the thing ``mail_send``
+    exists to gate. Called *after* the tool's own ``check_permission``, for the
+    part of the call that sends; ``doing`` names that part for the refusal.
+
+    ``emails=False`` is for a write that sends nothing but shows its content to
+    someone else, such as one into a calendar or list another person owns: the
+    same gate, with a refusal that says the owner will see it.
+
+    Raises:
+        ReadOnlyError: if the server is in read-only mode.
+        PermissionDeniedError: if ``allow_categories`` is a non-empty whitelist
+            without ``mail_send``.
+    """
+    if config.read_only:
+        raise ReadOnlyError(tool_name)
+    if mail_send_withheld(config):
+        raise PermissionDeniedError(tool_name, CATEGORY_MAIL_SEND, doing=doing, emails=emails)
     return None

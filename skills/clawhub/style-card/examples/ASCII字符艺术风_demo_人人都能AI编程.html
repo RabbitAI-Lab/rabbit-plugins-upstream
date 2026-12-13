@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   html-base.css — style-card HTML 引擎强制底座
+   ============================================================ */
+:root {
+    --card-width: 1170px;
+    --card-height: 1560px;
+    --bg-page: #f5efe0;
+    --ink: #1a1a1a;
+    --accent: #e8b04b;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+    width: var(--card-width);
+    height: var(--card-height);
+    overflow: hidden;
+    background: var(--bg-page);
+    color: var(--ink);
+    font-family: 'Noto Sans SC', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+.card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+h1, h2, h3 { font-weight: 900; line-height: 1.25; }
+p, li { line-height: 1.6; }
+p, li, span { overflow-wrap: break-word; }
+.pixelated { image-rendering: pixelated; }
+.pixel-font { font-family: 'ZCOOL QingKe HuangYou', 'Noto Sans SC', sans-serif; letter-spacing: 0.02em; }
+.hand-font  { font-family: 'ZCOOL KuaiLe', 'Noto Sans SC', sans-serif; }
+::selection { background: transparent; }
+
+/* === 卡片覆盖变量（ASCII 字符艺术风）=== */
+:root {
+    --bg-page: #0D0D0D;        /* 近黑底 */
+    --card-width: 1080px;      /* 1:1 方形 */
+    --card-height: 1080px;
+    --fg: #33FF66;             /* 终端绿 */
+    --fg-dim: #1E8F3E;         /* 暗绿 */
+    --meta: #A0A0A0;           /* 灰 meta */
+    --accent: #FFB000;         /* 单强调色（仅 1 处）*/
+    --mono: 'JetBrains Mono', monospace;
+}
+
+.card {
+    background: var(--bg-page);
+    color: var(--fg);
+    font-family: var(--mono);
+    padding: 60px 70px;
+}
+
+/* 终端窗口框 */
+.term-frame {
+    width: 100%;
+    height: 100%;
+    border: 2px solid var(--fg-dim);
+    display: flex;
+    flex-direction: column;
+}
+
+.term-titlebar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 2px solid var(--fg-dim);
+    color: var(--meta);
+    font-size: 22px;
+}
+.term-dots span {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    margin-right: 8px;
+    background: var(--fg-dim);
+}
+.term-dots span:nth-child(1){ background: var(--accent); } /* 强调色唯一 1 处 */
+
+/* meta 命令行 */
+.meta-line {
+    padding: 18px 30px;
+    color: var(--meta);
+    font-size: 24px;
+    letter-spacing: 0.03em;
+}
+.meta-line .prompt { color: var(--fg); }
+
+/* 字符图形区（pre 保对齐）*/
+.ascii-art {
+    padding: 20px 30px 0;
+    text-align: center;
+}
+.ascii-art pre {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 30px;
+    line-height: 1.15;
+    color: var(--fg);
+    text-align: left;
+}
+
+/* 主标题：块状字符拼字 */
+.title {
+    padding: 28px 30px 0;
+    text-align: center;
+}
+.title pre {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 44px;
+    line-height: 1.1;
+    color: var(--fg);
+    letter-spacing: 0;
+}
+
+/* 分隔线 */
+.divider {
+    padding: 16px 30px;
+    text-align: center;
+    color: var(--fg-dim);
+    font-size: 26px;
+}
+
+/* 副题 */
+.subtitle {
+    padding: 6px 30px;
+    text-align: center;
+    color: var(--fg);
+    font-family: 'Noto Sans SC', sans-serif;
+    font-weight: 700;
+    font-size: 34px;
+    letter-spacing: 0.05em;
+}
+
+/* 要点列表 */
+.points {
+    padding: 34px 60px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+}
+.point {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 30px;
+    color: var(--fg);
+    line-height: 1.5;
+}
+.point .marker {
+    font-family: var(--mono);
+    color: var(--fg-dim);
+    flex-shrink: 0;
+}
+
+/* 底部 meta */
+.foot {
+    margin-top: auto;
+    padding: 24px 30px;
+    border-top: 1px solid var(--fg-dim);
+    color: var(--meta);
+    font-size: 22px;
+    display: flex;
+    justify-content: space-between;
+    letter-spacing: 0.04em;
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="term-frame">
+    <!-- meta 命令行 -->
+    <div class="term-titlebar">
+        <div class="term-dots"><span></span><span></span><span></span></div>
+        <span>bonnie@bazhahei — zsh — 80×24</span>
+    </div>
+    <div class="meta-line"><span class="prompt">$</span> whoami — AI PRACTITIONER · VIBE CODER</div>
+
+    <!-- 字符图形：终端 > 箭头 -->
+    <div class="ascii-art">
+<pre>        ▄▄▄▄▄▄▄▄▄▄▄
+        █ ▓▓▓▓▓▓▓▓ █
+        █ ▓  AI  ▓ █
+        █ ▓▓▓▓▓▓▓▓ █
+        ▀▀▀▀▀▀▀▀▀▀▀
+            ██
+            ██
+            ██
+           █  █
+          █    █
+         █  ▄▄  █
+        █  █  █  █
+</pre>
+    </div>
+
+    <!-- 主标题：字符拼字「人人AI」-->
+    <div class="title">
+<pre>█▀█ █▀▀ █▄ █   █▀█ █▀▀
+█▀▄ █▀▀ █ ▀█   █▀█ █▀▀
+█ █ █▄▄ █  █   █ █ █▄▄
+</pre>
+    </div>
+
+    <div class="divider">────────────────────────</div>
+
+    <!-- 副题 -->
+    <div class="subtitle">人人都能 AI 编程</div>
+
+    <!-- 要点 -->
+    <div class="points">
+        <div class="point"><span class="marker">┤</span><span>不是会写代码，而是会「指挥」AI 写</span></div>
+        <div class="point"><span class="marker">┤</span><span>自然语言 = 新一代编程语言</span></div>
+        <div class="point"><span class="marker">┤</span><span>先跑通最小闭环，再谈优雅架构</span></div>
+    </div>
+
+    <!-- 底部 meta -->
+    <div class="foot">
+        <span>#AI编程 #VibeCoding</span>
+        <span>巴扎嘿 · 2026</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

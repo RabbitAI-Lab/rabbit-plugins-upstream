@@ -1,0 +1,4 @@
+interface:
+  display_name: "my-agents"
+  short_description: "Inspect cluster tasks, find and resume coding agent sessions across Mac and Linux machines"
+  default_prompt: "Use $my-agents to check tasks across my connected machines, find the relevant conversation, and continue the work on its original machine."
