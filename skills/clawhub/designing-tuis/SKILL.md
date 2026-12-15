@@ -1,6 +1,10 @@
 ---
 name: designing-tuis
-description: Design, replicate, or iterate terminal user interfaces from screenshots, descriptions, layout sketches, or existing .tui files. Generate framework code (BubbleTea/Ink/Textual) directly or via .tui Schema intermediate representation.
+description: Design, replicate, or iterate terminal user interfaces from screenshots, descriptions, layout sketches, or existing .tui files. Generate framework code (BubbleTea/Ink/Textual/Ratatui) directly or via .tui Schema intermediate representation.
+license: MIT-0
+metadata:
+  openclaw:
+    homepage: https://github.com/albert-lv/designing-tuis
 ---
 
 # Designing TUIs
@@ -8,6 +12,12 @@ description: Design, replicate, or iterate terminal user interfaces from screens
 Use this skill to turn conversation, screenshots, or existing `.tui` files into practical terminal UI designs and runnable framework code. Two routes are available depending on the use case.
 
 Trigger for welcome screens, dashboards, wizards, CLI launch screens, tool panels, lazygit/k9s/btop-style layouts, pane descriptions, or terminal UI visuals even when the user does not say “TUI”.
+
+## Example Request and Deliverables
+
+> Replicate this terminal dashboard screenshot in Bubble Tea. Use a 30% sidebar, keep the status bar fixed, and validate the result at 80×24 and 120×40.
+
+Deliver runnable BubbleTea, Ink, Textual, or Ratatui code together with the layout proportions, responsive behavior, and preview status. Use the optional `.tui` route when the user needs a versioned design asset or multiple framework outputs. This skill provides the design and generation workflow; it does not bundle a renderer or exporter.
 
 ## Architecture: Dual-Route Design
 
@@ -23,7 +33,7 @@ Preferred for most tasks. TUI's simplicity (no Z-axis overlap, ~20 component typ
 ### Advanced Route (Screenshot → Schema → Code)
 
 Use when:
-- **Multi-framework output**: one `.tui` Schema generates BubbleTea (Go) + Ink (JS) + Textual (Python) simultaneously
+- **Multi-framework output**: one `.tui` Schema generates BubbleTea (Go) + Ink (JS) + Textual (Python) + Ratatui (Rust) simultaneously
 - **Design asset persistence**: team needs versioned, editable TUI design files
 - **Cross-role collaboration**: designers produce `.tui` files, developers consume code
 - **Batch generation**: CI/CD generates multi-platform code from `.tui` source

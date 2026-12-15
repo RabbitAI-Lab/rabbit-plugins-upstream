@@ -1,43 +1,57 @@
-## Description: <br>
-Reconcile bank accounts against QuickBooks Online (QBO) for monthly close, discrepancy investigation, or audit workpapers. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Reconcile bank accounts against QuickBooks Online (QBO) for monthly close, discrepancy investigation, or audit workpapers.
 
-## Publisher: <br>
-[samledger67-dotcom](https://clawhub.ai/user/samledger67-dotcom) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[samledger67-dotcom](https://clawhub.ai/user/samledger67-dotcom)
 
-## Use Case: <br>
-Accounting teams, finance operators, and agents supporting monthly close use this skill to compare QBO general ledger activity with bank statement CSVs, identify unmatched transactions, and produce reconciliation workpapers. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: The workflow handles sensitive bank statement and QuickBooks Online data and may leave generated workbooks or cache files on local storage. <br>
-Mitigation: Use approved private storage, restrict access to generated workbooks and .cache files, and avoid shared or synced Desktop locations unless they meet the organization's data-handling requirements. <br>
-Risk: Running against the wrong QuickBooks client slug or overly broad QBO access can expose or reconcile the wrong company data. <br>
-Mitigation: Confirm the client slug before running and use the least-privilege QuickBooks access needed for reconciliation. <br>
-Risk: Suggested adjusting entries and unmatched transaction classifications can affect financial close decisions if accepted without review. <br>
-Mitigation: Review the reconciliation summary, unmatched tabs, and suggested journal entries before posting entries or relying on the workbook for audit support. <br>
+## Use Case:
 
+Accounting teams, bookkeepers, and finance operators use this skill to reconcile bank statement CSVs against QBO, investigate GL-to-bank discrepancies, identify unrecorded activity, and produce reconciliation workpapers for review.
 
-## Reference(s): <br>
-- [ClawHub skill page](https://clawhub.ai/samledger67-dotcom/bank-reconciliation) <br>
-- [Source skill instructions](artifact/SKILL.md) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [Guidance, Shell commands, Configuration, Markdown] <br>
-**Output Format:** [Markdown with bash command examples and reconciliation workflow details] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Guides creation of an Excel reconciliation workbook and a local change-tracking cache.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-1.0.0 (source: server release metadata) <br>
+Risk: Generated workbooks and reconciliation cache files can contain sensitive client financial data.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Store outputs only in approved client locations, restrict access, avoid committing them to source control, and follow the organization's retention policy.
+
+Risk: Suggested adjusting entries may be incomplete or inappropriate for the client's accounting policy.
+
+Mitigation: Have a qualified accounting reviewer approve each suggested entry before posting it to QBO.
+
+Risk: Dependency or QBO client issues could affect the reconciliation run or expose account access unintentionally.
+
+Mitigation: Use a dedicated virtual environment, consider pinning openpyxl, and verify the QBO client provenance and permissions before connecting client data.
+
+## Reference(s):
+
+- [ClawHub Skill Page](https://clawhub.ai/samledger67-dotcom/skills/bank-reconciliation)
+
+## Skill Output:
+
+**Output Type(s):** [Guidance, Shell commands, Configuration instructions, Files, Analysis]
+
+**Output Format:** [Markdown guidance with bash command examples and generated Excel workbook paths]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [May produce BankRecon_{slug}_{YYYYMMDD}.xlsx workbooks and .cache/bank-reconciliation/{slug}.json cache files when the described local pipeline is run.]
+
+## Skill Version(s):
+
+1.0.0 (source: server release metadata)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

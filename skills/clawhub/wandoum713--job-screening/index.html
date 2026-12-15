@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>投中啦skill·找工作投简历 一投即中展示页</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFFBF6; --bg2:#F7F1E8; --bg3:#FFF4EC;
+  --ink:#1C1917; --ink2:#6B6560; --ink3:#9A938B;
+  --line:#EBE3D6; --line2:#E2D9C8;
+  --accent:#E8480C; --accent2:#C73A08; --accent-soft:#FFF0E6;
+  --teal:#0F766E; --teal-soft:#E6F4F1; --teal-line:#C8E6E0;
+  --amber:#9A6B12; --amber-soft:#FEF6DF; --amber-line:#F0DFAC;
+  --rose:#B42318; --rose-soft:#FEF2F2;
+  --card:#FFFFFF; --code-bg:#1C1917; --code-ink:#F5F0E8;
+  --shadow:0 10px 30px rgba(28,25,23,.06), 0 2px 8px rgba(28,25,23,.04);
+  --shadow-lg:0 20px 44px rgba(28,25,23,.08), 0 4px 12px rgba(28,25,23,.05);
+  --radius:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#161412; --bg2:#211E1B; --bg3:#2A1E16;
+    --ink:#F5F1E8; --ink2:#B8B2A8; --ink3:#8A857E;
+    --line:#33302B; --line2:#3D3832;
+    --accent:#FF6A3D; --accent2:#FF8A66; --accent-soft:#332016;
+    --teal:#2DD4BF; --teal-soft:#122E2A; --teal-line:#1E4A44;
+    --amber:#FBBF24; --amber-soft:#2E2410; --amber-line:#4A3A16;
+    --rose:#FCA5A5; --rose-soft:#2E1A1A;
+    --card:#1E1B18; --code-bg:#0E0D0C; --code-ink:#F5F1E8;
+    --shadow:0 10px 30px rgba(0,0,0,.28); --shadow-lg:0 20px 44px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans SC",system-ui,-apple-system,sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+button,summary{min-height:44px}
+.wrap{max-width:1020px;margin:0 auto;padding:0 20px 72px}
+h1,h2,h3{font-family:"Noto Serif SC",serif;line-height:1.22;letter-spacing:-.01em}
+.mono{font-family:"JetBrains Mono",monospace}
+
+/* ---------- HERO ---------- */
+.hero{margin:0;padding:34px 0 6px;position:relative}
+@media(max-width:640px){.hero{padding:24px 0 4px}}
+.hero h1{font-size:clamp(36px,6.6vw,54px);font-weight:900;margin:0 0 12px}
+.hero h1 .skill-en{font-family:"Noto Sans SC",sans-serif;font-weight:900;letter-spacing:-.02em}
+.hero-subtitle{font-family:"Noto Serif SC",serif;font-size:clamp(20px,3.2vw,26px);font-weight:600;line-height:1.9;letter-spacing:.07em;color:var(--ink);margin:6px 0 14px}
+.hero-subtitle .line{display:block}
+.hero-subtitle .en{font-family:"Cormorant Garamond","Noto Serif SC",serif;font-style:italic;font-weight:600;font-size:1.14em;color:var(--accent);letter-spacing:.02em;white-space:nowrap}
+@media(max-width:640px){.hero-subtitle{font-size:clamp(18px,5.2vw,21px);line-height:1.95;letter-spacing:.06em}}
+.hero .lead{font-size:clamp(16px,2.2vw,18px);line-height:1.6;font-weight:400;color:var(--ink2);max-width:720px;margin:0}
+.hero .lead strong{color:var(--accent);font-weight:900;box-shadow:inset 0 -10px 0 var(--accent-soft)}
+.hero .lead-sub{margin:10px 0 0;font-size:15px;line-height:1.65;color:var(--ink2);max-width:640px}
+.hero-flow{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;padding-top:20px;border-top:1px dashed var(--line2)}
+.hero-flow span{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--ink)}
+.hero-flow span b{width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex:none}
+.hero-flow .arrow{border:none;background:none;padding:7px 0;color:var(--ink3);font-weight:400}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px}
+.hero-cta .hint{font-size:13px;color:var(--ink2)}
+
+/* ---------- SECTIONS ---------- */
+section{margin-top:48px}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
+.sec-head h2{font-size:28px;margin:0}
+.sec-head .sub{color:var(--ink2);margin:4px 0 0;font-size:14.5px}
+.sec-kicker{font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--accent);text-transform:uppercase;margin-bottom:6px}
+.tag{display:inline-flex;align-items:center;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.tag-pass{background:var(--teal-soft);color:var(--teal);border:1px solid var(--teal-line)}
+.tag-warn{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line)}
+
+/* ---------- 使用步骤 ---------- */
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:860px){.grid4{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.grid4{grid-template-columns:1fr}}
+.ustep{border:1px solid var(--line);border-radius:18px;background:var(--card);padding:20px 18px 18px;display:flex;flex-direction:column;gap:9px;box-shadow:var(--shadow);position:relative}
+.ustep-top{display:flex;align-items:center;justify-content:space-between}
+.ustep .num{width:36px;height:36px;border-radius:11px;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;font-family:"Noto Sans SC",sans-serif}
+.ustep:first-child .num{background:var(--accent);color:#fff}
+.ustep .step-label{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--ink3)}
+.ustep h3{margin:0;font-size:17px;font-family:"Noto Sans SC",sans-serif;font-weight:900;letter-spacing:0}
+.ustep p{margin:0;font-size:13.5px;line-height:1.65;color:var(--ink2);flex:1}
+.ustep p b{color:var(--ink)}
+.copybtn{background:var(--accent);color:#fff;border:none;border-radius:11px;padding:11px 18px;font-weight:800;font-size:14px;cursor:pointer;min-height:44px;box-shadow:0 8px 18px rgba(232,72,12,.22);transition:transform .15s, background .15s}
+.copybtn:hover{background:var(--accent2)}
+.copybtn:active{transform:scale(.98)}
+.copybtn.ghost{background:var(--ink);box-shadow:none}
+.ustep .copybtn{margin-top:6px;align-self:stretch;text-align:center}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.pills span{font-size:12px;font-weight:700;background:var(--bg2);border:1px solid var(--line);padding:4px 8px;border-radius:999px}
+.pills span.ok{background:var(--teal-soft);color:var(--teal);border-color:var(--teal-line)}
+.pills span.warn{background:var(--amber-soft);color:var(--amber);border-color:var(--amber-line)}
+.pills span.no{background:var(--rose-soft);color:var(--rose);border-color:#FECDC2}
+
+/* ---------- SKILL DOC ---------- */
+.skilldoc{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--card);box-shadow:var(--shadow-lg)}
+.skilldoc-head{background:var(--code-bg);color:var(--code-ink);padding:20px 22px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.file-ic{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.skilldoc-head .fname{font-family:"JetBrains Mono",monospace;font-size:15px;font-weight:600;line-height:1.3}
+.skilldoc-head .fdesc{font-size:13px;opacity:.72;margin-top:3px;line-height:1.5}
+.skilldoc-head .copybtn{margin-left:auto;flex:none}
+@media(max-width:560px){.skilldoc-head .copybtn{margin-left:0;width:100%}}
+.skilldoc-body{padding:8px 22px 22px}
+@media(max-width:560px){.skilldoc-body{padding:8px 16px 18px}}
+.phase{display:grid;grid-template-columns:38px 1fr;gap:14px;padding:18px 0;border-top:1px dashed var(--line)}
+.phase:first-child{border-top:none;padding-top:14px}
+.phase-rail{display:flex;flex-direction:column;align-items:center;gap:0}
+.pnum{flex:none;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;font-family:"Noto Sans SC",sans-serif;box-shadow:0 6px 14px rgba(232,72,12,.25);z-index:1}
+.phase-line{width:2px;flex:1;background:var(--line);margin-top:6px;border-radius:2px;min-height:18px}
+.phase:last-of-type .phase-line{display:none}
+.phase h3{margin:2px 0 8px;font-size:17px;font-family:"Noto Sans SC",sans-serif;font-weight:900}
+.phase h3 small{font-family:"Noto Sans SC",sans-serif;font-size:12px;font-weight:700;color:var(--ink3);margin-left:8px;letter-spacing:.02em}
+.phase ul{margin:0;padding:0;list-style:none;font-size:14.5px;color:var(--ink2)}
+.phase ul li{margin:6px 0;padding-left:16px;position:relative;line-height:1.6}
+.phase ul li::before{content:"";position:absolute;left:0;top:.68em;width:6px;height:6px;border-radius:50%;background:var(--line2)}
+.phase ul li b{color:var(--ink)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+@media(max-width:640px){.two-col{grid-template-columns:1fr}}
+.boundary{background:var(--amber-soft);border:1px solid var(--amber-line);border-radius:14px;padding:16px 18px}
+.boundary h3{margin:0 0 8px;font-size:15px;color:var(--amber);font-family:"Noto Sans SC",sans-serif;font-weight:900}
+.boundary ul{margin:0;padding:0;list-style:none;font-size:14px;color:var(--ink)}
+.boundary ul li{padding:5px 0 5px 22px;position:relative}
+.boundary ul li::before{content:"✕";position:absolute;left:2px;top:5px;font-weight:900;color:var(--amber);font-size:13px}
+.howto{border:1px solid var(--teal-line);border-radius:14px;padding:16px 18px;background:var(--teal-soft)}
+.howto h3{margin:0 0 10px;font-size:15px;color:var(--teal);font-family:"Noto Sans SC",sans-serif;font-weight:900}
+.flowsteps{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.flowsteps span{background:var(--card);border:1px solid var(--teal-line);border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:700;color:var(--ink)}
+.flowsteps i{font-style:normal;color:var(--teal);font-weight:900}
+details{border:1px solid var(--line);border-radius:14px;padding:2px 16px;margin-top:14px;background:var(--bg2)}
+summary{cursor:pointer;font-weight:800;font-size:14px;display:flex;align-items:center;padding:6px 0}
+details[open ] summary{border-bottom:1px dashed var(--line);margin-bottom:12px}
+pre{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:18px;overflow-x:auto;font-size:13px;line-height:1.65;font-family:"JetBrains Mono",monospace;white-space:pre-wrap;word-break:break-word;margin:0 0 14px}
+
+/* ---------- 结果展示 ---------- */
+.divider{margin-top:64px}
+.divider-top{height:1px;background:var(--line2);position:relative;margin-bottom:34px}
+.divider-top::after{content:"";position:absolute;left:0;top:-1px;width:72px;height:3px;background:var(--accent);border-radius:3px}
+.result-summary{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:16px}
+@media(max-width:640px){.result-summary{grid-template-columns:1fr}}
+.summary-main{background:var(--ink);color:var(--bg);border-radius:16px;padding:18px 20px}
+.summary-main .label{font-size:12px;font-weight:800;letter-spacing:.08em;opacity:.65;margin-bottom:6px}
+.summary-main .value{font-size:16px;font-weight:800;line-height:1.5}
+.summary-stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow);display:flex;align-items:center;gap:16px}
+.stat-num{font-family:"Noto Serif SC",serif;font-size:32px;font-weight:900;line-height:1}
+.stat-num em{font-style:normal;color:var(--accent)}
+.stat-text{font-size:13px;color:var(--ink2);line-height:1.5}
+.stat-text b{color:var(--ink);display:block;font-size:14px}
+
+.job{border:1px solid var(--line);border-radius:18px;padding:0;background:var(--card);margin-bottom:14px;box-shadow:var(--shadow);overflow:hidden}
+.job-head{padding:18px 20px 14px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;border-bottom:1px solid var(--bg2)}
+.job-title{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.job-title h3{margin:0;font-size:19px;font-family:"Noto Sans SC",sans-serif;font-weight:900}
+.company{font-size:12.5px;font-weight:700;color:var(--ink2);background:var(--bg2);border:1px solid var(--line);padding:4px 9px;border-radius:999px}
+.salary{font-size:18px;font-weight:900;color:var(--accent);white-space:nowrap}
+.job-meta{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 20px 0;font-size:13px;color:var(--ink2)}
+.job-meta span{display:inline-flex;gap:5px;align-items:center}
+.job-cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:14px 14px 14px}
+@media(max-width:700px){.job-cols{grid-template-columns:1fr}}
+.job-cols>div{border-radius:12px;padding:12px 13px;font-size:13.5px;line-height:1.65}
+.job-cols>div b{display:flex;align-items:center;gap:6px;font-size:12px;letter-spacing:.04em;margin-bottom:6px}
+.job-cols>div b::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.col-match{background:var(--teal-soft);color:var(--ink)}
+.col-short{background:var(--amber-soft);color:var(--ink)}
+.col-risk{background:var(--rose-soft);color:var(--ink)}
+@media(prefers-color-scheme:dark){.col-match,.col-short,.col-risk{color:var(--ink)}}
+
+.check-card{border:1px solid var(--teal-line);border-radius:18px;background:var(--card);padding:8px 20px;box-shadow:var(--shadow)}
+.checklist{list-style:none;margin:0;padding:0}
+.checklist li{display:flex;gap:12px;padding:13px 0;border-bottom:1px dashed var(--line);font-size:14.5px;align-items:flex-start;line-height:1.6}
+.checklist li:last-child{border-bottom:none}
+.check-ic{flex:none;width:24px;height:24px;border-radius:50%;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;margin-top:1px}
+footer{margin-top:22px;background:var(--bg2);border:1px dashed var(--line2);border-radius:14px;padding:14px 16px;font-size:13px;color:var(--ink2);line-height:1.65}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(90px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-size:14px;font-weight:800;transition:transform .25s;z-index:50;box-shadow:var(--shadow-lg);white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
+.toast.show{transform:translateX(-50%) translateY(0)}
+/* ---------- 展示区放大 ---------- */
+.divider{margin-top:52px}
+.showcase-title{font-size:clamp(34px,5.6vw,44px);margin:0}
+.divider .sec-head .sub{font-size:16px;margin-top:8px}
+.result-summary{gap:16px;margin-bottom:22px}
+.summary-main{border-radius:18px;padding:24px 26px}
+.summary-main .label{font-size:13px;margin-bottom:8px}
+.summary-main .value{font-size:19px;line-height:1.55}
+.summary-stat{border-radius:18px;padding:24px 26px;gap:20px}
+.stat-num{font-size:48px}
+.stat-text{font-size:14.5px}
+.stat-text b{font-size:15.5px}
+.job{border-radius:20px;margin-bottom:20px;box-shadow:var(--shadow-lg)}
+.job-head{padding:24px 26px 18px}
+.job-title{gap:12px}
+.job-title h3{font-size:24px}
+.company{font-size:13.5px;padding:5px 11px}
+.job .tag{font-size:13px;padding:6px 13px}
+.salary{font-size:28px}
+.job-meta{padding:12px 26px 0;font-size:14.5px;gap:8px 18px}
+.job-cols{gap:14px;padding:18px}
+.job-cols>div{border-radius:14px;padding:18px;font-size:15.5px;line-height:1.75}
+.job-cols>div b{font-size:13px;margin-bottom:8px}
+.check-card{border-radius:20px;padding:10px 26px}
+.checklist li{padding:16px 0;font-size:15.5px}
+.check-ic{width:26px;height:26px;font-size:14px}
+@media(max-width:640px){.stat-num{font-size:40px}.salary{font-size:24px}.job-head{padding:20px 20px 14px}.job-meta{padding:10px 20px 0}.job-cols{padding:14px}.check-card{padding:8px 20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <h1>投中啦<span class="skill-en">skill</span>·找工作投简历 一投即中展示页</h1>
+  <p class="hero-subtitle"><span class="line">简历怎么投，人说了算；</span><span class="line">筛选耗时怎么办，<span class="en">AI Agent</span> 来承办</span></p>
+  <p class="lead">把筛岗变成标准流程，重复工作交给 AI Agent。</p>
+</header>
+
+<!-- ============ 使用步骤 ============ -->
+<section>
+  <div class="sec-head">
+    <div>
+      <div class="sec-kicker">How to use</div>
+      <h2>使用步骤</h2>
+      <p class="sub">四步，手机上就能完成。</p>
+    </div>
+  </div>
+  <div class="grid4">
+    <div class="ustep">
+      <div class="ustep-top"><span class="num">1</span><span class="step-label">STEP 01</span></div>
+      <h3>复制 Skill</h3>
+      <p>点按钮，复制 Skill 全文。</p>
+      <button class="copybtn" type="button">复制 Skill 全文</button>
+    </div>
+    <div class="ustep">
+      <div class="ustep-top"><span class="num">2</span><span class="step-label">STEP 02 · 必填</span></div>
+      <h3>上传最新版简历</h3>
+      <p><b>必填。</b>Skill 靠简历解读你的目标、能力和硬性条件。</p>
+    </div>
+    <div class="ustep">
+      <div class="ustep-top"><span class="num">3</span><span class="step-label">STEP 03 · 可选</span></div>
+      <h3>补充可选输入</h3>
+      <p>目标行业、休假偏好、明确排除项。不填也能跑。</p>
+      <div class="pills"><span>休假：双休 / 单休，二选一</span><span>示例：纯销售岗</span></div>
+    </div>
+    <div class="ustep">
+      <div class="ustep-top"><span class="num">4</span><span class="step-label">STEP 04 · 输出</span></div>
+      <h3>固定输出</h3>
+      <p>一份筛选清单，每个岗位都标注结论。</p>
+      <div class="pills"><span class="ok">可投递</span><span class="warn">观望</span><span class="no">不要</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 职位清单筛选展示 ============ -->
+<section class="divider">
+  <div class="divider-top"></div>
+  <div class="sec-head">
+    <div>
+      <h2 class="showcase-title">Skill 职位清单筛选展示</h2>
+      <p class="sub">按示例条件跑出来的一份清单长这样。岗位为演示示例，公司匿名。</p>
+    </div>
+  </div>
+
+  <div class="result-summary">
+    <div class="summary-stat">
+      <div class="stat-num">42 <em>→</em> 3</div>
+      <div class="stat-text"><b>初筛 42 个，通过 3 个</b>其余在判真假和硬门槛环节已排除</div>
+    </div>
+  </div>
+
+  <article class="job">
+    <div class="job-head">
+      <div>
+        <div class="job-title"><h3>项目经理</h3><span class="company">示例 · 科技公司</span><span class="tag tag-pass">✓ 可投递</span></div>
+        <div class="job-meta"><span>📍 上海</span><span>🕐 发布 3 天前</span><span>💬 HR 昨日活跃</span><span>🗓 休假：双休</span></div>
+      </div>
+      <div class="salary">25–35K</div>
+    </div>
+    <div class="job-cols">
+      <div class="col-match"><b style="color:var(--teal)">匹配点</b>项目全周期管理、跨部门协调、需求梳理与进度推进，与简历经验直接对应；职能年限满足要求；双休与示例的休假选择一致。</div>
+      <div class="col-short"><b style="color:var(--amber)">短板</b>JD 写「有互联网行业经验优先」，非硬性要求，靠相近项目经验迁移。</div>
+      <div class="col-risk"><b style="color:var(--rose)">风险</b>岗位含少量客户对接，需确认不是纯销售性质，投递前再核对 JD 原文。</div>
+    </div>
+  </article>
+
+  <article class="job">
+    <div class="job-head">
+      <div>
+        <div class="job-title"><h3>项目经理</h3><span class="company">示例 · 制造公司</span><span class="tag tag-pass">✓ 可投递</span></div>
+        <div class="job-meta"><span>📍 苏州</span><span>🕐 发布 6 天前</span><span>💬 HR 今日活跃</span><span>🗓 休假：双休</span></div>
+      </div>
+      <div class="salary">20–28K</div>
+    </div>
+    <div class="job-cols">
+      <div class="col-match"><b style="color:var(--teal)">匹配点</b>项目计划、资源协调、风险跟踪三项与简历对应；职责以执行推进为主，符合定位；双休与示例的休假选择一致。</div>
+      <div class="col-short"><b style="color:var(--amber)">短板</b>要求熟悉制造业项目流程，需要在沟通时主动说明可迁移经验。</div>
+      <div class="col-risk"><b style="color:var(--rose)">风险</b>薪资下限贴近 20K 目标线，可投，优先级排在上一岗之后。</div>
+    </div>
+  </article>
+
+  <article class="job">
+    <div class="job-head">
+      <div>
+        <div class="job-title"><h3>项目经理</h3><span class="company">示例 · 软件公司</span><span class="tag tag-warn">◐ 观望</span></div>
+        <div class="job-meta"><span>📍 上海</span><span>🕐 发布 12 天前</span><span>💬 HR 3 天前活跃</span><span>🗓 休假：单休</span></div>
+      </div>
+      <div class="salary">22–30K</div>
+    </div>
+    <div class="job-cols">
+      <div class="col-match"><b style="color:var(--teal)">匹配点</b>岗位职责与简历的项目管理经验对应，城市、薪资都在范围内。</div>
+      <div class="col-short"><b style="color:var(--amber)">短板</b>本岗为单休，与示例选择的双休不一致；HR 活跃度一般，岗位发布已 12 天，存在招满未下架的可能。</div>
+      <div class="col-risk"><b style="color:var(--rose)">风险</b>因休假不一致先标观望，不混进可投递；投递前必须复核页面状态与 HR 上线时间。</div>
+    </div>
+  </article>
+
+  <h2 style="font-size:26px;margin:40px 0 14px">自检页</h2>
+  <div class="check-card">
+    <ul class="checklist">
+      <li><span class="check-ic">✓</span><span>清单中每个岗位都点开原页面核验过，来源可查，没有编造的岗位。</span></li>
+      <li><span class="check-ic">✓</span><span>每个岗位都按对应平台发布特点判了真假，具体判定标准写在 Skill 全文里。</span></li>
+      <li><span class="check-ic">✓</span><span>每个岗位的休假制度都已核对，并逐岗写在卡上。</span></li>
+      <li><span class="check-ic">✓</span><span>硬门槛先于匹配度执行，不符合的已排除。</span></li>
+      <li><span class="check-ic">✓</span><span>短板与风险全部明写在清单里，没有藏着。</span></li>
+      <li><span class="check-ic">✓</span><span>没有替人投递、没有替人做决定：投哪几个，由人点「可投递 / 观望 / 不要」。</span></li>
+    </ul>
+  </div>
+  <footer>以上为演示示例：条件统一用项目经理 / 上海、苏州 / 20K 起 / 休假：双休 / 排除纯销售岗。换成你自己的简历和条件，清单版式不变；休假也可以改选单休，卡上的休假制度照常逐岗写明。</footer>
+</section>
+
+</div>
+<pre id="skillText" hidden aria-hidden="true"># job-screening · 投中啦skill·找工作投简历 一投即中
+
+## 做什么
+把筛岗变成标准流程，重复工作交给 AI Agent。
+
+## 触发
+当使用者说「帮我筛岗」「看看今天有什么能投的」
+「这个岗位是真是假」「这个 JD 和我匹配吗」时使用。
+
+## 输入
+- 必填：最新版简历
+- 可选：目标行业、休假偏好（双休 / 单休，二选一；
+  不填默认按双休筛）、明确排除项（示例：纯销售岗）
+- 示例条件：项目经理 / 上海、苏州 / 薪资下限 20K / 休假：双休
+
+## 步骤（顺序不能换）
+1. 解读简历：读出目标岗位、城市、薪资下限；
+   判断能力、经验、学历与当前职级等硬性标准；
+   记录休假选择与排除项；关键词按行业分配。
+   所有筛选标准都以这份简历为准（见下方「筛选标准」），
+   不套用任何固定个人的标准。
+2. 判真假（按对应平台发布特点判定）：
+   只看近 30 天岗位；页面能否打开；
+   JD 与薪资是否完整；有无招满未下架的迹象。
+   看发布 / 刷新时间与 HR 活跃度，两者结合判断；
+   无发布日期时以 HR 最近上线时间为准；
+   HR 超过 30 天未上线 / 未活跃，按虚假 / 僵尸岗排除；
+   结合简历处理标识（处理快、回复率高等）综合判断。
+   企业官网：以岗位页面是否仍可打开、是否仍在招为准，
+   不套用对应平台的 HR 活跃度规则。
+3. 过硬门槛：按下方「筛选标准」逐条对照简历判定，
+   不符合的排除。
+   休假核对：与所选休假不一致的（如选双休、岗位单休），
+   不混入可投递，降为观望并写明；休假未写明的标注待确认。
+4. 输出清单：逐岗写清能力与 JD 的匹配内容、
+   短板、风险、来源（对应平台）与休假制度（双休 / 单休），
+   并标注 可投递 / 观望 / 不要。
+5. 投递前核验：按对应平台发布特点复核——
+   页面是否还开着、HR 是否活跃，
+   确认后由人进入投递。
+
+## 筛选标准（通用版，全部按上传简历判）
+每条标准都对照上传的简历和上传人的直接需求判定，
+不预设任何人的学历、经验或层级。
+- 学历：对照简历学历（中专 / 大专 / 本科 / 硕士 / 博士等）。
+  JD 明确要求高于简历学历的，硬性排除；
+  JD 写「某学历优先」的，只是短板，注明即可，不排除。
+- 行业经验：对照简历里有没有该行业经验。
+  JD 写明「X 年以上某行业经验」而简历没有该行业经验的，排除；
+  JD 写「X 年以上岗位 / 职能经验」（如项目管理经验）
+  而简历有对应年限的，可以推；
+  写「某行业经验优先」的只是短板，注明即可。
+- 年限下限不是排除理由：岗位要求年限低于简历已有年限的
+  （如要求 1–3 年、简历已有 10 年），不因年限低而排除或降级，
+  判断看薪资和职责。
+- ToB / ToC：对照简历里有没有该类经验。
+  JD 明确要求 ToB（或 ToC）若干年经验，
+  而简历里没有写明该类经验的，直接排除；
+  只写「有 ToB / ToC 经验优先」的，算短板，注明即可。
+- 职级：对照简历当前层级。
+  简历本身已是总监 / 负责人层级的，总监级岗位不排除；
+  简历没达到总监 / 负责人层级的，总监级及以上排除。
+  「负责人」按 JD 实际权责判断；
+  「资深」不自动排除，按 JD 实际层级与职责、
+  对照简历层级判断。
+- 市场范围：对照简历里的市场经验与需求。
+  简历有海外市场经验或明确求海外岗的，海外岗可以推；
+  简历完全没有海外市场经验的，岗位须面向其有经验的市场
+  （如中国市场），无对应市场业务的岗位排除。
+- 甲乙方：按上传人的直接需求——
+  只要甲方岗就只推甲方，只要乙方岗就只推乙方；
+  未说明的，按简历经历判断并在清单里标注。
+- 行业确认：按上传人的目标行业，
+  只推能确认属于目标行业的岗位；
+  行业未明示且无法确认属于目标行业的，排除。
+- 存疑即排除：行业、市场、甲乙方、城市等关键维度
+  存疑无法确认的，直接排除；
+  「观望」只留给通过全部硬性规则、仅有次要短板的岗位。
+- 薪资判断：高薪不能冲高总分，
+  行业不对和资历错配先扣分再看薪资；
+  薪资区间须包含目标下限；
+  薪资未披露的行业对口直招岗不降级。
+- 带截止日期的岗位，先核对报名状态，过期不推。
+- 关键词按行业特性分配：不同行业用不同侧重的关键词组，
+  不是一套词搜到底；先跑目标岗位和行业，
+  再补充相邻职能关键词看 JD 与简历是否匹配。
+
+## 输出
+筛选清单：通过的岗位 + 匹配内容 / 短板 / 风险 / 休假制度 + 自检页。
+
+## 边界
+不编造岗位；不碰验证码；不替人做决定。</pre>
+<div class="toast" id="toast">已复制，去任意 AI 对话框粘贴即可</div>
+<script>
+(function(){
+  var toast=document.getElementById('toast');
+  var timer=null;
+  function done(){toast.classList.add('show'); if(timer) clearTimeout(timer); timer=setTimeout(function(){toast.classList.remove('show');},2400);}
+  document.querySelectorAll('.copybtn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var el=document.getElementById('skillText');
+      var text=el ? el.textContent : '';
+      function fallback(){var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(ta);done();}
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done).catch(function(){fallback();});}else{fallback();}
+    });
+  });
+})();
+</script>
+</body>
+</html>

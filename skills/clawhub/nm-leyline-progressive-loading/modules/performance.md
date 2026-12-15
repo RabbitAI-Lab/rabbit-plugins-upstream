@@ -96,7 +96,7 @@ common pitfalls.
 # O(n^2): nested membership check on a list
 def has_duplicate_slow(items: list[int]) -> bool:
     for i, item in enumerate(items):
-        if item in items[i + 1:]:  # O(n) inside O(n)
+        if item in items[i + 1 :]:  # O(n) inside O(n)
             return True
     return False
 
@@ -113,7 +113,7 @@ def has_duplicate_fast(items: list[int]) -> bool:
 
 The complexity module surfaces these patterns through static
 inspection rather than measurement. It pairs with the
-`pensive:performance-review` skill for a real AST walk.
+`pensive:performance-review-playbook` skill for a real AST walk.
 
 ## Pitfalls
 

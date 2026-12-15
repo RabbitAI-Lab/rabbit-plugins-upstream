@@ -140,19 +140,17 @@ For lipsync videos:
 
 ---
 
-## When to Use Agent Team Mode
+## Choosing Mode & Tier
 
-For video generation, **always use `chat_mode="agent team"`** (the default).
+**Use `chat_mode="agent"` (the default `"core"` tier) for video generation.** Core is good enough for most jobs, especially a well-defined one. Pass `chat_tier="max"` only for the most difficult jobs: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits.
 
-Video creation involves:
-- Script writing
-- Scene planning
-- Image generation for frames
-- Audio generation
-- Video synthesis
-- Quality review
+| Scenario | Recommended |
+|----------|-------------|
+| Most video production | `chat_mode="agent"` (defaults to the `"core"` tier) |
+| The most difficult jobs: an open problem whose angles are not thought through yet | `chat_mode="agent", chat_tier="max"` |
+| Trivial single-shot clips | `chat_mode="agent", chat_tier="flash"` |
 
-This multi-step process requires the full agent team for best results.
+Agent Team (`chat_mode="team"`) is reserved for deep research — video generation runs in Agent mode.
 
 ---
 
@@ -198,6 +196,7 @@ There is a real learning curve to generating long-form videos with CellCog. It t
 
 ## If CellCog is not installed
 
-Run `/cellcog-setup` (or `/cellcog:cellcog-setup` depending on your tool) to install and authenticate.
-**OpenClaw users:** Run `clawhub install cellcog` instead.
+**Claude Code, Cursor, Codex + 70 more agents:** `npx skills add cellcog/skills --skill cellcog`
+**OpenClaw:** `openclaw skills install @cellcog/cellcog`
+**CellCog plugin users:** run `/cellcog-setup` (or `/cellcog:cellcog-setup` depending on your tool)
 **Manual setup:** `pip install -U cellcog` and set `CELLCOG_API_KEY`. See the **cellcog** skill for SDK reference.

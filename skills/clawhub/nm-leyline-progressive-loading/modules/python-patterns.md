@@ -35,7 +35,7 @@ load splits by idiom family.
 | Async (`asyncio`) | `async-patterns.md` | 600 |
 | Pathlib | `pathlib-patterns.md` | 200 |
 
-Most tasks need one or two families, not all six. The hub picks
+Most tasks need one or two of the six families. The hub picks
 based on the imports and patterns already present in the file
 under review.
 
@@ -157,7 +157,7 @@ the wrapped block raises.
 
 1. **Mutable default arguments**: `def f(items=[]):` shares the
    list across calls. The dataclass module documents the
-   `field(default_factory=...)` fix; for plain functions, use
+   `field(default_factory=...)` fix. For plain functions, use
    `items=None` and assign inside the body.
 2. **String paths everywhere**: `os.path.join` produces strings
    that lose type information. Use `Path` and convert to

@@ -1,0 +1,71 @@
+{
+  "_meta": {
+    "note": "出口市场情报出参 JSON 骨架——四段结构化报告 + 每数字证据等级标注",
+    "status": "当前生效版本，功能终稿后增量更新",
+    "evidence_levels": {
+      "1": "平台在售页 / 官方文件 / 后台截图",
+      "2": "公开转述（行业媒体、展会公开资料、公开报告）",
+      "3": "内部台账（自有成交数据、询盘记录、报价库）"
+    },
+    "rules": [
+      "无 source 的数字不许进报告 —— 改为 { status: '待查' }",
+      "区间类字段必须带 sample_size；sample_size < 5 时区间写「暂不可给」",
+      "建议/判断类字段必须带 is_judgment: true",
+      "字段数下限：buyer_map 6 / competition 7 / entry_barriers 7 / price_entry 7"
+    ]
+  },
+  "report": {
+    "meta": {
+      "industry": "string",
+      "market": "string",
+      "generated_at": "YYYY-MM-DD",
+      "data_as_of": "YYYY-MM-DD",
+      "sample_size": 0,
+      "evidence_legend": "string"
+    },
+    "buyer_map": {
+      "geography": [{ "country": "string", "region": "string", "source": "string", "evidence_level": 1 }],
+      "buyer_types": [{ "type": "string", "note": "string", "source": "string", "evidence_level": 1 }],
+      "decision_chain": [{ "role": "string", "duty": "string", "source": "string", "evidence_level": 1 }],
+      "purchase_volume": [{ "range_low": 0, "range_high": 0, "unit": "string", "sample_size": 0, "source": "string", "evidence_level": 3 }],
+      "switch_motivations": [{ "driver": "string", "source": "string", "evidence_level": 2 }],
+      "contact_data": { "status": "待查", "note": "本件不提供买家联系方式/名录/电话（不做清单③）" }
+    },
+    "competition": {
+      "rivals": [{ "name": "string", "country": "string", "scale": "string", "source": "string", "evidence_level": 1 }],
+      "price_bands": [{ "low": 0, "mid": 0, "high": 0, "currency": "string", "trade_term": "string", "sample_size": 0, "source": "string", "evidence_level": 3 }],
+      "differences": [{ "dimension": "string", "fact": "string", "source": "string", "evidence_level": 2 }],
+      "share_clues": [{ "rivals": "string", "clue": "string", "source": "string", "evidence_level": 2 }],
+      "our_position": { "judgement": "string", "is_judgment": true, "basis": "string" },
+      "forecast": { "status": "不做", "note": "硬边界④ 不做行业预测" }
+    },
+    "entry_barriers": {
+      "certifications": [{ "market": "string", "requirement": "string", "document": "string", "source": "string", "evidence_level": 1 }],
+      "tariffs": [{ "market": "string", "measure": "string", "source": "string", "evidence_level": 1 }],
+      "payment_terms": [{ "term": "string", "note": "string", "source": "string", "evidence_level": 2 }],
+      "sample_inspection": [{ "step": "string", "requirement": "string", "source": "string", "evidence_level": 2 }],
+      "local_channel": [{ "requirement": "string", "source": "string", "evidence_level": 2 }],
+      "timeline": [{ "milestone": "string", "duration": "string", "source": "string", "evidence_level": 2 }],
+      "legal_advice": { "status": "不做", "note": "不做法律意见/不代做认证申报（不做清单⑤）" }
+    },
+    "price_entry": {
+      "price_band": { "low": 0, "mid": 0, "high": 0, "currency": "string", "trade_term": "string", "sample_size": 0, "source": "string", "evidence_level": 3 },
+      "cost_breakdown": [{ "item": "string", "share": "string", "basis": "string", "evidence_level": 3 }],
+      "band_basis": { "samples": 0, "note": "string" },
+      "entry_route": { "recommendation": "string", "is_judgment": true, "basis": "string" },
+      "first_steps": [{ "action": "string", "is_judgment": true }],
+      "risks": [{ "risk": "string", "precondition": "string", "source": "string", "evidence_level": 2 }],
+      "guarantee": { "status": "不承诺", "note": "硬边界③ 不承诺结果" }
+    },
+    "todo_list": [
+      { "id": "todo-1", "field": "string", "section": "string", "missing": "缺什么", "how_to_check": "去哪查 / 需要什么条件" }
+    ],
+    "boundary_statement": {
+      "deliverable_is_report": true,
+      "evidence_graded": true,
+      "no_result_promise": true,
+      "no_forecast": true,
+      "confidential_desensitized": true
+    }
+  }
+}
