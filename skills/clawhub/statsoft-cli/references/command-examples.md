@@ -36,23 +36,23 @@
 
 ```bash
 # Run R script
-Rscript --vanilla "script.R"
+Rscript --vanilla "<R_SCRIPT_PATH>"
 
 # Use R CMD BATCH (generates .Rout file)
-R CMD BATCH "script.R" "output.Rout"
+R CMD BATCH "<R_SCRIPT_PATH>" "output.Rout"
 ```
 
 ### Package installation (requires explicit user confirmation before network download/install)
 
 ```bash
 # Downloads from CRAN and modifies the local R environment; requires explicit user confirmation before running — do not install without it
-Rscript -e "install.packages('pkg', repos='https://cran.r-project.org')"
+Rscript -e "install.packages('pkg', repos='<CRAN_MIRROR_URL>')"
 ```
 
 ### Batch script template
 
 ```r
-# script.R
+# <R_SCRIPT_PATH>
 options(warn=-1)
 library(dplyr)
 
@@ -293,13 +293,26 @@ log close
 
 ## SAS
 
+Paths below are illustrative. The skill auto-discovers any SAS version/install
+layout via `scripts/_sas_discover.py` (config → env → registry → drive scan → PATH);
+`statsoft-sas.ps1 run` reuses that discovery when the configured path is stale.
+
 ### Basic batch
 
-```bash
-# Windows
-"C:\Program Files\SASFoundation\9.4\sas.exe" -sysin "prog.sas" -log "out.log" -print "out.lst"
+> **Windows 必读：不要直接跑 `sas.exe`。** `sas.exe` 是 GUI 子系统程序，
+> 裸调用（含 `-batch -nosplash`）仍会弹出 "Batch SAS" 窗口并抢前台。
+> `CREATE_NO_WINDOW` 对它无效（实测仍弹窗）。请走静默入口：
+> - Agent/脚本：`python scripts/sas_silent.py <sas.exe> prog.sas -log out.log -print out.lst`
+>   （内部 `STARTUPINFO + STARTF_USESHOWWINDOW + SW_HIDE`，零弹窗、日志逐字节一致）
+> - PowerShell：`scripts/statsoft-sas.ps1 run prog.sas -LogFile out.log`
+>   （内部 `Invoke-StatExe` 的 `WindowStyle=Hidden`）
+> - Python 内嵌：`from sas_silent import run_sas_silent`。
 
-# Mac/Linux
+```bash
+# Windows（静默，推荐）
+python scripts/sas_silent.py "C:\Program Files\SASFoundation\9.4\sas.exe" prog.sas -log out.log -print out.lst
+
+# Mac/Linux（sas 为控制台程序，无弹窗问题）
 sas -sysin "prog.sas" -log "out.log" -print "out.lst"
 ```
 

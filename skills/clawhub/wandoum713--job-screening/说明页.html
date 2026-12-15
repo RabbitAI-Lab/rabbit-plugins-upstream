@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>投中啦skill·找工作投简历 一投即中</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f1ea; --bg-soft:#ece8de; --surface:#fffdf8; --surface-2:#faf7ef;
+    --ink:#1c1a15; --ink-2:#454036; --muted:#7a7261;
+    --line:#ddd6c6; --line-strong:#b9b09a;
+    --accent:#c22e1f; --accent-ink:#a52418; --accent-soft:#f9e9e4;
+    --teal:#0f766e; --teal-soft:#e3f0ec;
+    --amber:#8a5f00; --amber-soft:#f7ecc9;
+    --gray-soft:#eae6db;
+    --code-bg:#1b1812; --code-ink:#f1e8d2;
+    --shadow:0 1px 2px rgba(28,26,21,.05),0 12px 32px rgba(28,26,21,.07);
+    --radius:10px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14120e; --bg-soft:#1b1915; --surface:#1e1b16; --surface-2:#24211a;
+      --ink:#f0ead9; --ink-2:#d5cdb8; --muted:#a29a86;
+      --line:#37332a; --line-strong:#57523f;
+      --accent:#ff6a58; --accent-ink:#ff8f80; --accent-soft:#3a201b;
+      --teal:#3ec9bb; --teal-soft:#14302c;
+      --amber:#e8bc55; --amber-soft:#33290f;
+      --gray-soft:#29261f;
+      --code-bg:#0b0a07; --code-ink:#f1e8d2;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+  button,[role="button"]{min-height:2.25rem}
+  .wrap{max-width:920px;margin:0 auto;padding:0 20px 72px}
+  h1,h2,h3{font-family:"Noto Serif SC",serif;line-height:1.3;margin:0}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  ::selection{background:var(--accent-soft);color:var(--accent-ink)}
+
+  /* ---------- hero : open page head, no frame ---------- */
+  .hero{padding:52px 0 0}
+  .hero .fileline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--muted);
+    border-bottom:1px dashed var(--line-strong);padding-bottom:14px;margin-bottom:26px}
+  .hero .fileline b{color:var(--accent-ink);font-weight:600}
+  .hero h1{font-size:clamp(36px,6.2vw,56px);font-weight:900;letter-spacing:.01em;line-height:1.15;margin:0 0 18px}
+  .hero .subtitle{font-family:"Noto Serif SC","Songti SC",serif;font-weight:400;
+    line-height:1.9;letter-spacing:.14em;margin:0;max-width:680px}
+  .hero .subtitle .line{display:block}
+  .hero .subtitle .line-1{font-size:clamp(19px,2.8vw,24px);color:var(--ink-2);margin-bottom:10px}
+  .hero .subtitle .line-2{font-size:clamp(24px,3.8vw,32px);color:var(--ink)}
+  .hero .subtitle .agent{color:var(--accent-ink);white-space:nowrap}
+  .hero .lede{font-size:clamp(17px,2.4vw,20px);font-weight:400;line-height:1.65;color:var(--ink-2);max-width:620px;margin:16px 0 0}
+  .hero .spec{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}
+  .hero .spec span{font-size:13.5px;font-weight:500;color:var(--ink-2);
+    border:1px solid var(--line-strong);border-radius:4px;padding:3px 12px;background:var(--surface-2)}
+  .hero .spec span b{color:var(--ink)}
+
+  /* ---------- sections ---------- */
+  section{padding-top:56px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px;flex-wrap:wrap}
+  .sec-head::after{content:"";flex:1;min-width:40px;height:1px;background:var(--line-strong);align-self:center}
+  .sec-no{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--accent);font-weight:600}
+  .sec-head h2{font-size:clamp(24px,4vw,31px);font-weight:900}
+  .sec-sub{color:var(--muted);max-width:720px;margin:0 0 22px}
+
+  /* use steps: four-grid */
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media (max-width:900px){ .grid4{grid-template-columns:repeat(2,1fr)} }
+  @media (max-width:520px){ .grid4{grid-template-columns:1fr} }
+  .ucard{border:1px solid var(--line-strong);border-radius:var(--radius);padding:20px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+  .ucard .uno{font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:600;color:var(--accent)}
+  .ucard h3{font-size:17.5px;font-family:"Noto Sans SC",sans-serif;font-weight:700}
+  .ucard p{margin:0;font-size:14.5px;color:var(--ink-2);flex:1}
+  .ucard .out{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .btn{appearance:none;border-radius:8px;padding:9px 18px;font-size:14.5px;font-weight:700;cursor:pointer;min-height:44px;
+    border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font-family:inherit;align-self:flex-start;
+    transition:background .15s ease,border-color .15s ease}
+  .btn:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .copied{font-size:13.5px;color:var(--teal);font-weight:700;min-height:20px}
+  .tag{font-size:13px;font-weight:700;border-radius:999px;padding:4px 13px;white-space:nowrap}
+  .tag.go{background:var(--teal-soft);color:var(--teal);border:1px solid color-mix(in srgb,var(--teal) 40%,transparent)}
+  .tag.watch{background:var(--amber-soft);color:var(--amber);border:1px solid color-mix(in srgb,var(--amber) 40%,transparent)}
+  .tag.no{background:var(--gray-soft);color:var(--muted);border:1px solid var(--line)}
+
+  /* execution steps : numbered manual entries with a rail */
+  .esteps{position:relative;display:grid;gap:0;margin-left:19px;border-left:2px solid var(--line-strong)}
+  .estep{position:relative;padding:22px 0 22px 34px}
+  .estep + .estep{border-top:1px dashed var(--line)}
+  @media (max-width:640px){ .estep{padding:18px 0 18px 26px} }
+  .estep .eno{position:absolute;left:-20px;top:22px;width:38px;height:38px;border-radius:50%;
+    background:var(--surface);border:2px solid var(--ink);color:var(--ink);
+    font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace}
+  .estep h3{font-size:20px;margin-bottom:4px}
+  .estep h3 .en{font-family:"JetBrains Mono",monospace;font-size:12.5px;font-weight:400;color:var(--muted);margin-left:10px;letter-spacing:.04em}
+  .estep ul{margin:6px 0 0;padding-left:20px;color:var(--ink-2)}
+  .estep li{margin:5px 0}
+  .estep li b,.estep p b{color:var(--ink)}
+  .estep p{margin:6px 0 0;color:var(--ink-2)}
+
+  /* dont */
+  .dont{background:var(--accent-soft);border:1px dashed var(--accent);border-radius:var(--radius);padding:22px 26px}
+  .dont ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+  .dont li{font-size:16.5px;color:var(--ink-2);display:flex;gap:12px;align-items:flex-start}
+  .dont li .x{flex:none;color:var(--accent-ink);font-weight:900;font-family:"JetBrains Mono",monospace}
+  .dont li b{color:var(--ink)}
+
+  /* how to use + skill full text */
+  .howto{border:1.5px solid var(--ink);border-radius:var(--radius);padding:22px 26px;background:var(--surface)}
+  .howto ol{margin:0;padding-left:22px;color:var(--ink-2);font-size:16.5px}
+  .howto li{margin:6px 0}
+  .howto li b{color:var(--ink)}
+  .codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:26px 0 0;
+    background:var(--code-bg);border-radius:12px 12px 0 0;padding:12px 20px;border-bottom:1px solid rgba(241,232,210,.18)}
+  .codehead .fname{font-family:"JetBrains Mono",monospace;font-size:13.5px;color:var(--code-ink);font-weight:600}
+  .codehead .fname i{font-style:normal;opacity:.55;font-weight:400}
+  .codehead .btn{background:var(--code-ink);color:var(--code-bg);border-color:var(--code-ink);min-height:38px;padding:6px 16px}
+  .codehead .btn:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+  pre.skilltext{background:var(--code-bg);color:var(--code-ink);border-radius:0 0 12px 12px;padding:20px 22px;
+    font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.8px;line-height:1.65;white-space:pre-wrap;word-break:break-word;margin:0;max-height:460px;overflow-y:auto}
+  .coderow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+
+  footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line-strong);color:var(--muted);font-size:13.5px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ================= HERO ================= -->
+  <header class="hero">
+    <div class="fileline"><span>SKILL.md · 使用说明书</span><span>name: <b>job-screening</b></span></div>
+    <h1>投中啦skill·找工作投简历 一投即中</h1>
+    <p class="subtitle"><span class="line line-1">把筛岗变成标准流程，</span><span class="line line-2">重复工作交给 <span class="agent">AI Agent</span>。</span></p>
+    <div class="spec">
+      <span>示例岗位 <b>项目经理</b></span>
+      <span>城市 <b>上海 / 苏州</b></span>
+      <span>薪资下限 <b>20K</b></span>
+      <span>明确不要 <b>纯销售岗</b></span>
+      <span>休假偏好 <b>双休 / 单休</b>（可选）</span>
+    </div>
+  </header>
+
+  <!-- ================= 使用步骤 ================= -->
+  <section id="use">
+    <div class="sec-head"><span class="sec-no">§1</span><h2>使用步骤</h2></div>
+    <div class="grid4">
+      <div class="ucard">
+        <span class="uno">01</span>
+        <h3>复制 Skill</h3>
+        <p>点按钮，把这份 Skill 的全文复制下来。</p>
+        <button class="btn" type="button" data-copy>复制 Skill</button>
+        <span class="copied" data-copymsg role="status" aria-live="polite"></span>
+      </div>
+      <div class="ucard">
+        <span class="uno">02</span>
+        <h3>上传最新版简历</h3>
+        <p>把简历粘进同一个对话框，一起发送。这是唯一必填的输入。</p>
+      </div>
+      <div class="ucard">
+        <span class="uno">03</span>
+        <h3>可选输入</h3>
+        <p>目标岗位、城市、薪资下限、明确不要的方向、休假偏好（双休 / 单休）——填了按你的来；不填，先从简历反推，再逐项跟你确认。</p>
+      </div>
+      <div class="ucard">
+        <span class="uno">04</span>
+        <h3>固定输出</h3>
+        <p>每次跑完，交出的都是同一份筛选清单，每条都标明休假制度（双休 / 单休 / 未注明），结论只有三种：</p>
+        <div class="out">
+          <span class="tag go">可投递</span>
+          <span class="tag watch">观望</span>
+          <span class="tag no">不要</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 执行步骤 ================= -->
+  <section id="steps">
+    <div class="sec-head"><span class="sec-no">§2</span><h2>执行步骤：它怎么筛</h2></div>
+    <p class="sec-sub">六步走完，才出一份清单。先定标准，再判真假，过不了硬门槛的直接排除，最后才谈匹配。</p>
+    <div class="esteps">
+      <div class="estep">
+        <span class="eno">1</span>
+        <h3>解读简历<span class="en">READ THE RESUME</span></h3>
+        <p>先确认目标岗位、城市、薪资和休假偏好，再判断能力、经验与硬性标准，定下排除项，关键词按行业分配。</p>
+      </div>
+      <div class="estep">
+        <span class="eno">2</span>
+        <h3>判真假：活跃度判断<span class="en">IS IT REAL</span></h3>
+        <p>按照对应平台发布特点判真假。</p>
+      </div>
+      <div class="estep">
+        <span class="eno">3</span>
+        <h3>硬门槛排除<span class="en">HARD FILTERS</span></h3>
+        <p>学历、年限、职责定位过不了硬门槛的，直接排除；写「优先」的只算短板。</p>
+      </div>
+      <div class="estep">
+        <span class="eno">4</span>
+        <h3>能力匹配<span class="en">MATCHING</span></h3>
+        <p>先按职责归一岗位名，再把 JD 逐条对上简历证据，写清匹配、短板和风险。</p>
+      </div>
+      <div class="estep">
+        <span class="eno">5</span>
+        <h3>输出清单<span class="en">THE LIST</span></h3>
+        <p>只报通过的岗位，结论只用<b>可投递 / 观望 / 不要</b>，每条标明<b>休假制度</b>：双休 / 单休 / 未注明。</p>
+      </div>
+      <div class="estep">
+        <span class="eno">6</span>
+        <h3>投递前核验<span class="en">FINAL CHECK</span></h3>
+        <p>投递前再确认页面还开着、HR 还活跃。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 不做什么 ================= -->
+  <section id="dont">
+    <div class="sec-head"><span class="sec-no">§3</span><h2>不做什么</h2></div>
+    <div class="dont">
+      <ul>
+        <li><span class="x">✕</span><span><b>不编造岗位。</b>没找到就写没找到，不凑数。</span></li>
+        <li><span class="x">✕</span><span><b>不碰验证码。</b>不绕登录。</span></li>
+        <li><span class="x">✕</span><span><b>不替人做决定。</b>投不投、投哪个，由我决定。</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ================= 怎么用 ================= -->
+  <section id="howto">
+    <div class="sec-head"><span class="sec-no">§4</span><h2>怎么用</h2></div>
+    <div class="howto">
+      <ol>
+        <li><b>复制 Skill</b>，粘贴进任意 AI 对话框，并发送简历。</li>
+        <li><b>确认目标岗位、城市、薪资和休假偏好（双休 / 单休）。</b></li>
+        <li>即可开始筛选。</li>
+      </ol>
+    </div>
+
+    <div class="codehead">
+      <span class="fname">SKILL.md <i>· 全文，复制后粘贴进任意 AI 对话框</i></span>
+      <button class="btn" type="button" data-copy>复制全文</button>
+    </div>
+    <pre class="skilltext" id="skilltext"></pre>
+    <div class="coderow">
+      <span class="copied" data-copymsg role="status" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <footer>投中啦skill·找工作投简历 一投即中 · 本页示例统一使用：项目经理 / 上海·苏州 / 薪资下限 20K / 不要纯销售岗。</footer>
+</div>
+
+<script>
+(function(){
+  var SKILL_TEXT = [
+    '---',
+    'name: job-screening',
+    'description: 求职筛岗——重复的筛岗标准化，交给 AI Agent 按标准流程反复核验，只交一份能投的清单。',
+    '触发词：帮我筛岗 / 帮我找工作 / 这个岗位值不值得投 / 看看今天的新岗',
+    '---',
+    '',
+    '# 投中啦skill·找工作投简历 一投即中',
+    '',
+    '## 示例条件（换成你自己的）',
+    '- 目标岗位：项目经理',
+    '- 城市：上海 / 苏州',
+    '- 薪资下限：20K',
+    '- 明确不要：纯销售岗',
+    '- 休假偏好：双休 / 单休（可选输入，不填不限）',
+    '- 必填输入：最新版简历（随这段话一起发你）',
+    '- 可选输入：目标岗位 / 城市 / 薪资下限 / 明确不要的方向 / 休假偏好（双休 / 单休）',
+    '',
+    '## 第一步 · 解读简历',
+    '1. 目标岗位、城市、薪资和休假偏好（双休 / 单休）：先确认清楚；休假偏好不填不限，但清单里每个岗位都要标明休假制度。',
+    '2. 能力判断：简历里真正能做的事是什么，逐项落到证据上。',
+    '3. 经验、学历判断：经验有几年、做到什么程度，学历是什么。',
+    '4. 硬性标准判断：哪些条件是底线，后面筛岗只认这条线。',
+    '5. 排除项：明确不要的方向先定下来，命中直接排除。',
+    '6. 关键词按行业分配：不同行业用不同的搜索词组。',
+    '',
+    '## 第二步 · 判真假：活跃度判断',
+    '- 只看最近 30 天的岗位。不同平台显示的信息不一样，判定方法也不同。',
+    '- 按照对应平台发布特点判真假。',
+    '- 有的平台显示发布日期：用发布日期 + HR 上线双重核对。',
+    '- 有的平台不显示发布日期：只看 HR 上线 / 活跃状态；HR 超过 1 个月没上线，默认虚假岗，排除。',
+    '- 有的平台详情页不显示发布日期：看 HR 上线状态 + 简历处理标识；HR 24 小时内活跃是仍在招的强信号，超过 30 天未活跃按僵尸岗排除；有「简历处理快 / 回复率高 / 喜欢聊天」标识，是 HR 主动处理简历的佐证。',
+    '- 页面是否能打开，JD 和薪资是否完整。',
+    '- 有没有招满没下架的迹象；假岗、僵尸岗、储备岗直接排除。',
+    '',
+    '## 第三步 · 硬门槛排除',
+    '- 学历要求写明硬性门槛而不符的，排除。',
+    '- 年限要求写明要 X 年某类经验而我没有的，排除。',
+    '- 职责明显超过我的能力定位的，排除。',
+    '- 要求写「优先」的只是短板，标出来即可，不当硬门槛。',
+    '',
+    '## 筛选标准（细节，逐条套用）',
+    '- 总原则：这一节所有标准都对照上传的简历和上传人的直接需求来判，不预设任何固定的人。简历里有什么、做到什么程度，就按什么判；简历里没有的，不替他假设有。',
+    '- 学历：先看简历里的学历（中专 / 大专 / 本科 / 硕士 / 博士）。JD 明确要求的学历高于简历学历的，硬性排除；JD 要求与简历学历一致或低于简历学历的，可以推；写「某学历优先」的只是短板，注明即可，不当硬门槛。',
+    '- 行业经验年限是硬门槛：JD 写明「X 年以上某特定行业经验」的，对照简历里有没有该行业经验——简历里没有该行业经验的，排除；JD 写「X 年以上岗位 / 职能经验」的，对照简历里对应职能的年限（例如 JD 写「X 年以上项目经理经验」，就看简历里做项目经理的年限够不够）；写「某行业经验优先」的只是短板，注明即可。',
+    '- 年限下限不是排除理由：岗位要求 1-3 年、3-5 年等低于简历已有年限的，不因年限低而排除或降级，判断看薪资和职责。',
+    '- ToB / ToC：JD 明确要求 ToB 或 ToC 若干年经验的，对照简历里有没有写明该类经验——简历里没有写明对应经验的，直接排除；简历里有对应经验且年限够的，可以推。',
+    '- 职级：对照简历当前的层级判。简历本身已经做到总监 / 负责人层级的，总监级岗位不排除；简历还没有达到总监 / 负责人层级的，总监级及以上（总监 / Director / VP 等）排除；「负责人」按 JD 实际权责判断，权责明显超过简历当前层级的排除；普通经理 / 主管级按职责对照简历判断，不自动排除；「资深」不自动排除，按 JD 实际层级和职责对照简历判断。',
+    '- 市场范围：对照简历里的市场经验和上传人的需求判。简历里有海外市场经验、或上传人明确要海外岗的，可以推海外岗；简历里完全没有海外市场经验的，只推面向中国市场的岗，全球岗、无中国业务 / 中国市场的岗排除。',
+    '- 甲乙方：按上传人的直接需求判——他只要甲方岗，就只推甲方 in-house 岗；他只要乙方岗，就只推乙方岗；没有明确说的，先跟他确认再筛。',
+    '- 行业确认：按上传人的目标行业判，只推能确认属于目标行业的岗位；行业未明示且无法确认属于目标行业的，直接排除。',
+    '- 存疑即排除：行业、市场、甲乙方、城市等关键维度存疑无法确认的，直接排除；「观望」只留给通过全部硬性规则、仅有次要短板的岗位。',
+    '- 薪资判断：高薪不能冲高总分，行业不对和资历错配先扣分再看薪资；薪资区间须包含上传人确认的薪资下限；薪资未披露的行业对口直招岗不降级。',
+    '- 带截止日期的岗位，先核对报名状态，过期不推。',
+    '- 关键词按行业特性分配：不同行业用不同侧重的关键词组，不是一套词搜到底；先跑目标岗位和行业，再补充相邻职能关键词看 JD 与简历是否匹配。',
+    '',
+    '## 第四步 · 能力匹配',
+    '- 先按职责归一岗位名，再比能力：岗位名只是入口，按简历能力建同义词组、按组搜索；JD 至少命中该职能 3 个核心职责动作才算同一职能；跨平台按公司 + 职责相似度去重；51JOB/智联先看职能字段再看标题。归一规则与已实测示例见 references/筛选判据.md（按职责归一岗位名一节）。',
+    '- 把 JD 的要求逐条拆开，对上简历里的证据。',
+    '- 写清匹配内容、短板和风险。',
+    '',
+    '## 第五步 · 输出清单',
+    '- 只报通过的岗位，结论只用三种：可投递 / 观望 / 不要。',
+    '- 每条写清能力匹配、短板、风险，并标明休假制度：双休 / 单休 / 未注明，对照第一步确认的偏好。没通过的不要逐条拿来问我。',
+    '',
+    '## 第六步 · 投递前核验',
+    '- 页面是否还开着、HR 是否还活跃，都确认了再进入投递。',
+    '',
+    '## 不做什么',
+    '- 不编造岗位；没找到就写没找到，不凑数。',
+    '- 不碰验证码；不绕登录。',
+    '- 不替人做决定；投不投、投哪个，由我决定。'
+  ].join('\n');
+
+  document.getElementById('skilltext').textContent = SKILL_TEXT;
+
+  function copyText(){
+    var msgs = document.querySelectorAll('[data-copymsg]');
+    function done(){
+      msgs.forEach(function(m){ m.textContent = '已复制，去粘进任何 AI 对话框，再附上简历发送即可。'; });
+    }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = SKILL_TEXT; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); }
+      catch(e){ msgs.forEach(function(m){ m.textContent = '自动复制没成功，请再点一次复制按钮试试。'; }); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(SKILL_TEXT).then(done, fallback);
+    } else { fallback(); }
+  }
+
+  document.querySelectorAll('[data-copy]').forEach(function(b){
+    b.addEventListener('click', copyText);
+  });
+})();
+</script>
+</body>
+</html>

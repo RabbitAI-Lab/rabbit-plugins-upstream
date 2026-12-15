@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/vmware-monitor",
   "slug": "vmware-monitor",
   "ownerHandle": null,
-  "version": "1.8.8",
-  "updatedAt": 1784668858165,
-  "contentHash": "129aba46b929e34b1142caf0fcc87309e28d767a04d1067ba9ec6b54c4ee44c8",
-  "fetchedAt": "2026-07-26T18:08:51.721Z"
+  "version": "2.7.0",
+  "updatedAt": 1797127447498,
+  "contentHash": "9a06eb8ad5e8ec879e60ade11aeb6e3c2140ff33366d88157cdab2876c487c6d",
+  "fetchedAt": "2026-12-15T03:51:24.675Z"
 }

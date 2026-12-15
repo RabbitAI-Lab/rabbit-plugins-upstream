@@ -92,7 +92,7 @@ This reads `memory/second-brain.md` from your vault and writes `data/second-brai
 Check the output:
 
 ```bash
-cat data/second-brain-atoms.json | python3 -c "import sys,json; d=json.load(sys.stdin); print(f'{len(d[\"atoms\"])} atoms parsed')"
+python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(f'{len(d[\"atoms\"])} atoms parsed')" data/second-brain-atoms.json
 ```
 
 You need at least 9 atoms before clustering is meaningful. More is better. 30+ atoms gives the engine real material to work with.
@@ -133,6 +133,15 @@ After 2–3 weeks of consistent drops, you should see:
 - FORMING clusters that didn't exist last week
 
 That's the system working. The surprise is the signal.
+
+---
+
+## Keeping your data safe
+
+- Lock down the credentials file: `chmod 600 ~/.openclaw/credentials/openclaw-gateway.json` (and any Slack or Telegram credential files).
+- Keep the gateway host at 127.0.0.1. A remote host requires `SBV_ALLOW_REMOTE=1` and HTTPS.
+- Rotate your gateway key if it was ever shared or committed, and update the credentials file.
+- Your ledger and the files in `data/` hold personal notes. Delete old `data/*.json` outputs and prune `memory/second-brain.md` whenever you like; nothing else keeps a copy.
 
 ---
 

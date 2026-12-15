@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/fabric-aiops",
   "slug": "fabric-aiops",
   "ownerHandle": null,
-  "version": "0.7.0",
-  "updatedAt": 1784635107092,
-  "contentHash": "676b7de4391005cbef08ec5dfe24489005b91396acb9d801b02dba3da19731f9",
-  "fetchedAt": "2026-07-26T18:09:06.966Z"
+  "version": "0.16.2",
+  "updatedAt": 1797078143920,
+  "contentHash": "f4751fa8818bea86fb84d0db0d347e3411e7584ceccbcaa5020532c335af7080",
+  "fetchedAt": "2026-12-15T03:51:47.124Z"
 }
