@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/video-download",
   "slug": "video-download",
   "ownerHandle": "upupc",
-  "version": "0.1.6",
-  "updatedAt": 1778990730496,
-  "contentHash": "de9d6112d282040485a584014f000c9662665d370d698262ddfe2d39a117743e",
-  "fetchedAt": "2026-07-26T18:14:15.806Z"
+  "version": "1.1.0",
+  "updatedAt": 1797175073163,
+  "contentHash": "ac755337d33e7717ab80a7a818285759814de99c7b43b14b60c6f4c2fdcfa25b",
+  "fetchedAt": "2026-12-16T18:10:35.274Z"
 }

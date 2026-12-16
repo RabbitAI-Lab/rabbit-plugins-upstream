@@ -54,7 +54,7 @@ If valid cases exist at depth N, check whether valid cases exist at depth N+1.
 
 A claim that no cases exist at depth N+1 requires **visible evidence of the search process**.
 
-**Critical rule:** The verification method must appear in the response, not merely its conclusion.
+**Critical rule:** The verification method must appear in the response beside its conclusion.
 
 **Invalid:**
 > "I verified this thoroughly." (no visible work)
@@ -83,7 +83,7 @@ Treating the answer as a disjunction is a **signal** that a unifying form may ex
 
 ### 3b. Typical Form
 
-The correct answer to a "determine all X" problem is typically:
+The correct answer to a "determine all X" problem is usually:
 - A single generating rule
 - Not a disjunction of cases
 

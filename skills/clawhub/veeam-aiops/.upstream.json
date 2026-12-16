@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/veeam-aiops",
   "slug": "veeam-aiops",
   "ownerHandle": null,
-  "version": "0.8.0",
-  "updatedAt": 1784668607819,
-  "contentHash": "75655a4ed50dbb1fbff63b4b2ab562b11abd4a7fdbb0f5a624081187b2bcc027",
-  "fetchedAt": "2026-07-26T18:08:53.330Z"
+  "version": "0.20.2",
+  "updatedAt": 1797078245188,
+  "contentHash": "9dcfe9b6c495238a48ace9579fe983fc07a1ee05849f214e2e4c864770f25122",
+  "fetchedAt": "2026-12-16T18:11:57.546Z"
 }
