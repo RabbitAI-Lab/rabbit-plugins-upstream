@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/i4h-workflow-train-rl",
+  "identifier": "NVIDIA/skills/skills/i4h-workflow-train-rl",
+  "repo": "NVIDIA/skills",
+  "path": "skills/i4h-workflow-train-rl",
+  "branch": "main",
+  "pushedAt": "2026-12-16T00:22:06Z",
+  "contentHash": "ab880c53c4cba85b3687d156d0cd106fc45b21b4b42fc646b40967d424b6a6db",
+  "fetchedAt": "2026-12-16T03:00:28.294Z"
+}

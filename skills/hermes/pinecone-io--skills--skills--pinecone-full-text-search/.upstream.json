@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/pinecone-io/skills/tree/main/skills/pinecone-full-text-search",
+  "identifier": "pinecone-io/skills/skills/pinecone-full-text-search",
+  "repo": "pinecone-io/skills",
+  "path": "skills/pinecone-full-text-search",
+  "branch": "main",
+  "pushedAt": "2026-12-15T23:38:42Z",
+  "contentHash": "7f9e39d4036fafe1dff0f0e3fce8b1c909b6e95ebd3970a0f9c6f00e401d543e",
+  "fetchedAt": "2026-12-16T03:00:20.265Z"
+}

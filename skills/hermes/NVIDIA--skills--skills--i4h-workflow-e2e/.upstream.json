@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/i4h-workflow-e2e",
+  "identifier": "NVIDIA/skills/skills/i4h-workflow-e2e",
+  "repo": "NVIDIA/skills",
+  "path": "skills/i4h-workflow-e2e",
+  "branch": "main",
+  "pushedAt": "2026-12-16T00:22:06Z",
+  "contentHash": "5f315655be9f847c1ccc2ebbba81ef07476cc5594243d8d8ad315862e8b4531e",
+  "fetchedAt": "2026-12-16T03:00:28.292Z"
+}

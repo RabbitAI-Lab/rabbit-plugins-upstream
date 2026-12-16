@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/garrytan/gstack/tree/main/merge-queue",
+  "identifier": "garrytan/gstack/merge-queue",
+  "repo": "garrytan/gstack",
+  "path": "merge-queue",
+  "branch": "main",
+  "pushedAt": "2026-12-16T02:30:37Z",
+  "contentHash": "aba46cb60ed79642e3dfdd4b81fc882f0e02515d0b4e0338164906ef7b66e4d0",
+  "fetchedAt": "2026-12-16T03:00:30.183Z"
+}

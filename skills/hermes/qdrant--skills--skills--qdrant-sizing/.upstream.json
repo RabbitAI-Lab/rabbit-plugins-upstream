@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/qdrant/skills/tree/main/skills/qdrant-sizing",
+  "identifier": "qdrant/skills/skills/qdrant-sizing",
+  "repo": "qdrant/skills",
+  "path": "skills/qdrant-sizing",
+  "branch": "main",
+  "pushedAt": "2026-12-15T22:21:30Z",
+  "contentHash": "cba1734d23b4ed0945351a8bebfacf913fde1a03b617b15a84fd44e7f2721f4c",
+  "fetchedAt": "2026-12-16T03:00:22.020Z"
+}

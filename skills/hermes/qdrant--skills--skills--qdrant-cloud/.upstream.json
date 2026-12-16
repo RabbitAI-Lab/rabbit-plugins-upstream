@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/qdrant/skills/tree/main/skills/qdrant-cloud",
+  "identifier": "qdrant/skills/skills/qdrant-cloud",
+  "repo": "qdrant/skills",
+  "path": "skills/qdrant-cloud",
+  "branch": "main",
+  "pushedAt": "2026-12-15T22:21:30Z",
+  "contentHash": "cadbcdc9b31d535a7e995716a2af21f765a6a24924e702d523ea9249f7afdb90",
+  "fetchedAt": "2026-12-16T03:00:22.016Z"
+}
