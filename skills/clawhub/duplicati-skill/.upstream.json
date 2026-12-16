@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/duplicati-skill",
   "slug": "duplicati-skill",
   "ownerHandle": null,
-  "version": "0.1.0",
-  "updatedAt": 1778485997364,
-  "contentHash": "a5e65d4a5e3c6bc93009c7066972da976306909d7de9e51a45df318ddaf7d2fa",
-  "fetchedAt": "2026-07-26T20:28:43.613Z"
+  "version": "0.1.1",
+  "updatedAt": 1797134973085,
+  "contentHash": "fd33f195a0e2f3a8bb786def0f7b84e0b14337909cab18ace2828bb06f7adf9e",
+  "fetchedAt": "2026-12-16T18:11:27.261Z"
 }

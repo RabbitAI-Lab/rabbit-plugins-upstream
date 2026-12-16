@@ -3,10 +3,9 @@
 Before merging a skill, validate that its frontmatter parses,
 its references resolve, and its activation behaves as expected.
 This module covers the structural checks. For the empirical
-TDD validation (does the skill actually change behavior?), see
-`tdd-methodology.md` and `testing-with-subagents.md`. For the
-final pre-deployment checklist that combines both, see
-`deployment-checklist.md`.
+TDD validation (does the skill actually change behavior?), see the TDD
+methodology and subagent testing modules listed in `SKILL.md`. That
+same list carries the final pre-deployment checklist combining both.
 
 ## Three validation layers
 
@@ -54,7 +53,7 @@ issues with line numbers.
 | `estimated_tokens` | yes | integer, realistic |
 
 The full schema is documented in
-the `evaluation-criteria` module of the `skills-eval` skill (under `plugins/abstract/skills/skills-eval/`).
+the `evaluation-criteria` module of the `skills-eval` skill (under `plugins/abstract/skills/skills-eval-playbook/`).
 
 ### Module reference resolution
 
@@ -87,8 +86,8 @@ wc -l plugins/<plugin>/skills/<skill>/SKILL.md
 wc -l plugins/<plugin>/skills/<skill>/modules/*.md
 ```
 
-A SKILL.md over 500 lines should split per
-`progressive-disclosure.md`. A module under 100 lines may be
+A SKILL.md over 500 lines should split per the progressive-disclosure
+module listed in `SKILL.md`. A module under 100 lines may be
 inlined back into SKILL.md or merged with a sibling. A module
 over 400 lines should split.
 
@@ -111,8 +110,8 @@ Claude: [list of loaded skills with rank]
 ```
 
 If the target skill is not in the top 3, the description does
-not match the prompt strongly enough. See
-`description-writing.md` for the rewrite formula.
+not match the prompt strongly enough. The rewrite formula is in the
+description-writing module listed in `SKILL.md`.
 
 ### Check the absence case
 
@@ -149,7 +148,7 @@ without-skill response is absent in the with-skill response.
 
 ```bash
 python plugins/abstract/scripts/skills_auditor.py \
-  --skill plugins/<plugin>/skills/<skill>/SKILL.md
+  plugins/<plugin>/skills/<skill>
 ```
 
 The auditor flags structural issues, voice inconsistencies,
@@ -160,12 +159,12 @@ Output is a numeric score and a list of fixes.
 
 ```bash
 python plugins/abstract/scripts/compliance_checker.py \
-  --skill plugins/<plugin>/skills/<skill>/SKILL.md
+  plugins/<plugin>/skills/<skill>
 ```
 
 The compliance checker validates against the project standards
 documented in
-the `evaluation-criteria` module of the `skills-eval` skill (under `plugins/abstract/skills/skills-eval/`).
+the `evaluation-criteria` module of the `skills-eval` skill (under `plugins/abstract/skills/skills-eval-playbook/`).
 A score under 70 is a blocker. A score 70-89 is shippable
 with a note. A score 90+ is production-ready.
 
@@ -220,13 +219,12 @@ transcript and validate against it.
 
 The scoring system catches structural and content issues. It
 does not measure whether the skill solves the right problem.
-Empirical TDD is the proof, not the score.
+Empirical TDD is the proof.
 
 ### Skipping validation for "small" changes
 
-A typo fix in a description can change activation rank
-dramatically. Re-validate activation after any
-description change.
+A typo fix in a description can change activation rank.
+Re-validate activation after any description change.
 
 ### Validating after merge
 
@@ -241,16 +239,13 @@ overlap with a newer skill. Re-validate periodically:
 
 ```bash
 # Audit all skills in a plugin
-for skill in plugins/<plugin>/skills/*/SKILL.md; do
-  python plugins/abstract/scripts/skills_auditor.py \
-    --skill "$skill"
-done
+python plugins/abstract/scripts/skills_auditor.py plugins/<plugin>/skills
 ```
 
 The output is a per-skill score. Skills that dropped below
 70 are due for a refresh.
 
-Cross-reference: see `Skill(abstract:skills-eval)` for the
-full evaluation framework, `deployment-checklist.md` for the
-final merge gates, and `Skill(abstract:skill-graph-audit)`
-for cross-skill reference validation across the corpus.
+Cross-reference: see `Skill(abstract:skills-eval-playbook)` for the full
+evaluation framework, the deployment checklist listed in `SKILL.md` for
+the final merge gates, and `Skill(abstract:skill-graph-audit)` for
+cross-skill reference validation across the corpus.

@@ -76,7 +76,7 @@ Create 3D models (GLB format) for these 5 fantasy weapons:
 4. Shadow dagger with smoke effects on the blade
 5. Holy mace with golden sunburst head
 
-Low poly (~10,000 polygons each), game-ready, with PBR materials.
+Light models (about 40,000 faces each), game-ready, with PBR materials.
 """
 ```
 
@@ -123,17 +123,16 @@ All 3D models are delivered as **GLB files** (binary glTF) — the universal web
 
 ---
 
-## Chat Mode for 3D
+## Choosing Mode & Tier
 
-| Scenario | Recommended Mode |
-|----------|------------------|
-| Single 3D object from a clear description or image | `"agent"` |
-| Batch generation (5-20 objects from a list) | `"agent"` |
-| Complex game asset pipeline with style consistency | `"agent team"` |
+| Scenario | Recommended |
+|----------|-------------|
+| Single models and props | `chat_mode="agent"` (defaults to the `"core"` tier) |
+| Cross-asset consistency across a full set | `chat_mode="agent", chat_tier="max"` |
 
-**Use `"agent"` for most 3D work.** It handles everything from single objects to batch generation.
+**The core tier is the default and handles most 3D generation well**, balanced speed and depth. Use `chat_tier="max"` only for the most difficult jobs, where the extra depth is worth the extra credits. When a result disappoints, improve the brief first.
 
-**Use `"agent team"` when you need cross-asset consistency** — like generating a full set of fantasy weapons that all share the same art style, or building a complete room of furniture that matches a design language.
+Agent Team (`chat_mode="team"`) is reserved for deep research — don't use it for 3D generation.
 
 ---
 
@@ -159,7 +158,7 @@ All 3D models are delivered as **GLB files** (binary glTF) — the universal web
 > 7. Desk (standing desk, white with birch legs)
 > 8. TV console (low profile, dark walnut)
 > 
-> All low-poly (~15,000 polygons), with PBR materials. GLB format."
+> All light models (about 40,000 faces each), with PBR materials. GLB format."
 
 **From a rough sketch:**
 > "Here's my rough sketch of a robot character:
@@ -175,7 +174,7 @@ All 3D models are delivered as **GLB files** (binary glTF) — the universal web
 > - Wooden barrel (intact and broken)
 > - Skull pile
 > 
-> Style: Dark fantasy, hand-painted textures. Low poly for mobile game (~8,000 polygons each)."
+> Style: Dark fantasy, hand-painted textures. Light models for a mobile game (about 40,000 faces each)."
 
 ---
 
@@ -195,6 +194,7 @@ All 3D models are delivered as **GLB files** (binary glTF) — the universal web
 
 ## If CellCog is not installed
 
-Run `/cellcog-setup` (or `/cellcog:cellcog-setup` depending on your tool) to install and authenticate.
-**OpenClaw users:** Run `clawhub install cellcog` instead.
+**Claude Code, Cursor, Codex + 70 more agents:** `npx skills add cellcog/skills --skill cellcog`
+**OpenClaw:** `openclaw skills install @cellcog/cellcog`
+**CellCog plugin users:** run `/cellcog-setup` (or `/cellcog:cellcog-setup` depending on your tool)
 **Manual setup:** `pip install -U cellcog` and set `CELLCOG_API_KEY`. See the **cellcog** skill for SDK reference.

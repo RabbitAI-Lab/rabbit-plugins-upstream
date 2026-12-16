@@ -165,13 +165,16 @@ Think of it as pair programming for thinking:
 
 ---
 
-## Chat Mode for Thinking
+## Choosing Mode & Tier
 
-**Use `chat_mode="agent"`** for brainstorming-strategy-cellcog sessions.
+| Scenario | Recommended |
+|----------|-------------|
+| Ideation and strategy sessions | `chat_mode="agent"` (defaults to the `"core"` tier) |
+| In-depth strategic analysis | `chat_mode="agent", chat_tier="max"` |
 
-Why not agent team? Agent team is designed for autonomous deep work with multiple internal passes. This skill is about collaborative iteration WITH you. Agent mode keeps the conversation flowing naturally.
+**The core tier is the default and handles most brainstorming well**, balanced speed and depth. Use `chat_tier="max"` only for the most difficult jobs, where the extra depth is worth the extra credits. When a result disappoints, improve the brief first.
 
-The magic happens in the back-and-forth, not in autonomous processing.
+Agent Team (`chat_mode="team"`) is reserved for deep research — don't use it for brainstorming.
 
 ---
 
@@ -253,7 +256,8 @@ The conversation continues, ideas refine, and eventually you arrive at a clear s
 
 ## If CellCog is not installed
 
-Run `/cellcog-setup` (or `/cellcog:cellcog-setup` depending on your tool) to install and authenticate.
-**OpenClaw users:** Run `clawhub install cellcog` instead.
+**Claude Code, Cursor, Codex + 70 more agents:** `npx skills add cellcog/skills --skill cellcog`
+**OpenClaw:** `openclaw skills install @cellcog/cellcog`
+**CellCog plugin users:** run `/cellcog-setup` (or `/cellcog:cellcog-setup` depending on your tool)
 **Manual setup:** `pip install -U cellcog` and set `CELLCOG_API_KEY`. See the **cellcog** skill for SDK reference.
 **Other agents:** `pip install cellcog` and set `CELLCOG_API_KEY`. See https://cellcog.ai for details.

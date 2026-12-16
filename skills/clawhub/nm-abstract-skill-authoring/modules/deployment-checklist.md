@@ -124,7 +124,7 @@ Skills must pass ALL gates before deployment. No exceptions.
 - [ ] "When to Use" section explicit
 - [ ] Quick Start provides minimal example
 - [ ] Common tasks identified
-- [ ] Module references clear and actionable
+- [ ] Module references clear and specific
 - [ ] No orphaned sections
 
 #### Examples
@@ -252,7 +252,7 @@ Validation results:
 
 ```bash
 # Run all automated checks
-make validate-skill PATH=/path/to/skill/SKILL.md
+make validate-skills
 
 # Or manually:
 python scripts/skill_validator.py --path /path/to/skill/SKILL.md --strict
