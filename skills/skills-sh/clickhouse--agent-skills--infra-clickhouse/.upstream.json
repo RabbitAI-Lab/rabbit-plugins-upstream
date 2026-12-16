@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/clickhouse/agent-skills/infra-clickhouse",
+  "repo": "clickhouse/agent-skills",
+  "skillId": "infra-clickhouse",
+  "branch": "main",
+  "pushedAt": "2026-12-16T17:47:20Z",
+  "contentHash": "d0ac9b86bbe0757e50324af8c1cac139dce987d3294b5922be624cff50da36cc",
+  "fetchedAt": "2026-12-16T18:03:38.136Z"
+}

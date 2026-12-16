@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gemini-api",
+  "repo": "google/skills",
+  "skillId": "gemini-api",
+  "branch": "main",
+  "pushedAt": "2026-12-16T17:31:56Z",
+  "contentHash": "d413a036f4fabe4faae1097716b40962c8838621610525bfe1b5605ed383253e",
+  "fetchedAt": "2026-12-16T18:03:49.197Z"
+}

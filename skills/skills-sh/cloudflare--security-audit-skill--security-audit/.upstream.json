@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/cloudflare/security-audit-skill/security-audit",
+  "repo": "cloudflare/security-audit-skill",
+  "skillId": "security-audit",
+  "branch": "main",
+  "pushedAt": "2026-12-16T14:10:45Z",
+  "contentHash": "329007b0095f900987a71e5e138b2c29ce55ec1429f5d2656118de8b3f7d34fd",
+  "fetchedAt": "2026-12-16T18:03:12.046Z"
+}
