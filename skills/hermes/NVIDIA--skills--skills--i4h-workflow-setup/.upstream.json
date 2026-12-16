@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/i4h-workflow-setup",
+  "identifier": "NVIDIA/skills/skills/i4h-workflow-setup",
+  "repo": "NVIDIA/skills",
+  "path": "skills/i4h-workflow-setup",
+  "branch": "main",
+  "pushedAt": "2026-12-16T00:22:06Z",
+  "contentHash": "35e910a09c11ac10fc113db4badf5195b3386eae799624373eb75613f32d5e2b",
+  "fetchedAt": "2026-12-16T03:00:28.293Z"
+}

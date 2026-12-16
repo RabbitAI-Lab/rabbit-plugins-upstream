@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/i4h-workflow-dataset-replay",
+  "identifier": "NVIDIA/skills/skills/i4h-workflow-dataset-replay",
+  "repo": "NVIDIA/skills",
+  "path": "skills/i4h-workflow-dataset-replay",
+  "branch": "main",
+  "pushedAt": "2026-12-16T00:22:06Z",
+  "contentHash": "ecac03b272b76d5046c3c80c31fca96bb2d8d2882b98a6d83823b05aa0aa522a",
+  "fetchedAt": "2026-12-16T03:00:28.292Z"
+}
