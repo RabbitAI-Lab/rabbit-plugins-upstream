@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/convex/agent-skills/convex-expert",
+  "repo": "convex/agent-skills",
+  "skillId": "convex-expert",
+  "branch": "main",
+  "pushedAt": "2026-12-16T06:43:37Z",
+  "contentHash": "ef730eca021bd1cac9f23f3ed5bba1994c926add4ede4524596129db7e04af68",
+  "fetchedAt": "2026-12-16T18:03:12.839Z"
+}
