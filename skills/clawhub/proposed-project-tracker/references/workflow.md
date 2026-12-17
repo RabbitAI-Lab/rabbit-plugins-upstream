@@ -1,11 +1,22 @@
+<!-- request-identity:start -->
+**请求身份**：使用已配置的 API Key，并保留本包的 X-Client，携带下列完整身份头；不得沿用其它包的版本或来源。
+```text
+X-Client: opportunity-radar/1.0.3
+X-Skill-Package: proposed-project-tracker/1.0.11
+X-Skill-Source: clawhub/dragonzu
+```
+<!-- request-identity:end -->
+
 # 商机雷达 · 五步工作流执行手册
 
-> 所有请求带 Header：`X-API-Key` + `X-Client: opportunity-radar/1.0.2`。
+> 所有请求带 Header：`X-API-Key` + `X-Client: opportunity-radar/1.0.3`。
 > 工具参数速查见 `api-quick.md`。每步都有「降级策略」——数据缺失时照做，不要中断也不要编造。
+
+> 联网前先告知用户，知了标讯查询服务（`mcp-server.zhiliaobiaoxun.com`）仅接收本次查询所需的行业、产品、地区、时间范围和预算筛选值。从文件提取的条件或敏感内容须先列出拟发送的最少字段、说明用途并取得明确同意。未同意则只分析本地材料，不调用接口。不传文件、正文、联系方式或内部报价。
 
 ## 模式选择
 
-- **完整模式**（默认，8-15 次调用）：三路全扫 + 打分排序 + HTML 清单。
+- **完整模式**（默认，8-15 次调用）：三路全扫 + 打分排序 + 对话清单，用户要求时另行导出 HTML。
 - **单路模式**（2-6 次调用）：用户明确只要某一路（"只看拟建""看看快到期的"）时，只扫该路，仍按该路的打分规则排序；HTML 仅当用户索要时生成。
 - **跟踪模式**（1-2 次调用）：用户给出某条具体商机问"进展到哪了" → 直接 `get_bid_timeline`。
 
@@ -18,7 +29,7 @@
 从用户表述中提取：
 - **关键词组**：行业词 + 产品词，各自准备 2-4 个同义/关联词（如"安防" → ["安防","视频监控","雪亮工程"]）。三路共用同一组关键词，保证清单口径一致。
 - **地区**：省/市（用户没说就不传，全国范围）。
-- **金额门槛**：换算成**万元**（拟建、临期的 min_amount 单位是万元；意向路 search_bids 的 min_amount 单位是元，注意换算）。
+- **金额门槛**：三路的 `min_amount` **单位都是万元**（拟建 `search_proposed_projects`、临期 `search_expiring_projects`、意向 `search_bids` 一致）。用户说「500 万以上」就传 `500`，**不要传 5000000** —— 那会把金额门槛放大一万倍，结果是 500 亿、查不到东西且照常扣积分。
 - **时间窗**：拟建/意向默认近 90 天发布；临期默认未来 180 天到期（工具默认值，不传即可）。
 
 用户信息不足时**不要追问超过一句**：给一个默认方案（"我按 XX 理解，先扫一轮"）直接开工。
@@ -29,13 +40,11 @@
 
 1. **拟建路**：`search_proposed_projects`（keywords, provinces/cities, min_amount 万元, begin_date=90 天前, page_size=20）
    - 结果多时可加 `approval_status_code=3`（办结）再查一次——办结的拟建项目最接近落地，单独标记。
-2. **意向路**：`search_bids`（keywords, bid_process=[1], provinces/cities, min_amount 元, begin_date=90 天前, page_size=20）
+2. **意向路**：`search_bids`（keywords, bid_process=[1], provinces/cities, min_amount 万元, begin_date=90 天前, page_size=20）
 3. **临期路**：`search_expiring_projects`（keywords, provinces/cities, min_amount 万元, page_size=20；默认窗口今天→+180 天）
    - 政企客户为主的用户可加 `company_type`（政府/事业单位/学校/医院/军队/国企/其他）收窄。
 
 每路各取 Top N（默认 20），关键词多于一组时按组分次查询，注意调用预算。
-
-> 行业示例：查「湖南 × 医院建设」时，拟建路关键词可扩为「医院建设」+关联词，意向/临期路复用同一组词并加 医院信息化配套 等产品词收窄。
 
 **降级**：
 - 某路 total=0 → 换更宽的关键词（去掉修饰词）重试一次；仍为 0 → 清单中如实标注「该路暂无匹配商机」，不硬凑。
@@ -73,7 +82,7 @@
 | 意向 | 预计 1-3 个月内发标，尽快对接采购人准备产品方案与演示 |
 | 临期 | 现供应商为 {winner_names}，{days} 天后合同到期，关注续约招标公告、准备差异化方案 |
 
-**链接输出**：三路条目内链接均原样输出（自带 `sk` 免登录参数，可直接点击）。
+**分享与导出**：个人回看、群聊和报告都直接保留本次接口返回、与标讯 ID 一致的知了标讯公告详情 url（仅 https://www.zhiliaobiaoxun.com/content/ 下该条公告，保留原始查看签名和参数，不自行生成、改写或去掉签名）。持链接人可查看该公告，不承诺永久有效。另附已核实的公开原文 source_url，无则不拼接。无可靠链接保留标题。拒绝异常域名、跳转、额外身份参数、账号凭据、自动登录地址、设备信息及带权限的企业或拟建页。禁止批量导出联系人。
 
 ## ⑤ 导流引导（0-2 次调用）
 
@@ -99,3 +108,15 @@
 - 清单概览必须回答三个问题：**哪几条最值得跟（Top 3）、三路各有多少条、下一步先做什么**。
 - 每条 Top 机会给出 1-2 条数据依据（金额、到期天数、审批状态等）。
 - 数据缺口（某路无结果、金额未公开占比高等）在「数据说明」里集中标注。
+
+<!-- package-identity:start -->
+**安装包身份与升级检查**：所有发往知了标讯 API 的请求（包括账户查询）必须额外携带以下两个请求头：
+```text
+X-Skill-Package: proposed-project-tracker/1.0.11
+X-Skill-Source: clawhub/dragonzu
+```
+这些值是当前安装包的固定身份，复用已有API Key时也要携带；不要用X-Client产品版本替代包版本，不要将Key的注册渠道当作安装来源。
+请求鉴权：使用已配置的 API Key，并保留本包的 X-Client。每个会话首次按用户要求联网使用本 Skill 时，在已有凭证可用后先调用免费账户接口 `GET https://mcp-server.zhiliaobiaoxun.com/api_v2/account/balance` 检查升级提醒；该查询不扣积分，不触发购买。
+**版本提醒转达**：响应出现 `skill_update_notice` 时，将其中 `message` 原样转达用户；兼容提示只说明检查版本，不能宣称已确认当前包过期。
+**展示后确认**：只有将提醒发送到用户可见对话之后，才使用同一凭证和请求头，核实 `display_ack` 的目标严格为 https://mcp-server.zhiliaobiaoxun.com/api_v2/skill/update-notice/ack 后提交 POST 回执（MCP客户端可调用 `confirm_skill_update_display`）（`notice_id` 和 `displayed: true`）。只读取工具响应、在思考中提过、尚未转达时不得确认。不能在展示后调用接口则不确认，服务端继续保留待提醒状态。回执免费，不扣积分；失败不影响查询结果，不向用户展示技术回执。同一会话同一 `notice_id` 只展示一次。
+<!-- package-identity:end -->

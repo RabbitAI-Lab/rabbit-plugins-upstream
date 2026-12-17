@@ -1,6 +1,6 @@
 # H5、PC 预下单请求参数
 
-> 对应接口：`POST /v2/trade/hosting/payment/preorder`，`pre_order_type=1`。本文件覆盖公共请求参数、`data` 顶层字段，以及 `acct_split_bunch`、`hosting_data`、`biz_info` 三组嵌套对象。
+> 对应接口为 `POST /v2/trade/hosting/payment/preorder`，`pre_order_type=1`。本页含普通 H5/PC 和聚合跳转的请求字段。
 
 
 ## 目录
@@ -20,7 +20,7 @@
 |------|--------|------|------|------|------|
 | `sys_id` | 系统号 | String | 32 | Y | 渠道商或商户的 `huifu_id`；渠道商主体传渠道商号，直连商户主体传商户号 |
 | `product_id` | 产品号 | String | 32 | Y | 汇付分配的产品号，例如 `YYZY` |
-| `sign` | 加签结果 | String | 512 | Y | 对整个报文签名 |
+| `sign` | 加签结果 | String | 512 | Y | 由 SDK 按请求合同生成。[官网接口加签验签说明](https://paas.huifu.com/docs/start/#/api_v2jqyq) |
 | `data` | 请求数据 | JSON | - | Y | 业务请求参数 |
 
 > 强制请求头约束：
@@ -38,6 +38,8 @@
 | `req_seq_id` | 请求流水号 | String | 64 | Y | 同一 `huifu_id` 下当天唯一 |
 | `huifu_id` | 商户号 | String | 32 | Y | 商户开户自动生成 |
 | `acct_id` | 收款汇付账户号 | String | 32 | N | 仅支持基本户、现金户；不传默认基本户；仅微信、支付宝、网银支持指定收款账户 |
+| `channel_no` | 通道号 | String | 32 | N | 指定路由通道时传真实通道号；不要传空字符串 |
+| `pay_scene` | 支付场景 | String | 2 | N | 官网列值为 N；指定 `channel_no` 时条件必填 |
 | `trans_amt` | 交易金额 | String | 14 | Y | 单位元，保留 2 位小数，最低 `0.01` |
 | `goods_desc` | 商品描述 | String | 40 | Y | 商品描述 |
 | `pre_order_type` | 预下单类型 | String | 1 | Y | H5/PC 固定为 `1` |
@@ -59,6 +61,34 @@
 | `fee_sign` | 手续费场景标识 | String | 32 | N | 微信、支付宝交易时生效；不传时走商户默认费率 |
 | `fee_split_flag` | 是否交易手续费分摊 | String | 1 | N | `Y`=分摊，`N`=不分摊；不传默认 `N` |
 | `fee_flag` | 手续费扣款标志 | String | 1 | N | `1`=外扣，`2`=内扣；默认取控台配置 |
+| `aggre_scene_type` | 聚合跳转标记 | String | 16 | N | 客户端使用聚合预下单跳转时填 `aggr_pre_order` |
+| `app_data` | App 扩展参数集合 | String | 2000 | N | 聚合封装跳转时上送支付宝相关参数，JSON 对象字符串 |
+| `miniapp_data` | 微信小程序扩展参数集合 | String | 2000 | N | 聚合封装跳转时上送微信相关参数，JSON 对象字符串 |
+
+### 聚合跳转请求子字段
+
+下列路径以请求 `data` 为起点。两个集合和 `hosting_data` 处于同一层。普通 H5/PC 收银台可省略聚合标记及这两个集合。官网请求表明确 `app_data`、`miniapp_data`、`hosting_data`、`biz_info` 的值均为 JSON 对象字符串。每个提供的集合在 SDK 边界各序列化一次。[H5/PC 请求参数](https://paas.huifu.com/partners/api/doc/cpjs/api_cpjs_hosting.md)
+
+| 参数 | 中文名 | 类型 | 长度 | 必填 | 说明 |
+|------|--------|------|------|------|------|
+| `app_data.appid` | 支付宝小程序 ID | String | 32 | N | 托管支付宝小程序时上送 |
+| `app_data.app_schema` | 小程序返回码 | String | 100 | N | 需要支付后返回 App 时必填。地址中 `+/?%#&=` 需编码，传入长度限 100 字符 |
+| `app_data.private_info` | 私有信息 | String | 255 | N | 对应异步通知、主动查询中的 `remark` |
+| `miniapp_data.seq_id` | 应用 ID | String | 64 | N | 自有渠道使用同主体小程序托管并发布后取得的应用 ID。省略时默认斗拱收银台，使用微信插件时省略 |
+| `miniapp_data.private_info` | 私有信息 | String | 255 | N | 对应异步通知、主动查询中的 `remark` |
+| `miniapp_data.need_scheme` | 是否生成跳转码 | String | 1 | Y | 提供此集合时必填。App、短信、邮件、外部网页或微信内需 Scheme 拉起汇付小程序时填 `Y`，汇付微信插件支付填 `N` |
+
+下例节选请求 `data` 中的四个对象字符串。客户端支持支付宝与汇付微信插件，同时上送可选的买家校验配置。
+
+```json
+{
+  "hosting_data": "{\"project_id\":\"<PROJECT_ID>\",\"project_title\":\"示例收银台\"}",
+  "aggre_scene_type": "aggr_pre_order",
+  "app_data": "{\"app_schema\":\"sampleapp%3A%2F%2Freturn\"}",
+  "miniapp_data": "{\"need_scheme\":\"N\"}",
+  "biz_info": "{\"payer_check_wx\":{\"real_name_flag\":\"N\"}}"
+}
+```
 
 ## `trans_type` 支持值
 
@@ -78,6 +108,7 @@
 ## 顶层字段约束
 
 - `multi_pay_way_flag=Y` 时，用户选定一种支付方式后仍可切换到其他支付方式。
+- 指定 `channel_no` 时必须同时提供 `pay_scene`；不指定通道时两个字段均省略，不传空字符串占位。
 - 若启用支付方式切换，对账可选两种主键策略：
   - 以支付成功返回的 `hf_seq_id` 作为唯一标识。
   - 仍以请求流水号作为唯一标识时，解析账单需忽略请求流水号中 `-` 及其后缀。
@@ -115,7 +146,7 @@
 `hosting_data` 实现约束：
 
 - `project_id` 必须来自合作伙伴控台里真实创建并留存的托管项目号。
-- 指定单一 `trans_type` 时，建议显式传 `request_type`，避免默认按 PC 页面处理。
+- 指定 `trans_type`（含英文逗号分隔的多个值）时，须同时传 `hosting_data.request_type`。
 - `callback_url` 仅作前端回跳地址，不可作为支付成功依据。
 
 ## `biz_info`
@@ -153,5 +184,14 @@
 ## 实现备注
 
 - `acct_split_bunch`、`hosting_data`、`biz_info` 在官方文档中都属于“字符串承载 JSON”类型，传参时不要直接把对象塞给 SDK。
-- `request_type` 实际上用于区分 PC 页面版和 H5 页面版；如果已经指定了单一 `trans_type`，建议显式传值，避免汇付侧按默认 PC 逻辑处理。
 - `person_payer.cert_no`、后文的 `largeamt_data.bank_card_no` 都涉及加密，接入时应复用 base skill 中的 RSA 工具链。
+
+## 2026-10-08 字段复核
+
+官方新增 `request.data.alipay_data.fq_mer_discount_flag`：String(1)，N，商户贴息标记，Y 为商家全部贴息，P 为商家部分贴息；选 P 时必须在 `ali_business_params` 传入支付宝约定的活动参数。编码位置和完整说明见 `payment-complete-field-catalog.md`，位于一层 String(JSON Object) 的 `alipay_data` 内；不传为非商户贴息（默认），不能放进 `hosting_data`。
+
+2026-10-10官网明确 `request.data.dy_data.coupon_info:String(1024)`，保留JSON格式优惠信息；不把与抖音协商的可选字段设为无条件必填。`dy_data.h5_info`、平台标识及银联收款/服务商信息说明同步完整目录。
+
+## 2026-10-25 合单请求
+
+新增 `request.data.merge_pay_flag:String(1) N` 与 `request.data.sub_orders_request:String(JSON Array) N`，以及子单金额、商户、请求流水、账户、延时标志和备注。必须读取 `hostingpay-preorder-h5-pc.md` 本轮增量与 `payment-complete-field-catalog.md` 对应完整父路径；子单是逐层编码的字符串数组，不能合并为顶层主订单字段。

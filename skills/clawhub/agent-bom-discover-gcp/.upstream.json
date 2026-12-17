@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/agent-bom-discover-gcp",
   "slug": "agent-bom-discover-gcp",
   "ownerHandle": null,
-  "version": "0.98.0",
-  "updatedAt": 1784946315174,
-  "contentHash": "2327bd1148d3cc0fb6ee27c93e2878a9c2c6617c687ab1d25b31f192c52e131c",
-  "fetchedAt": "2026-07-26T18:04:21.912Z"
+  "version": "0.116.0",
+  "updatedAt": 1797266276403,
+  "contentHash": "70fa39d3af4f6ee2113e178cc935bea201e31feea66f87430fcacd34bc9cb009",
+  "fetchedAt": "2026-12-17T14:36:28.163Z"
 }

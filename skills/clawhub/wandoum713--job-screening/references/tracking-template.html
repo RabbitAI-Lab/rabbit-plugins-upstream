@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>投中啦 · 岗位追踪</title>
+<style>body{font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;margin:16px;color:#222}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}th{background:#f5f5f5}select{font-size:14px}.bar{margin:12px 0;display:flex;gap:8px;flex-wrap:wrap}button{padding:6px 12px}@media(max-width:640px){table{font-size:13px}th:nth-child(3),td:nth-child(3){display:none}}</style>
+</head><body>
+<h2>投中啦 · 岗位追踪</h2>
+<div class="bar">
+<label>筛选 <select id="f"><option value="">全部</option><option>可投递</option><option>观望</option><option>不要</option></select></label>
+<button id="exp">导出状态备份</button>
+<label>导入备份 <input type="file" id="imp" accept=".json"></label>
+</div>
+<table><thead><tr><th>公司 / 岗位</th><th>城市 / 薪资 / 休假</th><th>结论</th><th>命中 / 缺口 / 风险</th><th>状态</th><th>链接</th></tr></thead><tbody id="tb"></tbody></table>
+<script>
+// Agent 只改这一行数据；id 用「公司+岗位名」，增量更新时同 id 不重复加行。
+// 状态只用社招词：待投 / 已投 / 面试中 / 已拒 / 冷却中；存量非法状态回落「待投」。
+const JOBS=[{"id":"示例公司+品牌经理","company":"示例公司","title":"品牌经理","city":"上海","salary":"20-25K","rest":"双休","verdict":"可投递","hit":"命中：…","gap":"缺口：…","risk":"风险：…","url":"https://example.com/job/1"},{"id":"示例科技+项目经理","company":"示例科技","title":"项目经理","city":"苏州","salary":"18-22K","rest":"未注明","verdict":"观望","hit":"命中：…","gap":"缺口：…","risk":"风险：…","url":"https://example.com/job/2"}];
+//PURE-BEGIN
+const STATUS=["待投","已投","面试中","已拒","冷却中"];
+const DEFAULT_STATUS="待投";
+function statusOptions(){return STATUS.slice()}
+function resolveStatus(savedValue){return STATUS.includes(savedValue)?savedValue:DEFAULT_STATUS}
+function sortJobs(rows){return rows.slice()}
+//PURE-END
+const KEY="touzhongla-status-v1";
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const tb=document.getElementById("tb"),f=document.getElementById("f");
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){tb.innerHTML="";sortJobs(JOBS.filter(j=>!f.value||j.verdict===f.value)).forEach(j=>{
+ const tr=document.createElement("tr");
+ tr.innerHTML=`<td><b>${esc(j.company)}</b><br>${esc(j.title)}</td><td>${esc(j.city)}<br>${esc(j.salary)}<br>${esc(j.rest||"未注明")}</td><td>${esc(j.verdict)}</td><td>${esc(j.hit)}<br>${esc(j.gap)}<br>${esc(j.risk)}</td><td></td><td>${/^https?:\/\//.test(j.url||"")?`<a href="${esc(j.url)}" target="_blank" rel="noopener">详情</a>`:"—"}</td>`;
+ const cell=tr.children[4];
+ const sel=document.createElement("select");
+ statusOptions().forEach(s=>{const o=document.createElement("option");o.textContent=s;sel.appendChild(o)});
+ sel.value=resolveStatus(saved[j.id]);
+ sel.onchange=()=>{saved[j.id]=sel.value;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){alert("此浏览器不能保存状态，请用「导出状态备份」")}};
+ cell.appendChild(sel);
+ tb.appendChild(tr);});}
+f.onchange=render;render();
+document.getElementById("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(saved,null,2)],{type:"application/json"}));a.download="投中啦-状态备份.json";a.click()};
+document.getElementById("imp").onchange=e=>{const file=e.target.files[0];if(!file)return;file.text().then(t=>{saved=JSON.parse(t);try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(err){}render()})};
+</script></body></html>

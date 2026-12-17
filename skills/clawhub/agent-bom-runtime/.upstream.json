@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/agent-bom-runtime",
   "slug": "agent-bom-runtime",
   "ownerHandle": null,
-  "version": "0.98.0",
-  "updatedAt": 1784946266530,
-  "contentHash": "aa341f3566b6ceec5bd9773072c3d1398b539833aa905cbbf07ee72359677280",
-  "fetchedAt": "2026-07-26T18:04:22.763Z"
+  "version": "0.116.0",
+  "updatedAt": 1797266175130,
+  "contentHash": "5164a923e621a8b52357f42d73ee7660847495d659989b6a4810b4847b575142",
+  "fetchedAt": "2026-12-17T14:36:28.841Z"
 }

@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/docker-security-audit",
+  "slug": "docker-security-audit",
+  "ownerHandle": null,
+  "version": "0.1.2",
+  "updatedAt": 1797488755120,
+  "contentHash": "48ec6e9f91ef061fc37bfa02f95ba4dbe1ef15c8369a2e39e696426d2a1d81ab",
+  "fetchedAt": "2026-12-17T14:29:24.580Z"
+}

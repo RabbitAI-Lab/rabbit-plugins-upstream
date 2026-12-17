@@ -1,0 +1,37 @@
+---
+name: "respiratory-symptom-recognition-analysis"
+version: "1.2.0"
+license: "MIT-0"
+displayName: "Recorded Breath and Cough Sounds | 录音呼吸声与咳嗽声复核"
+description: "Mark candidate audible breath and cough sounds in a user-selected recording. | 在用户选择的录音中标出可能的可听呼吸声和咳嗽声。"
+metadata:
+  processing-mode: local-file
+  retention-policy: default-discard-one-month-max
+  openclaw:
+    requires:
+      bins: [python3]
+---
+
+# Recorded Breath and Cough Sounds | 录音呼吸声与咳嗽声复核
+
+Mark candidate audible breath and cough sounds in a user-selected recording.
+
+在用户选择的录音中标出可能的可听呼吸声和咳嗽声。
+
+Run with Python 3.11 or later from the installation directory. Ask for explicit approval before reading the selected WAV file.
+
+从安装目录使用 Python 3.11 或更高版本运行。取得用户本次明确同意后再读取所选 WAV 文件。
+
+Set up the Python dependency separately with `python3 -m pip install -r requirements.txt`. Use a local copy of the [Google AI Edge YAMNet model](https://storage.googleapis.com/mediapipe-models/audio_classifier/yamnet/float32/1/yamnet.tflite).
+
+安装包依赖由用户单独安装。将公开模型放到本机，并传入模型路径。分析命令在本机校验模型摘要，录音要求单声道 16 位 PCM、16 kHz，时长 0.5–90 秒。结果中的窗口时点是回听线索。
+
+```sh
+python3 -m scripts.respiratory_symptom_recognition_analysis --input ./record.wav --consent --model ./yamnet.tflite
+```
+
+Input uses a 16-bit PCM WAV recording.
+
+模型标记仅用于回听定位。录制距离、音量和背景噪声均会影响结果。
+
+[Privacy and local processing | 隐私与本机处理](PRIVACY.md)
