@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/pbakaus/impeccable/tree/main/.hermes/skills/impeccable",
+  "identifier": "official/creative/impeccable",
+  "repo": "pbakaus/impeccable",
+  "path": ".hermes/skills/impeccable",
+  "branch": "main",
+  "pushedAt": "2026-12-17T06:07:20Z",
+  "contentHash": "e45699e1a1994f78542d9f69fcef4b398ac2bd5c6d581bf9153db8ba98f9102b",
+  "fetchedAt": "2026-12-17T14:28:28.468Z"
+}

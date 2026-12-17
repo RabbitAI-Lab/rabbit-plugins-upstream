@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/garrytan/gstack/tree/main/port",
+  "identifier": "garrytan/gstack/port",
+  "repo": "garrytan/gstack",
+  "path": "port",
+  "branch": "main",
+  "pushedAt": "2026-12-17T14:18:13Z",
+  "contentHash": "630bc57182fb853dcda579a43a27cad44db3ec4f86bad88488f6d672830a0abe",
+  "fetchedAt": "2026-12-17T14:28:29.326Z"
+}
