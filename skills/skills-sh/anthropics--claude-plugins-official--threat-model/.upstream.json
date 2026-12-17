@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/anthropics/claude-plugins-official/threat-model",
+  "repo": "anthropics/claude-plugins-official",
+  "skillId": "threat-model",
+  "branch": "main",
+  "pushedAt": "2026-12-16T17:35:16Z",
+  "contentHash": "5b0440584759eb3935945c750bce3e6a9a1cac76f1ba7d278c25eb86f6a501ee",
+  "fetchedAt": "2026-12-17T14:28:18.124Z"
+}

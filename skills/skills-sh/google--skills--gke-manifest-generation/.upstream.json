@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-manifest-generation",
+  "repo": "google/skills",
+  "skillId": "gke-manifest-generation",
+  "branch": "main",
+  "pushedAt": "2026-12-17T14:20:44Z",
+  "contentHash": "60090a2969cdf10a9eb30c758f874cfa6e3fa1a218f8ebb41e27939c66ce87af",
+  "fetchedAt": "2026-12-17T14:28:15.456Z"
+}
