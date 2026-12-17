@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/aoe",
   "slug": "aoe",
   "ownerHandle": null,
-  "version": "1.13.1",
-  "updatedAt": 1784741187779,
-  "contentHash": "0826449e2d83ea8ed49eb79dcd1d361dc79344ebb1566bc88b7eb086f0d7ca6b",
-  "fetchedAt": "2026-07-26T18:07:50.422Z"
+  "version": "1.29.0",
+  "updatedAt": 1797460335052,
+  "contentHash": "624fb83ba72cac91b900d69b91f7dde01f34ee09050afd898994c84fae9a4d65",
+  "fetchedAt": "2026-12-17T14:31:00.787Z"
 }

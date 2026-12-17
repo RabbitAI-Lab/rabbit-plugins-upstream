@@ -1,0 +1,29 @@
+{
+  "title": "Request processing",
+  "language": "en",
+  "scope": "Both request paths share one authorization gate.",
+  "nodes": [
+    { "id": "client", "label": "Client", "role": "actor" },
+    { "id": "agent", "label": "Agent", "role": "compute" },
+    { "id": "tools", "label": "Tools", "role": "entry" },
+    { "id": "gate", "label": "Policy", "role": "control" },
+    { "id": "store", "label": "Database", "role": "state" }
+  ],
+  "regions": [{ "id": "runtime", "label": "Runtime", "contains": ["agent", "tools", "gate"] }],
+  "edges": [
+    { "id": "a", "from": "client", "to": "agent" },
+    { "id": "b", "from": "client", "to": "tools" },
+    { "id": "c", "from": "tools", "to": "gate" },
+    { "id": "d", "from": "agent", "to": "gate" },
+    { "id": "e", "from": "gate", "to": "store", "label": "Write" }
+  ],
+  "flows": [
+    { "id": "first", "label": "Agent", "path": ["client", "agent", "gate", "store"] },
+    { "id": "second", "label": "Tools", "path": ["client", "tools", "gate", "store"] }
+  ],
+  "constraints": {
+    "sameRank": [["agent", "tools"]],
+    "forbiddenEdges": [["agent", "store"]],
+    "requiredVia": [{ "from": "agent", "to": "store", "via": "gate" }]
+  }
+}

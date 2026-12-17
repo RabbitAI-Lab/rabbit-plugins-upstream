@@ -1,0 +1,5 @@
+interface:
+  icon_small: assets/icon.png
+  display_name: "Video Frame Review"
+  short_description: "Review picture and sound, spot glitches and verify edits"
+  default_prompt: "Use $video-frame-review to review this export. Show the moments worth checking, separate bugs from creative choices and state what you saw and heard."

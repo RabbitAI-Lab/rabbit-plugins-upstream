@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "1.0",
+  "bank_version": "0.2.7",
+  "generated_at": "2026-11-29",
+  "total_questions": 270,
+  "role_family_count": 10,
+  "shards": [
+    {
+      "role_family": "soc",
+      "path": "question-bank.d/soc.json",
+      "question_count": 27
+    },
+    {
+      "role_family": "incident_response",
+      "path": "question-bank.d/incident_response.json",
+      "question_count": 27
+    },
+    {
+      "role_family": "offensive_security",
+      "path": "question-bank.d/offensive_security.json",
+      "question_count": 27
+    },
+    {
+      "role_family": "appsec",
+      "path": "question-bank.d/appsec.json",
+      "question_count": 27
+    },
+    {
+      "role_family": "security_engineering",
+      "path": "question-bank.d/security_engineering.json",
+      "question_count": 27
+    },
+    {
+      "role_family": "grc_data_security",
+      "path": "question-bank.d/grc_data_security.json",
+      "question_count": 27
+    },
+    {
+      "role_family": "software_engineering",
+      "path": "question-bank.d/software_engineering.json",
+      "question_count": 27
+    },
+    {
+      "role_family": "data_ai",
+      "path": "question-bank.d/data_ai.json",
+      "question_count": 27
+    },
+    {
+      "role_family": "business_operations",
+      "path": "question-bank.d/business_operations.json",
+      "question_count": 27
+    },
+    {
+      "role_family": "generic",
+      "path": "question-bank.d/generic.json",
+      "question_count": 27
+    }
+  ]
+}

@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/agent-android",
   "slug": "agent-android",
   "ownerHandle": null,
-  "version": "0.1.6",
-  "updatedAt": 1778492613600,
-  "contentHash": "c240039408249d39741ac175fefb89f2683cdb7b9ea580098f766fbc131cdcda",
-  "fetchedAt": "2026-07-26T19:26:25.565Z"
+  "version": "0.1.8",
+  "updatedAt": 1797410626132,
+  "contentHash": "be8c7a15d9c722c4ab8bbb8f7179aac099d46678d752fa3044923e6d08de06ad",
+  "fetchedAt": "2026-12-17T14:32:10.908Z"
 }

@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/agent-bom-compliance",
   "slug": "agent-bom-compliance",
   "ownerHandle": null,
-  "version": "0.98.0",
-  "updatedAt": 1784946272778,
-  "contentHash": "6914bf72e339e67b016b21097b9e65e14c6b599df6e778919ca18cfd34492e2a",
-  "fetchedAt": "2026-07-26T18:04:22.649Z"
+  "version": "0.116.0",
+  "updatedAt": 1797266089128,
+  "contentHash": "f4d9fc6ab0fbdf9dcb8fb9c8a194bd83a480b5c4e2d7c78a0a82e86b9c3741c5",
+  "fetchedAt": "2026-12-17T14:36:29.400Z"
 }

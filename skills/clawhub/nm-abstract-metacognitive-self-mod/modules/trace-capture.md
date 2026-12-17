@@ -14,7 +14,7 @@ estimated_tokens: 200
 # Execution Trace Capture
 
 Record execution traces so that metacognitive-self-mod
-can analyze concrete decision sequences, not just
+can analyze concrete decision sequences as well as
 aggregate metrics. Inspired by Microsoft Trace
 (AutoDiff-like backward propagation through execution
 traces), Trajectory-Informed Memory Generation (arXiv
@@ -144,7 +144,7 @@ memory.record_insight(
     skill_ref=trace["skill"],
     category="causal_hypothesis",
     insight="Failure correlated with choosing X over Y",
-    evidence=[f"trace:{trace['trace_id']}"]
+    evidence=[f"trace:{trace['trace_id']}"],
 )
 ```
 
@@ -184,8 +184,8 @@ until the hypothesis is resolved. File naming:
 ## Lightweight by Default
 
 The default `decision-only` mode records only branching
-points (typically 3-8 entries per trace vs 20-50 for
-full mode). Additional storage hygiene:
+points (3-8 entries per trace vs 20-50 for full mode).
+Additional storage hygiene:
 
 - Prune full-mode traces older than 7 days down to
   decision-only.

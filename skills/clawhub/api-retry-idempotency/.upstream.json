@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/api-retry-idempotency",
+  "slug": "api-retry-idempotency",
+  "ownerHandle": null,
+  "version": "0.1.1",
+  "updatedAt": 1797487366307,
+  "contentHash": "40f94c61da3ef778241220977ea96c986bef3b83c50fba3ec4f4616bb7807956",
+  "fetchedAt": "2026-12-17T14:29:27.440Z"
+}

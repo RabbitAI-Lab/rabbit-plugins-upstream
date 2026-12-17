@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/vmware-vks",
   "slug": "vmware-vks",
   "ownerHandle": null,
-  "version": "1.8.8",
-  "updatedAt": 1784668732662,
-  "contentHash": "f17517c86145faf4b03ed3f529dac344ded45e6f0a550a3efd86d15ac71da5b7",
-  "fetchedAt": "2026-07-26T18:08:52.450Z"
+  "version": "3.8.0",
+  "updatedAt": 1797127983103,
+  "contentHash": "711b8254fd11518e10cd4a45e36965b247c5ed7abe32098986c2d35ac40da345",
+  "fetchedAt": "2026-12-17T14:41:48.540Z"
 }

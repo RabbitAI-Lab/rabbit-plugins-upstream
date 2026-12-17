@@ -191,16 +191,17 @@ Applied ML without the setup:
 
 ---
 
-## Chat Mode for Data
+## Choosing Mode & Tier
 
-| Scenario | Recommended Mode |
-|----------|------------------|
-| Quick data cleaning, simple charts, basic statistics | `"agent"` |
-| Deep analysis with multiple techniques, ML modeling, comprehensive reports | `"agent team"` |
+**Use `chat_mode="agent"` (the default `"core"` tier) for data analysis.** Core is good enough for most jobs, especially a well-defined one. Pass `chat_tier="max"` only for the most difficult jobs: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits.
 
-**Use `"agent"` for most data work.** Data cleaning, EDA, chart generation, and standard statistical analysis execute well in agent mode.
+| Scenario | Recommended |
+|----------|-------------|
+| Most data analysis and ML work | `chat_mode="agent"` (defaults to the `"core"` tier) |
+| The most difficult jobs: an open problem whose angles are not thought through yet | `chat_mode="agent", chat_tier="max"` |
+| Trivial one-column summaries | `chat_mode="agent", chat_tier="flash"` |
 
-**Use `"agent team"` for complex analytical projects** — multi-technique analysis, ML model comparisons, or when you need deep domain reasoning about what the data means.
+Agent Team (`chat_mode="team"`) is reserved for deep research — data analysis runs in Agent mode.
 
 ---
 
@@ -260,6 +261,7 @@ That's it. CellCog's coding agent will profile the data, run exploratory analysi
 
 ## If CellCog is not installed
 
-Run `/cellcog-setup` (or `/cellcog:cellcog-setup` depending on your tool) to install and authenticate.
-**OpenClaw users:** Run `clawhub install cellcog` instead.
+**Claude Code, Cursor, Codex + 70 more agents:** `npx skills add cellcog/skills --skill cellcog`
+**OpenClaw:** `openclaw skills install @cellcog/cellcog`
+**CellCog plugin users:** run `/cellcog-setup` (or `/cellcog:cellcog-setup` depending on your tool)
 **Manual setup:** `pip install -U cellcog` and set `CELLCOG_API_KEY`. See the **cellcog** skill for SDK reference.

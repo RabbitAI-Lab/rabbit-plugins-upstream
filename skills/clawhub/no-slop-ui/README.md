@@ -2,169 +2,164 @@
 
 ![Validate](https://github.com/LeoStehlik/no-slop-ui/actions/workflows/validate.yml/badge.svg)
 
-**Stop AI UI slop. Build interfaces that look human-designed.**
+**A frontend design and UI review skill for Codex, Claude Code, OpenClaw and Cursor.**
 
-AI coding agents default to the same tired patterns: floating glass cards, gradient abuse, oversized rounded corners, eyebrow labels, hero sections inside dashboards. After a while you can spot "AI UI" from a mile away.
+Use `no-slop-ui` to catch generic AI slop in dashboards, forms and tables. It gives your coding agent concrete design rules and a checklist to show whether the screen works for the person using it.
 
-This skill exists to stop that.
+## Before and after
 
-`no-slop-ui` is a frontend design rule set for AI coding agents. It blocks the default AI aesthetic and pushes toward clean, functional, honest interfaces - the kind built by teams like Linear, Raycast, Stripe, and GitHub.
+Which review is blocked, and who owns it? Try answering that from each dashboard.
 
-**Status:** usable OpenClaw/Codex skill. It is intentionally small: install it, let it trigger on frontend work, and use the checklist in `examples/review-checklist.md` before accepting generated UI.
+![Before and after dashboard review](assets/no-slop-ui-before-after.svg)
 
+[Read the design decisions and checklist verdict](docs/conversion-proof.md).
 
-## Activation Boundary
+## Try a UI review
 
-Use `no-slop-ui` for explicit UI design, frontend implementation, visual polish, or design review tasks. It should not trigger on backend-only work, infrastructure tasks, copywriting, diagrams, or unrelated code review.
+Pick a screen your agent has built. Give it [the rules](SKILL.md) and this prompt.
 
-The rules are advisory visual constraints. They do not override accessibility, security, localization, product requirements, or an existing project design system.
-
-## Use Cases
-
-- stop AI agents from producing generic glassy dashboard UI
-- review frontend work before accepting generated code
-- give coding agents concrete design rules instead of taste adjectives
-- keep app screens quiet, usable, and domain-appropriate
-
----
-
-## Credibility Artifact
-
-See [`examples/README.md`](examples/README.md) for the example index, or open [`examples/before-after.html`](examples/before-after.html) to compare generic AI dashboard habits with a plain usable work surface.
-
-## What It Does
-
-- Blocks the most common AI UI anti-patterns (full list in `references/banned-patterns.md`)
-- Enforces consistent spacing, typography, border-radius, and shadow rules
-- Provides curated dark and light colour palettes when no project palette exists
-- Stack-agnostic: works with React, Next.js, Vue, Svelte, plain HTML, Tailwind, shadcn/ui - anything
-
----
-
-## Installation
-
-### OpenClaw
-
-Add your workspace skills directory to `openclaw.json`:
-
-```json
-{
-  "skills": {
-    "load": {
-      "extraDirs": ["/path/to/your/skills"]
-    }
-  }
-}
+```text
+Review this screen before changing it. What is the user's main task?
+Check it at phone, tablet and desktop widths. Flag anything clipped,
+any missing state and any decoration that competes with the task.
+Use the no-slop-ui checklist. Show the smallest useful fix and give
+a PASS, REVISE or ESCALATE verdict with evidence.
 ```
 
-Clone this repo into that directory:
+[Review checklist](examples/review-checklist.md) · [Prompts for Codex, Claude Code and Cursor](docs/agent-snippets.md) · [Local example](#run-the-example-locally)
+
+## Install the skill
+
+Choose one method. Review the [skill](SKILL.md) and [references](references/) before installing.
+
+**[OpenClaw via ClawHub](https://clawhub.ai/leostehlik/skills/no-slop-ui)**
 
 ```bash
-git clone https://github.com/LeoStehlik/no-slop-ui.git /path/to/your/skills/no-slop-ui
+openclaw skills install @leostehlik/no-slop-ui
 ```
 
-OpenClaw will auto-discover the skill. Use it when the task is explicitly about frontend UI work.
+**[Codex, Claude Code and other supported agents via skills.sh](https://www.skills.sh/leostehlik/no-slop-ui/no-slop-ui)**
 
-### Codex / Claude Code / other agents
+Requires Node.js 22.20 or newer. Run this in the project where you want the skill.
 
-Include the contents of `SKILL.md` in your system prompt or agent instructions when asking for UI generation.
-
-Or reference the file directly in your prompt:
-
-```
-Read no-slop-ui/SKILL.md before building any UI.
+```bash
+npx skills@1.10.1 add https://github.com/LeoStehlik/no-slop-ui --skill no-slop-ui
 ```
 
----
+## Recent Work
 
-## Usage
+See how the rules work in [two shipped interfaces](examples/recent-work.md).
 
-Invoke it explicitly for UI work:
+### WrenLore website
 
+The homepage shows the actual wiki editor. A visitor can judge how legible a busy page is before installing anything. [See the layout decisions](examples/recent-work.md#wrenlore-website) or [try editing a page](https://wrenlore.com/demo/?ref=no-slop-ui).
+
+[![WrenLore website](assets/recent-work/wrenlore-website.png)](https://wrenlore.com/)
+
+### DoubleMint pool dashboard
+
+A dense operational interface rebuilt around real mining, network, block, payout and health data. The charts and metrics exist because miners use them.
+
+[![DoubleMint pool dashboard](assets/recent-work/doublemint-overview.png)](https://pool.derogold.online/)
+
+## What It Blocks
+
+- Glassmorphism and frosted panels
+- Decorative gradient backgrounds, gradient text, and glow
+- Huge rounded cards and floating shells
+- Hero sections inside internal dashboards
+- Fake metric grids that fill space but do not support the task
+- Eyebrow labels and vague SaaS filler copy
+- Transform, bounce, scale, or spring hover effects
+- One-hue purple/blue-dark palettes that read as generic AI output
+
+Full list: [`references/banned-patterns.md`](references/banned-patterns.md).
+
+## Works With
+
+No Slop UI is framework-agnostic. It is a rule set and review surface, not a component library.
+
+| Surface | Use it how |
+| --- | --- |
+| Codex | Add `SKILL.md` to repo instructions or the task brief before UI work starts. |
+| Claude Code | Add the skill rules to project memory or paste the quick prompt from [`docs/agent-snippets.md`](docs/agent-snippets.md). |
+| OpenClaw | Install as a workspace skill and invoke it for frontend implementation or review. |
+| Cursor / custom agents | Paste the short guardrail prompt and require the checklist verdict in the final response. |
+
+Frontend stacks it fits: React, Next.js, Vue, Svelte, Tailwind, shadcn/ui, plain HTML/CSS dashboards, and internal tools.
+
+## Tiny Agent Snippets
+
+Copy the relevant snippet from [`docs/agent-snippets.md`](docs/agent-snippets.md):
+
+- Codex repo instruction
+- Claude Code project instruction
+- OpenClaw skill usage
+- Cursor/custom-agent prompt
+- Pull-request review prompt
+
+## Review Checklist
+
+Use [`examples/review-checklist.md`](examples/review-checklist.md) after an agent generates or edits UI.
+
+Revise for a hard visual ban or two failed checks. Escalate conflicts with accessibility, product constraints or the existing design system.
+
+## Run the example locally
+
+```bash
+git clone https://github.com/LeoStehlik/no-slop-ui.git
+cd no-slop-ui
+python3 scripts/validate_skill_repo.py
 ```
-/no-slop-ui
-```
 
-Or reference it in agent briefs:
+Open [examples/before-after.html](examples/before-after.html) in your browser and resize the window. The project validator checks local links and metadata. Use the [review checklist](examples/review-checklist.md) for the interface itself.
 
-```
-Apply no-slop-ui rules to this component.
-```
+## Repository Map
 
----
-
-## What's Inside
-
-```
+```text
 no-slop-ui/
-├── SKILL.md                        Core rules and standards
-└── references/
-    ├── banned-patterns.md          Full banned list with HTML examples
-    └── colour-palettes.md          Dark + light palettes to use when no project palette exists
-└── examples/
-    └── review-checklist.md         Fast acceptance checklist for generated UI
+├── SKILL.md                         Core rules and activation boundary
+├── references/
+│   ├── banned-patterns.md           Full banned list with examples
+│   ├── colour-palettes.md           Conservative palettes when no system exists
+│   └── stack-recipes.md             Tested stack compositions and selection rules
+├── examples/
+│   ├── before-after.html            Browser-openable before/after demo
+│   ├── recent-work.md               Real WrenLore and DoubleMint implementation notes
+│   ├── review-checklist.md          Fast acceptance checklist
+│   └── README.md                    Example index
+├── docs/
+│   ├── agent-snippets.md            Copy-paste setup snippets
+│   └── conversion-proof.md          v0.3 proof artifact and checklist verdict
+├── assets/
+│   ├── no-slop-ui-before-after.svg  README proof image
+│   └── recent-work/                 Screenshots from shipped interfaces
+└── scripts/
+    └── validate_skill_repo.py       Link and metadata validator
 ```
-
----
 
 ## The Standard
 
-> Think Linear. Think Raycast. Think Stripe. Think GitHub.  
-> They don't try to grab attention. They just work.
+Think Linear, Raycast, Stripe, GitHub. They do not try to look clever. They make the work legible.
 
-**What normal looks like:**
-- Sidebar: 240–260px fixed, solid background, 1px border-right
-- Cards: 8–12px radius max, subtle 1px border, `box-shadow: 0 2px 8px rgba(0,0,0,0.08)` max
-- Buttons: solid fill or outlined, 6–10px radius max - no pills, no gradients
-- Typography: 14–16px body, single typeface, clear hierarchy - no mixed serif/sans
-- Spacing: 4/8/12/16/24/32px scale - consistent, never random
-- Transitions: 100–200ms ease - opacity or colour only, no transform effects
+Good generated UI usually has:
 
-**Hard no:**
-- Glassmorphism / frosted panels
-- Gradient backgrounds as decoration  
-- Eyebrow labels (`<small>SECTION NAME</small>` + heading)
-- Hero sections inside internal dashboards
-- Decorative copy ("Operational clarity without the clutter")
-- Metric-card grid as the default dashboard layout
-- Transform animations on hover
-- Dramatic box shadows (24px+ blur)
+- Stable sidebar or toolbar dimensions
+- Clear type hierarchy with normal product-scale text
+- Solid surfaces, subtle borders, restrained shadows
+- Buttons with 6-10px radius, no gradients, no pills everywhere
+- Tables, forms, menus, filters, and tabs that behave like familiar software
+- Responsive constraints that stop text and controls from overlapping
+- Direct labels and headings that describe the user task
 
-Full list: [`references/banned-patterns.md`](references/banned-patterns.md)
+## Share a review
 
-Before accepting generated UI, run the short proof checklist in [`examples/review-checklist.md`](examples/review-checklist.md).
-
----
-
-
-## When To Use Which Repo
-
-Use this repo when an AI agent is building frontend UI and you want to block the usual generic output: glass panels, decorative gradients, oversized rounded corners, empty hero copy, and dashboard sludge.
-
-Use the neighbouring tools at different points in the workflow:
-
-| Need | Use |
-| --- | --- |
-| Turn a fuzzy request into an executable agent brief | [Brief Master](https://github.com/LeoStehlik/brief-master) |
-| Prove one coding task is actually done | [Proof Loop](https://github.com/LeoStehlik/proof-loop) |
-| Improve repeated agent behaviour with evals | [Loopsmith](https://github.com/LeoStehlik/loopsmith) |
-| Keep source-backed memory for long-running agents | [Sovereign Brain](https://github.com/LeoStehlik/decoupled-agent-memory) |
-| Stop frontend agents producing generic UI sludge | [no-slop-ui](https://github.com/LeoStehlik/no-slop-ui) |
-
-A practical chain looks like this: messy request -> Brief Master brief -> Proof Loop task -> Loopsmith eval if the same failure keeps recurring -> Sovereign Brain records the durable decision.
-
-## Related Tools
-
-- [Brief Master](https://github.com/LeoStehlik/brief-master) - write frontend briefs that include clear audience, constraints, and success criteria before UI generation starts.
-- [Proof Loop](https://github.com/LeoStehlik/proof-loop) - use when a UI change needs explicit acceptance criteria, screenshots, browser checks, or fresh verification before it is called done.
-- [Loopsmith](https://github.com/LeoStehlik/loopsmith) - use when the same UI-quality failure keeps recurring and should become an eval case rather than another one-off review.
+If the checklist caught a real issue, [open an issue](https://github.com/LeoStehlik/no-slop-ui/issues) with the task, viewport and a small, anonymised example. A GitHub star helps other developers find the skill.
 
 ## Inspiration
 
-Inspired by [Uncodixfy](https://github.com/cyxzdev/Uncodixfy) by cyxzdev. Built as our own take - adapted, extended, and published as an OpenClaw skill.
-
----
+Inspired by [Uncodixfy](https://github.com/cyxzdev/Uncodixfy) by cyxzdev. This version focuses on agent-generated production interfaces.
 
 ## License
 
-MIT - see [LICENSE](LICENSE)
+MIT - see [LICENSE](LICENSE).
