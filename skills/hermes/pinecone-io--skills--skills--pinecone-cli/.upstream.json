@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/pinecone-io/skills/tree/main/skills/pinecone-cli",
+  "identifier": "pinecone-io/skills/skills/pinecone-cli",
+  "repo": "pinecone-io/skills",
+  "path": "skills/pinecone-cli",
+  "branch": "main",
+  "pushedAt": "2026-12-16T23:45:55Z",
+  "contentHash": "ab03810bf58b0e7475a7e7dcffaf53b82a65058344195c17c804f7694940348c",
+  "fetchedAt": "2026-12-17T14:28:18.043Z"
+}
