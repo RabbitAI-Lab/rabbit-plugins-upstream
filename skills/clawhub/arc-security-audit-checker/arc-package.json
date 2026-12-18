@@ -1,0 +1,84 @@
+{
+ "schema": "arc-package/1",
+ "capability_id": "arc:arc-security-audit-checker",
+ "version": "0.1.0",
+ "class": "ARC Instrument",
+ "purpose": "Security audit: screen supplied agent, MCP, and tool-permission evidence before a consequential action relies on it. Catches unscoped access, stale credentials, and audit trails with gaps. Read-only, SCREENED verdict with evidence and limits. Do not use to probe or attack a live system.",
+ "category": "D Build",
+ "domain": "security",
+ "situation": "arc security audit checker",
+ "values_cited": [
+  "consent-before-consequence",
+  "claimed-never-blended-with-verified"
+ ],
+ "authority_required": {
+  "scope": "read supplied evidence only",
+  "budget": "none; no spend authorized by package",
+  "disclosure_boundary": "no private data transmitted"
+ },
+ "permissions": [],
+ "enforcement_strength": "deterministic check, SCREENED ceiling; standalone instrument, does not enforce settlement boundary",
+ "inputs": {
+  "type": "supplied evidence (files/state)",
+  "required": [
+   "evidence"
+  ]
+ },
+ "outputs": {
+  "verdict": [
+   "ALLOW",
+   "DENY",
+   "ESCALATE"
+  ],
+  "ceiling": "SCREENED",
+  "receipt": "arc-decision-receipt/1"
+ },
+ "evidence_requirements": "evidence supplied by operator; missing evidence -> ESCALATE/HOLD, never silent ALLOW",
+ "verifier": "demo.py",
+ "receipt_format": "arc-decision-receipt/1",
+ "limitations": "LIMITATIONS.md",
+ "supported_environments": [
+  "clawhub",
+  "mcp",
+  "github",
+  "local-python"
+ ],
+ "dependencies": [],
+ "pricing": {
+  "free_check": "arcopengovernance.org/desk#free-check",
+  "trial_usd": 5,
+  "packs_usd": [
+   19,
+   49
+  ],
+  "x402_usd": [
+   0.02,
+   0.1,
+   1.0
+  ],
+  "examination_usd": 600
+ },
+ "contributor_credit": "ARC house discovery (Syzygy Research)",
+ "integrity": {
+  "LIMITATIONS.md": "10ea5fbe6f99444138fe73b6bade83b964f2e2fbf4d3d7a925bd268ddc35028c",
+  "SKILL.md": "b590fafb7cd545a63e31865728822dda16201494d7c7178b8905695c97aa299e",
+  "demo.py": "037639a55cc6f6c3a434fac4014d35ea5c723cd28081cfd8d39d52d1be224863"
+ },
+ "liability": "Independent signed evidence; not certification, legal advice, or insurance.",
+ "verdict_ceiling": "SCREENED",
+ "conformance_level_claimed": "L1",
+ "consequence": {
+  "schema": "arc-risk-classification/1",
+  "categories": [
+   "authority",
+   "information",
+   "infrastructure"
+  ],
+  "default_tier_range": [
+   "R1",
+   "R4"
+  ],
+  "unclassified_posture": "RU: examination required, never automatic authorization",
+  "role": "examines/gates within declared scope; does not by itself settle consequences"
+ }
+}

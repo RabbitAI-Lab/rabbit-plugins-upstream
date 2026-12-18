@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/runapi-cli",
   "slug": "runapi-cli",
   "ownerHandle": null,
-  "version": "0.2.11",
-  "updatedAt": 1784536720011,
-  "contentHash": "ce963bf89117a6f21a435c731a14260a65f126e7cce2cc67ce256dc244e7785b",
-  "fetchedAt": "2026-07-26T18:10:13.913Z"
+  "version": "0.4.0",
+  "updatedAt": 1797489663151,
+  "contentHash": "d3181e4e6be2cc5baf3b33f19ca65bcd3fcdeb34a7eb40db2c021c5be7a6d969",
+  "fetchedAt": "2026-12-18T14:04:54.797Z"
 }

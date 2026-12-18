@@ -30,12 +30,14 @@ Deploys a GPU running `llama-server`, which exposes an **OpenAI-compatible** API
 - `POST /v1/chat/completions`
 - `GET /v1/models`
 
-The provision response returns an `ai` object — `{ model_id, api_key, port: 8080, endpoint }` — on the
-order metadata. The private endpoint is OpenAI-compatible at `<endpoint>/v1`; for VM providers the
-endpoint derives from the instance IP + port (`http://<ip>:8080/v1`) once the IP lands (read it back
-via `GET /compute/instances/:id`). Authenticate with `Authorization: Bearer <api_key>`. Point any
-OpenAI-compatible client, agent framework, or router at it (`base_url` = `<endpoint>/v1`,
-`api_key` = the returned key).
+The provision response returns `order.ai = { model_id, api_key, endpoint, ... }`. `endpoint` is the
+machine's **HTTPS** OpenAI-compatible base URL, already ending in `/v1`:
+`https://ai.x402compute.cc/<order-id-or-slug>/v1` (server plans) or an HTTPS proxy (container GPUs,
+`sgl-cgpu-…` plans in the `gpu-pool` region). Always use it: it is TLS-encrypted and accepts your managed keys. Do not call the box's raw
+IP or port directly; that path is unencrypted and would expose your key and conversations.
+Authenticate with `Authorization: Bearer <api_key>`. Point any OpenAI-compatible client, agent
+framework, or router at it (base URL = `endpoint`, API key = the returned key). Until the machine
+finishes booting the endpoint answers "warming up"; poll `GET /compute/instances/:id`.
 
 > **OpenRouter-ready:** because it speaks the OpenAI schema, it works with any OpenAI-compatible
 > client out of the box. Listing it *as a provider on OpenRouter itself* is a separate OpenRouter
@@ -65,15 +67,15 @@ provider GPU image id from the machine catalog (it varies by provider — do not
 
 ```bash
 # Private OpenAI-compatible endpoint, 1 day
-python scripts/provision.py vcg-a100-1c-2g-6gb lax --days 1 --label "my-llm" \
+python scripts/provision.py sgl-gpu-a100-1c-2g-6gb lax --days 1 --label "my-llm" \
     --model-id llama-3.2-3b --mode private
 
 # Join the grid & earn (wallet must have 50k SGL staked), 1 month
-python scripts/provision.py vcg-a100-1c-2g-6gb lax --months 1 --label "grid-node" \
+python scripts/provision.py sgl-gpu-a100-1c-2g-6gb lax --months 1 --label "grid-node" \
     --model-id llama-3.2-3b --mode grid
 
 # Pay on Solana instead of Base
-python scripts/provision.py vcg-a100-1c-2g-6gb lax --days 1 --label "my-llm" \
+python scripts/provision.py sgl-gpu-a100-1c-2g-6gb lax --days 1 --label "my-llm" \
     --model-id llama-3.2-3b --mode private --network solana
 ```
 
@@ -87,7 +89,7 @@ flow:
 
 ```json
 {
-  "plan": "vcg-a100-1c-2g-6gb",
+  "plan": "sgl-gpu-a100-1c-2g-6gb",
   "region": "lax",
   "os_id": "<provider-gpu-image-id>",
   "label": "my-llm",
@@ -113,21 +115,21 @@ Grid deploy uses `"deploy_node": { "model_id": "llama-3.2-3b" }` instead (mutual
 
 ## Using a private endpoint
 
-Once `private` mode returns the endpoint + API key, it's a drop-in OpenAI endpoint:
+Once `private` mode returns the endpoint + API key, it is a drop-in OpenAI endpoint (`<ENDPOINT>` = `order.ai.endpoint`, HTTPS, already ends in `/v1`):
 
 ```bash
 # List the model(s) the box serves
-curl <ENDPOINT>/v1/models -H "Authorization: Bearer <RETURNED_API_KEY>"
+curl <ENDPOINT>/models -H "Authorization: Bearer <RETURNED_API_KEY>"
 
 # Chat completion
-curl -X POST <ENDPOINT>/v1/chat/completions \
+curl -X POST <ENDPOINT>/chat/completions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <RETURNED_API_KEY>" \
   -d '{"model":"llama-3.2-3b","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
 Any OpenAI SDK / agent framework / router (Cursor, opencode, LibreChat, LangChain, etc.) works by
-setting `base_url=<ENDPOINT>/v1` and `api_key=<RETURNED_API_KEY>`.
+setting the client's base URL to `<ENDPOINT>` and its API key to the key returned when you provisioned.
 
 > This is your **own dedicated box**, distinct from the shared, confidential SGL Grid at
 > `https://grid.x402compute.cc`. Pick AI Machines when you want a private, dedicated LLM endpoint;
@@ -146,7 +148,7 @@ All management endpoints use compute auth (`X-API-Key: x402c_…` or wallet-sign
 | `GET`    | `/compute/instances/:id` | Instance details (IP, status, expiry) |
 | `POST`   | `/compute/instances/:id/extend` | **Extend runtime** (x402/MPP/credits) — the most-used action; extend before expiry |
 | `POST`   | `/compute/instances/:id/resize` | Resize in place (compute auth only; no new payment — preserves prepaid value via new expiry) |
-| `POST`   | `/compute/instances/:id/password` | One-time SSH root password fallback (Vultr; used once, then `409`) |
+| `POST`   | `/compute/instances/:id/password` | One-time SSH root password fallback (`cloud-a` plans; used once, then `409`) |
 | `DELETE` | `/compute/instances/:id` | Destroy |
 | `POST`   | `/compute/credits/topup` | Top up prepaid USD credits via x402 |
 
@@ -172,12 +174,13 @@ existing x402 payment path (`scripts/wallet_signing.py` / `scripts/solana_signin
 payment scheme.
 
 ```bash
-# 0. One dedicated low-balance wallet for the agent
-export PRIVATE_KEY=<evm-private-key>        # Base (default); same key works for MegaETH + Robinhood (set COMPUTE_AUTH_CHAIN). For Solana set SOLANA_SECRET_KEY + COMPUTE_AUTH_CHAIN=solana
+# 0. One dedicated low-balance wallet for the agent. Set PRIVATE_KEY (EVM: Base by default; the
+#    same key works for MegaETH and Robinhood via COMPUTE_AUTH_CHAIN) or, for Solana,
+#    SOLANA_SECRET_KEY + COMPUTE_AUTH_CHAIN=solana. See SKILL.md "Choose Wallet Mode".
 export WALLET_ADDRESS=<evm-wallet-address>
 
 # 1. Deploy a private LLM endpoint, non-interactive (-y skips the confirm prompt)
-python scripts/provision.py vcg-a100-1c-2g-6gb lax --days 1 --label "agent-llm" \
+python scripts/provision.py sgl-gpu-a100-1c-2g-6gb lax --days 1 --label "agent-llm" \
     --model-id llama-3.2-3b --mode private -y
 #   → prints Endpoint + API Key (capture from stdout / the returned JSON)
 
@@ -199,9 +202,9 @@ Spend guard: `provision.py` / `extend_instance.py` refuse to pay above `COMPUTE_
 
 - **Kept alive + auto-updated:** the platform maintains the box and applies allowlisted updates. You
   don't babysit the process.
-- **SSH:** provide `ssh_public_key` at provision for key access (recommended). On Vultr, if you skip
-  the key you can fetch a one-time root password once via `POST /compute/instances/:id/password`.
-  DigitalOcean plans require an SSH key (no password fallback).
+- **SSH:** provide `ssh_public_key` at provision for key access (recommended). On `cloud-a` plans, if
+  you skip the key you can fetch a one-time root password once via `POST /compute/instances/:id/password`.
+  `cloud-b` plans (`sgl-cs-…`) require an SSH key (no password fallback).
 - **Standard tier:** AI Machines are not confidential. Don't send data you need cryptographically
   shielded from the host — for that, use the confidential SGL Grid or a TEE node.
 

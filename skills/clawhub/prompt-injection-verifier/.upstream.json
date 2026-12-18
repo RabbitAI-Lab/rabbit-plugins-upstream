@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/prompt-injection-verifier",
+  "slug": "prompt-injection-verifier",
+  "ownerHandle": null,
+  "version": "0.1.4",
+  "updatedAt": 1797562167227,
+  "contentHash": "1b04e74e69afba436a083faa86854dc7a9adf7b90d509c0e5b45db5488474235",
+  "fetchedAt": "2026-12-18T14:01:19.530Z"
+}

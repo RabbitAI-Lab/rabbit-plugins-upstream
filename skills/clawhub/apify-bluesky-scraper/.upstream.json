@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/apify-bluesky-scraper",
   "slug": "apify-bluesky-scraper",
   "ownerHandle": null,
-  "version": "1.0.0",
-  "updatedAt": 1778491761092,
-  "contentHash": "60f90ba1a11db1a95f7cfa39b43a574baff1ef67c650c4dbc04946498a12788f",
-  "fetchedAt": "2026-07-26T20:14:05.942Z"
+  "version": "1.1.0",
+  "updatedAt": 1797414895693,
+  "contentHash": "da91bc3acb1da9ec3cd3f3cbae6f9e9f9d770b646267b185340c5a98b06405a3",
+  "fetchedAt": "2026-12-18T14:06:28.615Z"
 }
