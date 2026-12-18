@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/agent-platform-endpoint-management",
+  "repo": "google/skills",
+  "skillId": "agent-platform-endpoint-management",
+  "branch": "main",
+  "pushedAt": "2026-12-18T13:09:34Z",
+  "contentHash": "c692eaff2cd31a6ef81ef486b82240254b39eb596381a33376e6a9dd3beb24e9",
+  "fetchedAt": "2026-12-18T14:00:22.510Z"
+}

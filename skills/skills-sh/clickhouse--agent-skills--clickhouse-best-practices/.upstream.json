@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/clickhouse/agent-skills/clickhouse-best-practices",
+  "repo": "clickhouse/agent-skills",
+  "skillId": "clickhouse-best-practices",
+  "branch": "main",
+  "pushedAt": "2026-12-17T16:29:28Z",
+  "contentHash": "87af7ac49b2a096e63de2ba17bf015510bb12ca27cedadadd94bb42bdd51f2e4",
+  "fetchedAt": "2026-12-18T14:00:09.784Z"
+}

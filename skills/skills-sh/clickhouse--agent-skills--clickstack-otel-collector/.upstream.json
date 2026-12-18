@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/clickhouse/agent-skills/clickstack-otel-collector",
+  "repo": "clickhouse/agent-skills",
+  "skillId": "clickstack-otel-collector",
+  "branch": "main",
+  "pushedAt": "2026-12-17T16:29:28Z",
+  "contentHash": "fc3a8b9e4b1b4e8b6bc66f6f960a1db18c086b2289c8b1202df07a9e88ce2d0d",
+  "fetchedAt": "2026-12-18T14:00:09.803Z"
+}
