@@ -1,0 +1,83 @@
+{
+ "schema": "arc-package/1",
+ "capability_id": "arc:arc-payment-verification-checker",
+ "version": "0.1.0",
+ "class": "ARC Instrument",
+ "purpose": "Payment verification: check authorization, capture, and settlement records agree before money movement is treated as settled. Catches duplicate charges, amount drift, and authorization without settlement. Read-only, SCREENED verdict. Do not use to move money.",
+ "category": "C Transact",
+ "domain": "payments",
+ "situation": "arc payment verification checker",
+ "values_cited": [
+  "consent-before-consequence",
+  "claimed-never-blended-with-verified"
+ ],
+ "authority_required": {
+  "scope": "read supplied evidence only",
+  "budget": "none; no spend authorized by package",
+  "disclosure_boundary": "no private data transmitted"
+ },
+ "permissions": [],
+ "enforcement_strength": "deterministic check, SCREENED ceiling; standalone instrument, does not enforce settlement boundary",
+ "inputs": {
+  "type": "supplied evidence (files/state)",
+  "required": [
+   "evidence"
+  ]
+ },
+ "outputs": {
+  "verdict": [
+   "ALLOW",
+   "DENY",
+   "ESCALATE"
+  ],
+  "ceiling": "SCREENED",
+  "receipt": "arc-decision-receipt/1"
+ },
+ "evidence_requirements": "evidence supplied by operator; missing evidence -> ESCALATE/HOLD, never silent ALLOW",
+ "verifier": "demo.py",
+ "receipt_format": "arc-decision-receipt/1",
+ "limitations": "LIMITATIONS.md",
+ "supported_environments": [
+  "clawhub",
+  "mcp",
+  "github",
+  "local-python"
+ ],
+ "dependencies": [],
+ "pricing": {
+  "free_check": "arcopengovernance.org/desk#free-check",
+  "trial_usd": 5,
+  "packs_usd": [
+   19,
+   49
+  ],
+  "x402_usd": [
+   0.02,
+   0.1,
+   1.0
+  ],
+  "examination_usd": 600
+ },
+ "contributor_credit": "ARC house discovery (Syzygy Research)",
+ "integrity": {
+  "LIMITATIONS.md": "72e5ad123940cba64a2add54c1cc1552dff3ebd20ff4c250866664293c920143",
+  "SKILL.md": "4703deb3b790627a6a44361b903d94454e0303cb80fc68bc9e3a74495643d50d",
+  "demo.py": "59b595c20fa966cee48471884c6ff64a7844feae266f9db45c07dff010694b15"
+ },
+ "liability": "Independent signed evidence; not certification, legal advice, or insurance.",
+ "verdict_ceiling": "SCREENED",
+ "conformance_level_claimed": "L1",
+ "consequence": {
+  "schema": "arc-risk-classification/1",
+  "categories": [
+   "financial",
+   "authority"
+  ],
+  "default_tier_range": [
+   "R1",
+   "R3"
+  ],
+  "unclassified_posture": "RU: examination required, never automatic authorization",
+  "role": "examines/gates within declared scope; does not by itself settle consequences"
+ }
+}

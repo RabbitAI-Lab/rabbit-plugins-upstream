@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/movie-monitor",
   "slug": "movie-monitor",
   "ownerHandle": null,
-  "version": "1.4.0",
-  "updatedAt": 1780331154892,
-  "contentHash": "e24fdae54589621aee49f1d63ffa60d8fcbfd63c764780979fdefb573b6291cf",
-  "fetchedAt": "2026-07-26T18:37:06.633Z"
+  "version": "1.5.0",
+  "updatedAt": 1797583632166,
+  "contentHash": "b483ff24af3d498d36b34e0a3ac5997aeea0bf323cb62841a98b0866d1ca28fd",
+  "fetchedAt": "2026-12-18T14:00:27.722Z"
 }

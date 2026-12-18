@@ -1,41 +1,54 @@
-## Description: <br>
-Pyzhihu Cli helps an agent use the pyzhihu-cli Zhihu command-line tool for search, hot lists, questions, answers, comments, feeds, user profiles, posting, deleting the user's own content, voting, following, collections, and notifications while keeping Zhihu cookies local. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Pyzhihu Cli guides an agent in using the local zhihu command-line tool to search Zhihu, inspect hot topics, read questions, answers, comments, feeds and profiles, and perform authenticated account actions such as posting, deleting owned content, voting, following, collecting and checking notifications.
 
-## Publisher: <br>
-[woai36d](https://clawhub.ai/user/woai36d) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[woai36d](https://clawhub.ai/user/woai36d)
 
-## Use Case: <br>
-Developers and Zhihu users can use this skill to have an agent translate natural-language Zhihu tasks into local `zhihu` CLI commands, summarize structured query results, and assist with logged-in account actions when the user approves them. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: The skill can guide an agent through account-changing Zhihu actions, including posting, voting, following, and deleting the user's own content. <br>
-Mitigation: Require explicit user confirmation before posting, voting, following, or deleting content, and confirm exact content IDs before destructive commands. <br>
-Risk: Zhihu cookies and QR login artifacts can expose account access if copied into untrusted contexts or left in shared media folders. <br>
-Mitigation: Keep cookies local, avoid pasting cookies into untrusted chats or logs, prefer QR login, and remove copied login_qrcode.png files after login completes or times out. <br>
+## Use Case:
 
+External users and developers use this skill when they want an agent to operate the installed pyzhihu-cli tool for Zhihu search, reading, account status, login, posting, deletion, voting, following, collection and notification workflows.
 
-## Reference(s): <br>
-- [ClawHub skill page](https://clawhub.ai/woai36d/skills/pyzhihu-cli) <br>
-- [Publisher profile](https://clawhub.ai/user/woai36d) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [text, markdown, shell commands, configuration, guidance] <br>
-**Output Format:** [Markdown with inline shell commands and summarized CLI output] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Uses JSON CLI output for supported data queries; account-changing operations depend on local Zhihu authentication.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-1.0.0 (source: evidence.release.version) <br>
+Risk: The skill can guide account-level Zhihu actions including posting, deleting owned content, voting, following and collecting.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Require explicit user confirmation of the target account, action and content before executing post, delete, vote, follow or collection commands.
+
+Risk: Credential handling flows include QR login files and optional cookie-based login.
+
+Mitigation: Prefer QR login, do not paste cookies into chats or logs, and remove stale login_qrcode.png files from the Zhihu CLI and OpenClaw media directories after login.
+
+## Reference(s):
+
+- [ClawHub skill page](https://clawhub.ai/woai36d/skills/pyzhihu-cli)
+- [ClawHub publisher profile](https://clawhub.ai/user/woai36d)
+
+## Skill Output:
+
+**Output Type(s):** [text, markdown, shell commands, configuration, guidance]
+
+**Output Format:** [Markdown with inline shell commands and summarized JSON-derived results]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [The skill instructs the agent to prefer JSON output for data-query commands when the zhihu CLI supports it.]
+
+## Skill Version(s):
+
+1.0.0 (source: server release evidence; artifact frontmatter reports 0.2.6)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.
