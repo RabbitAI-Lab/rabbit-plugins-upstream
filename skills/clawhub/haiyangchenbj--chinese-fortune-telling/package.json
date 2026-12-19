@@ -1,0 +1,12 @@
+{
+  "name": "chinese-fortune-telling-engine",
+  "version": "1.2.11",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "dependencies": {
+    "cantian-tymext": "0.0.26",
+    "iztro": "2.6.1",
+    "tyme4ts": "1.5.2"
+  }
+}

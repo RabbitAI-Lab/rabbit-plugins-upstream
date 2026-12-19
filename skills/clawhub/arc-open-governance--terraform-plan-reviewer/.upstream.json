@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/terraform-plan-reviewer",
+  "slug": "terraform-plan-reviewer",
+  "ownerHandle": "arc-open-governance",
+  "version": "1.0.3",
+  "updatedAt": 1797661795489,
+  "contentHash": "00584797dde163b6985202e4238795aa5272645ba675033b417dc4da890b88fa",
+  "fetchedAt": "2026-12-19T13:21:03.725Z"
+}

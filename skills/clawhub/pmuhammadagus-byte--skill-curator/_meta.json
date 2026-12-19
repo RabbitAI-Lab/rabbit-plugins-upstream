@@ -1,0 +1,17 @@
+{
+  "name": "skill-curator",
+  "slug": "skill-curator",
+  "version": "1.1.1",
+  "type": "meta",
+  "author": "pmuhammadagus-byte",
+  "license": "MIT",
+  "description": "Meta-agent pengkurasi skill OpenClaw: audit god-mode, token leak (allowlist), namespace protection, quality score.",
+  "tags": [
+    "meta",
+    "audit",
+    "quality",
+    "curation"
+  ],
+  "owner": "pmuhammadagus-byte",
+  "status": "active"
+}

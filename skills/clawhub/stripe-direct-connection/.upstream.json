@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/stripe-direct-connection",
   "slug": "stripe-direct-connection",
   "ownerHandle": null,
-  "version": "1.0.1",
-  "updatedAt": 1783954905694,
-  "contentHash": "4067061bf616d30310993c18223ea7a740215db7a3b9cb6d49b781a272b59bdd",
-  "fetchedAt": "2026-07-26T18:15:05.078Z"
+  "version": "1.0.4",
+  "updatedAt": 1797257229868,
+  "contentHash": "89ee92e71edc861f754d215b75ee7d55df3a492befa6195760499d344e646d99",
+  "fetchedAt": "2026-12-19T13:31:35.247Z"
 }

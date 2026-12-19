@@ -1,43 +1,28 @@
 # Course Management
 
-## Required References
-
-- `authentication.md`
-- `language-policy.md#language-audit`
-- `cli/cli-reference.md#query-commands`
-- `cli/cli-reference.md#update-commands`
-- `cli/cli-reference.md#state-management`
-- `report-template.md`
-
-## Conditional References
-
-- When a version-aware management write exits `2`: `course-sync.md#conflict-convergence`
-- When a command reads or refreshes a local course directory: `cli/course-directory-spec.md`
-
-## Boundary
-
-Use this workflow for platform operations that do not author lesson content: publish, preview, list, archive or restore, reorder, course metadata, lesson access and visibility, and course Listen Mode. It does not resolve the course target, synchronize lesson content, or decide what authoring text should say.
-
-Complete `authentication.md` first. Before mutating learner-facing metadata, complete `language-policy.md#language-audit`.
+Use [platform access](platform-access.md) for the intended authenticated context and [course lookup](course-lookup.md) to resolve the target. This reference covers non-authoring platform operations. Use [course sync](course-sync.md) for lesson content and [the language audit](language-policy.md#language-audit) before changing learner-facing metadata.
 
 ## Operations
 
-| Intent | Command | Required result check |
-| --- | --- | --- |
-| List courses | `list` | Confirm the intended title and Shifu BID from current results. |
-| Preview course | `show <shifu_bid>` | Copy the CLI-produced admin and preview URLs. |
-| Preview one lesson | `show <shifu_bid>` to obtain its `outline_bid`, then use the lesson URL only when requested | Confirm the requested lesson BID before reporting the URL. |
-| Publish current draft | `publish <shifu_bid>` | Confirm the CLI-produced public learner URL works. |
-| Archive or restore | `archive <shifu_bid>` / `unarchive <shifu_bid>` | Re-run `list` or `show` as appropriate to confirm state. |
-| Reorder lessons | `reorder <shifu_bid> --order bid1,bid2,...` | Run `show <shifu_bid>` and confirm the returned order. |
-| Update name, description, or Course Prompt | `update-meta <shifu_bid> ... [--course-dir <dir>]` | Use `show` for name/description and `export` for the Course Prompt; confirm only requested fields changed. |
-| Set lesson access or visibility | `set-access <shifu_bid> <outline_bid> ...` | Confirm success output; with `--course-dir`, also inspect the updated `structure.json`. |
-| Configure Listen Mode | `set-tts <shifu_bid> ...` | Confirm success output; with `--course-dir`, also inspect the refreshed `course-config.json`. |
+| Intent | Required result check |
+| --- | --- |
+| List courses | Confirm the intended title and Shifu BID from current results. |
+| Preview course or lesson | Reuse the resolved course BID and, for a lesson, its outline BID. Apply the [admin handoff](session-controls.md#course-admin-handoff). |
+| Publish the selected draft | Follow [publication verification](#publication-verification). |
+| Archive or restore | Refresh the course state after the write. |
+| Reorder chapters or lessons | Inspect the complete sibling group, apply the intended order, and read it back. |
+| Change title, description, or Course Prompt | Read the resulting details or export the draft. Confirm the supplied fields match the requested change. |
+| Set lesson access or visibility | Inspect the updated outline or local structure. |
+| Configure Listen Mode or set a teacher avatar | Confirm the reported setting or asset URL and refresh any local course configuration already in use. |
 
-When this workflow follows `course-sync.md#pull-before-editing`, pass that same directory through `--course-dir` on every `update-meta` call so the recorded course revision protects the write. Omit `--course-dir` only for a standalone management request that did not pull or otherwise establish a local sync baseline.
+For version-aware metadata changes, reuse the [baseline](course-sync.md#pull-before-editing) and check [conflict recovery](course-sync.md#conflict-convergence) when another edit intervenes. Verify requested avatar and Listen Mode settings on a newly imported course before publication or draft-only handoff. Leave unselected fields at their platform values. For teacher avatars, use JPG or PNG and explain that the square display may crop non-square images; the selected tool reference describes preparation.
 
-When `update-meta --course-dir` or `set-tts --course-dir` exits `2`, apply `course-sync.md#conflict-convergence` to the intended management change and retry on the freshly pulled baseline.
+## Course Admin Handoff
 
-## Verification URLs
+Apply [the shared handoff](session-controls.md#course-admin-handoff) when the requested task and its verification are complete, or for a direct preview/debug request.
 
-Copy every URL and its following Chinese `# ...` hint verbatim from CLI output and use the layout in `report-template.md`. Do not reconstruct platform URLs. The CLI intentionally omits lesson-level preview URLs. When the user explicitly requests one, first obtain the lesson's `outline_bid` from `show`, then form the documented exception `<base>/c/<bid>?preview=true&lessonid=<outline_bid>`.
+## Publication Verification
+
+Publish the selected draft through the active interface. Require a successful publication result and verify that the public learner URL is reachable. A public-looking URL or an opened editor does not establish publication.
+
+If the learner page cannot be checked, report publication and public access separately. Retain the Shifu BID and disclose the incomplete check.
