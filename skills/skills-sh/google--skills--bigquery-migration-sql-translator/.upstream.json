@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/bigquery-migration-sql-translator",
+  "repo": "google/skills",
+  "skillId": "bigquery-migration-sql-translator",
+  "branch": "main",
+  "pushedAt": "2026-12-19T00:10:39Z",
+  "contentHash": "b07066c198db47325997bde5b8c135decd6289bea8a4a03bfd16e9f2bf1b867e",
+  "fetchedAt": "2026-12-19T13:20:31.683Z"
+}

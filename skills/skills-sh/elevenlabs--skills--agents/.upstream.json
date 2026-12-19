@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/elevenlabs/skills/agents",
+  "repo": "elevenlabs/skills",
+  "skillId": "agents",
+  "branch": "main",
+  "pushedAt": "2026-12-15T20:30:20Z",
+  "contentHash": "511a765d527deb7002ea734e673f880a90a66ecfa9df92e0afdff0c261a1b047",
+  "fetchedAt": "2026-12-19T13:20:12.456Z"
+}
