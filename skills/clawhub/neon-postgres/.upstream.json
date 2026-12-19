@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/neon-postgres",
   "slug": "neon-postgres",
   "ownerHandle": null,
-  "version": "1.0.0",
-  "updatedAt": 1778993554050,
-  "contentHash": "a1e94c6a5356dc2909258f350abb906ca625e4175acf4b95a8baf5e9c10f4285",
-  "fetchedAt": "2026-07-26T19:07:38.425Z"
+  "version": "1.0.11",
+  "updatedAt": 1797474578283,
+  "contentHash": "7f04f8c4c93614b6cdfb83fafe146d8b3808898e0aa686f0adfade4a12bf0e3b",
+  "fetchedAt": "2026-12-19T13:28:16.033Z"
 }

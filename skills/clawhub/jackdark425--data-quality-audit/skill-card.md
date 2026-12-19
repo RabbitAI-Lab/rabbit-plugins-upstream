@@ -1,41 +1,58 @@
-## Description: <br>
-Audits a completed CN banker deliverable by independently cross-checking hard numbers against separate data sources and applying sanity rules before emitting PASS, FLAG, or FAIL findings. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Independent cross-source audit of a completed CN banker deliverable that re-fetches hard numbers from independent sources, applies sanity checks, and emits an audit report with PASS, FLAG, or FAIL classifications.
 
-## Publisher: <br>
-[jackdark425](https://clawhub.ai/user/jackdark425) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[jackdark425](https://clawhub.ai/user/jackdark425)
 
-## Use Case: <br>
-Analysts and agent operators use this skill after a banker deliverable is drafted to verify sourced financial figures, identify cross-source conflicts, and decide whether the deliverable can be shipped or needs manual review. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: The workflow writes audit-report.md and audit-raw.json into the user-selected deliverable directory, which may overwrite existing audit files. <br>
-Mitigation: Confirm the target path and check for existing audit-report.md or audit-raw.json before running the audit. <br>
-Risk: The audit depends on external data-source lookups, so missing or unavailable second sources may produce FLAG results rather than definitive failures. <br>
-Mitigation: Treat single-source-unverifiable and second-source-unavailable findings as manual review items and re-fetch from an independent source when available. <br>
+## Use Case:
 
+External users, analysts, and agent operators use this skill after a CN banker deliverable is complete to independently cross-check cited hard numbers, compare alternate data sources, and identify material data-quality issues before delivery.
 
-## Reference(s): <br>
-- [Common-sense audit rules](artifact/references/common-sense-rules.yaml) <br>
-- [ClawHub skill page](https://clawhub.ai/jackdark425/data-quality-audit) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [text, markdown, JSON, shell commands, guidance] <br>
-**Output Format:** [Text verdict plus Markdown audit report and JSON raw audit data] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Writes audit-report.md and audit-raw.json in the selected deliverable directory.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-0.8.2 (source: server release metadata) <br>
+Risk: Rule matching and source comparisons can produce false positives or miss context-specific accounting issues.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Review the generated audit report manually, especially FLAG and FAIL decisions, before acting on the verdict.
+
+Risk: The workflow is specialized for China-market financial deliverable QA and may be inappropriate for unrelated domains.
+
+Mitigation: Install and use it only for China-market financial deliverable audit workflows.
+
+Risk: Second-source data may be unavailable, inconsistent, or based on a different reporting basis.
+
+Mitigation: Treat single-source or materially variant findings as review triggers and verify critical values against authoritative filings where possible.
+
+## Reference(s):
+
+- [Common Sense Rules](references/common-sense-rules.yaml)
+- [ClawHub Skill Page](https://clawhub.ai/jackdark425/skills/data-quality-audit)
+
+## Skill Output:
+
+**Output Type(s):** [Markdown, JSON, Shell commands, Guidance]
+
+**Output Format:** [Markdown audit report with supporting JSON output and action items]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [Produces audit-report.md and audit-raw.json for the target deliverable when run as documented.]
+
+## Skill Version(s):
+
+0.8.2 (source: server release evidence)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/cargo-diagnostics",
   "slug": "cargo-diagnostics",
   "ownerHandle": null,
-  "version": "1.0.1",
-  "updatedAt": 1783647794538,
-  "contentHash": "34d3c18df112f8c826923609821613aebab9c2dcdce59282ec73fcd9fbbed242",
-  "fetchedAt": "2026-07-26T18:17:16.556Z"
+  "version": "1.6.3",
+  "updatedAt": 1797581499494,
+  "contentHash": "7395feb76aa6f6816bc2629436b03e6a87ef8e4f0ea5502b86b5e4fb777a1a5d",
+  "fetchedAt": "2026-12-19T13:23:37.211Z"
 }

@@ -1,35 +1,110 @@
 #include "AppContext.h"
-#include <cstdlib>
 
 #include "ToolBox/Log.h"
+#include <cerrno>
+#include <chrono>
+#include <csignal>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <future>
+#include <string>
+#include <thread>
+#include <exception>
 
-#ifdef __linux__
-#include <unistd.h>
+#ifdef _WIN32
+    #include <process.h> // _getpid()
+#else
+    #include <unistd.h>  // getpid(), write(), alarm(), _exit()
+    #include <cstddef>      // offsetof()
+    #include <sys/socket.h> // the instance guard in init()
+    #include <sys/un.h>
 #endif
 
-#define _POSIX
-#include "signal.h"
+// ---- project specific part: the modules that init()/deinit() drive ----
+#include "Module.h"
 
-#include <future>
-#include <thread>
-#include <chrono>
-#include <cerrno>
+// mInitRunState is CAS-modified inside the signal handler, so it must be
+// lock-free (a lock-based atomic could deadlock in signal context)
+static_assert(std::atomic<AppState>::is_always_lock_free);
+static_assert(std::atomic<unsigned>::is_always_lock_free);
+static std::atomic<unsigned> activeSignals{0};
+static std::terminate_handler previousTerminate;
+#ifdef _WIN32
+static constexpr int signals[] = {SIGINT, SIGTERM, SIGBREAK, SIGILL, SIGABRT, SIGSEGV, SIGFPE};
+static void (*previousHandlers[std::size(signals)])(int);
+#else
+static constexpr int signals[] = {SIGHUP, SIGINT, SIGQUIT, SIGTERM, SIGILL, SIGABRT, SIGBUS, SIGSEGV, SIGFPE, SIGPIPE};
+static struct sigaction previousHandlers[std::size(signals)];
+#endif
+static size_t installedHandlers = 0;
+
+/*
+ * Signal layer, per platform.
+ * POSIX: sigaction() + an alarm(2) watchdog; the handler stays async-signal-safe
+ *   (write(2), no allocation).
+ * Windows: CRT signals only (no SIGHUP/SIGQUIT/SIGPIPE/SIGBUS, no alarm()), so a
+ *   wedged drain is unbounded; stop()'s kShutdownTimeoutS still reports the hang.
+ */
+
+// arm/cancel the "deinit() hangs" watchdog (POSIX only, see above)
+static inline void armShutdownWatchdog()
+{
+#ifndef _WIN32
+    alarm(AppContext::kShutdownTimeoutS); // SIGALRM is not caught -> default action kills us
+#endif
+}
+static inline void cancelShutdownWatchdog()
+{
+#ifndef _WIN32
+    alarm(0);
+#endif
+}
+
+static inline int currentProcessId()
+{
+#ifdef _WIN32
+    return _getpid();
+#else
+    return getpid();
+#endif
+}
 
 AppContext::AppContext()
   : mInitRunState(AppState::Stopped),
-    mIsStopFromSignal(false),
-
-    mArgc(0), mArgv(nullptr)
+    mArgc(0)
 {
     DEBUG_LOGI_SYS("AppContext constructor");
 
-    // Setup signal handlers for graceful shutdown
-    setupSignalHandler();
-
-    // Setup terminate handler for catching unhandled exceptions
-    setupTerminateHandle();
+    // user codes
+    {
+        // process-lifetime setup of the libraries the application uses: once
+        // per process, not per run()/stop() cycle (for example
+        // GOOGLE_PROTOBUF_VERIFY_VERSION)
+    }
 
     DEBUG_LOGI_SYS("AppContext constructor finished");
+}
+
+AppContext::~AppContext()
+{
+    DEBUG_LOGI_SYS("AppContext destructor called, call stop() and wait for deinit to finish...");
+
+    stop();
+
+    if (mInitRunState.load() != AppState::Stopped) {
+        DEBUG_LOGE_SYS("AppContext destructor: run() never finished, exiting hard");
+        std::_Exit(EXIT_FAILURE);
+    }
+
+    // user codes
+    {
+        // process-lifetime teardown, the counterpart of the constructor's block
+        // (for example google::protobuf::ShutdownProtobufLibrary(): the library
+        // must not be used again after it)
+    }
+
+    DEBUG_LOGI_SYS("AppContext destructor finished");
 }
 
 AppContext& AppContext::inst()
@@ -38,31 +113,54 @@ AppContext& AppContext::inst()
     return instance;
 }
 
-AppContext::~AppContext()
+// Configuration is frozen by the transition to Starting under mConfigMutex.
+int32_t AppContext::setArgcArgv(int argc, char** argv)
 {
-    DEBUG_LOGI_SYS("AppContext destructor called, call stop() and wait for deinit to finish...");
-    stop();
-    while (mInitRunState.load() != AppState::Stopped) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    if((argc <= 0) || (argv == nullptr)) {
+        DEBUG_LOGE_SYS("AppContext setArgcArgv() invalid argc/argv");
+        return -EINVAL;
     }
-    DEBUG_LOGI_SYS("AppContext destructor finished");
+
+    std::lock_guard<std::mutex> lk(mConfigMutex);
+    if (mInitRunState.load() != AppState::Stopped) {
+        DEBUG_LOGE_SYS("AppContext is not stopped, cannot set argc/argv");
+        return -EBUSY;
+    }
+
+    std::vector<std::string> args;
+    args.reserve(argc);
+    for (int i = 0; i < argc; ++i) {
+        if (!argv[i]) return -EINVAL;
+        args.emplace_back(argv[i]);
+    }
+    mArgc = argc;
+    mArgv.swap(args);
+    return 0;
 }
 
-void AppContext::setArgcArgv(int argc, char** argv)
+int32_t AppContext::setLoopCallback(std::function<void()> cb)
 {
-    // std::lock_guard<std::recursive_mutex> lock(mMutex);
-    mArgc = argc;
-    mArgv = argv;
+    std::lock_guard<std::mutex> lk(mConfigMutex);
+    if (mInitRunState.load() != AppState::Stopped) {
+        DEBUG_LOGE_SYS("AppContext is not stopped, cannot set loop callback");
+        return -EBUSY;
+    }
+
+    mLoopCallback.swap(cb);
+    return 0;
 }
 
 int32_t AppContext::run()
 {
     DEBUG_LOGI_SYS("AppContext run() called");
 
-    if((mArgc <= 0) || (mArgv == nullptr)) {
+    // Freeze the settings and claim this run in the same critical section.
+    std::unique_lock<std::mutex> lk(mConfigMutex);
+    if (mArgc <= 0) {
         DEBUG_LOGE_SYS("AppContext run() need setArgcArgv() first");
         return -EIO;
     }
+    const auto& loopCb = mLoopCallback;
 
     AppState expected = AppState::Stopped;
     if (!mInitRunState.compare_exchange_strong(expected, AppState::Starting)) {
@@ -70,38 +168,86 @@ int32_t AppContext::run()
             DEBUG_LOGW("AppContext already running, no re-call run()");
             return 0;
         }
-        DEBUG_LOGW("AppContext run in progress or stopping, skipping run");
+        DEBUG_LOGW("AppContext run in progress or stopping, skipping run()");
         return -1;
     }
 
-    int32_t result = init();
+    // published for stop(): from here until the Stopped store below, this is
+    // the thread that owns the lifecycle
+    mRunThreadId.store(std::this_thread::get_id());
+    mFailure.store(0);
+    lk.unlock();
+
+    // user codes: a backtrace library, if the project has one, is initialised
+    // here with mArgv[0]. The crash branch of signalHandler() and the terminate
+    // handler are where it prints.
+
+    // setup signal handlers and terminate handler
+    {
+        // Setup signal handlers for graceful shutdown
+        setupSignalHandler();
+
+        // Setup terminate handler for catching unhandled exceptions
+        setupTerminateHandle();
+    }
+
+    // init app (business only; all state transitions are owned here by run())
+    int32_t result = -EIO;
+    try {
+        if (mInitRunState.load() != AppState::Starting) {
+            result = 0;
+            goto Exit_Deinit;
+        }
+        result = init();
+    } catch (...) {
+        DEBUG_LOGE_SYS("AppContext init() threw");
+        goto Exit_Deinit;
+    }
     if(result < 0) {
-        DEBUG_LOGE_SYS("Failed to init AppContext");
-
-        // if init failed, set state back to Stopped, to allow next time call run() to try again
-        mInitRunState.store(AppState::Stopped);
-        return result;
+        if (result == -ECANCELED && mInitRunState.load() == AppState::Stopping) result = 0;
+        goto Exit_Deinit;
     }
 
-    mInitRunState.store(AppState::Started);
-
-    DEBUG_LOGI_SYS(" --->>>>>> All init done. Enter main blocking loop...");
-
-    do {
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-
-        // or not sleep and just do some periodic non-blocking tasks here if needed
-
-    } while(mInitRunState.load() == AppState::Started);
-
-    // this "mIsStopFromSignal" only be set true in signal handler
-    if(!(mIsStopFromSignal.load())) {
-        DEBUG_LOGI_SYS("exiting blocking loop and start deinit...");
-        deinit();
+    // go Started; if a stop was requested during init (state already Stopping),
+    // init() has completed anyway, so tear down right away
+    expected = AppState::Starting;
+    if (!mInitRunState.compare_exchange_strong(expected, AppState::Started)) {
+        DEBUG_LOGW("AppContext stop requested during init, deinit right after init...");
+        goto Exit_Deinit;
     }
 
-    DEBUG_LOGI_SYS("AppContext run() exit");
+    DEBUG_LOGI_SYS(" ------>>>>>>>>>>>> All init done. Enter main blocking loop...");
 
+    while (getIsRunning()) {
+        if (loopCb) {
+            try {
+                loopCb();
+            } catch (...) {
+                DEBUG_LOGE_SYS("AppContext loop callback threw");
+                result = -EIO;
+                break;
+            }
+        } else {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+    }
+
+    // deinit() always runs here on the run() thread, never in a signal handler
+    DEBUG_LOGI_SYS("exiting blocking loop and start deinit...");
+
+    // the unwind paths converge here
+Exit_Deinit:
+    requestStop(result);
+    deinit();
+    restoreSignalHandler();
+    lk.lock();
+    cancelShutdownWatchdog();
+    result = mFailure.load();
+    mRunThreadId.store(std::thread::id{});
+    mInitRunState.store(AppState::Stopped);
+    ++mCompletedRuns;
+    lk.unlock();
+    DEBUG_LOGI_SYS(" <<<<<<<<<<<<------ AppContext run() exit");
     return result;
 }
 
@@ -110,20 +256,47 @@ bool AppContext::getIsRunning() const
     return (mInitRunState.load() == AppState::Started);
 }
 
-void AppContext::stop()
+void AppContext::requestStop(int32_t error)
+{
+    if (error < 0) {
+        int32_t success = 0;
+        mFailure.compare_exchange_strong(success, error);
+    }
+    // Only the caller that starts shutdown may arm the watchdog.
+    AppState expected = mInitRunState.load();
+    while (expected == AppState::Started || expected == AppState::Starting) {
+        if (mInitRunState.compare_exchange_weak(expected, AppState::Stopping)) {
+            armShutdownWatchdog();
+            break;
+        }
+    }
+}
+
+int32_t AppContext::stop()
 {
     DEBUG_LOGI_SYS("AppContext stop() called");
 
-    AppState expected = AppState::Started;
-    if (!mInitRunState.compare_exchange_strong(expected, AppState::Stopping)) {
-        if (expected == AppState::Stopped) {
-            DEBUG_LOGW("AppContext already stopped, skipping stop");
-        } else {
-            DEBUG_LOGW("AppContext stop in progress or starting, skipping stop");
+    uint64_t completed;
+    {
+        std::lock_guard<std::mutex> lk(mConfigMutex);
+        if (mInitRunState.load() == AppState::Stopped) return 0;
+        completed = mCompletedRuns.load();
+        requestStop();
+        if (mRunThreadId.load() == std::this_thread::get_id() || ThreadPoolEnh::onWorkerThread()) {
+            return -EINPROGRESS;
         }
-        return;
     }
-    // state is now Stopping, blocking loop will exit
+
+    // A subsequent run can start before this caller observes Stopped.
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(kShutdownTimeoutS);
+    while (mCompletedRuns.load() == completed) {
+        if (std::chrono::steady_clock::now() >= deadline) {
+            DEBUG_LOGE_SYS("AppContext stop() timeout (%ds)", kShutdownTimeoutS);
+            return -ETIMEDOUT;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return 0;
 }
 
 // internal functions
@@ -132,130 +305,246 @@ int32_t AppContext::init()
 {
     DEBUG_LOGI_SYS("AppContext init begin");
 
-    // state is already Starting (set by run()), no need to check again
+    // user codes
 
-    // app init tasks
+    DEBUG_LOGI_SYS("Process started with pid [%d]", currentProcessId());
+
+    // The command line, read before anything exists: a typo fails here with
+    // nothing to undo, instead of after the pools and the modules are up.
+    std::string moduleName = Module::kNameDefault;
     {
-        // init things in order
+        std::lock_guard<std::mutex> lk(mConfigMutex);
+        for (int i = 1; i < mArgc; ++i) {
+            const std::string& arg = mArgv[i];
+            // a value never starts with '-': "--name --other" lacks one
+            const bool hasValue = (i + 1 < mArgc) && !mArgv[i + 1].empty() && (mArgv[i + 1][0] != '-');
+            if (arg == "--name" && hasValue) {
+                moduleName = mArgv[++i];
+                continue;
+            }
+            DEBUG_LOGE_SYS("unknown or incomplete argument: \"%s\"", arg.c_str());
+            DEBUG_LOGE_SYS("usage: %s [--name <module name>] (default %s)",
+                           mArgv[0].c_str(), Module::kNameDefault);
+            return -1;
+        }
     }
+
+    // One instance per machine, for an application that owns something two
+    // instances cannot share (a fixed port, a serial device): the second one
+    // stops here, before it opens anything. The guard is a name in the
+    // abstract socket namespace: no file to go stale, and the kernel frees it
+    // when the process ends, however it ends. Delete this block and the one in
+    // deinit() when several instances may run.
+#ifdef __linux__
+    if (mInstanceGuardFd < 0) {
+        // follows the leading NUL; use the application's name
+        static constexpr char kGuardName[] = "app_context_reference";
+        sockaddr_un name{};
+        name.sun_family = AF_UNIX;
+        std::memcpy(name.sun_path + 1, kGuardName, sizeof(kGuardName) - 1);
+        const int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+        if (fd < 0 || bind(fd, reinterpret_cast<sockaddr*>(&name),
+                           offsetof(sockaddr_un, sun_path) + sizeof(kGuardName)) != 0) {
+            const int error = errno;
+            if (fd >= 0) close(fd);
+            if (error == EADDRINUSE) {
+                DEBUG_LOGE_SYS("another instance is running on this machine: not starting a second one");
+            } else {
+                DEBUG_LOGE_SYS("cannot take the instance guard: %s", strerror(error));
+            }
+            return -EBUSY;
+        }
+        mInstanceGuardFd = fd;
+    }
+#endif
+
+    // One set of pools per init(), destroyed by deinit()
+    threadPoolForModule = std::make_shared<ThreadPoolEnh>(1);
+
+    // names show up in "top -H" / gdb thread lists (max 7 chars)
+    threadPoolForModule->setName("module");
+
+    const auto cancelled = [this] { return mInitRunState.load() == AppState::Stopping; };
+    const auto fail = [](const char* what) -> int32_t {
+        DEBUG_LOGE_SYS("AppContext init() failed: %s", what);
+        return -EIO;
+    };
+
+    int32_t result = -1;
+
+    // === run module ===
+
+    // The same steps for every module, in dependency order: a module starts
+    // after the ones it calls. In the project this comes from that is the
+    // device controller, then the system controller that commands it, then
+    // the gateway, which takes commands from outside and calls both.
+
+    result = Module::getInstPtr()->setParas(moduleName, Module::kInfoUpdatePeriodMsDefault);
+    if(result != 0) {
+        return fail("Failed to setParas for Module");
+    }
+    result = Module::getInstPtr()->setThreadPoolInst(threadPoolForModule);
+    if(result != 0) {
+        return fail("Failed to setThreadPoolInst for Module");
+    }
+
+    mOwnsModule = true;
+    if (cancelled()) return -ECANCELED;
+    {
+        // run() blocks while it waits for its resource. It runs aside, so that a
+        // stop requested meanwhile can be passed on from here. A module whose
+        // run() returns at once is called directly, without the thread.
+        auto running = std::async(std::launch::async, [] { return Module::getInstPtr()->run(); });
+        while (running.wait_for(std::chrono::milliseconds(50)) != std::future_status::ready) {
+            if (cancelled()) Module::getInstPtr()->cancelRun();
+        }
+        result = running.get();
+    }
+    if (cancelled()) return -ECANCELED;
+    if(result != 0) {
+        return fail("Failed to run Module");
+    }
+
+    // === run the next modules, the same way ===
+
+    // What a module may need on top of the steps above, all of it set while
+    // the module is stopped:
+    // - A callback into the application, for example "may this command be
+    //   dispatched now?", answered with getIsRunning(), or "I am wedged",
+    //   answered with requestStop(error). Such a callback only asks or
+    //   requests: stop() would wait for the very thread that calls it.
+    // - A long check that must not hold up the start runs on a thread of the
+    //   application's own. It reports a failure with requestStop(error);
+    //   deinit() cancels it first and joins it before the module it uses stops.
 
     DEBUG_LOGI_SYS("AppContext init() finished");
 
     return 0;
 }
 
+// A step must not take the others down with it: the stop() that leaves the
+// hardware in a safe state has to run even when an earlier step throws.
 void AppContext::deinit()
 {
     DEBUG_LOGI_SYS("AppContext deinit() begin");
 
-    // state should be Stopping at this point
-    if (mInitRunState.load() != AppState::Stopping) {
-        DEBUG_LOGE_SYS("AppContext deinit() called in unexpected state, just return");
-        return;
-    }
+    const auto quietly = [this](const char* what, auto action) {
+        try {
+            action();
+        } catch (...) {
+            DEBUG_LOGE_SYS("%s failed", what);
+            requestStop(-EIO);
+        }
+    };
+    const auto shutdownPool = [this](const char* what, const std::shared_ptr<ThreadPoolEnh>& pool) {
+        if (pool && !pool->shutdown()) {
+            DEBUG_LOGE_SYS("shutdown of the %s pool refused", what);
+            requestStop(-EIO);
+        }
+    };
 
-    // app deinit tasks
-    {
-        // deinit things in reverse order of init
-    }
+    // The order with several modules, the reverse of init():
+    // 1. Close admission first: stop the module that takes commands from
+    //    outside and shut its pools down, so that nothing new arrives while the
+    //    rest goes down. Then send the final safe-state command through the
+    //    modules that still run.
+    // 2. Stop each producer before the modules it calls. Shut a module's pools
+    //    down right after its stop(): stop() has drained them, shutdown()
+    //    joins the workers.
+    // 3. Only take back the pools handed over by this run.
 
-    mInitRunState.store(AppState::Stopped);
+    if (mOwnsModule) quietly("Module stop()", []{ Module::getInstPtr()->stop(); });
+    shutdownPool("module", threadPoolForModule);
+
+    if (mOwnsModule && Module::getInstPtr()->clearThreadPoolInst() != 0) {
+        DEBUG_LOGE_SYS("Module clearThreadPoolInst() refused");
+        requestStop(-EIO);
+    }
+    mOwnsModule = false;
+
+    // the last references: the pools die here, workers already joined
+    threadPoolForModule.reset();
+
+    // last: the next start may claim what this run held only once it has let go of it
+#ifdef __linux__
+    if (mInstanceGuardFd >= 0) {
+        close(mInstanceGuardFd);
+        mInstanceGuardFd = -1;
+    }
+#endif
 
     DEBUG_LOGI_SYS("AppContext deinit() finished");
 }
 
+// print "entered signal handler + signal name" without stdio/heap
+static void signalHandlerLogEntry(int signo)
+{
+#ifdef _WIN32
+    // Windows console handlers do not run in a true async-signal context
+    fprintf(stderr, "<<<<<<<<<<<<------ signalHandler: signo %d\n", signo);
+#else
+    // all async-signal-safe: sigabbrev_np() is a glibc table lookup (no alloc/lock),
+    // str* are pure memory ops, and write(2) is the only syscall
+    char buf[64];
+    strcpy(buf, "<<<<<<<<<<<<------ signalHandler: SIG");
+    const char* name = sigabbrev_np(signo);
+    strcat(buf, name ? name : "?");
+    strcat(buf, "\n");
+    ssize_t ret = write(STDERR_FILENO, buf, strlen(buf));
+    (void)ret;
+#endif
+}
+
 void signalHandler(int signo)
 {
-    // prevent re-entry
-    static std::atomic<bool> handlingSignal{false};
-    if(handlingSignal.exchange(true)) {
-        // "exchange()": set handlingSignal to true and return the old value atomically
-        // so here is already handling signal
-        // DEBUG_LOGE_SYS("signalHandler: already handling signal, signo: %d", signo);
+    ++activeSignals;
+    signalHandlerLogEntry(signo);
+
+    switch (signo) {
+    // ---- graceful shutdown signals ----
+    // only flip the state to Stopping here (async-signal-safe); the run() thread
+    // executes deinit() in normal context afterwards
+#ifdef _WIN32
+    case SIGBREAK:
+#else
+    case SIGHUP:
+    case SIGQUIT:
+#endif
+    case SIGINT:
+    case SIGTERM: {
+        AppContext::inst().requestStop();
+        --activeSignals;
         return;
     }
 
-    DEBUG_LOGE_SYS(" <<<<<<<<<<<<------ signalHandler: signo: %d", signo);
-
-    auto fut = std::async(std::launch::async, []{
-
-        // restore signal default handler
-        {
-            DEBUG_LOGI_SYS("signalHandler: signal_restore: set signal default handler");
-
-            #ifdef _WIN32
-                signal(SIGHUP, SIG_DFL);
-                signal(SIGINT, SIG_DFL);
-                signal(SIGQUIT, SIG_DFL);
-                signal(SIGILL, SIG_DFL);
-                signal(SIGABRT, SIG_DFL);
-                // signal(SIGKILL, SIG_DFL); SIGKILL cannot be caught or ignored, so no need to set handler for it
-                signal(SIGSEGV, SIG_DFL);
-                signal(SIGFPE, SIG_DFL);
-                signal(SIGTERM, SIG_DFL);
-                signal(SIGPIPE, SIG_DFL);
-                signal(SIGABRT_COMPAT, SIG_DFL);
-                signal(SIGBREAK, SIG_DFL);
-                signal(SIGABRT2, SIG_DFL);
-                // signal(SIGTRAP, SIG_DFL);
-                // signal(SIGIOT, SIG_DFL);
-                // signal(SIGEMT, SIG_DFL);
-                // signal(SIGBUS, SIG_DFL);
-                // signal(SIGSYS, SIG_DFL);
-                // signal(SIGALRM, SIG_DFL);
-
-            #elif __linux__
-                struct sigaction saDefault;
-                memset(&saDefault, 0, sizeof(saDefault));
-                saDefault.sa_handler = SIG_DFL;
-
-                sigaction(SIGHUP, &saDefault, nullptr);
-                sigaction(SIGINT, &saDefault, nullptr);
-                sigaction(SIGQUIT, &saDefault, nullptr);
-                sigaction(SIGILL, &saDefault, nullptr);
-                sigaction(SIGTRAP, &saDefault, nullptr);
-                sigaction(SIGABRT, &saDefault, nullptr);
-                sigaction(SIGBUS, &saDefault, nullptr);
-                // sigaction(SIGKILL, &saDefault, nullptr); SIGKILL cannot be caught or ignored, so no need to set handler for it
-                sigaction(SIGUSR1, &saDefault, nullptr);
-                sigaction(SIGUSR2, &saDefault, nullptr);
-                sigaction(SIGSEGV, &saDefault, nullptr);
-                sigaction(SIGFPE, &saDefault, nullptr);
-                sigaction(SIGALRM, &saDefault, nullptr);
-                sigaction(SIGTERM, &saDefault, nullptr);
-                sigaction(SIGPIPE, &saDefault, nullptr);
-                sigaction(SIGPROF, &saDefault, nullptr);
-                sigaction(SIGPOLL, &saDefault, nullptr);
-                sigaction(SIGSYS, &saDefault, nullptr);
-                sigaction(SIGVTALRM, &saDefault, nullptr);
-
-            #endif
-        }
-
-        // deinit things
-        {
-            if(AppContext::inst().getIsRunning()) {
-                DEBUG_LOGI_SYS("signalHandler: start stop and deinit AppContext");
-                AppContext::inst().mIsStopFromSignal.store(true);
-                AppContext::inst().stop();
-                AppContext::inst().deinit();
-            }
-        }
-    });
-
-    auto wait_ret = fut.wait_for(std::chrono::seconds(10));
-
-    DEBUG_LOGI_SYS("signalHandler: wait_for(10s) returned: %d", static_cast<int>(wait_ret));
-
-    if ( wait_ret == std::future_status::timeout ) {
-        // system("reboot");
-        DEBUG_LOGE_SYS("signalHandler: wait_for timeout, raise signo: SIGTERM", SIGTERM);
-        std::abort(); // to generate core dump for post-mortem analysis, can also use std::terminate() or std::exit()
-    } else {
-        DEBUG_LOGI_SYS("signalHandler: wait_for completed, raise signo: %d", signo);
-        raise(signo);
-        // to enter default handler to let process exit
+    // ---- crash signals (SIGSEGV/SIGILL/SIGBUS/SIGFPE/SIGABRT) ----
+    // backtrace only, then die by the signal below; deinit() must not run here
+    default: {
+        // user codes: print the backtrace here, with calls that are safe in a
+        // signal handler only (no heap, no std::string, no locks)
+        break;
     }
+    }
+
+    // restore the default handler and re-raise to die by the original signal
+    // (crash signals: with core dump)
+#ifdef _WIN32
+    signal(signo, SIG_DFL);
+    raise(signo);
+    _exit(128 + signo); // unreachable in practice, just in case
+#else
+    struct sigaction saDefault;
+    memset(&saDefault, 0, sizeof(saDefault));
+    saDefault.sa_handler = SIG_DFL;
+    sigaction(signo, &saDefault, nullptr);
+    sigset_t unblocked;
+    sigemptyset(&unblocked);
+    sigaddset(&unblocked, signo);
+    sigprocmask(SIG_UNBLOCK, &unblocked, nullptr);
+    raise(signo);
+
+    _exit(128 + signo); // unreachable in practice, just in case
+#endif
 }
 
 void AppContext::setupSignalHandler()
@@ -263,69 +552,48 @@ void AppContext::setupSignalHandler()
     DEBUG_LOGI_SYS("setup signal handler");
 
 #ifdef _WIN32
-
-    signal(SIGHUP, signalHandler);
-    signal(SIGINT, signalHandler);
-    signal(SIGQUIT, signalHandler);
-    signal(SIGILL, signalHandler);
-    signal(SIGABRT, signalHandler);
-    // signal(SIGKILL, signalHandler); SIGKILL cannot be caught or ignored, so no need to set handler for it
-    signal(SIGSEGV, signalHandler);
-    signal(SIGFPE, signalHandler);
-    signal(SIGTERM, signalHandler);
-
-    signal(SIGABRT_COMPAT, signalHandler);
-    signal(SIGBREAK, signalHandler);
-    signal(SIGABRT2, signalHandler);
-    // signal(SIGTRAP, signalHandler);
-    // signal(SIGIOT, signalHandler);
-    // signal(SIGEMT, signalHandler);
-    // signal(SIGBUS, signalHandler);
-    // signal(SIGSYS, signalHandler);
-    // signal(SIGALRM, signalHandler);
-
-    // Ignore SIGPIPE to avoid process exit when writing to a closed socket
-    signal(SIGPIPE, SIG_IGN);
-
-#elif __linux__
-
+    // the CRT knows only this set; there is no SIGHUP/SIGQUIT/SIGPIPE/SIGBUS
+    for (int signo : signals) {
+        auto previous = signal(signo, signalHandler);
+        if (previous == SIG_ERR) {
+            requestStop(-EIO);
+            break;
+        }
+        previousHandlers[installedHandlers++] = previous;
+    }
+#else
     struct sigaction sa;
     memset(&sa, 0, sizeof(sa));
 
-    sigset_t mask;
-    sigemptyset(&mask);
-
-    sa.sa_handler = signalHandler;
-    sa.sa_mask = mask;
+    // Leave SIGTRAP to the debugger and SIGALRM to the shutdown watchdog.
+    // Ignore SIGPIPE to avoid process exit when writing to a closed socket.
+    sigfillset(&sa.sa_mask); // block other signals while the handler runs
     sa.sa_flags = 0;
 
-    sigaction(SIGHUP, &sa, nullptr);
-    sigaction(SIGINT, &sa, nullptr);
-    sigaction(SIGQUIT, &sa, nullptr);
-    sigaction(SIGILL, &sa, nullptr);
-    sigaction(SIGTRAP, &sa, nullptr);
-    sigaction(SIGABRT, &sa, nullptr); // 6
-    sigaction(SIGBUS, &sa, nullptr);
-    // sigaction(SIGKILL, &sa, nullptr); 9 SIGKILL cannot be caught or ignored, so no need to set handler for it
-    sigaction(SIGUSR1, &sa, nullptr);
-    sigaction(SIGUSR2, &sa, nullptr);
-    sigaction(SIGSEGV, &sa, nullptr); // 11
-    sigaction(SIGFPE, &sa, nullptr);
-    sigaction(SIGALRM, &sa, nullptr);
-    sigaction(SIGTERM, &sa, nullptr); // 15
-    sigaction(SIGPROF, &sa, nullptr);
-    sigaction(SIGPOLL, &sa, nullptr);
-    sigaction(SIGSYS, &sa, nullptr);
-    sigaction(SIGVTALRM, &sa, nullptr);
-
-    // Ignore SIGPIPE to avoid process exit when writing to a closed socket
-    struct sigaction saIgnore;
-    memset(&saIgnore, 0, sizeof(saIgnore));
-    saIgnore.sa_handler = SIG_IGN;
-    sigaction(SIGPIPE, &saIgnore, nullptr);
-
+    for (int signo : signals) {
+        sa.sa_handler = (signo == SIGPIPE) ? SIG_IGN : signalHandler;
+        if (sigaction(signo, &sa, &previousHandlers[installedHandlers]) != 0) {
+            requestStop(-errno);
+            break;
+        }
+        ++installedHandlers;
+    }
 #endif
+}
 
+void AppContext::restoreSignalHandler()
+{
+    std::set_terminate(previousTerminate);
+    while (installedHandlers > 0) {
+        const size_t i = --installedHandlers;
+#ifdef _WIN32
+        signal(signals[i], previousHandlers[i]);
+#else
+        sigaction(signals[i], &previousHandlers[i], nullptr);
+#endif
+    }
+    // A handler that won the stop CAS must finish arming before cancellation.
+    while (activeSignals.load() != 0) std::this_thread::yield();
 }
 
 void AppContext::setupTerminateHandle()
@@ -333,7 +601,7 @@ void AppContext::setupTerminateHandle()
     DEBUG_LOGI_SYS("setup terminate handler");
 
     // Set terminate handler to catch unhandled exceptions
-    std::set_terminate([]() {
+    previousTerminate = std::set_terminate([]() {
         try {
             if (std::current_exception()) {
                 // Rethrow the current exception to capture its message
@@ -344,5 +612,9 @@ void AppContext::setupTerminateHandle()
         } catch (...) {
             DEBUG_LOGE_SYS(" <<<<<<<<<<<<------ exception: unknown");
         }
+
+        // [terminate.handler] forbids returning to the caller; abort() also gives
+        // the core dump (our SIGABRT handler prints the backtrace first)
+        std::abort();
     });
 }
