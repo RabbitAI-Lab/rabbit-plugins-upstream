@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/langfuse/skills/langfuse",
+  "repo": "langfuse/skills",
+  "skillId": "langfuse",
+  "branch": "main",
+  "pushedAt": "2026-12-18T11:10:28Z",
+  "contentHash": "245139246c2be02a3c42d13824b80a7f8e91bc038fcbfcee7b7df01e82d75439",
+  "fetchedAt": "2026-12-19T13:20:21.250Z"
+}

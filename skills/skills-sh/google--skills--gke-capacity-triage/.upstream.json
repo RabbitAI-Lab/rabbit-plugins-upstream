@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-capacity-triage",
+  "repo": "google/skills",
+  "skillId": "gke-capacity-triage",
+  "branch": "main",
+  "pushedAt": "2026-12-19T00:10:39Z",
+  "contentHash": "64f8e3ee5881c2ebb9efff7c0cc399a106c301cb22a6e1bff112db177ad0dc79",
+  "fetchedAt": "2026-12-19T13:20:31.848Z"
+}

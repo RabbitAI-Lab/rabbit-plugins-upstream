@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/openclaw/openclaw/healthcheck",
+  "repo": "openclaw/openclaw",
+  "skillId": "healthcheck",
+  "branch": "main",
+  "pushedAt": "2026-12-19T13:18:38Z",
+  "contentHash": "b875a08017828baa7a2ea97a6bab35781422a34d7e97ad0e47a7b18e3404511e",
+  "fetchedAt": "2026-12-19T13:21:21.074Z"
+}
