@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/ai4m-vfx-sdk-setup",
+  "identifier": "NVIDIA/skills/skills/ai4m-vfx-sdk-setup",
+  "repo": "NVIDIA/skills",
+  "path": "skills/ai4m-vfx-sdk-setup",
+  "branch": "main",
+  "pushedAt": "2026-12-19T04:57:20Z",
+  "contentHash": "46867ba4d8d334fad84411b92ff483230e100ee51a3026202c2a3a9106043222",
+  "fetchedAt": "2026-12-19T13:19:47.939Z"
+}

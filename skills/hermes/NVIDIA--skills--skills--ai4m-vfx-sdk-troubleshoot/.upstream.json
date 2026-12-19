@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/ai4m-vfx-sdk-troubleshoot",
+  "identifier": "NVIDIA/skills/skills/ai4m-vfx-sdk-troubleshoot",
+  "repo": "NVIDIA/skills",
+  "path": "skills/ai4m-vfx-sdk-troubleshoot",
+  "branch": "main",
+  "pushedAt": "2026-12-19T04:57:20Z",
+  "contentHash": "285e893f572a6f400781b56b5c2dbdfba18936df5e674679fadcfad04bc5dbba",
+  "fetchedAt": "2026-12-19T13:19:47.940Z"
+}

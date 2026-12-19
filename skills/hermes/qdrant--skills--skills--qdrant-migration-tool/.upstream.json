@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/qdrant/skills/tree/main/skills/qdrant-migration-tool",
+  "identifier": "qdrant/skills/skills/qdrant-migration-tool",
+  "repo": "qdrant/skills",
+  "path": "skills/qdrant-migration-tool",
+  "branch": "main",
+  "pushedAt": "2026-12-18T18:19:52Z",
+  "contentHash": "da6cfec831cedf56479de60bceac9113f0f0897f7a1a0d0ab3e867fff37d9289",
+  "fetchedAt": "2026-12-19T13:19:39.798Z"
+}
