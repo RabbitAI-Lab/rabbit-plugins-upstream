@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/holoscan-app-lifecycle",
+  "identifier": "NVIDIA/skills/skills/holoscan-app-lifecycle",
+  "repo": "NVIDIA/skills",
+  "path": "skills/holoscan-app-lifecycle",
+  "branch": "main",
+  "pushedAt": "2026-12-19T04:57:20Z",
+  "contentHash": "902c2bf154fe3f8ef3b239552d8c670d840cfdf3cd0eff9b3e28efa27e8a0661",
+  "fetchedAt": "2026-12-20T13:29:18.237Z"
+}

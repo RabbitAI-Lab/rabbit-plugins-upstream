@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NousResearch/hermes-agent/tree/main/optional-skills/productivity/google-workspace",
+  "identifier": "official/productivity/google-workspace",
+  "repo": "NousResearch/hermes-agent",
+  "path": "optional-skills/productivity/google-workspace",
+  "branch": "main",
+  "pushedAt": "2026-12-20T12:39:47Z",
+  "contentHash": "125032285bb285218a3e748c45812d1fd12a357359bb4b89df92d94565449151",
+  "fetchedAt": "2026-12-20T13:29:26.786Z"
+}
