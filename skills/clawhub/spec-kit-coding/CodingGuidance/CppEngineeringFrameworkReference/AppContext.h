@@ -3,8 +3,14 @@
 #include <atomic>
 #include <cstdint>
 #include <cassert>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <thread>
+#include <string>
+#include <vector>
 
-// `DEBUG_LOGx` is a function for logging.
+#include "ToolBox/ThreadPool/ThreadPoolEnh.h"
 
 /**
  * @brief The AppState enum defines the lifecycle states of the application context.
@@ -17,44 +23,17 @@ enum class AppState : int {
     Stopping       ///< Stopping and deinitializing (prevents concurrent re-entry)
 };
 
-/* Usage example:
-
-    #include "AppContext.h"
-    #include "ToolBox/Log.h"
-
-    int main([[maybe_unused]] int argc, [[maybe_unused]] char ** argv)
-    {
-        (void)argc;
-        (void)argv;
-
-        DEBUG_LOGI_SYS("main() begin");
-
-        AppContext::inst().setArgcArgv(argc, argv);
-        int32_t ret = AppContext::inst().run(); // blocking
-        if(ret < 0) {
-            DEBUG_LOGE_SYS("AppContext run() failed: %d", ret);
-            return -1;
-        }
-
-        DEBUG_LOGI_SYS("main() end");
-
-        return 0;
-    }
-
-*/
-
 /**
- * @brief The AppContext class manages the overall application context,
- * including initialization, running, and stopping of core components.
+ * @brief Application skeleton: singleton, signal/terminate handling and a
+ * run()/stop() lifecycle. Use "AppContext::inst()" to get the instance.
  *
- * This handle all signals and exceptions.
- * This is a singleton class, use "AppContext::inst()" to get the instance.
+ * TEMPLATE (AppContext): project- and platform-independent. Reuse it by changing
+ * only init(), deinit() and the members those two need (pools, worker threads).
+ * The run thread owns initialization and cleanup. A stop request never joins
+ * the caller from a signal handler or a worker.
  */
 class AppContext {
 public:
-
-    AppContext();
-    ~AppContext();
 
     // Deleted copy/move constructors and assignment operators
     AppContext(const AppContext&) = delete;
@@ -69,15 +48,31 @@ public:
     static AppContext& inst();
 
     /**
-     * @brief Set the argc and argv for initialization
+     * @brief Set the argc and argv: init() reads the options from them, and
+     *  a backtrace library needs argv[0]
      * @param argc Argument count
-     * @param argv Argument vector
+     * @param argv Argument char* array; init() documents the options it
+     *  knows, and an argument it does not know fails run().
+     * @return int32_t 0 on success, negative on error
+     * @note Only settable while stopped; init() reads them under mConfigMutex.
      */
-    void setArgcArgv(int argc, char** argv);
+    int32_t setArgcArgv(int argc, char** argv);
+
+    /**
+     * @brief Set a callback invoked repeatedly in the run() blocking loop.
+     * If not set, the loop defaults to a 100ms sleep per iteration.
+     * @return int32_t 0 on success, negative on error
+     * @note Only settable while stopped: run() keeps this callback for the whole run.
+     * @warning The callback MUST NOT block: it runs on the run() thread, so every
+     *          iteration it spends delays the response to stop() and to signals.
+     */
+    int32_t setLoopCallback(std::function<void()> cb);
 
     /**
      * @brief Run the application context. Blocks until stopped.
      * @return int32_t Return code, negative on error
+     * @note A failed run() needs no stop(): it cleans up and returns to Stopped,
+     *  so run() can be tried again.
      */
     int32_t run();
 
@@ -88,27 +83,61 @@ public:
     bool getIsRunning() const;
 
     /**
-     * @brief Stop the application context
+     * @brief Request shutdown and wait until run() has finished tearing down.
+     * @return 0 when complete, -EINPROGRESS on the run thread or a pool worker,
+     *         -ETIMEDOUT if this run has not stopped in time.
      */
-    void stop();
+    int32_t stop();
+
+    /// One shutdown budget for the whole deinit(), all pool drains included.
+    static constexpr int kShutdownTimeoutS = 60;
 
 private:
 
-    // app vals
+    AppContext();
+    ~AppContext();
+
+    // app vals: what init() creates and deinit() releases
+    // (project specific part: one flag and one set of pools per module)
+
+    // true once this run handed its pools to the module, so that deinit()
+    // stops and takes back only what this run started
+    bool mOwnsModule{false};
+    // the socket whose name says "this application runs on this machine", see init()
+    int mInstanceGuardFd{-1};
+
+    // Worker pools handed to the modules: one set per run()/stop() cycle,
+    // created by init(), destroyed by deinit() after every worker is joined.
+    std::shared_ptr<ThreadPoolEnh> threadPoolForModule = nullptr;
 
 private:
-    // std::recursive_mutex mMutex; no need
+
+    // No mutex: the signal handler CAS-modifies the state, so it must stay
+    // lock-free (see the static_assert in the .cpp).
     std::atomic<AppState> mInitRunState{AppState::Stopped};
-    std::atomic<bool> mIsStopFromSignal{false};
 
-    int mArgc = 0;
-    char** mArgv = nullptr;
+    // Identifies the thread inside run(), so stop() can tell a self-call (from the
+    // loop callback) from a call by another thread. Written by run(), read by stop().
+    std::atomic<std::thread::id> mRunThreadId{};
 
-    int32_t init(); // shall do not blocking things
-    void deinit(); // shall do not blocking things
+    // Guards the pre-run configuration below. Not the lifecycle lock: the
+    // signal handler must stay mutex-free.
+    std::mutex mConfigMutex;
+    int mArgc{0};
+    std::vector<std::string> mArgv;
+    std::atomic<uint64_t> mCompletedRuns{0};
+    std::atomic<int32_t> mFailure{0};
 
-    friend void signalHandler(int signo);
+    // invoked repeatedly in the run() blocking loop; nullptr = default 100ms sleep
+    std::function<void()> mLoopCallback{nullptr};
+
+    int32_t init();
+    void deinit();    // also handles partial initialization
+
+    void requestStop(int32_t error = 0);
     void setupSignalHandler();
+    void restoreSignalHandler();
+    friend void signalHandler(int signo);
 
     void setupTerminateHandle();
 };

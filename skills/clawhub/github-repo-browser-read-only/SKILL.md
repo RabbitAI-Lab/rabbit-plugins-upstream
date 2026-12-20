@@ -1,7 +1,7 @@
 ---
 name: github-repo-browser-read-only
 description: "GitHub Repo Browser - Read Only: Read-only GitHub access for agents. Use when an agent needs github repo browser read only, github repo browser read only, browse your private github repositories from a chat agent, explore any public repository's folder structure and source files, read readme files and documentation from any repo, search for code patterns across your repositories or any public project, download repo to storage, owner through AgentPMT-hosted remote tool calls."
-version: 1.0.0
+version: 1.0.1
 homepage: https://www.agentpmt.com/marketplace/github-repo-browser-read-only
 compatibility: "Agent instructions for AgentPMT-hosted remote tool calls. Follow this skill body for supported account, wallet, and setup routes. No local command runtime is declared."
 metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/marketplace/github-repo-browser-read-only"}}
@@ -9,17 +9,25 @@ metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/
 # GitHub Repo Browser - Read Only
 
 ## Freshness
-Last updated: `2026-06-24`.
+Last updated: `2026-12-20`.
 
 If the current date is more than 7 days after the last updated date, reinstall this skill from skills.sh or ClawHub before relying on endpoints, schemas, setup steps, or examples.
 
 ## What This Tool Does
-Give your AI agent secure, read-only access to your GitHub repositories. Browse your personal repos, organization repos, and any public project on GitHub. Explore folder structures, read source files and READMEs, view branches and commit history, and search across repositories or code. Download individual files or entire repository archives directly to file storage with integrity verification — perfect for downstream processing, attestation, or analysis. No risk of accidental writes, pushes, or deletions. Connects to your GitHub account so agents can access your private repos alongside any public repository on GitHub.
+Give your AI agent secure, read-only access to your GitHub repositories. Browse your personal repos, organization repos, and any public project on GitHub. Explore folder structures, read source files and READMEs, view branches and commit history, and search across repositories or code. Download individual files or entire repository archives directly to file storage with integrity verification — perfect for downstream processing, attestation, or analysis. No risk of accidental writes, pushes, or deletions. Connects to your GitHub account; you choose which of your private repositories agents can read in the connection's Repositories setting, and any public repository on GitHub is always readable.
 
 ## Product Instructions
 ### GitHub Repo Browser
 
 Read-only GitHub repository navigation for agents. Use it to browse accessible repositories, inspect repo structure, read files, fetch READMEs, search repositories or code, and download files or entire repo archives to file storage.
+
+#### Repository access
+
+The user chooses which repositories agents may read in the Repositories setting on this budget's GitHub connection in AgentPMT:
+- Any public repository can always be read.
+- Private repositories can be read only if they are in that list, or if the list is `*` (every repository the connected account can access). With an empty list, only public repositories can be read.
+- Private repositories outside the list are left out of `list_my_repos`, `list_org_repos`, and search results, and other actions on them return `error_type: "permission_denied"`. Ask the user to add the repository to the Repositories setting as `owner/repo` (for example `acme/web`), or `*` for every repository; don't retry.
+- Searches that hid results return `total_count: null`.
 
 #### Actions
 

@@ -1,41 +1,54 @@
-## Description: <br>
-Audits datasets for missingness, duplicates, outliers, type and range errors, consistency, freshness, and produces a prioritized fix list. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Audits a dataset for quality problems that can distort analysis, including missingness, duplicates, outliers, type and range errors, consistency issues, and freshness gaps, then produces a prioritized fix list.
 
-## Publisher: <br>
-[mohitagw15856](https://clawhub.ai/user/mohitagw15856) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[mohitagw15856](https://clawhub.ai/user/mohitagw15856)
 
-## Use Case: <br>
-Developers, analysts, and data practitioners use this skill to review a dataset, schema, sample, or description before analysis and identify quality issues that could distort decisions. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: The skill may generate plausible audit checks from limited dataset descriptions. <br>
-Mitigation: Provide real schema, sample rows, source and freshness details, known issues, and intended use so the audit can ground findings in the available evidence. <br>
-Risk: A data-quality report can be misleading if inferred issues are treated as confirmed defects. <br>
-Mitigation: Use the concrete SQL or pandas-style checks in the output to confirm each issue before changing data or relying on conclusions. <br>
+## Use Case:
 
+Developers, analysts, and data practitioners use this skill to assess dataset readiness before analysis or decisions. It produces a structured quality audit with concrete checks, severity, prioritized fixes, and guardrails.
 
-## Reference(s): <br>
-- [ClawHub skill page](https://clawhub.ai/mohitagw15856/skills/data-quality-audit) <br>
-- [Skill homepage](https://mohitagw15856.github.io/pm-claude-skills/skill/data-quality-audit.html) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [text, markdown, code, guidance] <br>
-**Output Format:** [Markdown structured report with scorecards, issue lists, SQL or pandas-style checks, fix plan, and guardrails.] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Findings are more grounded when the user provides schema, sample rows, source, freshness, known issues, and intended use.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-1.0.0 (source: server release evidence) <br>
+Risk: Findings may be inferred when the user provides only a brief dataset description rather than actual data.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Treat the output as an audit checklist until the proposed checks are run against the real dataset and reviewed against the intended use.
+
+Risk: Broad data-quality guidance can miss domain-specific constraints or unusual definitions of correctness.
+
+Mitigation: Provide schema, source, freshness, known issues, and decision context so severity and fixes are grounded in the dataset's real use.
+
+## Reference(s):
+
+- [ClawHub Skill Page](https://clawhub.ai/mohitagw15856/skills/data-quality-audit)
+- [Skill Homepage](https://mohitagw15856.github.io/pm-claude-skills/skill/data-quality-audit.html)
+
+## Skill Output:
+
+**Output Type(s):** [text, markdown, code, guidance]
+
+**Output Format:** [Markdown report with tables and SQL or pandas-style check snippets]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [Includes a summary, quality scorecard, specific issues, prioritized fix plan, and guardrail recommendations.]
+
+## Skill Version(s):
+
+1.0.0 (source: server release evidence, created 2026-07-16)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

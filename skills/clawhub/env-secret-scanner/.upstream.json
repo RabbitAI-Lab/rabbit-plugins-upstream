@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/env-secret-scanner",
+  "slug": "env-secret-scanner",
+  "ownerHandle": null,
+  "version": "1.0.4",
+  "updatedAt": 1797713052518,
+  "contentHash": "e86232fd952cd2f8ed39d7f6c2a85cb0efc3ba4d824504e8b4e2b6be2fc0a349",
+  "fetchedAt": "2026-12-20T13:30:33.241Z"
+}

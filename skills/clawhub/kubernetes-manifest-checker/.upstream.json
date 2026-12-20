@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/kubernetes-manifest-checker",
+  "slug": "kubernetes-manifest-checker",
+  "ownerHandle": null,
+  "version": "1.0.4",
+  "updatedAt": 1797733768704,
+  "contentHash": "3624c6d479bafbf669c844b18c63a78d015b1141defd422eb8e9dece606f8b67",
+  "fetchedAt": "2026-12-20T13:30:19.065Z"
+}

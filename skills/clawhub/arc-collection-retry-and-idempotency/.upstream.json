@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/arc-collection-retry-and-idempotency",
+  "slug": "arc-collection-retry-and-idempotency",
+  "ownerHandle": null,
+  "version": "0.1.8",
+  "updatedAt": 1797653553891,
+  "contentHash": "67695986225c0a280fe0623ceb4727c9bc237bab64b2137434a4ceb2dd0c1a50",
+  "fetchedAt": "2026-12-20T13:32:06.384Z"
+}

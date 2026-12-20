@@ -1,0 +1,275 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Diagram Generator automatic input",
+  "type": "object",
+  "required": ["title", "nodes", "edges"],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_.-]+$"
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "minItems": 1
+    }
+  },
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "language": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string"
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "role": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "responsibility": {
+            "type": "string"
+          },
+          "technology": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "voice",
+              "cloud",
+              "tools",
+              "map",
+              "image",
+              "navigation",
+              "server",
+              "adapter"
+            ]
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "from", "to"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "from": {
+            "$ref": "#/$defs/id"
+          },
+          "to": {
+            "$ref": "#/$defs/id"
+          },
+          "kind": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "contains"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "role": {
+            "type": "string"
+          },
+          "contains": {
+            "$ref": "#/$defs/ids"
+          }
+        }
+      }
+    },
+    "flows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "path"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "label": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "path": {
+            "$ref": "#/$defs/ids",
+            "minItems": 2
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title", "bullets"],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "layout": {
+      "type": "object",
+      "properties": {
+        "direction": {
+          "enum": ["LR", "TB"],
+          "type": "string"
+        },
+        "gap": {
+          "type": "integer",
+          "minimum": 60
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "items": {
+              "type": ["string", "null"],
+              "pattern": "^[a-zA-Z0-9_.-]+$"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "constraints": {
+      "type": "object",
+      "properties": {
+        "sameRank": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ids"
+          }
+        },
+        "forbiddenEdges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ids",
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "requiredVia": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "via"],
+            "properties": {
+              "from": {
+                "$ref": "#/$defs/id"
+              },
+              "to": {
+                "$ref": "#/$defs/id"
+              },
+              "via": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "lens": {
+      "type": "string",
+      "enum": [
+        "system",
+        "implementation",
+        "infrastructure",
+        "trust",
+        "data movement",
+        "data-movement",
+        "deployment",
+        "process"
+      ]
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["create", "revise"]
+    },
+    "edit_scope": {
+      "type": ["string", "null"]
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "canvas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "complexity": {
+          "type": "string"
+        },
+        "viewBox": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}
