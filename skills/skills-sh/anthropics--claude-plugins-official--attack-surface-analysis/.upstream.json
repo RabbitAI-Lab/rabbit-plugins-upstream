@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/anthropics/claude-plugins-official/attack-surface-analysis",
+  "repo": "anthropics/claude-plugins-official",
+  "skillId": "attack-surface-analysis",
+  "branch": "main",
+  "pushedAt": "2026-12-18T20:29:09Z",
+  "contentHash": "6fa1f55068fc6ff70f2f6ce2d3d621ff62ae2557bdd1e9f6cb8013beb9e9b223",
+  "fetchedAt": "2026-12-20T13:30:03.161Z"
+}

@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/convex/agent-skills/convex-auth",
+  "repo": "convex/agent-skills",
+  "skillId": "convex-auth",
+  "branch": "main",
+  "pushedAt": "2026-12-16T21:37:24Z",
+  "contentHash": "a1487261eb7fb0ef176bcec85a3aa98d4ea5db7a7c55dab8e1bba287a2d15472",
+  "fetchedAt": "2026-12-20T13:29:27.113Z"
+}

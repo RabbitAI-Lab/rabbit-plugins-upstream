@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/elevenlabs/skills/voice-changer",
+  "repo": "elevenlabs/skills",
+  "skillId": "voice-changer",
+  "branch": "main",
+  "pushedAt": "2026-12-15T20:30:20Z",
+  "contentHash": "6ad454c6b886691097dcaaafbc5b6ac76be26d69825d33827798b30e8edcb713",
+  "fetchedAt": "2026-12-20T13:29:40.577Z"
+}
