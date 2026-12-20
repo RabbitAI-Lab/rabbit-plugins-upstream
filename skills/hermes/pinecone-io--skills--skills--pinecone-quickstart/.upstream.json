@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/pinecone-io/skills/tree/main/skills/pinecone-quickstart",
+  "identifier": "pinecone-io/skills/skills/pinecone-quickstart",
+  "repo": "pinecone-io/skills",
+  "path": "skills/pinecone-quickstart",
+  "branch": "main",
+  "pushedAt": "2026-12-18T16:59:22Z",
+  "contentHash": "794ce7adbf5f1003c41f407a242825d09a8952028ef98fac7f22732d514a8fc3",
+  "fetchedAt": "2026-12-20T13:29:11.110Z"
+}

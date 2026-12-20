@@ -1,19 +1,22 @@
 ---
 name: omniverse-cad-to-simready
-description: "Coordinate the end-to-end CAD/source-asset to SimReady workflow. Use for broad requests such as CAD to SimReady, source asset to simulation-ready USD, or prop packaging that require conversion, material/physics assignment, SimReady conformance, validation, and optional package creation; deploy or verify Content Agents services first when property assignment is enabled; route single-stage work through nested references."
-version: "0.1.0"
+description: "Open this SKILL.md first for CAD-to-SimReady workflows and single-stage requests, including Physics-only requests to add physics to an existing USD while preserving its materials. Route conversion, material assignment, conformance, validation and packaging to the matching reference. Delegate Material, Physics and optional Texture to upstream v0.6 agentic skills. Native Windows supports conversion only. Do not select this skill for viewer-only requests such as building a browser or desktop RTX USD viewer for SimReady assets."
+version: "0.3.0"
 license: Apache-2.0
 tools:
   - Read
   - Shell
+allowed-tools: Read Write Bash WebFetch Env
+permissions: [env, file_read, file_write, network, shell]
 compatibility: >
-  Orchestrator skill. Managed Content Agents deployment requires NVIDIA_API_KEY
-  (build.nvidia.com), Docker + NVIDIA Container Toolkit + GPU, Python 3.12, and
-  an upstream checkout of nvidia-omniverse/content-agents on branch
-  main. Reused/provided endpoints may instead use explicit endpoint and
-  usage-token environment variables. Linux/macOS only.
+  Documentation-driven orchestrator. Agentic Material/Physics/Texture use Content Agents
+  v0.6.2 on Linux/WSL2 with Python 3.12, uv, an authenticated Codex or Claude
+  runner, Node.js/npm, a material library and the upstream rendering/simulation
+  prerequisites. Final rendering uses upstream usd-cli; no Content Agents
+  service-container deployment is part of this workflow.
 metadata:
   author: Omniverse
+  version: "0.3.0"
   tags:
     - physical-ai
     - simready
@@ -29,262 +32,174 @@ metadata:
 
 ## When to Use
 
-Use this workflow skill when the user wants an end-to-end pipeline from a
-source asset to a SimReady asset or package. This skill coordinates existing
-conversion, authoring, validation, conformance, rendering, and packaging
-references directly. Do not replace the workflow with a single monolithic
-runner command.
+Coordinate conversion, authoring, validation, conformance, rendering and packaging from a source asset to a SimReady asset or package.
 
-This skill is documentation-driven and does not ship `scripts/run.py`. It
-should not depend on a repository checkout. When a stage needs deterministic
-execution, run the portable script from that stage reference's installed
-directory. `Shell` is declared because this workflow invokes installed stage
-reference scripts directly; it still must not grow a monolithic runner.
+This documentation-driven skill ships no `scripts/run.py` and needs no hub checkout.
+`Shell` runs installed stage references; upstream dependencies may need pinned checkouts.
+
+## When Not to Use
+
+For requests outside the workflow and its individual stages, run
+no preflight or conversion. Viewer-only examples include a browser or
+desktop RTX USD viewer, even for already-SimReady assets (route to
+`omniverse-realtime-viewer`); camera controls, object picking, a stage tree or
+render-settings UI; USD browsing or authoring with no SimReady goal.
+
+Upstream Content Agents: https://github.com/nvidia-omniverse/content-agents/tree/v0.6.2
 
 ## Prerequisites
 
-- Prefer running the `preflight` reference first for deterministic setup. It
-  installs or verifies local upstream checkouts, writes a
-  `cad-to-simready-preflight.json` manifest, and exports
-  `PHYSICAL_AI_PREFLIGHT_MANIFEST` plus `PHYSICAL_AI_REQUIRE_PREFLIGHT=1` for
-  downstream references.
-- Python 3.12 and `uv` (per repo `README.md`).
-- NVIDIA_API_KEY from `https://build.nvidia.com` when local Content Agents
-  deployment will run. Already-running endpoints may instead use explicit
-  endpoint variables plus usage tokens such as `NGC_API_KEY`, `NVCF_API_KEY`,
-  or `CONTENT_AGENTS_*_TOKEN`.
-- Docker, NVIDIA Container Toolkit, and an NVIDIA GPU for Content Agents and
-  OVRTX stages.
-- Local upstream checkouts under
+- Python 3.12 and `uv` for the local stage references.
+- Local `preflight` for conversion/validation dependencies and its exported
+  `PHYSICAL_AI_PREFLIGHT_MANIFEST` with `PHYSICAL_AI_REQUIRE_PREFLIGHT=1`.
+- Local conversion/validation needs no OAuth token or API key; CAD 0.4 adds no new credentials.
+- Agentic Material/Physics/Texture assignment requires an authenticated Codex or Claude runner and
+  the pinned Content Agents v0.6.2 setup in `references/content-agents/agentic.md`.
+  The manifest certifies tooling only; upstream domain readiness gates remain required before execution.
+- Resolve upstream clones under
   `${PHYSICAL_AI_SKILL_HUB_UPSTREAM_ROOT:-$HOME/.physical-ai-skill-hub/upstreams}`
-  when a downstream stage needs upstream scripts or specs.
-
-## Minimum Viable Scope
-
-Conversion-only is a valid workflow request. When the user asks only to convert
-or smoke-test source asset conversion, set `property_assignment_intent=skip`,
-do not deploy Content Agents, run `convert-to-usd`, then run
-`validate-usd-minimum` on the generated USD if conversion succeeds.
-
-Do not imply that `uv sync` installs every source converter runtime. URDF,
-MuJoCo/MJCF, and the repo Python dependencies are handled by the project
-environment, but NVIDIA-backed source conversion requires an installed and
-validated `NVIDIA-Omniverse/usd-convert-cad` checkout. If that runtime is
-missing or does not support the source, preserve the blocked conversion report
-and its `install_hint` instead of attempting an unrequested local build or
-substituting another converter.
+  with per-upstream overrides; do not scan broad developer workspaces.
 
 ## First Action
 
-For any broad CAD/source-asset to SimReady request, assume
+Check the host and requested scope before preflight or any other stage.
+A request to convert an asset to SimReady requires the full workflow. On native Windows, proceed only for an explicit conversion-only request. For a broader request, stop before preflight and direct the user to Linux or WSL2.
+For Windows conversion-only, set `property_assignment_intent=skip`, use only `convert-to-usd` with `usd-convert-cad` or `usd-convert-asset`, then return the USD and conversion report. Do not run validation, including `validate-usd-minimum`, assignment, conformance, rendering or packaging.
+For Physics-only work on an existing USD, follow `references/workflow.md` and the Physics handoff. Skip conversion and Material.
+
+For any broad CAD/source-asset to SimReady request on a supported host, assume
 `property_assignment_intent=run` unless the user explicitly asks for
 conversion-only, validation-only, or no material/physics assignment.
+Use `property_assignment_mode=agentic`: delegate Material, Physics and requested
+Texture to their upstream domain skills; final rendering uses upstream usd-cli.
+Read `references/content-agents/README.md` and its mode-specific setup before
+assignment. Do not invoke the upstream composed CAD-to-SimReady workflow.
 
-Before invoking converter, validation, Content Agents, OVRTX, packaging, or FET
-helper scripts, run the `preflight` reference or verify an existing
-`PHYSICAL_AI_PREFLIGHT_MANIFEST`. Treat preflight as the mandatory dependency
-bootstrap step, not as workflow routing. If the user explicitly asks not to
-deploy services or asks for conversion-only/validation-only, use
-`--skip-content-agents`.
-When `PHYSICAL_AI_REQUIRE_PREFLIGHT=1` is set and a required component is not
-ready in the manifest, downstream references must block with the preflight
-guardrail instead of rediscovering upstreams or services directly.
+Run local `preflight` for the selected local stages and `content-agents` tooling when assignment, Texture or
+requested/profile-required rendering is needed. Preflight checks the existing environment by default.
+Prepare the selected upstream runner, palette and renderer; check the Physics runtime with `--no-install-missing` and install it only after explicit user approval.
+Use `--skip-content-agents` only when assignment, Texture and rendering are all out of scope.
 
-When `property_assignment_intent=run`, the first operational action after
-confirming the source path and resolving intent is to verify or deploy Content
-Agents services. Do this before asset-context inspection, converter dependency
-checks, conversion, validation, conformance, rendering, packaging, or upstream
-source builds.
+If runner authentication or a domain readiness gate fails, stop assignment once
+the pinned tools are prepared; mark Material, Physics and requested Texture
+`blocked` with the readiness evidence and never report them as completed.
+Context research and agentic assignment can send asset names, metadata or
+renders to external search and LLM services; say so first, and skip both when
+the user marks the source confidential or opts out.
 
-Use healthy existing endpoints when available. If OVRTX, Material, or Physics
-endpoints are missing or unhealthy, run `deploy-content-agents`
-first and do not continue until the shared standalone OVRTX renderer plus
-independent Material and Physics service containers are healthy and exported
-through `CONTENT_AGENTS_*_BASE_URL`. Deploy the Texture Agent too when texture
-generation is requested.
-
-If required deployment authentication is missing, ask the user for
-`NVIDIA_API_KEY` and wait. If a provided endpoint requires usage auth, ask for
-the appropriate usage token instead. If deployment cannot produce healthy
-services, report Content Agents readiness as blocked instead of proceeding to
-conversion.
+Treat Gaussian splat requests as conversion-only unless SimReady is explicit and separate simulation geometry exists.
+For conversion-only requests on Linux/WSL2, set `property_assignment_intent=skip`, run `convert-to-usd`, then `validate-usd-minimum`.
+For validation-only requests, validate without conversion.
 
 ## Instructions
 
-1. Confirm the source asset path exists, resolve `output_root`, and classify
-   the request as end-to-end, conversion-only, validation-only, or packaging.
-2. Resolve `property_assignment_intent` before running any asset inspection,
-   converter probe, conversion, validation, conformance, rendering, or
-   packaging step.
-3. Run `preflight` for the selected workflow targets, unless a ready
-   `PHYSICAL_AI_PREFLIGHT_MANIFEST` is already configured. Source the generated
-   env file before running downstream scripts. Treat preflight as dependency
-   setup only: it may use a provided `--source-asset`, `--source-format`, or
-   `--conversion-tools` value to scope dependency checks, but `convert-to-usd`
-   and the upstream converter references still decide actual conversion support.
-4. Verify or deploy Content Agents services first when
-   `property_assignment_intent=run`; block on missing authentication or
-   unhealthy services instead of continuing.
-5. Read `references/workflow.md` and `references/commands.md`, then run only
-   the stage references needed for the current request.
-6. Run `identify-asset-context` on the original source asset when web search is
-   available or property assignment will run.
-7. Route the source through `convert-to-usd`, or skip conversion for existing
-   USD input and treat the source path as the current USD path.
-8. Run `validate-usd-minimum` before expensive downstream work. Treat this as a
-   viability gate only: record unit/profile issues such as `metersPerUnit !=
-   1.0`, but do not run `simready-conform-profile`, FET001, or any other FET
-   repair before Content Agents assignment when property assignment will run.
-9. Run Content Agents material, physics, and optional texture assignment on the
-   converted/minimum-valid USD when requested or required.
-10. Run `simready-conform-profile` on the latest simulation USD path after
-   property assignment and preserve every selected FET repair report.
-11. Run validation gates in order: `omni-asset-validate`,
-   `omni-asset-validate-geometry`, `omni-asset-validate-physics`, and
-   `simready-validate`.
-12. Rerun `simready-conform-profile` when `simready-validate` reports a
-    repairable requirement, then rerun profile validation on the newest authored
-    USD.
-13. Run `ovrtx-render-service` when preview, thumbnail, or inspection images
-    are requested. When package outputs are requested, run
-    `assemble-package-source` next to create the clean `deliverable/` package
-    source from the final USD and thumbnail, then run `nv-core-package-sample`
-    and `nv-core-package-sample-validation` on that deliverable folder only.
-14. Emit the consolidated workflow report with the final USD path, all stage
-    reports, validation findings, rerun reasons, and next work.
-
-Use the `simready-conform-profile` reference only after property assignment
-when `property_assignment_intent=run`. It routes feature repair to upstream
-SimReady Foundation FET skills such
-as `simready-foundation-conform-fet-000-core`,
-`simready-foundation-conform-fet-001-minimal`,
-`simready-foundation-conform-fet-004-simulate-multi-body-physics`, and
-`simready-foundation-conform-fet-005-simulate-grasp-physics` from branch
-`main`.
-
-If `simready-validate` reports a repairable requirement after the first
-conformance pass, feed the structured requirement IDs back into
-the `simready-conform-profile` reference before writing the final result. In
-particular, `GSP.001` is owned by upstream
-`simready-foundation-conform-fet-005-simulate-grasp-physics`; run that skill when a
-vision-capable agent can inspect visual evidence or explicit grasp points were
-provided, otherwise record the FET005 step as blocked by missing vision/points
-instead of treating it as an optional preview task.
-For `RB.MB.001`, route the failure to
-upstream `simready-foundation-conform-fet-004-simulate-multi-body-physics`. Do not assume
-multiple visual prims are multiple rigid bodies; inspect
-`UsdPhysics.RigidBodyAPI` applications. When the Physics Agent report shows
-composed topology optimization or the USD has existing component colliders/part
-roots and the profile validator reports FET004/RB.MB.001, FET004 should promote
-those existing components into rigid bodies without creating geometry. Do not
-mark the gate not applicable until after confirming there are fewer than two
-reusable body candidates.
+1. Confirm source path and output root. Apply only steps in scope, subject to the host limits above.
+   In mixed folders, label USD matching a successful sibling conversion report's output path as prior conversion output.
+   List other inputs separately and ask which to use before reuse or conversion.
+2. Resolve property assignment intent and mode before selecting readiness work.
+3. Run local preflight. If dependencies are missing, report them and ask before rerunning with `--install`. Source the env file once preflight is ready.
+   It may use a provided `--source-asset`, `--source-format`, or `--conversion-tools` value to scope dependencies.
+   `convert-to-usd` and the upstream converter references still decide actual conversion support.
+   Keep upstream agentic and local converter/validator virtual environments separate.
+4. Read `references/workflow.md` and `references/commands.md`. Prepare only the
+   selected assignment mode; preserve its readiness reports and blockers.
+5. Run `identify-asset-context` on the original source when web search is available or property assignment will run.
+   Pass guidance as evidence to Material/Physics, preserving uncertainty.
+6. Route through `convert-to-usd`, or use existing USD input directly.
+7. Run `validate-usd-minimum` as the pre-assignment viability gate. Record
+   repairable unit/profile findings, but do not run `simready-conform-profile`,
+   FET001, or any other FET repair before Content Agents assignment when
+   property assignment will run.
+8. When both stages are requested, follow `content-agents` in order, Material then Physics, using the accepted
+   durable USD from each skill. Preserve existing looks unless replacement is requested.
+   Retain binding, visual, behavior and simulation evidence. Use the agentic Texture reference only
+   when requested; retain its published asset separately from simulation USD.
+9. Run local `simready-conform-profile` on the latest accepted simulation USD
+   after assignment and preserve every selected FET repair report.
+10. Run `omni-asset-validate`, `omni-asset-validate-geometry`,
+    `omni-asset-validate-physics`, and `simready-validate` in order.
+11. Repair through local `simready-conform-profile` and rerun all four gates on the newest authored USD.
+    Allow at most two cycles per distinct requirement code (such as UN.007), counting it once per cycle across gates.
+    Stop earlier if a cycle changes nothing or repeats a finding.
+12. For requested renders, packages or profile-required `SR.002`, run `render-usd`
+    (upstream usd-cli) on the final conformed USD: (1) run `usd-cli
+    render-probe --require-engine ovrtx`; if OVRTX is unavailable, stop and
+    report the render `blocked` (OVRTX unavailable), as a local preview is never
+    final evidence; (2) render and wait for completion; (3) confirm a non-empty
+    PNG; (4) open and inspect it; (5) hand it to `assemble-package-source` as the
+    thumbnail. Domain evidence images do not replace this render.
+13. For packages or profile-required layout/thumbnail artifacts, run
+    `assemble-package-source` to create `deliverable/<asset>/simready_usd/`.
+    Rerun all four gates on `root_usd_path` with the same profile/version
+    after required artifacts exist. Package only the report's `deliverable_root`
+    with the two `nv-core-package-sample*` references. Record `--thumbnail-review visible`
+    only after inspecting every subject. Otherwise stop. Keep reports under `pipeline/`.
+    Never pass `--overwrite` while an input lives inside the existing `deliverable/`.
+14. Confirm in order: pinned tools prepared; conversion accepted; assignment
+    accepted or `blocked` with evidence; conformance and the four validation
+    gates run on the newest USD. Then emit the consolidated report with assignment
+    mode, upstream revision, native evidence, accepted paths, findings and next work.
 
 ## Output Format
 
-Emit a consolidated workflow report in Markdown, and include JSON when the
-workflow writes structured artifacts. The report must include:
-
-- Overall status: `passed`, `blocked`, `failed`, or `needs_rerun`.
-- Request summary: source asset path, detected source format, output root,
-  selected SimReady profile/version, and property assignment intent.
-- Ordered stage results: stage reference, input artifact, output USD or USDZ
-  path, report path, status, blocker reason, and rerun reason when applicable.
-- Content Agents readiness and property assignment results with service URLs,
-  tokens, and credentials redacted.
-- Conformance and validation findings grouped by gate, requirement ID, selected
-  FET repair reference, repair-loop attempt, and final disposition.
-- Final artifacts: final reported USD path, render preview path when requested,
-  package root and package validation report when packaging ran, Markdown report
-  path, JSON report path when present, and recommended next work.
+Emit consolidated Markdown and JSON reports on every run, including blocked runs. Report overall status as `passed`,
+`blocked`, `failed`, or `needs_rerun`. See `references/workflow.md` for the
+required Markdown and JSON report fields. Every run, including a blocked one,
+ends with the final USD path (or `none` and the reason), a per-stage status
+table, the overall status and the report JSON path. Agentic assignment needs no
+REST endpoint or deployment key; their absence is not a blocker.
 
 ## Detailed References
 
 Read only the references needed for the current request:
 
-- `references/preflight/README.md`: deterministic local setup, manifest/env
-  contract, Linux and Windows wrappers, Content Agents deployment opt-out, and
-  guardrail behavior.
-- `references/workflow.md`: inputs, source routing, detailed workflow,
-  validation policy, output report fields, approval points, and next steps.
-- `references/commands.md`: concrete portable script command patterns for each
-  stage.
-- `references/assemble-package-source/README.md`: two-zone package source
-  assembly, canonical root USD naming, thumbnail placement, and self-contained
-  deliverable checks.
+- `references/content-agents/README.md`: agentic Material/Physics/Texture contracts.
+- `references/identify-asset-context/README.md`: asset context research.
+- `references/preflight/README.md`: local setup, manifest/env and tooling checks.
+- `references/workflow.md`: inputs, routing, validation policy and report fields.
+- `references/commands.md`: concrete portable script command patterns.
+- `references/assemble-package-source/README.md`: package source and deliverable checks.
+- `references/troubleshooting.md`: symptom/cause/fix table and FET repair routing.
+- `references/publishing-layout.md`: frontmatter notes and file-tree rationale.
 
 ## Publishing Layout Notes
 
-Use `skills/omniverse-cad-to-simready/` as the source of truth for this product
-repo's skill. The `.agents/skills` symlink is a compatibility alias for local
-agentskills.io-style discovery, and `.codex/skills` and `.claude/skills` are
-agent-specific compatibility aliases.
-
-Frontmatter keeps `version` and `tools` at top level for agentskills.io runtime
-compatibility. NVCARPS discoverability fields live under `metadata`.
-
-The nested `references/` tree is intentional. It keeps one public catalog skill
-while retaining script-bearing atomic stage references, upstream handoff notes,
-and router documentation under the workflow. Do not flatten those references or
-promote nested README references to sibling `SKILL.md` files unless the repo's
-publishing model changes.
+`skills/omniverse-cad-to-simready/` is the source of truth. The `.agents/skills` symlink is a compatibility alias and the nested `references/` tree is intentional. See `references/publishing-layout.md`.
 
 ## Limitations
 
-- This workflow coordinates existing conversion, property assignment,
-  conformance, validation, rendering, and packaging skills; it does not replace
-  them with a single monolithic runner command.
-- Stop at the first failing deployment, conversion, property-assignment, or
-  conformance authoring gate unless the user explicitly asks for best-effort
-  continuation.
-- Upstream `simready-foundation-conform-fet-005-simulate-grasp-physics` needs visual
-  review or explicit grasp points before it can author a meaningful grasp
-  vector.
+- Coordinates existing stages; no monolithic runner.
 
 ## Troubleshooting
 
-| Symptom | Cause | Fix |
-|---------|-------|-----|
-| Downstream reference reports that cad-to-simready preflight has not prepared a component | `PHYSICAL_AI_REQUIRE_PREFLIGHT=1` is set, but the manifest is missing or the required runtime/service is not `ready` | Run `preflight/scripts/preflight.py`, source the generated env file, or explicitly disable service deployment with `--skip-content-agents` only when Content Agents are out of scope. |
-| Workflow stops on `GSP.001` and reports the failure as unclassified | Visual evidence or explicit grasp points were not provided to FET005 | Run upstream `simready-foundation-conform-fet-005-simulate-grasp-physics` only after a vision-capable agent has reviewed the asset, or pass explicit grasp points. Otherwise report the FET005 step as `blocked`, not failed. |
-| Validation fails after a meaningful USD artifact already exists | Workflow stopped at the first validation finding | Continue remaining diagnostic gates and mark the result `needs_rerun`. Do not stop at validation findings once a USD artifact has been produced. |
-| Property-assignment stage fails with a missing service endpoint | Content Agents service was not deployed before conversion | Run `deploy-content-agents` first. Do not start asset inspection, conversion, validation, conformance, rendering, or packaging before Content Agents readiness when property assignment will run. |
-| Material Agent reports that rendering produced `0 images` after unit or profile repair | A FET repair, commonly FET001 unit normalization, was applied before Material Agent and changed the USD layering/scene state consumed by the service | Rerun assignment from the converted/minimum-valid USD: Material Agent first, then Physics Agent, then run `simready-conform-profile` and FET repairs on the latest service-authored USD. |
-| Material or Physics Agent local optimized path reports `Permission denied: '/app/.build-resources/scene_optimizer_core/python'` | Local Docker Scene Optimizer bundle permissions prevent the non-root service user from reading the packaged SO runtime | Repair the relevant local container with `docker exec --user root content-material-agent-service chmod -R a+rX /app/.build-resources/scene_optimizer_core` or `docker exec --user root content-physics-agent-service chmod -R a+rX /app/.build-resources/scene_optimizer_core`, then rerun the same optimized agent command. Do not treat the no-optimizer fallback as the root cause for instanced/prototype assets. |
-| `RB.MB.001` fails even though the asset has many prims | The profile counts `UsdPhysics.RigidBodyAPI` prims, not visual or collider prims; Physics Agent may author one root rigid body | Route to upstream `simready-foundation-conform-fet-004-simulate-multi-body-physics`. First ensure Physics Agent used composed-topology optimization when applicable, then promote existing component colliders/part roots when the active profile reports FET004/RB.MB.001 and no geometry must be invented. |
+Read `references/troubleshooting.md` only when a stage or validation gate fails.
 
 ## Hard Rules
 
-- Prefer the preflight manifest for local upstream roots, converter
-  executables, SimReady validation runtime, OVRTX endpoint, and Content Agents
-  service URLs. When `PHYSICAL_AI_REQUIRE_PREFLIGHT=1` is set, do not bypass the
-  manifest with direct upstream discovery.
-- Do not run asset inspection, converter probes, local upstream builds,
-  conversion, validation, conformance, rendering, or packaging before Content
-  Agents readiness when property assignment will run.
-- Use stage-specific installed reference scripts directly. Do not add or call a
-  single `omniverse-cad-to-simready` runner command.
-- For source conversion, delegate to the `convert-to-usd` reference; do not
-  substitute another converter for CAD or mesh formats.
-- For property assignment, use Content Agents references as separate atomic steps:
-  material first, then physics, then texture only when requested.
-- When property assignment will run, do not run `simready-conform-profile` or
-  any FET helper before Content Agents. Validate minimum USD first, then run
-  Content Agents on that converted/minimum-valid USD, then apply FET repairs to
-  the latest service-authored USD.
-- When property assignment will run, do not run `simready-validate` or any
-  SimReady profile validation before Content Agents. The only validation gate
-  allowed before service calls is `validate-usd-minimum`, which is a basic USD
-  viability check.
-- Stop at the first failing deployment, conversion, property-assignment, or
-  conformance authoring gate unless the user explicitly asks for best-effort
-  continuation.
-- Do not stop at validation findings after a meaningful USD artifact exists.
-  Continue remaining diagnostic gates and mark the result `needs_rerun`.
-- Do not leave a `GSP.001` profile failure as an unclassified final finding.
-  Route it to upstream `simready-foundation-conform-fet-005-simulate-grasp-physics`; if
-  the current agent cannot inspect renders or no explicit grasp points are
-  available, report a blocked FET005 repair with the visual evidence path or
-  missing input reason.
-- Preserve every stage report and pass the concrete output USD path from each
-  report into the next stage.
+- Keep this workflow documentation-driven. Use stage-specific installed
+  references; do not add or call a single `omniverse-cad-to-simready` runner.
+  Do not delegate to upstream `cad-to-simready run`, `asset run` or `scene run`.
+- Delegate conversion to local `convert-to-usd`; do not substitute a converter.
+- Delegate Material, Physics and requested Texture to v0.6 domain skills.
+  Use upstream usd-cli for rendering; do not deploy service containers.
+  Keep local conversion, context, conformance, validation, rendering, packaging
+  and final status policy. Never silently switch assignment modes.
+- Local tools resolve from the preflight manifest first, then from `PATH`; the MuJoCo and URDF converters
+  resolve from `PATH` only. Do not bypass required manifest checks. Agentic readiness is separate; a
+  tooling-ready entry does not mean authentication/render/simulation is ready.
+- Use the locked v0.6 checkout for every Content Agents dependency; never
+  fall back to fixed-pipeline services or container deployment.
+- Local FET repairs and SimReady profile validation are post-assignment work.
+  Do not copy upstream composed-workflow pre-Material canonicalization,
+  pre-Physics unit repair, or flatten-for-physics into this workflow.
+- Stop at the first failing setup, conversion, property-assignment, or
+  conformance authoring gate. Best effort requires an explicit user request,
+  recorded as `best_effort_requested`: run only independent diagnostics on
+  the last accepted USD; dependent stages stay blocked. Never waive readiness
+  or acceptance. Validation findings (steps 10-11) continue diagnostics and
+  yield `needs_rerun`. With no meaningful USD, stop and report the blocker.
+- Route `GSP.001` to upstream Foundation FET005 via the local conformance
+  reference. Require visual evidence or explicit grasp points; do not create a
+  bounds-only placeholder. Report blocked repair with its missing-input reason.
+- Preserve every stage report and pass the concrete accepted output USD path
+  into the next stage. An upstream `completed` status alone is not SimReady pass.
