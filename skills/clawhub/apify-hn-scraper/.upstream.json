@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/apify-hn-scraper",
   "slug": "apify-hn-scraper",
   "ownerHandle": null,
-  "version": "1.0.0",
-  "updatedAt": 1778996263486,
-  "contentHash": "a7aa0f01bcc1559f3c96f662e3ac6612b514aba7cc257cb58a521a1ebb399ed0",
-  "fetchedAt": "2026-07-26T19:05:34.944Z"
+  "version": "1.1.0",
+  "updatedAt": 1797414965473,
+  "contentHash": "0c7372f5583bdfb1145b1111f44382149c044b3b98b4663216571a84948624a2",
+  "fetchedAt": "2026-12-20T13:37:41.040Z"
 }

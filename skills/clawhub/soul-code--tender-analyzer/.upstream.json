@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/tender-analyzer",
   "slug": "tender-analyzer",
   "ownerHandle": "soul-code",
-  "version": "0.1.2",
-  "updatedAt": 1778492415940,
-  "contentHash": "31974d3173e3fb505a6c8265248b78e23910823e629ec4b5d90148ecfa002e10",
-  "fetchedAt": "2026-07-26T18:27:09.223Z"
+  "version": "0.2.0",
+  "updatedAt": 1797574034534,
+  "contentHash": "b62c809de45263b4fd6fe6f30ef9110b314e538270b59f229efa633f913d2964",
+  "fetchedAt": "2026-12-20T13:33:26.314Z"
 }

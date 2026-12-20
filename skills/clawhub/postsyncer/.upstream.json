@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/postsyncer",
   "slug": "postsyncer",
   "ownerHandle": null,
-  "version": "2.2.1",
-  "updatedAt": 1779566873989,
-  "contentHash": "2081be31eaad9728d959380ea374d07859ddfa01c3d9bb3fb708b2e07cd750bf",
-  "fetchedAt": "2026-07-26T18:40:52.361Z"
+  "version": "2.17.1",
+  "updatedAt": 1797458262094,
+  "contentHash": "79f9be059d06f4dce3acc2c066a8f7d1ebd95f4674fd389bc703172eb5ffc939",
+  "fetchedAt": "2026-12-20T13:37:14.200Z"
 }

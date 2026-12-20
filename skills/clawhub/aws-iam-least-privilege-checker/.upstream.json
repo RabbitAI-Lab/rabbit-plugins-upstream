@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/aws-iam-least-privilege-checker",
+  "slug": "aws-iam-least-privilege-checker",
+  "ownerHandle": null,
+  "version": "1.0.0",
+  "updatedAt": 1797657656336,
+  "contentHash": "7fa87e986b8254752c593a547d77a9cfcb88a2129058904c66692da93d7b2ea9",
+  "fetchedAt": "2026-12-20T13:32:01.180Z"
+}
