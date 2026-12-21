@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/enable-monai-mlflow-tracking",
+  "identifier": "NVIDIA/skills/skills/enable-monai-mlflow-tracking",
+  "repo": "NVIDIA/skills",
+  "path": "skills/enable-monai-mlflow-tracking",
+  "branch": "main",
+  "pushedAt": "2026-12-19T04:57:20Z",
+  "contentHash": "8eb6af4d9d036576738e9457a737aefaa06849e961327d18d605bdf420f3d882",
+  "fetchedAt": "2026-12-21T16:57:22.027Z"
+}
