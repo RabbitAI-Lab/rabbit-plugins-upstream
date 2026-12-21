@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/flutter/agent-plugins/flutter-add-widget-preview",
+  "repo": "flutter/agent-plugins",
+  "skillId": "flutter-add-widget-preview",
+  "branch": "main",
+  "pushedAt": "2026-12-19T00:19:25Z",
+  "contentHash": "409a282fab69e708b115140282ad3a849db4af996d24c16ec25cdce7cf60a723",
+  "fetchedAt": "2026-12-21T16:57:21.179Z"
+}

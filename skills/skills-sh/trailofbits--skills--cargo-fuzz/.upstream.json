@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/trailofbits/skills/cargo-fuzz",
+  "repo": "trailofbits/skills",
+  "skillId": "cargo-fuzz",
+  "branch": "main",
+  "pushedAt": "2026-12-17T16:36:14Z",
+  "contentHash": "acfa85d37e7fdbe8641f45c636029f6355e61938f0526f53a37053b0cdc0c2ed",
+  "fetchedAt": "2026-12-21T16:59:40.946Z"
+}
