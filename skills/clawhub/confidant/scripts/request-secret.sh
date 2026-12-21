@@ -18,6 +18,7 @@
 #   --json              Output JSON instead of human-readable text
 
 set -euo pipefail
+umask 077
 
 # Emit an error message respecting --json mode
 emit_error() {
@@ -28,15 +29,6 @@ emit_error() {
   else
     echo "Error: $msg" >&2
     [[ -n "$hint" ]] && echo "  $hint" >&2
-  fi
-}
-
-# Smart CLI resolution: global binary > npx fallback (auto-accept install)
-confidant_cmd() {
-  if command -v confidant &>/dev/null; then
-    confidant "$@"
-  else
-    npx --yes @aiconnect/confidant "$@"
   fi
 }
 
@@ -84,6 +76,37 @@ if ! command -v jq &>/dev/null; then
   exit 2
 fi
 
+# Only accept a port number in the local API address.
+if [[ ! "$PORT" =~ ^[0-9]{1,5}$ ]] || (( 10#$PORT < 1 || 10#$PORT > 65535 )); then
+  emit_error "Port must be between 1 and 65535" "INVALID_PORT"
+  exit 1
+fi
+
+# Reject unattended conflicts before creating the link. The CLI checks again when saving.
+destination=$SAVE_PATH
+if [[ -n "$SERVICE" ]]; then
+  destination="$HOME/.config/$SERVICE/api_key"
+elif [[ "$destination" == \~/* ]]; then
+  destination="$HOME/${destination:2}"
+fi
+if [[ -n "$destination" && ( -e "$destination" || -L "$destination" ) ]]; then
+  if $JSON_OUTPUT || [[ ! -t 0 || ! -t 1 ]]; then
+    emit_error "Destination already exists. No request was created." "DESTINATION_EXISTS" \
+      "Choose another approved path or confirm replacement in an interactive terminal."
+    exit 1
+  fi
+fi
+
+# Resolve once so cleanup stops the server itself, even with an older CLI on PATH.
+CLI=confidant
+if [[ "$(confidant --version 2>/dev/null || true)" != "1.6.3" ]]; then
+  CLI=$(npx --yes --package=@aiconnect/confidant@1.6.3 -c 'command -v confidant')
+  if [[ -z "$CLI" || "$("$CLI" --version)" != "1.6.3" ]]; then
+    emit_error "Confidant 1.6.3 is required" "MISSING_DEPENDENCY"
+    exit 2
+  fi
+fi
+
 # --- Cleanup trap ---
 
 SERVER_PID=""
@@ -100,14 +123,14 @@ trap cleanup EXIT INT TERM
 # --- Step 1: Ensure server is running ---
 
 server_running() {
-  curl -sf "http://localhost:${PORT}/health" > /dev/null 2>&1
+  curl -q --noproxy localhost -sf "http://localhost:${PORT}/health" > /dev/null 2>&1
 }
 
 if server_running; then
   : # Server already running
 else
   # Start server — log output to a temp file so we can diagnose failures
-  confidant_cmd serve --port "$PORT" > "$SERVER_LOG" 2>&1 &
+  "$CLI" serve --port "$PORT" > "$SERVER_LOG" 2>&1 &
   SERVER_PID=$!
   STARTED_SERVER=true
 
@@ -136,7 +159,7 @@ fi
 
 REQUEST_BODY=$(jq -n --arg lbl "$LABEL" '{"expiresIn": 86400, "label": $lbl}')
 
-REQUEST_OUTPUT=$(curl -sf -X POST "http://localhost:${PORT}/requests" \
+REQUEST_OUTPUT=$(curl -q --noproxy localhost -sf -X POST "http://localhost:${PORT}/requests" \
   -H "Content-Type: application/json" \
   -d "$REQUEST_BODY" 2>&1) || {
   emit_error "Failed to create request via API" "REQUEST_FAILED" \
@@ -168,8 +191,8 @@ STARTED_TUNNEL=false
 detect_tunnel() {
   # Try ngrok first
   local ngrok_url
-  ngrok_url=$(curl -s "localhost:4040/api/tunnels" 2>/dev/null \
-    | jq -r '.tunnels[] | select(.config.addr | test("'"$PORT"'")) | .public_url' 2>/dev/null \
+  ngrok_url=$(curl -q --noproxy localhost -s "http://localhost:4040/api/tunnels" 2>/dev/null \
+    | jq -r --arg port "$PORT" '.tunnels[] | select(.config.addr | tostring | test("(^|:)" + $port + "/?$")) | .public_url' 2>/dev/null \
     | head -1 || echo "")
   if [[ -n "$ngrok_url" ]]; then
     PUBLIC_URL="${LOCAL_URL/http:\/\/localhost:${PORT}/${ngrok_url}}"
@@ -179,7 +202,7 @@ detect_tunnel() {
 
   # Try localtunnel (check if running by looking for the process)
   local lt_pid
-  lt_pid=$(pgrep -f "localtunnel.*--port.*${PORT}" 2>/dev/null | head -1 || echo "")
+  lt_pid=$(pgrep -f "localtunnel.*--port[=[:space:]]+${PORT}([[:space:]]|$)" 2>/dev/null | head -1 || echo "")
   if [[ -n "$lt_pid" ]]; then
     # localtunnel doesn't have an API — check if we saved the URL
     if [[ -f "/tmp/confidant-lt-url-${PORT}" ]]; then
@@ -201,11 +224,11 @@ if detect_tunnel; then
 elif $START_TUNNEL; then
   # Start localtunnel in background
   LT_LOG="/tmp/confidant-lt-log-${PORT}"
-  # Use global lt if available, otherwise npx
+  # Reuse a local installation when available.
   if command -v lt &>/dev/null; then
     lt --port "$PORT" > "$LT_LOG" 2>&1 &
   else
-    npx --yes localtunnel --port "$PORT" > "$LT_LOG" 2>&1 &
+    npx --yes localtunnel@2.0.2 --port "$PORT" > "$LT_LOG" 2>&1 &
   fi
   LT_PID=$!
   STARTED_TUNNEL=true
@@ -238,6 +261,7 @@ fi
 SHARE_URL="${PUBLIC_URL:-$LOCAL_URL}"
 
 if [[ -n "$SERVICE" ]]; then
+  # shellcheck disable=SC2088 # Keep the display path independent of the home directory.
   SAVE_INFO="~/.config/${SERVICE}/api_key"
 elif [[ -n "$SAVE_PATH" ]]; then
   SAVE_INFO="$SAVE_PATH"
@@ -268,27 +292,31 @@ if $JSON_OUTPUT; then
       startedTunnel: $startedTunnel
     }'
 else
-  echo "🔐 Secure link created!"
+  echo "🔐 Request link created!"
   echo ""
   echo "URL: $SHARE_URL"
   if [[ -n "$PUBLIC_URL" && -n "$TUNNEL_PROVIDER" ]]; then
     echo "  (tunnel: $TUNNEL_PROVIDER | local: $LOCAL_URL)"
+    echo "  Public tunnel: the provider may be able to read submissions. Confirm consent before sharing."
   elif [[ -z "$PUBLIC_URL" ]]; then
-    echo "  ⚠️  Local URL only — user must have network access to this machine"
-    echo "  Tip: use --tunnel to start a localtunnel for remote access"
+    echo "  Local URL only — open it on this machine"
+    echo "  Ask before using --tunnel. It exposes the service publicly through a third party."
   fi
   if [[ -n "$SAVE_INFO" ]]; then
     echo "Save to: $SAVE_INFO"
   fi
   echo ""
-  echo "Share the URL above with the user. Secret expires after submission or 24h."
+  echo "Share the approved link privately. The form expires after submission or 24h."
 fi
 
 # --- Step 5: Delegate polling + save to the CLI ---
 # The Confidant CLI already handles polling, saving to disk, env vars, and cleanup.
 # No need to reimplement that logic in bash.
 
-POLL_ARGS=(--poll "$REQUEST_ID" --api-url "http://localhost:${PORT}")
+# Node 18 may resolve localhost to ::1 while the server started above listens on IPv4.
+POLL_HOST=localhost
+if $STARTED_SERVER; then POLL_HOST=127.0.0.1; fi
+POLL_ARGS=(--poll "$REQUEST_ID" --api-url "http://${POLL_HOST}:${PORT}")
 
 if [[ -n "$SERVICE" ]]; then
   POLL_ARGS+=(--service "$SERVICE")
@@ -306,4 +334,4 @@ $JSON_OUTPUT && POLL_ARGS+=(--json)
 
 # confidant request --poll <id> will block until secret is submitted,
 # then save to ~/.config/<service>/api_key and exit.
-confidant_cmd request "${POLL_ARGS[@]}"
+"$CLI" request "${POLL_ARGS[@]}"

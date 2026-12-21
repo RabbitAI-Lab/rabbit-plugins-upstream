@@ -1,45 +1,60 @@
-## Description: <br>
-Analyzes tender and bid documents, structures requirements with a MECE framework, simulates expert review scoring, proposes revisions, and can produce reports and version snapshots. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Analyzes tender and bid documents, decomposes requirements with MECE, generates professional charts, simulates expert scoring, proposes revisions, and tracks bid-document versions.
 
-## Publisher: <br>
-[bettermen](https://clawhub.ai/user/bettermen) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[bettermen](https://clawhub.ai/user/bettermen)
 
-## Use Case: <br>
-Bid, proposal, and procurement teams use this skill to parse tender files, organize requirements, estimate scoring risk, and prepare revision guidance. It is intended for workflows involving local bid documents that may contain sensitive commercial content. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: The skill may read sensitive tender or bid files and create local report or version artifacts. <br>
-Mitigation: Use it only in approved workspaces, confirm output paths before running revision or version-management flows, and avoid sharing generated artifacts without review. <br>
-Risk: Generated HTML reports can embed document-derived tender text as active browser content. <br>
-Mitigation: Treat generated HTML as untrusted until document-derived fields are escaped or sanitized, and review reports before opening or distributing them. <br>
-Risk: AI-estimated scores and revision suggestions may be incomplete or misleading for formal procurement decisions. <br>
-Mitigation: Have qualified bid, legal, and procurement reviewers verify scoring assumptions, mandatory requirements, and proposed changes before submission. <br>
+## Use Case:
 
+Business development, proposal, and solution teams use this skill to parse tender files, structure bid requirements, evaluate response gaps, produce review-ready analysis, and iterate bid content before submission.
 
-## Reference(s): <br>
-- [ClawHub skill page](https://clawhub.ai/bettermen/tender-analyzer) <br>
-- [MECE multi-dimensional analysis framework](references/mece_framework.md) <br>
-- [Bid scoring standards](references/bid_scoring_standards.md) <br>
-- [Bid terminology](references/bid_terminology.md) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [text, markdown, code, shell commands, configuration, guidance] <br>
-**Output Format:** [Markdown analysis, structured requirement tables, JSON-like records, SVG/HTML report content, and shell command examples.] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [May read PDF, DOCX, XLSX, text, or Markdown bid materials and may save local HTML reports or version snapshots when helper scripts are used.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-1.0.0 (source: server release metadata) <br>
+Risk: Generated HTML reports may be unsafe to open when produced from untrusted tender files.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Review generated reports before opening them broadly, use a dedicated working directory, and avoid opening reports from untrusted inputs until output escaping is fixed.
+
+Risk: Tender inputs, generated outputs, and version snapshots can persist confidential bid material locally.
+
+Mitigation: Use an isolated workspace for sensitive bids and periodically delete .tender_versions and generated outputs when they are no longer needed.
+
+Risk: Unpinned dependencies can change parsing and report-generation behavior across installations.
+
+Mitigation: Pin and review dependencies before using the skill in environments that handle confidential bid data.
+
+## Reference(s):
+
+- [ClawHub skill page](https://clawhub.ai/bettermen/skills/tender-analyzer)
+- [MECE multidimensional analysis framework](references/mece_framework.md)
+- [Bid scoring standards](references/bid_scoring_standards.md)
+- [Bid terminology glossary](references/bid_terminology.md)
+
+## Skill Output:
+
+**Output Type(s):** [text, markdown, code, shell commands, configuration, guidance, html files]
+
+**Output Format:** [Markdown, structured JSON-like analysis, SVG chart markup, HTML reports, revision patches, and shell command snippets]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [May create local version snapshots under .tender_versions and generated reports under outputs when those workflows are used.]
+
+## Skill Version(s):
+
+1.0.0 (source: server release evidence)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

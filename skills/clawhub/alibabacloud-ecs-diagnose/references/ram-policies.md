@@ -1,70 +1,12 @@
-# RAM Policies for ECS Diagnostics Skill
+# RAM Permissions — Authorization by Diagnostic Scenario
 
-This document lists all RAM permissions required by the `alibabacloud-ecs-diagnose` skill.
+Contents: basic queries, guest OS evidence, EBS, paired remediation permissions, requests and errors.
 
-## Required Permissions
+API names, CLI subcommands, and RAM Actions are not necessarily identical. In particular, CMS requires `cms:QueryMetricLast` / `cms:QueryMetricList`, not DescribeMetricLast/List. The JSON below is organized by capability, not an instruction to request all permissions automatically. Prefer supported resource, region, and identity constraints. `Resource: "*"` is example scope; administrators must narrow it for production using each API's authorization documentation.
 
-### Basic Diagnostics: Cloud Platform Checks (Read-Only)
+## Basic Queries and Supplementary Evidence
 
-| API Action | Permission | Purpose |
-|------------|------------|---------|
-| `DescribeInstances` | `ecs:DescribeInstances` | Query instance details |
-| `DescribeInstanceAttribute` | `ecs:DescribeInstanceAttribute` | Query instance attributes |
-| `DescribeInstanceStatus` | `ecs:DescribeInstanceStatus` | Query instance status |
-| `DescribeInstancesFullStatus` | `ecs:DescribeInstancesFullStatus` | Query full instance status |
-| `DescribeInstanceHistoryEvents` | `ecs:DescribeInstanceHistoryEvents` | Query system events |
-| `DescribeSecurityGroupAttribute` | `ecs:DescribeSecurityGroupAttribute` | Query security group rules |
-| `DescribeVpcs` | `vpc:DescribeVpcs` | Query VPC information |
-| `DescribeEipAddresses` | `vpc:DescribeEipAddresses` | Query EIP binding status |
-| `DescribeMetricLast` | `cms:DescribeMetricLast` | Query monitoring metrics |
-
-### Deep Diagnostics: System & Service Checks
-
-| API Action | Permission | Purpose |
-|------------|------------|---------|
-| `RunCommand` | `ecs:RunCommand` | Execute commands via Cloud Assistant |
-| `DescribeInvocationResults` | `ecs:DescribeInvocationResults` | Query command execution results |
-
-## Policy JSON Template
-
-### Minimum Read-Only Policy (Basic Diagnostics Only)
-
-```json
-{
-  "Version": "1",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Action": [
-        "ecs:DescribeInstances",
-        "ecs:DescribeInstanceAttribute",
-        "ecs:DescribeInstanceStatus",
-        "ecs:DescribeInstancesFullStatus",
-        "ecs:DescribeInstanceHistoryEvents",
-        "ecs:DescribeSecurityGroupAttribute"
-      ],
-      "Resource": "*"
-    },
-    {
-      "Effect": "Allow",
-      "Action": [
-        "vpc:DescribeVpcs",
-        "vpc:DescribeEipAddresses"
-      ],
-      "Resource": "*"
-    },
-    {
-      "Effect": "Allow",
-      "Action": [
-        "cms:DescribeMetricLast"
-      ],
-      "Resource": "*"
-    }
-  ]
-}
-```
-
-### Full Diagnostics Policy (Basic + Deep)
+Identification with `ecs:DescribeInstances` is required for all instance scenarios. Other requirements follow `collect-checklists.md`. Mark optional permission failures not checked; required failures terminate pending explicit confirmation of authorization.
 
 ```json
 {
@@ -79,8 +21,16 @@ This document lists all RAM permissions required by the `alibabacloud-ecs-diagno
         "ecs:DescribeInstancesFullStatus",
         "ecs:DescribeInstanceHistoryEvents",
         "ecs:DescribeSecurityGroupAttribute",
-        "ecs:RunCommand",
-        "ecs:DescribeInvocationResults"
+        "ecs:DescribeSecurityGroups",
+        "ecs:DescribeRegions",
+        "ecs:DescribeInstanceMonitorData",
+        "ecs:DescribeDiskMonitorData",
+        "ecs:DescribeDisks",
+        "ecs:GetInstanceScreenshot",
+        "ecs:GetInstanceConsoleOutput",
+        "ecs:CreateDiagnosticReport",
+        "ecs:DescribeDiagnosticReportAttributes",
+        "ecs:DescribeDiagnosticReports"
       ],
       "Resource": "*"
     },
@@ -88,131 +38,120 @@ This document lists all RAM permissions required by the `alibabacloud-ecs-diagno
       "Effect": "Allow",
       "Action": [
         "vpc:DescribeVpcs",
-        "vpc:DescribeEipAddresses"
+        "vpc:DescribeVSwitchAttributes",
+        "vpc:DescribeNatGateways",
+        "vpc:DescribeEipAddresses",
+        "vpc:DescribeEipMonitorData"
       ],
       "Resource": "*"
     },
     {
       "Effect": "Allow",
-      "Action": [
-        "cms:DescribeMetricLast"
-      ],
+      "Action": ["cms:QueryMetricLast", "cms:QueryMetricList"],
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "actiontrail:LookupEvents",
       "Resource": "*"
     }
   ]
 }
 ```
 
-## Applying Permissions
+This is an aggregate of query capabilities, not a claimed minimal policy. For health-only scenarios, narrow to identification and full status; for networking, retain every security group and status/events; for performance, retain CMS. Space scenarios also need Cloud Assistant permissions below; IO scenarios need EBS. Grant audit, screenshot, and additional monitoring only when actually needed.
 
-### Option 1: Using RAM Console (Recommended for Production)
+`CreateDiagnosticReport` generates reports rather than repairing resources in this workflow, but default metrics may collect GuestOS evidence and **must respect Cloud Assistant session consent**. For `Forbidden.CreateSLR`, the user's administrator prepares the service-linked role; do not automatically expand into IAM administration or claim report creation leaves no persistent records.
 
-1. Log in to [RAM Console](https://ram.console.aliyun.com/)
-2. Navigate to **Policies** → **Create Policy**
-3. Choose **JSON** mode
-4. Copy the appropriate policy JSON above
-5. Save the policy with name: `ECS-Diagnostics-Policy`
-6. Navigate to **Users** or **Roles**
-7. Attach the `ECS-Diagnostics-Policy` to the target user/role
+## Additional Cloud Assistant Permissions
 
-### Option 2: Using Aliyun CLI
+RAM permission for `RunCommand` cannot enforce read-only scripts. The executor must still follow the script allowlist and per-write protocol. Administrators should restrict permissions by instance resource.
 
-Create policy file `ecs-diagnostics-policy.json` with the JSON above, then:
-
-```bash
-# Create the policy
-aliyun ram create-policy \
-  --policy-name ECS-Diagnostics-Policy \
-  --policy-document file://ecs-diagnostics-policy.json \
-  --user-agent AlibabaCloud-Agent-Skills/alibabacloud-ecs-diagnose/{session-id}
-
-# Attach to a user
-aliyun ram attach-policy-to-user \
-  --policy-name ECS-Diagnostics-Policy \
-  --policy-type Custom \
-  --user-name <your-ram-user-name> \
-  --user-agent AlibabaCloud-Agent-Skills/alibabacloud-ecs-diagnose/{session-id}
-
-# Attach to a role
-aliyun ram attach-policy-to-role \
-  --policy-name ECS-Diagnostics-Policy \
-  --policy-type Custom \
-  --role-name <your-ram-role-name> \
-  --user-agent AlibabaCloud-Agent-Skills/alibabacloud-ecs-diagnose/{session-id}
+```json
+{
+  "Version": "1",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": [
+      "ecs:DescribeCloudAssistantStatus",
+      "ecs:RunCommand",
+      "ecs:DescribeInvocationResults",
+      "ecs:DescribeInvocations"
+    ],
+    "Resource": "*"
+  }]
+}
 ```
 
-## Least Privilege Principle
+## Additional EBS Performance Diagnosis Permissions
 
-- If you only need **Basic Diagnostics**, use the **Minimum Read-Only Policy**
-- If you need **both Basic and Deep Diagnostics**, use the **Full Diagnostics Policy**
-- Never grant more permissions than necessary
-- Regularly audit and review permission usage
+IO scenarios need report creation/query; Lens listing is needed only for disk selection. These actions do not modify disks, but retain report records. CreateDiagnoseReport has RAM access level create; this skill classifies it as category ① diagnosis, not an assertion that all actions are read. For NoPermission.SLR, an administrator prepares AliyunServiceLinkedRoleForEBS; do not create it automatically.
 
-## Permission Verification
-
-After applying permissions, verify they work correctly:
-
-```bash
-# Test ECS read permission
-aliyun ecs describe-instances \
-  --region-id cn-hangzhou \
-  --page-size 1 \
-  --user-agent AlibabaCloud-Agent-Skills/alibabacloud-ecs-diagnose/{session-id}
-
-# Test VPC read permission
-aliyun vpc describe-vpcs \
-  --region-id cn-hangzhou \
-  --page-size 1 \
-  --user-agent AlibabaCloud-Agent-Skills/alibabacloud-ecs-diagnose/{session-id}
-
-# Test CMS read permission
-aliyun cms describe-metric-last \
-  --namespace acs_ecs_dashboard \
-  --metric-name CPUUtilization \
-  --user-agent AlibabaCloud-Agent-Skills/alibabacloud-ecs-diagnose/{session-id}
-
-# Test Cloud Assistant permission (only if Deep Diagnostics is needed)
-aliyun ecs describe-invocation-results \
-  --region-id cn-hangzhou \
-  --user-agent AlibabaCloud-Agent-Skills/alibabacloud-ecs-diagnose/{session-id}
+```json
+{
+  "Version": "1",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": [
+      "ebs:DescribeLensMonitorDisks",
+      "ebs:CreateDiagnoseReport",
+      "ebs:DescribeDiagnoseReport"
+    ],
+    "Resource": "*"
+  }]
+}
 ```
 
-## Troubleshooting Permission Issues
+## Conditional Security Permissions (Not Part of the Base Policy)
 
-### Error: "Forbidden.RAM"
+Select products under [security-checks.md](security-checks.md). Request only read-only Actions for this check, not FullAccess, blackhole release, allowlisting, rule changes, log enablement, or agent installation. API versions and RAM Actions differ from CLI product names; verify with official authorization tables.
 
-**Cause**: Current account lacks required permissions
+| Officially verified API | Query Action |
+|---------------|------------|
+| DDoS DescribeInstanceIpAddress | `yundun-ddos:DescribeInstanceIpAddress` |
+| DDoS DescribeDdosEventList | `yundun-ddos:DescribeDdosEventList` |
+| WAF 3.0 DescribeSecurityEventLogs | `yundun-waf:DescribeSecurityEventLogs` |
+| Security Center DescribeCriteria (target search criteria) | Verify the official authorization table before use; do not infer from product name |
+| Security Center DescribeCloudCenterInstances (asset mapping) | `yundun-sas:DescribeCloudCenterInstances`; supports Asset resource type, constrained per official documentation |
+| Security Center DescribeSuspEvents | `yundun-sas:DescribeSuspEvents` |
 
-**Solution**:
-1. Check which API action failed
-2. Verify the corresponding permission exists in your policy
-3. Re-attach the policy or add missing permissions
+The two DDoS APIs' official authorization tables specify all resources. Administrators may further constrain supported conditions, but must not invent resource-level restrictions. For Cloud Firewall policies/events, asset mapping, and other detail APIs, read current authorization tables before requesting Actions; do not guess prefixes. SLS query permissions must be limited to user-confirmed projects/logstores, not the entire account.
 
-### Error: "InvalidAccessKeyId.NotFound"
+These are conditional checks: on permission failure, mark the security item not checked, provide the missing Action/request path, and continue permitted original-domain queries. Termination for failed ECS identification or required original checks remains unchanged. Inactive services/no data do not mean no security issue; do not automatically create roles or broaden permissions.
 
-**Cause**: Invalid or deleted AccessKey
+## Additional Remediation Permissions (Only Explicitly Delegated, Reversible Operations)
 
-**Solution**: Reconfigure credentials using `aliyun configure`
+Remediation permissions are not included in diagnostic policies. Request the paired permissions for the exact operation only; diagnostic consent is not write authorization.
 
-### Error: "Forbidden.Risk"
+| Operation | Paired permissions | Rollback boundary |
+|------|----------|----------|
+| Add inbound rule | `ecs:AuthorizeSecurityGroup` + `ecs:RevokeSecurityGroup` | Revoke only the exact rule added in this session; never remove existing rules |
+| Add outbound rule | `ecs:AuthorizeSecurityGroupEgress` + `ecs:RevokeSecurityGroupEgress` | Same as above |
+| Allocate EIP | `vpc:AllocateEipAddress` + `vpc:ReleaseEipAddress` | Incurred charges cannot be refunded; release only a newly created EIP not retained by the user |
+| Associate EIP | `vpc:AssociateEipAddress` + `vpc:UnassociateEipAddress` | Affects this public path; disassociation also requires confirmation |
+| Start instance | `ecs:StartInstance` + `ecs:StopInstance` | Reversing status does not guarantee application state or costs can be rolled back; without safe rollback, provide commands only |
 
-**Cause**: Account locked due to security risk
+Example for paired inbound-rule permissions only; narrow to the target security group and supported resource scope:
 
-**Solution**: Contact Alibaba Cloud support to unlock account
+```json
+{
+  "Version": "1",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": ["ecs:AuthorizeSecurityGroup", "ecs:RevokeSecurityGroup"],
+    "Resource": "*"
+  }]
+}
+```
 
-## Security Best Practices
+`ecs:RebootInstance`, password reset via `ecs:ModifyInstanceAttribute`, data deletion, and file-system repair cannot truly be rolled back. This skill provides user-executed plans only and does not request these permissions for delegated execution. Snapshots, resizing, and migration are not automatically executed.
 
-1. **Use RAM users instead of root account** for daily operations
-2. **Enable MFA (Multi-Factor Authentication)** for sensitive operations
-3. **Rotate AccessKeys regularly** (recommended every 90 days)
-4. **Use RAM roles** for applications running on ECS instances
-5. **Audit permission usage** via ActionTrail logs
-6. **Apply IP restrictions** if accessing from fixed locations
-7. **Use resource-level permissions** when possible (though this skill requires `*` for flexibility)
+## Request and Verification
 
-## Related Links
+1. The user's administrator creates/updates a custom RAM policy, adding only missing Actions for required checks, and attaches it to the correct user/role.
+2. Do not call `ram create-policy`, attach policies, read credentials, or request AK/SK during diagnosis.
+3. After the user confirms configuration, retry the original check with the same resource/region/parameters, not other instances as permission probes. Use `cli-commands.md` templates and UA.
+4. For invalid credentials, guide out-of-session setup. Distinguish required/optional permission errors under CLI conventions. Contact support for account security locks; do not bypass through broader permissions.
+5. Use RAM users/roles, necessary MFA, and resource constraints. Reports show only error codes, missing permissions, and resource identifiers, never credentials or unsanitized logs.
 
-- [RAM Product Documentation](https://www.alibabacloud.com/help/ram)
-- [ECS API Reference](https://www.alibabacloud.com/help/ecs/developer-reference/api-overview)
-- [VPC API Reference](https://www.alibabacloud.com/help/vpc/developer-reference/api-overview)
-- [Cloud Monitor API Reference](https://www.alibabacloud.com/help/cms/developer-reference/api-overview)
+[RAM documentation](https://www.alibabacloud.com/help/ram) · [ECS API](https://www.alibabacloud.com/help/ecs/developer-reference/api-overview) · [CMS API](https://www.alibabacloud.com/help/cms/developer-reference/api-overview)

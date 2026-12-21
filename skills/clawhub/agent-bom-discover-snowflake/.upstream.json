@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/agent-bom-discover-snowflake",
   "slug": "agent-bom-discover-snowflake",
   "ownerHandle": null,
-  "version": "0.98.0",
-  "updatedAt": 1784946308542,
-  "contentHash": "cae3fceccd4d3aa333c4c8702da96c6f26707021534fa1bdbed936e7ad4e1e92",
-  "fetchedAt": "2026-07-26T18:04:21.909Z"
+  "version": "0.116.0",
+  "updatedAt": 1797266284931,
+  "contentHash": "cb3df5051e62c680b98b351c2ab3f2c7045847d207d908cc26bfd9cbe0f244a3",
+  "fetchedAt": "2026-12-21T17:22:39.138Z"
 }

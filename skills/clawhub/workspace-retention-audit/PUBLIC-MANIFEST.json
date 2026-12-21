@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "name": "workspace-retention-audit",
+  "version": "2.1.0",
+  "release": "2.1.0",
+  "license": "MIT-0",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "bytes": 3537,
+      "sha256": "1ea79af9b81445dbb69966d08620459f7c30906755ba390316fc188b301e76af"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6120,
+      "sha256": "a5a06e6de031da5121ed6baf57bdd5cfc3850756c08229dfcfba3ac2238b6d6c"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 937,
+      "sha256": "5bca76248fc1b9ab8f4053db3d4125852c93db44fe71a5363eb4695751b691e6"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 2647,
+      "sha256": "dafdc0e11b7e0743f4689f45be0d4c46d4ee0191e57a958ea082f0aaeb9e6a12"
+    },
+    {
+      "path": "RELEASE-CHECKLIST.md",
+      "bytes": 4439,
+      "sha256": "6581b05c98bbd48c79705580d15b1603bb02488fb8d6b650bcb8338819b8ef21"
+    },
+    {
+      "path": "references/safety.md",
+      "bytes": 4565,
+      "sha256": "70c8603626393214f4e2a2e2ca9ba5f271689a6e52ed20c9d129ea249560206f"
+    },
+    {
+      "path": "references/report-contract.md",
+      "bytes": 2854,
+      "sha256": "ce51bbf30ddbb29db7e9b6c43d2f8fa9388b2fa75c92702854d1c09e621fa42e"
+    },
+    {
+      "path": "references/migration.md",
+      "bytes": 2305,
+      "sha256": "fc868a09079abe1db8944117f29851f2051322d5e5cde1b0883086ab6d8a3351"
+    },
+    {
+      "path": "examples/REPORT.md",
+      "bytes": 2247,
+      "sha256": "e65c4bbf8aa4aa61d58f9df24859860f62f66e15cc20f0f0ae24b7c76cda544b"
+    },
+    {
+      "path": "scripts/workspace_inventory.py",
+      "bytes": 18079,
+      "sha256": "a905393e4b3014e2a455a88e6599b50bcfad436d4d072177e290b8bcd7bb5ee1"
+    },
+    {
+      "path": "tests/test_inventory.py",
+      "bytes": 27034,
+      "sha256": "6b7691002c311cf5c8726cff2c81d9b1bb972929cb4a26670b8695534b7406f6"
+    },
+    {
+      "path": "references/api-contract.md",
+      "bytes": 11000,
+      "sha256": "bbbe45b1a6f8d0f52087464ee45e46933d85fa2c4a74b95d38c5705b24391880"
+    },
+    {
+      "path": "report-schema.json",
+      "bytes": 14145,
+      "sha256": "5813b7099f40252ccec2fe63c1033c2395c227d87c27b1356e2de0686539f423"
+    },
+    {
+      "path": "tests/test_v1_contract.py",
+      "bytes": 28840,
+      "sha256": "effa5fc7c76d5a83f7b45a49b3327d81398d7351dec86790916cba1f65e79772"
+    },
+    {
+      "path": "references/retention-evidence.md",
+      "bytes": 3162,
+      "sha256": "b0ac6ecb1125ca5ec20a708f2bf3b5bd75382334710260bf92ce0f68bf07cf1a"
+    },
+    {
+      "path": "references/cleanup-protocol.md",
+      "bytes": 3896,
+      "sha256": "d93bd78d79eedfe49ab6c907001bad600c485cc068c3a31aa4a520b5a69f9b7b"
+    },
+    {
+      "path": "references/permanent-retirement.md",
+      "bytes": 2889,
+      "sha256": "9ba03467eb3f4e6fcec77ba70f43a470979b84ec356c004427c8582f1a59f6f7"
+    },
+    {
+      "path": "references/verification.md",
+      "bytes": 1962,
+      "sha256": "7df0677d53bf1bd4a7c2a557702d8c270cd212d12a077429c9b9b1eb096a2804"
+    },
+    {
+      "path": "tests/test_skill_contract.py",
+      "bytes": 3891,
+      "sha256": "aa3b6bb4ea5a4b33d177b90edfcc87ce3b25e1545be0aaffa838eac26241bcbc"
+    },
+    {
+      "path": "tests/test_context.py",
+      "bytes": 5268,
+      "sha256": "cb7d6e9026973652aa33e24840883e69670095dbe45fa15fce7e40f26179d6bb"
+    },
+    {
+      "path": "benchmarks/benchmark_classification.py",
+      "bytes": 3634,
+      "sha256": "1a2ef6e674bd43719bd7f9267ca8ce054393ef9f34fca9a3b4bb3844a8f7fda0"
+    },
+    {
+      "path": "references/invariants.md",
+      "bytes": 6509,
+      "sha256": "76c99e34c95d77c1437b67a6253a6cae0c1c9df4e343adbe33ab66e8d22bd3d9"
+    }
+  ],
+  "manifest_scope": "Skill package files except this manifest; repository-only CI is listed separately and excluded by ClawHub dot-path policy. No private history or runtime reports.",
+  "execution_scope": "Default read-only inventory; gated cleanup/retirement procedure; no bundled mutation executor",
+  "repository_only_files": [
+    {
+      "path": ".github/workflows/tests.yml",
+      "bytes": 830,
+      "sha256": "54b289d5941378bca0fc7593c872152cc02b9db6bc4eabf2130b2e94ee2fca69"
+    }
+  ]
+}
