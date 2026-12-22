@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/datalineage-bigquery-asset-impact-analysis",
+  "repo": "google/skills",
+  "skillId": "datalineage-bigquery-asset-impact-analysis",
+  "branch": "main",
+  "pushedAt": "2026-12-22T15:02:18Z",
+  "contentHash": "f6fe180e1b50ee0d9a8a808b59cb4b1d1c911847f016be4971d66e32d0f3e15d",
+  "fetchedAt": "2026-12-22T15:05:58.228Z"
+}

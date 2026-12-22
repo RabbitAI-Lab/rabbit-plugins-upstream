@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/compute-vm-creation",
+  "repo": "google/skills",
+  "skillId": "compute-vm-creation",
+  "branch": "main",
+  "pushedAt": "2026-12-22T15:02:18Z",
+  "contentHash": "5774f359cdaa59859a08980e01d103ff8e543ce54d95cd479131566344865db4",
+  "fetchedAt": "2026-12-22T15:05:58.906Z"
+}

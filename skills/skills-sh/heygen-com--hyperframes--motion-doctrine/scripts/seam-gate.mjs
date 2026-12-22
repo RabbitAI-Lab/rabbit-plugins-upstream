@@ -12,7 +12,8 @@
 // Ledger schema: see references/seam-gate.md next to this skill.
 
 import { spawn } from "node:child_process";
-import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { createHmac } from "node:crypto";
+import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
 
@@ -54,9 +55,37 @@ process.on("exit", () =>
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => process.exit(130));
 
 // ---------- preview server ----------
+// The preview answers only requests that carry this user's Studio key, the same one the CLI sends.
+function previewTokenPath() {
+  if (process.platform === "win32")
+    return join(
+      process.env.LOCALAPPDATA?.trim() || join(homedir(), "AppData", "Local"),
+      "hyperframes",
+      "preview-token",
+    );
+  return join(homedir(), ".local", "state", "hyperframes", "auth", "preview-token");
+}
+
+function studioKeyHeaders() {
+  const path = previewTokenPath();
+  try {
+    const stat = statSync(path);
+    if (process.platform !== "win32" && (stat.mode & 0o077) !== 0) return {};
+    const token = readFileSync(path, "utf-8");
+    if (!/^[0-9a-f]{64}$/.test(token)) return {};
+    const key = createHmac("sha256", token).update("hyperframes studio client").digest("hex");
+    return { "x-hyperframes-studio-key": key };
+  } catch {
+    return {};
+  }
+}
+
 async function httpOk(url) {
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(2000) });
+    const r = await fetch(url, {
+      headers: studioKeyHeaders(),
+      signal: AbortSignal.timeout(2000),
+    });
     return r.ok;
   } catch {
     return false;
@@ -71,7 +100,30 @@ async function ensureServer() {
     const port = 5380 + Math.floor(Math.random() * 20);
     const env = { ...process.env };
     delete env.HYPERFRAME_RUNTIME_URL; // wrong value fails silently as 200 HTML
-    const cmd = flag("server-cmd", `npx --yes hyperframes preview --no-open --port ${port}`);
+    // `preview` backgrounds itself when stdin/stdout aren't TTYs, which they never are here: the
+    // launcher would exit 0 before the server is up and detach it out of our process group.
+    // Default to the REPO-LOCAL CLI whenever this skill is running from its repo
+    // checkout. The gate this script backs is defined against that build, and the
+    // skill forbids `npx hyperframes@latest` for it, so defaulting to the published
+    // package here would let the two gates measure different runtimes. npx stays the
+    // fallback for a copy of the skill living outside the repo.
+    const repoCli = join(
+      import.meta.dirname,
+      "..",
+      "..",
+      "..",
+      "..",
+      "packages",
+      "cli",
+      "bin",
+      "hyperframes.mjs",
+    );
+    const cmd = flag(
+      "server-cmd",
+      existsSync(repoCli)
+        ? `node "${repoCli}" preview --foreground --no-open --port ${port}`
+        : `npx --yes hyperframes preview --foreground --no-open --port ${port}`,
+    );
     const child = spawn("sh", ["-c", cmd.replace(/\{port\}/g, String(port))], {
       cwd: project,
       env,
@@ -96,7 +148,8 @@ async function ensureServer() {
   base = base.replace(/\/$/, "");
   let compUrl = flag("comp-url", null);
   if (!compUrl) {
-    const r = await fetch(base + "/api/projects");
+    const r = await fetch(base + "/api/projects", { headers: studioKeyHeaders() });
+    if (!r.ok) throw new Error(`/api/projects answered ${r.status}`);
     const j = await r.json();
     const id = j?.projects?.[0]?.id;
     if (!id) throw new Error("could not resolve project id from /api/projects");
@@ -229,12 +282,28 @@ class CDP {
   }
 }
 
+// Only the preview's own requests carry the key; fonts and other sites load untouched.
+async function sendStudioKeyToOrigin(cdp, sessionId, origin) {
+  const key = Object.entries(studioKeyHeaders());
+  if (!key.length) return;
+  cdp.listeners.push((msg) => {
+    if (msg.method !== "Fetch.requestPaused" || msg.sessionId !== sessionId) return;
+    const { requestId, request } = msg.params;
+    const headers = Object.entries(request.headers).map(([name, value]) => ({ name, value }));
+    if (new URL(request.url).origin === origin)
+      headers.push(...key.map(([name, value]) => ({ name, value })));
+    cdp.send("Fetch.continueRequest", { requestId, headers }, sessionId).catch(() => {});
+  });
+  await cdp.send("Fetch.enable", { patterns: [{ urlPattern: `${origin}/*` }] }, sessionId);
+}
+
 async function openPage(compUrl) {
   const cdp = await CDP.connect(await launchChrome());
   const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
   await cdp.send("Page.enable", {}, sessionId);
   await cdp.send("Runtime.enable", {}, sessionId);
+  await sendStudioKeyToOrigin(cdp, sessionId, new URL(compUrl).origin);
   await cdp.send(
     "Emulation.setDeviceMetricsOverride",
     { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false },
@@ -271,7 +340,7 @@ async function openPage(compUrl) {
 
 // ---------- in-page harness ----------
 const HARNESS = `window.__seamGate = {
-  seek(t){ __player.pause(); __player.seek(t); void document.body.offsetHeight; },
+  async seek(t){ __player.pause(); await __player.seek(t); void document.body.offsetHeight; },
   cumOp(el){
     let op = 1, n = el;
     while (n && n.nodeType === 1) {
@@ -291,7 +360,7 @@ const HARNESS = `window.__seamGate = {
     return { cx: r.x + r.width/2, cy: r.y + r.height/2, w: r.width, h: r.height,
              op: this.cumOp(el), es: r.width / lw, onscreen };
   },
-  sample(t, sels){ this.seek(t); const o = {}; for (const s of sels) o[s] = this.read(s); return o; },
+  async sample(t, sels){ await this.seek(t); const o = {}; for (const s of sels) o[s] = this.read(s); return o; },
   pathOf(el){
     if (el.id) return "#" + CSS.escape(el.id);
     const hf = el.getAttribute && el.getAttribute("data-hf-id");
@@ -307,8 +376,8 @@ const HARNESS = `window.__seamGate = {
     }
     return p.join(">");
   },
-  scan(t, rootSel, cap){
-    this.seek(t);
+  async scan(t, rootSel, cap){
+    await this.seek(t);
     const root = document.querySelector(rootSel || "#root");
     if (!root) return [];
     const els = [root, ...root.querySelectorAll("*")].slice(0, cap || 900);
@@ -343,8 +412,7 @@ const fmtV = (v, axis) =>
 async function verify() {
   const ledgerPath = flag("ledger", "ledger.json");
   const ledger = JSON.parse(readFileSync(ledgerPath, "utf8"));
-  const fps = ledger.fps || FPS,
-    dt = 1 / fps;
+  const fps = ledger.fps || FPS;
   const compUrl = await ensureServer();
   const { evalJs } = await openPage(compUrl);
   const results = [];
@@ -354,10 +422,17 @@ async function verify() {
     const add = (check, status, detail) => rows.push({ check, status, detail });
     const cut = seam.cut;
     const type = seam.type || "cut";
-    const tA1 = Math.max(0, cut - 0.1),
-      tA2 = Math.max(0, cut - dt);
-    const tB1 = cut + dt,
-      tB2 = cut + 0.1;
+    // The player floors every seek to the frame grid, so sampling at cut ± k/fps for an
+    // off-grid cut shifts both exit samples up to a frame early and the first entry sample
+    // onto the cut itself, under-reading exit and over-reading entry. Sample whole frames
+    // placed symmetrically around the nearest frame instead.
+    const cutFrame = Math.round(cut * fps);
+    const offGrid = Math.abs(cut * fps - cutFrame) > 1e-3;
+    const win = Math.max(1, Math.round(0.1 * fps));
+    const tA1 = Math.max(0, cutFrame - win) / fps,
+      tA2 = Math.max(0, cutFrame - 1) / fps;
+    const tB1 = (cutFrame + 1) / fps,
+      tB2 = (cutFrame + win) / fps;
     const sels = [
       seam.exit?.selector,
       seam.entry?.selector,
@@ -366,7 +441,13 @@ async function verify() {
     ].filter(Boolean);
     const S = {};
     for (const t of [tA1, tA2, tB1, tB2])
-      S[t] = await evalJs(`__seamGate.sample(${t}, ${JSON.stringify([...new Set(sels)])})`);
+      S[t] = await evalJs(`__seamGate.sample(${t}, ${JSON.stringify([...new Set(sels)])})`, true);
+    if (offGrid)
+      add(
+        "cut-grid",
+        "WARN",
+        `cut ${cut}s is between frames at ${fps} fps; measured around ${(cutFrame / fps).toFixed(3)}s — put cuts on the frame grid`,
+      );
 
     if (type === "cut") {
       const ex = seam.exit,
@@ -447,8 +528,8 @@ async function verify() {
       // Z-sign scan: the incoming scene's OWN entrances must not fight the seam's Z sign
       if (en.axis === "z") {
         const scanRoot = en.scanRoot || en.selector;
-        const s1 = await evalJs(`__seamGate.scan(${tB1}, ${JSON.stringify(scanRoot)})`);
-        const s2 = await evalJs(`__seamGate.scan(${tB2}, ${JSON.stringify(scanRoot)})`);
+        const s1 = await evalJs(`__seamGate.scan(${tB1}, ${JSON.stringify(scanRoot)})`, true);
+        const s2 = await evalJs(`__seamGate.scan(${tB2}, ${JSON.stringify(scanRoot)})`, true);
         const m1 = new Map(s1.map((e) => [e.sel, e]));
         const offenders = [];
         for (const e2 of s2) {
@@ -516,7 +597,7 @@ async function probe() {
   const dt = DT;
   const scans = {};
   for (const tt of [t - win, t - dt, t + dt, t + win])
-    scans[tt] = await evalJs(`__seamGate.scan(${Math.max(0, tt)}, "#root")`);
+    scans[tt] = await evalJs(`__seamGate.scan(${Math.max(0, tt)}, "#root")`, true);
   const join = (a, b) => {
     const m = new Map(a.map((e) => [e.sel, e]));
     return b.map((e2) => ({ e1: m.get(e2.sel), e2 })).filter((p) => p.e1);

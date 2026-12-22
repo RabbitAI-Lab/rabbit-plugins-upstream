@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/anthropics/claude-plugins-official/ci-review",
+  "repo": "anthropics/claude-plugins-official",
+  "skillId": "ci-review",
+  "branch": "main",
+  "pushedAt": "2026-12-21T21:20:22Z",
+  "contentHash": "54d03b37f04ad90d5fbb4ebe872f8ab59d6f6d55185dcc7970d430d106fbad2b",
+  "fetchedAt": "2026-12-22T15:06:01.070Z"
+}

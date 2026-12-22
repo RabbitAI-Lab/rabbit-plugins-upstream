@@ -1,0 +1,232 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { designHash, loadDesignContract } from '../../../assets/deckkits/shared/design-contract.mjs'
+import { join, resolve } from 'node:path'
+import { verifyRenderContext } from '../review/render-context.mjs'
+import { contrastArgs, contrastNote } from '../review/rendered-contrast.mjs'
+import { auditReceiptArgs } from '../review/audit-detail.mjs'
+import { textFitNote } from '../review/text-fit.mjs'
+import {
+  captureVisualBinding,
+  evaluateVisualEvidence,
+  fileSha256,
+} from '../review/canonical-visual-evidence.mjs'
+
+export function recordCreateInputs(args, artifacts) {
+  const paths = [
+    args.content,
+    args.lock,
+    args.assets,
+    args.imageBinding,
+    args.imageBinding && artifacts.imageReadback,
+    args.choreography,
+    args.choreography ? artifacts.deckkitPatch : null,
+    artifacts.patch,
+    artifacts.quality,
+    artifacts.validation,
+    artifacts.lockCheck,
+    artifacts.dryRun,
+    artifacts.apply,
+    artifacts.vision,
+    artifacts.candidate,
+    artifacts.canonicalManifest,
+    artifacts.renderContext,
+    ...[artifacts.designContext].filter((p) => p && existsSync(p)),
+    ...[
+      artifacts.designContract,
+      artifacts.designPlan,
+      artifacts.designCheck,
+      artifacts.designReadback,
+      artifacts.designSemantic,
+      artifacts.designInspect,
+      artifacts.designModel,
+    ].filter((p) => p && existsSync(p)),
+  ].filter(Boolean)
+  return {
+    schemaVersion: 'pptx-nova-create-binding/v1',
+    output: args.output,
+    content: args.content,
+    lock: args.lock,
+    assets: args.assets,
+    ...(args.choreography ? { choreography: args.choreography } : {}),
+    files: paths.map((path) => ({ path, sha256: fileSha256(path) })),
+  }
+}
+
+export function verifyCreateInputs(args, artifacts) {
+  const before = JSON.parse(readFileSync(artifacts.binding, 'utf8'))
+  if (JSON.stringify(before) !== JSON.stringify(recordCreateInputs(args, artifacts)))
+    throw new Error(
+      'Create inputs or machine evidence changed; generate and review a new candidate',
+    )
+  if (artifacts.designPlan && existsSync(artifacts.designPlan)) {
+    const plan = JSON.parse(readFileSync(artifacts.designPlan, 'utf8'))
+    if (plan.contractHash !== designHash(loadDesignContract(plan.designId)))
+      throw new Error('Design contract changed; generate and review a new candidate')
+  }
+}
+
+export function canonicalCreatePreview(summary, args, artifacts, runJsonPhase) {
+  runJsonPhase(summary, {
+    name: 'preview-render',
+    bin: args.xdocBin,
+    args: [
+      'pptx',
+      'visual-audit',
+      '--candidate',
+      artifacts.candidate,
+      '--visual-mode',
+      'create',
+      ...contrastArgs(summary.contrastMode),
+      ...auditReceiptArgs(summary.auditDetailModes),
+      '--output-dir',
+      artifacts.canonicalDir,
+      '--json',
+    ],
+    artifact: artifacts.previewReport,
+  })
+  const manifest = JSON.parse(readFileSync(artifacts.canonicalManifest, 'utf8'))
+  verifyRenderContext(manifest)
+  const gate = evaluateVisualEvidence(artifacts.canonicalManifest, {
+    candidate: artifacts.candidate,
+    expectedMode: summary.contrastMode,
+  })
+  writeFileSync(artifacts.visualGate, JSON.stringify(gate, null, 2) + '\n')
+  if (gate.textFit) summary.textFit = gate.textFit
+  if (gate.decision?.watermarkedSubjects?.includes('candidate'))
+    summary.warnings.push(
+      'The candidate audit render carries a runtime watermark. Disclose it and verify any unwatermarked delivery requirement.',
+    )
+  const failGate = () => {
+    const findings = (manifest.findings ?? []).slice(0, 5).map((finding) => {
+      const owner = finding.candidates
+        ?.map(
+          ({ shapeName, shapeId, elementKey }) =>
+            shapeName ||
+            (shapeId !== null && shapeId !== undefined
+              ? `shape ${shapeId}`
+              : elementKey !== null && elementKey !== undefined
+                ? `element ${elementKey}`
+                : null),
+        )
+        .find(Boolean)
+      return [finding.severity, finding.kind, `slide ${finding.slide ?? '?'}`, owner]
+        .filter(Boolean)
+        .join(' / ')
+    })
+    throw new Error(
+      `Canonical create gate: ${gate.status}; ${gate.errors.join('; ')} ${gate.decision?.reasons?.join('; ') ?? ''}` +
+        (findings.length ? ` Findings: ${findings.join('; ')}.` : '') +
+        ` Inspect ${artifacts.canonicalManifest} and its candidate PNGs; repair authoritative inputs before retrying.`,
+    )
+  }
+  if (gate.status === 'invalid') failGate()
+  if (manifest.policyId !== 'pptx-visual-oracle-create/v1')
+    throw new Error('Create requires the explicit candidate policy')
+  const binding = captureVisualBinding(
+    artifacts.canonicalManifest,
+    artifacts.candidate,
+    summary.contrastMode,
+  )
+  if (binding.slideCount !== summary.slideCount)
+    throw new Error('canonical slide count does not match content')
+  if (summary.imageBinding) summary.imageBinding.manifest = binding.manifestSha256
+  const { targets = [], ...counts } = gate.renderedContrast ?? { mode: 'off' }
+  summary.renderedContrast = {
+    ...counts,
+    affectedSlides: [...new Set(targets.map((t) => t.slide))],
+  }
+  const pages = binding.artifacts.filter(
+    (a) => a.mimeType === 'image/png' && a.subjectId === 'candidate',
+  )
+  const escape = (s) =>
+    String(s)
+      .replaceAll('&', '&amp;')
+      .replaceAll('"', '&quot;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+  // Keep the original PNG unobscured. Show locations only on request.
+  const bySlide = new Map()
+  for (const target of targets) {
+    if (!bySlide.has(target.slide)) bySlide.set(target.slide, [])
+    bySlide.get(target.slide).push(target)
+  }
+  const location = ({ region: r }) => {
+    if (!r || ![r.x, r.y, r.width, r.height].every(Number.isFinite)) return ''
+    return `<span style="left:${100 * r.x}%;top:${100 * r.y}%;width:${100 * r.width}%;height:${100 * r.height}%"></span>`
+  }
+  const gallery =
+    '<!doctype html><meta charset="utf-8"><title>Candidate review</title><style>body{background:#ddd;font:16px sans-serif}figure{margin:20px auto;max-width:1200px}img{display:block;width:100%;height:auto}div{position:relative}span{position:absolute;display:none;outline:2px solid #db2350;box-shadow:0 0 0 4px white;pointer-events:none}input:checked~div span{display:block}</style>' +
+    pages
+      .map((p) => {
+        const issues = bySlide.get(p.slide) ?? []
+        const marks = issues.map(location).join('')
+        const toggle = marks
+          ? `<input type="checkbox" id="s${p.slide}"><label for="s${p.slide}">Show contrast regions</label>`
+          : ''
+        const notes = [
+          ...issues.map(contrastNote),
+          ...(gate.textFit?.findings ?? []).filter((f) => f.slide === p.slide).map(textFitNote),
+        ]
+          .map((note) => '<p>' + escape(note) + '</p>')
+          .join('')
+        const path = escape(p.path.split('/').map(encodeURIComponent).join('/'))
+        return `<figure><figcaption>Slide ${p.slide}</figcaption>${toggle}<div><img src="${path}" alt="Slide ${p.slide}">${marks}</div>${notes}</figure>`
+      })
+      .join('\n')
+  writeFileSync(artifacts.reviewGallery, gallery)
+  summary.artifacts.previews = artifacts.canonicalDir
+  summary.artifacts.contactSheet = null
+  summary.review.instructions = gate.machineChecksPassed
+    ? 'Open review.html or every canonical PNG; write design_review.json with slide-specific craft observations; record --candidate/--manifest/--design-review visual review, then rerun with --finalize --visual-review. No final output exists yet.'
+    : 'Open review.html or every canonical PNG to diagnose findings; repair authoritative inputs and regenerate in a fresh run directory. This failed candidate cannot be finalized or published.'
+  const phase = summary.phases.findLast((p) => p.name === 'preview-render')
+  if (gate.machineChecksPassed && gate.textFit?.outcome === 'review')
+    summary.review.instructions +=
+      ' Inspect highlighted text fit findings before recording --check textFit=pass.'
+  phase.slideCount = binding.slideCount
+  phase.estimatedRenderedPixels = pages.reduce((sum, p) => {
+    const bytes = readFileSync(join(artifacts.canonicalDir, p.path))
+    return sum + bytes.readUInt32BE(16) * bytes.readUInt32BE(20)
+  }, 0)
+  // Successful rendering remains useful diagnosis even when acceptance is blocked.
+  // Retain the gallery and actual render cost, but never create a finalizable binding.
+  if (!gate.machineChecksPassed) failGate()
+  writeFileSync(
+    artifacts.binding,
+    JSON.stringify(recordCreateInputs(args, artifacts), null, 2) + '\n',
+  )
+  return gate
+}
+
+export function validateCreateDelivery(summary, args, artifacts) {
+  if (
+    summary.mode !== 'create' ||
+    summary.status !== 'needs-visual-review' ||
+    summary.machineGatesPassed !== true
+  )
+    throw new Error('only a completed canonical create candidate can be finalized')
+  if (
+    resolve(summary.runDir) !== args.runDir ||
+    resolve(summary.artifacts.candidate) !== artifacts.candidate
+  )
+    throw new Error('candidate does not belong to this run')
+  if (
+    args.renderedContrast &&
+    args.renderedContrast !== 'auto' &&
+    args.renderedContrast !== (summary.contrastMode ?? 'off')
+  )
+    throw new Error('Cannot change rendered contrast mode on finalize')
+  verifyCreateInputs(args, artifacts)
+  verifyRenderContext(JSON.parse(readFileSync(artifacts.canonicalManifest, 'utf8')))
+  const lock = JSON.parse(readFileSync(args.lock, 'utf8'))
+  const gate = evaluateVisualEvidence(artifacts.canonicalManifest, {
+    candidate: artifacts.candidate,
+    review: args.visualReview,
+    expectedMode: summary.contrastMode,
+    expectedDesignMode: lock.artDirection?.mode ?? '',
+  })
+  writeFileSync(artifacts.visualGate, JSON.stringify(gate, null, 2) + '\n')
+  if (!gate.deliveryAuthorized)
+    throw new Error(`Create delivery gate: ${gate.status}; ${gate.errors.join('; ')}`)
+  return gate
+}
