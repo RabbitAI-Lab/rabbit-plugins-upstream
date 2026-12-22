@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/garrytan/gstack/tree/main/ci-audit",
+  "identifier": "garrytan/gstack/ci-audit",
+  "repo": "garrytan/gstack",
+  "path": "ci-audit",
+  "branch": "main",
+  "pushedAt": "2026-12-22T14:59:50Z",
+  "contentHash": "071b36c8ccb71fbec3b7ee77cc924ba7fba96ec4673941cc50f1b4fbfc9247e5",
+  "fetchedAt": "2026-12-22T15:04:45.637Z"
+}

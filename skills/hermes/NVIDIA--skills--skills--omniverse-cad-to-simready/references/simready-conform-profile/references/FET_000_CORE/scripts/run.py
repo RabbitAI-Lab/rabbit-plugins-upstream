@@ -13,6 +13,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "shared"))
 
+from simready_profiles import DEFAULT_PROFILE, DEFAULT_PROFILE_VERSION
+
 from script_utils import check_result as _check, emit_json_report, resolve_output_path
 
 
@@ -230,10 +232,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--identifier")
     parser.add_argument("--version", default="1.0.0")
     parser.add_argument("--description")
-    parser.add_argument("--profile", default="Prop-Robotics-Neutral")
-    parser.add_argument("--profile-version", default="1.0.0")
+    parser.add_argument("--profile", default=DEFAULT_PROFILE)
+    parser.add_argument("--profile-version", default=DEFAULT_PROFILE_VERSION)
     parser.add_argument("--source-asset")
-    parser.add_argument("--generated-by", default="physical-ai-skill-hub")
+    parser.add_argument("--generated-by", default="omniverse-cad-to-simready")
     parser.add_argument("--author")
     parser.add_argument("--tag", dest="tags", action="append", default=[])
     parser.add_argument("--pipeline-step", dest="pipeline_steps", action="append", default=[])
