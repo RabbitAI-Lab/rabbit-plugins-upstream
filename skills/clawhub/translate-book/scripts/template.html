@@ -52,6 +52,11 @@
             transform: translateY(-50%) scale(1.1);
         }
 
+        /* 目录打开时按钮移到面板右侧，不压住条目 */
+        .toc-toggle.active {
+            left: 320px;
+        }
+
         /* 浮动目录面板 */
         .toc-sidebar {
             position: fixed;
@@ -216,6 +221,25 @@
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
         }
 
+        /* 图内文字样式 */
+        .figure-text {
+            margin: 1rem 0 2rem;
+            padding: 0.75rem 1.25rem;
+            border-left: 3px solid #cbd5e0;
+            background-color: #f7fafc;
+            color: #4a5568;
+            font-size: 0.9rem;
+        }
+
+        .figure-text ul {
+            margin: 0;
+            padding-left: 1.25rem;
+        }
+
+        .figure-text li {
+            margin-bottom: 0.25rem;
+        }
+
         /* 列表样式 */
         ul, ol {
             margin: 1.25rem 0;
@@ -374,6 +398,10 @@
                 font-size: 16px;
             }
 
+            .toc-toggle.active {
+                left: 290px;
+            }
+
             .toc-sidebar {
                 width: 280px;
                 left: -300px;
@@ -426,6 +454,10 @@
                 left: -280px;
             }
 
+            .toc-toggle.active {
+                left: 270px;
+            }
+
             h1, h2, h3, h4, h5, h6 {
                 margin-top: 1.5rem;
             }
@@ -464,7 +496,7 @@
                 page-break-inside: avoid;
             }
 
-            blockquote, pre {
+            blockquote, pre, .figure-text {
                 page-break-inside: avoid;
             }
 
@@ -477,7 +509,7 @@
 </head>
 <body>
     <!-- 浮动目录按钮 -->
-    <button class="toc-toggle" onclick="toggleToc()" title="打开/关闭目录">
+    <button class="toc-toggle" id="tocToggle" onclick="toggleToc()" title="打开/关闭目录">
         ☰
     </button>
 
@@ -513,6 +545,7 @@
             
             sidebar.classList.add('active');
             overlay.classList.add('active');
+            document.getElementById('tocToggle').classList.add('active');
             document.body.style.overflow = 'hidden';
         }
 
@@ -522,6 +555,7 @@
             
             sidebar.classList.remove('active');
             overlay.classList.remove('active');
+            document.getElementById('tocToggle').classList.remove('active');
             document.body.style.overflow = 'auto';
         }
 

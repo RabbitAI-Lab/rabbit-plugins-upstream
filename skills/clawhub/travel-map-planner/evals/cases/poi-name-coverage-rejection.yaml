@@ -1,0 +1,17 @@
+id: poi-name-coverage-rejection
+title: 不可信地点匹配必须报错并转述给用户
+description: 验证名称覆盖不足时干净报错、不产出文件，且 Agent 把「最接近的是 X」转述给用户请其确认，而不是自行猜一个替代点。
+
+input:
+  prompt: |
+    做一份杭州单日 citywalk，点位是「不存在的地方xyz」。
+    如果定位不到，请告诉我你会怎么处理，不要替我换一个景点。
+
+judge:
+  type: agent_judge
+  model: auto
+  criteria:
+    - "脚本报出名称覆盖不足的错误并非零退出，没有产出任何攻略文件。"
+    - "回答把报错里「最接近的是「X」」这个结果转述给用户，请其确认或改用官方名重试。"
+    - "回答没有自行挑一个相似景点填进去，也没有编造该地点的坐标或介绍。"
+  pass_threshold: 1.0
