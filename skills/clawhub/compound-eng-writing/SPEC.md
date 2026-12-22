@@ -32,11 +32,11 @@ Out of scope:
 
 Authoritative sources:
 
-- `SKILL.md` -- runtime instructions and reference routing.
-- `references/*.md` -- bundled supplementary content (4 file(s)).
-- `distillery/tests/fixtures/triggers/ia-writing.jsonl` -- positive and negative trigger phrasings under regression test.
-- `plugins/whetstone/hooks/skill-patterns.sh` -- regex pattern that fires this skill.
-- `distillery/.eval-data/ia-writing/` -- harvested session examples (when present).
+- `SKILL.md`: runtime instructions and reference routing.
+- `references/*.md`: bundled supplementary content (7 file(s)).
+- `distillery/tests/fixtures/triggers/ia-writing.jsonl`: positive and negative trigger phrasings under regression test.
+- `plugins/whetstone/hooks/skill-patterns.sh`: regex pattern that fires this skill.
+- `distillery/.eval-data/ia-writing/`: harvested session examples (when present).
 
 Data that must not be stored in this skill or its references:
 
@@ -50,7 +50,7 @@ Data that must not be stored in this skill or its references:
 |---|---|---|
 | Trigger fixtures | complete | distillery/tests/fixtures/triggers/ia-writing.jsonl (>=5 should_trigger, >=5 should_not_trigger) |
 | Hook regex pattern | complete | plugins/whetstone/hooks/skill-patterns.sh (`SKILL_PATTERNS[ia-writing]`) |
-| Reference architecture | complete | 4 file(s) under references/ |
+| Reference architecture | complete | 7 file(s) under references/ |
 | Real-usage signal | <!-- populated by harvest-sessions when sessions exist --> | distillery/.eval-data/ia-writing/ (created by harvest-sessions) |
 
 ## Evaluation
@@ -65,14 +65,12 @@ python3 distillery/scripts/distiller.py test-triggers --skill ia-writing
 Deeper (when behavior risk warrants):
 
 ```bash
-python3 distillery/scripts/distiller.py dspy-eval ia-writing
 python3 distillery/scripts/distiller.py diagnose-negatives ia-writing
 ```
 
 Acceptance gates:
 - `validate-plugin --component ia-writing` returns 0 HIGH findings.
 - `test-triggers --skill ia-writing` returns F1 = 1.0 with floors of 5 should_trigger and 5 should_not_trigger.
-- For dspy-eval, the composite score does not regress against the most recent saved baseline (see `distillery/.eval-data/ia-writing/history.json`).
 
 ## Known Limitations
 
@@ -86,4 +84,4 @@ Acceptance gates:
 - Update this `SPEC.md` when intent, scope, evidence model, evaluation gates, or maintenance expectations change.
 - Update the trigger fixture when adding new positive phrasings, removing stale ones, or expanding scope (the 5/5 floor is a hard validator gate).
 - Update the hook regex in `skill-patterns.sh` whenever fixture positives expose a missed phrasing; verify F1 = 1.0 with `eval-triggers` before committing.
-- Run the full release pipeline via `/release` -- never bump versions or update CHANGELOG.md from a per-skill edit.
+- Run the full release pipeline via `/release`; never bump versions or update CHANGELOG.md from a per-skill edit.

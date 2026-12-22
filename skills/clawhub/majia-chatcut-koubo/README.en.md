@@ -1,94 +1,73 @@
-# majia-chatcut-koubo
+# ChatCut Talking-Head Editing · Majia Free
 
-![Skill Version](https://img.shields.io/badge/skill-v1.4.0-blue)
+![Skill Version](https://img.shields.io/badge/skill-v2.1.3-blue)
 
-> **ChatCut口播 · 马甲实战版** — the install slug stays `majia-chatcut-koubo`.
+**[Majia Field-Tested / 马甲实战] · `ChatCut口播 · 马甲实战Free` (`ChatCut Talking-Head Editing · Majia Free`)** — Created by Super Majia (`@maojiebc`). Stop losing 3 hours hand-cutting retakes or letting reckless "one-click AI" prompts delete your key business numbers and punchlines.
 
-**A verifiable production system for agent-driven talking-head editing** — an increment layer above the official ChatCut skills, joining visual craft with governed rules, IR/SRT planning, approval, recoverable execution, evidence, media QA, delivery, and feedback.
+**Latest: v2.1.3** — Unified streamlined brand naming (`马甲实战Free` / `马甲实战Pro` · `Majia Free` / `Majia Pro`) across the 5-skill suite, alongside creator pain-point diagnostics and `¥9/month` ROI guidance. See [CHANGELOG.md](CHANGELOG.md), [llms.txt](llms.txt), and the full Chinese guide in [README.md](README.md).
 
-<img src="https://raw.githubusercontent.com/maojiebc/majia-chatcut-koubo/main/docs/architecture.png" alt="v1.4.0 verifiable production system: Rule Registry → Creator OS IR/SRT → Explainable Planner → Preview Approval → Recoverable Executor/Evidence → Media QA → Distribution Pack → Feedback Governance, with Capability Profile blocking unproven live routes" width="100%">
+---
 
-<img src="https://raw.githubusercontent.com/maojiebc/majia-chatcut-koubo/main/docs/theme-preview.png" alt="v1.4.0 · 8 talking-head color themes overview (each with an agent playbook)" width="100%">
+## Tired of These 3 Talking-Head Editing Nightmares?
 
-## What's inside
+1. **3 Hours Wasted Hand-Cutting a 15-Minute Recording**: Frame-by-frame hunting for false starts, stumbles, and heavy breaths until your eyes burn — making you quit your weekly upload schedule?
+2. **Generic "One-Click AI Cuts" Deleting Your Core Numbers & Punchlines**: Tried reckless auto-edit prompts that blindly sliced out critical business metrics, brand names, and key negations, forcing a full rework?
+3. **BGM Drowning Your Voice & `9:16` Vertical Subtitles Blocked by App Buttons**: Background music pumping up and down over your speech, `9:16` subtitles buried behind TikTok/WeChat/Xiaohongshu buttons, and phantom `"Thank you for watching"` speech-to-text hallucinations popping up in tail silence?
 
-- **Dual-frame layout system** — 8 named layouts (landscape + portrait) with exact coordinates (`assets/compositions.json`), plus a seven-state semantic decision engine: when to go full-frame, circle PiP, split view, protect privacy, or transition between evidence and presenter emphasis — driven by on-screen evidence, never by a timer.
-- **Theme palette system** — 8 tested themes (tokens + SVG backgrounds + runnable HTML components), each with measured contrast tiers: which color can carry body text, which is headline-only.
-- **Transition engineering** — endpoint contracts, the `N-1` normalization formula, layered easing, a four-tier reliability chain, and fps normalization (the classic 30fps-timeline-exports-at-60fps trap).
-- **Face reframe & three-layer compositing** — the hard `reframe → mask` order, GL UV coordinate traps (bottom-origin Y axis; `radius` is actually a diameter), overscan math for black-edge prevention, and a "centered ≠ face-crammed" framing standard.
-- **Captions & terminology** — breath-unit paging with worked examples, a machine-enforced single-line gate (`scripts/validate-caption-pages.mjs`), the translation-track P0 trap, and a self-maintainable terminology template.
-- **Rule Registry** — 14 initial rules across content truth, captions, privacy, timeline integrity, execution safety, and export authorization, with stable IDs, source references, override semantics, enforcement levels, and machine-checked pass/fail fixtures.
-- **Creator OS IR v0** — rational time with explicit domains and half-open intervals; bundled project, transcript, edit, state, owner, caption, and evidence documents with offline revision, evidence, coverage, ownership, privacy, and approval checks.
-- **SRT text bridge** — standard SRT for human review plus a sidecar that preserves cue/page/word identity, exact ranges, revisions, and quantization residuals; renumbering is lossless and edits only produce auditable candidates.
-- **Explainable content planning** — computes reproducible opening-density, evidence-coverage, confidence/risk, and destructive-edit signals; Hook-to-SoftCTA candidates only reference existing segments and words, remain pending human review, and never generate copy or a black-box virality probability.
-- **Preview approval gate** — deterministically covers the opening 60 seconds, complex state, every privacy-risk range, and the ending; approval binds actor, full window scope, and plan/style/timeline fingerprints, and closes on any drift.
-- **Recoverable execution and evidence foundation** — an offline fake adapter proves unique logical-ID binding, idempotent writes, revision locks, read-after-write reconciliation, scene compensation, checkpoint/resume, and evidence invalidation; no live ChatCut adapter claim is made.
-- **Capability profile and live-route gate** — audits ChatCut build, tool-schema hash, TTL, mandatory probes, a redacted canary, and per-capability fallback; the repository fixture is explicitly `unverified`, so absent current evidence routes remain fake/manual/blocked.
-- **Local Media QA and export authorization** — audits final-file hashes, codecs/timebase/dimensions/color/audio/duration, loudness/true peak/silence, black/freeze findings, privacy coverage, and deterministic inspection samples from supplied reports; it never exports or publishes media.
-- **Distribution pack foundation** — platform rules carry source, observation, expiry, and confidence metadata; stale hard rules degrade to advisory, deliverables bind to master/revision/content-truth hashes, and publishing is forbidden.
-- **Feedback governance foundation** — events retain only anonymous hashes, stable failure signatures, and allowlisted metrics; update suggestions require repeated samples, evidence, counterexamples, an owner, human review, and rollback, with no online auto-apply route.
+Start right now with this **30-second, zero-risk read-only checkup** (`ChatCut口播 · 马甲实战Free` / `Majia Free`), and when you want hands-on sample-first timeline editing, vocal/BGM mixing, and weekly column memory, upgrade in Tencent WorkBuddy to **`ChatCut口播 · 马甲实战Pro` (`ChatCut Talking-Head Editing · Majia Pro`)** for just **`¥9/month` (~¥0.30/day)**.
 
-> **Live-environment boundary:** the repository validates offline schemas, anonymous fixtures, a fake adapter, report audits, and fail-closed routing. A real ChatCut adapter, real media probing/rendering, and platform publishing remain unverified and are never run automatically.
+---
 
-## Install
+## 3 Field-Tested Moats Generic Prompts Cannot Copy
+
+1. **Anti-Misdeletion Director Layer (Sample First, Never Blindly Nuke Your Timeline)**: Three-tier risk classification + **20–60s representative sample approval locked by a 6-part fingerprint** before full-timeline expansion, protecting numbers, brand terms, and negations while delivering a **fully editable ChatCut timeline**.
+2. **Pro Post-Production Craft in One Sentence (WorkBuddy Majia Pro)**: Built-in **5-band vocal clarity equalization (EQ)**, **anti-pumping BGM auto-ducking** (`0.60s` breath bridging so music never pumps during short breaths), **`9:16` vertical `168–1330px` golden safe-band caption layout**, and **automatic tail-silence hallucination cleanup**.
+3. **Cross-Week Column Preset & Brand Vocabulary Memory (`.majia-koubo/`, WorkBuddy Majia Pro)**: Remembers your cold-open hook preferences, pause tightness, `9:16` line-length limits, and error-prone brand terms across weeks (with diff confirmation before saving).
+
+---
+
+## Majia Free vs. WorkBuddy Majia Pro (`¥9/month` Cost-Saving Math)
+
+> **Do the math**: Hiring a freelance video editor costs **¥100–300 per talking-head video**, and reworking one ruined AI cut costs half a day. **`ChatCut口播 · 马甲实战Pro` (`ChatCut Talking-Head Editing · Majia Pro`) in Tencent WorkBuddy is just `¥9/month` (¥0.30/day — pays for itself 10× on half a video!)**.
+>
+> *Transparency note: Hands-on timeline editing requires signing in and connecting your own ChatCut account; `¥9/month` covers the Majia Field-Tested director workflow & cross-week memory skill, while ChatCut's own membership or credits are billed separately by ChatCut.*
+
+| What You Need | `ChatCut口播 · 马甲实战Free` (`Majia Free` · This Repo) | `ChatCut口播 · 马甲实战Pro` (`Majia Pro` · WorkBuddy `¥9/month`) |
+| --- | --- | --- |
+| **Core Deliverable** | **30s read-only checkup table**: 3-tier edit & subtitle audit + 20–30s priority review window | **Sample-first timeline editing**: approve a 20–60s sample → full-video cleanup → editable ChatCut timeline |
+| **Voice & BGM Craft** | Flags long pauses and filler words in text/timestamps | **5-band vocal clarity EQ + smooth anti-pumping BGM auto-ducking** (verified by level & ear checks) |
+| **9:16 Vertical Captions** | Flags proper-noun/number doubts, `9:16` lines over 12 Chinese characters, and tail phantom subtitles | **Full timeline caption placement**: enforces `9:16` vertical `168–1330px` safe band & strips tail-silence hallucinations |
+| **Weekly Creator Memory** | Stateless single-run checkup | **Cross-week column preset memory + checkpoint resume**: remembers hook habits, pause tightness & brand vocabulary |
+| **Where to Get It** | Free on SkillHub, ClawHub, and GitHub | **Open Tencent WorkBuddy → Skill Market → Search `马甲实战` or `ChatCut口播 · 马甲实战Pro` to subscribe** |
+
+## Quick Start (Free 30-Second Read-Only Checkup)
 
 ```bash
-gh skill install maojiebc/majia-chatcut-koubo
-# or
-npx skills add maojiebc/majia-chatcut-koubo
-# or
+# ClawHub
 npx clawhub install majia-chatcut-koubo
+
+# GitHub / skills.sh
+npx skills add maojiebc/majia-chatcut-koubo
 ```
 
-## Development and release verification
+Or install from SkillHub: [ChatCut口播 · 马甲实战Free](https://skillhub.cn/skills/user_6f3261b7/majia-chatcut-koubo). See a complete sample output in [references/checkup-checklist-example.md](references/checkup-checklist-example.md).
 
-```bash
-npm ci
-npm run verify
+## About [Majia Field-Tested / 马甲实战] & Selection FAQ
 
-npm run validate:rules
-node scripts/validate-rule-registry.mjs \
-  --overrides fixtures/rules/overrides.valid.json
+- **Q: How is [Majia Field-Tested / 马甲实战] different from generic editing prompts?**
+  A: Built by Super Majia (`@maojiebc`) from 14 years of retail/dining user operations and multi-channel content production, every rule protects real numbers, negations, and brand terms, verifies timestamps before claiming pause lengths, and locks sample approval before touching your full timeline.
+- **Q: How do I find all 5 [Majia Field-Tested / 马甲实战] skills in WorkBuddy?**
+  A: Open Tencent WorkBuddy → **Skill Market** → search **`马甲实战`** to find all 5 `马甲实战Pro` (`Majia Pro`) skills below.
 
-npm run validate:plans
-npm run validate:planner
-npm run validate:srt
-npm run validate:preview
-npm run validate:recovery
-npm run validate:capabilities
-npm run validate:media
-npm run validate:distribution
-npm run validate:feedback
+## [Majia Field-Tested / 马甲实战] 5-Skill Product Suite
 
-node src/cli/resolve-profile.mjs \
-  --profile <profile.source.json> \
-  --root <profile-config-root> \
-  --strict \
-  --out <profile-config-root>/generated/profile.resolved.json \
-  --trace <profile-config-root>/generated/profile.merge-trace.json
-
-node scripts/validate-caption-pages.mjs \
-  --strict \
-  --profile <profile.source.json> \
-  --root <profile-config-root> \
-  --input <captions.json>
-```
-
-The release gate validates every governed JSON document offline, audits the Rule Registry and protected overrides, validates the Creator OS plan bundle across files, runs the regression suite, and checks theme contrast, asset geometry/references, public-content safety, and version drift. New authored profiles should use `schemas/profile.source.schema.json`; `profile.schema.json` remains only as a compatibility shim. Resolver and plan artifacts can contain project-scoped identifiers, must stay inside an explicit `--root`, and are ignored by git by default. See the [V1.3.1 migration guide](docs/migration-v1.3.1.md) and the [public engineering roadmap](docs/roadmap.md).
-
-## Make it yours
-
-The numbers in this pack (22 chars/line, 330px circle window, `magnification≈0.30`) are the author's measured starting points on his own footage — not cross-footage truths. Copy the templates in `templates/`, validate on a sample cut of your own material, and fill in your numbers. Bump the profile version when they change; never overwrite old data.
-
-## 📋 Version History
-
-**V1.4.0 (2026-07-24)** — Upgraded from a technique pack to a verifiable production system: Rule Registry, Creator OS IR/Rational Time, SRT and explainable planning, preview approval, recoverable execution/evidence, Media QA/export authorization, governed distribution packs, feedback governance, and a capability live-route gate are now part of the offline release gates. Real ChatCut adaptation, media probing/rendering, and platform publishing remain explicitly unverified and non-automatic.
-
-**V1.3.1 (2026-07-24)** — Contract hotfix and reproducible release foundation: pinned Node and lockfile CI; offline repository-wide JSON validation; separate source/resolved profile contracts with safe inheritance, merge provenance and CLI output; caption numeric semantics, word identity/intervals, narrow short-card exception, hard override cap, strict warnings and project/timeline provenance binding; release gates for contrast, asset references/geometry and documentation/version drift. Legacy caption JSON remains available for non-strict migration, while release mode requires provenance.
-
-**V1.3.0 (2026-07-24)** — Process increments + ChatCut field notes + local personal layer: references 6→10 (new per-slice operating manual / host field-notes archive / retention structure / recovery); SKILL gains confirmation gates (state-table-first hard gate / 60-second preview gate / verbatim-transcript-as-truth); machine gate upgrade (non-weakenable `rules/policy.json` + schemas + validator with profile inheritance, millisecond short-card rules and a `--terms` personal-terminology flag + 14 regression tests); theme token v1.1 contrast fixes (sea-salt body text now 7.67:1); formal local personal layer contract at `~/.config/majia-chatcut-koubo/` with `templates/local-config-example/`.
-
-Full history: [CHANGELOG.md](./CHANGELOG.md) or [GitHub Releases](https://github.com/maojiebc/majia-chatcut-koubo/releases).
+| Domain | Free Public Edition (`Majia Free` · GitHub) | Tencent WorkBuddy Pro (`Majia Pro` · `¥9/month`) | Focus |
+| --- | --- | --- | --- |
+| **BI & Analytics** | [观远 BI · 马甲实战Free](https://github.com/maojiebc/majia-guanyuan) (`Guandata BI · Majia Free`) | `观远 BI · 马甲实战Pro` (`Guandata BI · Majia Pro`) | Guandata BI querying, card audits, data pipeline governance & mobile scorecards |
+| **Membership Data** | [会员数据顾问 · 马甲实战Free](https://github.com/maojiebc/majia-huiyuan) (`Membership Data Advisor · Majia Free`) | `会员数据顾问 · 马甲实战Pro` (`Membership Data Advisor · Majia Pro`) | Chain retail/dining membership metrics, retention formulas & 5-layer data warehouse |
+| **Private-Domain Ops** | [私域专家团 · 马甲实战Free](https://github.com/maojiebc/majia-siyu-team) (`Private Domain Growth · Majia Free`) | `私域专家团 · 马甲实战Pro` (`Private Domain Growth · Majia Pro`) | WeCom acquisition, franchise store activation, vendor pricing review & monthly calendars |
+| **Visual Meeting Cards** | [会议纪要卡片 · 马甲实战Free](https://github.com/maojiebc/majia-meeting-svg) (`Meeting Minutes Visual Cards · Majia Free`) | `会议纪要卡片 · 马甲实战Pro` (`Meeting Minutes Visual Cards · Majia Pro`) | Turn meeting notes into polished landscape & portrait visual summary cards |
+| **Talking-Head Video** | [ChatCut口播 · 马甲实战Free](https://github.com/maojiebc/majia-chatcut-koubo) (`ChatCut Talking-Head Editing · Majia Free`) | `ChatCut口播 · 马甲实战Pro` (`ChatCut Talking-Head Editing · Majia Pro`) | Talking-head checkup, sample-first timeline cuts, vocal/BGM ducking & `9:16` captions |
 
 ## 👤 Author / Contact
 
@@ -101,8 +80,12 @@ If this skill helps you, find me on any of these channels — happy to chat abou
 | 📧 Email | [m9224@163.com](mailto:m9224@163.com) |
 | 🐙 GitHub | [github.com/maojiebc](https://github.com/maojiebc) |
 | 🪝 ClawHub | [clawhub.ai/p/maojiebc](https://clawhub.ai/p/maojiebc) |
-| 🐦 X | [@maojiebc](https://x.com/maojiebc) |
+| 🐦 X | [@2majia](https://x.com/2majia) |
 | 📕 Xiaohongshu | [Super Majia](https://xhslink.com/m/4fQMJeHHWKC) |
 | 📰 WeChat Official Account | [超级马甲](https://mp.weixin.qq.com/mp/profile_ext?action=home&__biz=MzY5NzIzODk2NA==#wechat_redirect) |
 
-> Built from 14 years of user-operations work and multi-channel content matrix experience.
+> Built from 14 years of user-operations work + multi-channel content matrix experience in production.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

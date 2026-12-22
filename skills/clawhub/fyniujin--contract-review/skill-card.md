@@ -1,50 +1,65 @@
-## Description: <br>
-Reviews Chinese-language contracts for clause risks, key terms, compliance issues, and suggested revisions across common agreement types. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Reviews Chinese contracts by extracting key terms, identifying clause risks, and generating structured review reports with risk levels, legal references, and revision suggestions.
 
-## Publisher: <br>
-[fyniujin](https://clawhub.ai/user/fyniujin) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[fyniujin](https://clawhub.ai/user/fyniujin)
 
-## Use Case: <br>
-Employees, external users, and legal or business reviewers use this skill to review Chinese-language contracts, identify risk patterns, extract key terms, and generate structured reports with suggested edits. It is intended as review support and does not replace qualified legal advice. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Mainland China <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: Sensitive contract text may be transmitted to an external LLM service when remote LLM review is enabled. <br>
-Mitigation: Use --no-llm for sensitive contracts or configure a trusted local model such as Ollama before reviewing confidential documents. <br>
-Risk: Review history may be stored locally in plaintext. <br>
-Mitigation: Review and clear ~/.contract-review history data according to the user's retention requirements. <br>
-Risk: The scanner notes that a file-processing safety claim may fail at runtime because extract_text.py references an undefined Blocked_SYSTEM_EXT name. <br>
-Mitigation: Fix and test the file blocking path before relying on dangerous file interception, and manually screen inputs until that issue is resolved. <br>
-Risk: AI-generated contract findings can be incomplete or mistaken. <br>
-Mitigation: Use the report as review support and consult a qualified lawyer for high-value, complex, or legally sensitive contracts. <br>
+## Use Case:
 
+Business users, legal reviewers, procurement teams, founders, HR staff, and contract managers use this skill to review Chinese contracts across common commercial scenarios, compare versions, prepare negotiation notes, and produce Markdown, JSON, or Word review outputs.
 
-## Reference(s): <br>
-- [ClawHub skill page](https://clawhub.ai/fyniujin/skills/contract-review) <br>
-- [README](README.md) <br>
-- [Legal basis](references/legal_basis.md) <br>
-- [Contract type definitions](references/contract_types.yaml) <br>
-- [Risk rules](references/risk_rules.yaml) <br>
-- [Compliance checklist](references/compliance_checklist.md) <br>
-- [Report template](assets/report_template.md) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [Analysis, Markdown, JSON, Files, Guidance] <br>
-**Output Format:** [Markdown, JSON, or DOCX contract review reports] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Reports include risk severity, clause references, legal basis, suggested revisions, scoring, and disclaimers.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-3.2.0 (source: frontmatter, pyproject.toml, server release evidence) <br>
+Risk: Sensitive contract text or metadata may be sent to configurable external LLM endpoints during remote review.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Use --no-llm or a local Ollama model for confidential contracts, and verify OPENAI_API_BASE before each remote review.
+
+Risk: Webhook delivery can expose review metadata or reminders to an untrusted destination.
+
+Mitigation: Configure webhooks only for trusted URLs and disable webhook delivery when it is not required.
+
+Risk: Review history, ledger data, configuration, and search indexes are stored under ~/.contract-review with limited controls.
+
+Mitigation: Periodically inspect or clear ~/.contract-review, especially after reviewing sensitive or regulated contracts.
+
+## Reference(s):
+
+- [ClawHub skill page](https://clawhub.ai/fyniujin/skills/contract-review)
+- [SKILL.md](SKILL.md)
+- [README.md](README.md)
+- [Contract type definitions](references/contract_types.yaml)
+- [Risk rules](references/risk_rules.yaml)
+- [Legal basis](references/legal_basis.md)
+- [Compliance checklist](references/compliance_checklist.md)
+- [Clause library index](references/clause_library/clause_index.yaml)
+- [Guiding cases index](references/guiding_cases/index.json)
+
+## Skill Output:
+
+**Output Type(s):** [text, markdown, code, shell commands, configuration, guidance]
+
+**Output Format:** [Markdown, JSON, DOCX, structured review summaries, command examples, and configuration guidance]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [Can generate risk reports, redline-style revision drafts, contract ledger entries, reminders, search results, comparison summaries, and trend tables or charts.]
+
+## Skill Version(s):
+
+5.2.1 (source: server release evidence, SKILL.md frontmatter, pyproject.toml)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

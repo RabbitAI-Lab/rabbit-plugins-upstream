@@ -30,14 +30,16 @@ import json
 import os
 import re
 import sys
-from pathlib import Path
 
 import glossary as glossary_mod
 import meta as meta_mod
+from manifest import chunk_id_from_file_name, is_chunk_id, list_chunk_files, preserved_ids
+
+if os.name == "nt":
+    sys.exit("translate-book runs on macOS and Linux only. "
+             "On Windows, run it in WSL (Windows Subsystem for Linux).")
 
 
-META_GLOB = 'output_chunk*.meta.json'
-TRANSLATED_GLOB = 'output_chunk*.md'
 EVIDENCE_REFS_CAP = 5
 
 # Decision kinds and their valid choice sets.
@@ -59,6 +61,14 @@ def _glossary_path(temp_dir):
 
 def _meta_path(temp_dir, chunk_id):
     return os.path.join(temp_dir, f'output_{chunk_id}.meta.json')
+
+
+def _translation_metas(temp_dir, preserved):
+    """Ignore stray observations for chunks copied in the original language."""
+    for name in list_chunk_files(temp_dir, 'meta'):
+        chunk_id = meta_mod.chunk_id_from_meta_path(name)
+        if chunk_id not in preserved:
+            yield chunk_id, os.path.join(temp_dir, name)
 
 
 def _try_load_meta(path):
@@ -146,21 +156,13 @@ def cmd_prepare_merge(temp_dir):
     glossary = glossary_mod.load_glossary(glossary_path)
     applied = glossary.get('applied_meta_hashes', {})
 
-    meta_paths = sorted(Path(temp_dir).glob(META_GLOB))
-
     consumed_chunk_ids = []
     malformed_chunk_ids = []
     # Loaded metas keyed by chunk_id, only including non-malformed unmerged ones.
     loaded = {}
 
-    for path in meta_paths:
-        try:
-            chunk_id = meta_mod.chunk_id_from_meta_path(str(path))
-        except ValueError as e:
-            sys.stderr.write(f"warn: {e}\n")
-            continue
-
-        data, err = _try_load_meta(str(path))
+    for chunk_id, path in _translation_metas(temp_dir, preserved_ids(temp_dir)):
+        data, err = _try_load_meta(path)
         if err is not None:
             sys.stderr.write(
                 f"warn: malformed meta for {chunk_id} at {path} — quarantined ({err})\n"
@@ -475,6 +477,19 @@ def cmd_prepare_merge(temp_dir):
     print(json.dumps(output, ensure_ascii=False, indent=2))
 
 
+def _evidence_chunk_ids(node):
+    """Proposals can cite chunks directly or inside competing variants."""
+    if isinstance(node, list):
+        for item in node:
+            yield from _evidence_chunk_ids(item)
+    elif isinstance(node, dict):
+        for key, value in node.items():
+            if key == 'evidence_chunks' and isinstance(value, list):
+                yield from (item for item in value if is_chunk_id(item))
+            else:
+                yield from _evidence_chunk_ids(value)
+
+
 def cmd_apply_merge(temp_dir):
     """Read decisions JSON from stdin and apply to the glossary."""
     try:
@@ -511,7 +526,17 @@ def cmd_apply_merge(temp_dir):
     # Phase 1: process every consumed meta — used_term_sources confidence escalation
     # AND content hash recording. This runs even with empty auto_apply / decisions.
     consumed_metas = {}  # chunk_id -> meta data
+    preserved = preserved_ids(temp_dir)
+    if preserved:
+        for chunk_id in sorted(preserved.intersection(_evidence_chunk_ids([auto_apply, decisions]))):
+            errors.append(f"{chunk_id} is preserved in the original language and cannot supply evidence")
     for chunk_id in consumed_chunk_ids:
+        if not is_chunk_id(chunk_id):
+            errors.append(f"consumed_chunk_ids: {chunk_id!r} is not a chunk id such as chunk0001")
+            continue
+        if chunk_id in preserved:
+            errors.append(f"{chunk_id} is preserved in the original language and cannot supply observations")
+            continue
         meta_path = _meta_path(temp_dir, chunk_id)
         if not os.path.exists(meta_path):
             errors.append(f"no meta file for chunk_id={chunk_id} at {meta_path}")
@@ -985,27 +1010,17 @@ def cmd_status(temp_dir):
     else:
         applied = {}
 
-    translated_paths = sorted(Path(temp_dir).glob(TRANSLATED_GLOB))
-    # Strip the .meta.json variants that the glob also catches if any.
-    translated_paths = [p for p in translated_paths if not p.name.endswith('.meta.json')]
-    translated_chunk_ids = set()
-    for p in translated_paths:
-        m = re.match(r'^output_(chunk\d+)\.md$', p.name)
-        if m:
-            translated_chunk_ids.add(m.group(1))
+    preserved = preserved_ids(temp_dir)
+    translated_chunk_ids = {chunk_id_from_file_name(name, 'output')
+                            for name in list_chunk_files(temp_dir, 'output')} - preserved
 
-    meta_paths = sorted(Path(temp_dir).glob(META_GLOB))
     found_chunk_ids = set()
     consumed_chunk_ids = set()
     malformed_chunk_ids = []
     unmerged_chunk_ids = []
-    for path in meta_paths:
-        try:
-            chunk_id = meta_mod.chunk_id_from_meta_path(str(path))
-        except ValueError:
-            continue
+    for chunk_id, path in _translation_metas(temp_dir, preserved):
         found_chunk_ids.add(chunk_id)
-        data, err = _try_load_meta(str(path))
+        data, err = _try_load_meta(path)
         if err is not None:
             malformed_chunk_ids.append(chunk_id)
             continue
@@ -1018,6 +1033,7 @@ def cmd_status(temp_dir):
 
     out = {
         'translated_chunks': len(translated_chunk_ids),
+        'preserved_chunks': len(preserved),
         'meta_files_found': len(found_chunk_ids),
         'meta_files_consumed': len(consumed_chunk_ids),
         'unmerged_meta_files': len(unmerged_chunk_ids),
@@ -1042,13 +1058,20 @@ def main():
     p_stat.add_argument('temp_dir')
 
     args = parser.parse_args()
+    if not os.path.isdir(args.temp_dir):
+        sys.stderr.write(f"error: Temp directory not found: {args.temp_dir}\n")
+        sys.exit(2)
 
-    if args.cmd == 'prepare-merge':
-        cmd_prepare_merge(args.temp_dir)
-    elif args.cmd == 'apply-merge':
-        cmd_apply_merge(args.temp_dir)
-    elif args.cmd == 'status':
-        cmd_status(args.temp_dir)
+    try:
+        if args.cmd == 'prepare-merge':
+            cmd_prepare_merge(args.temp_dir)
+        elif args.cmd == 'apply-merge':
+            cmd_apply_merge(args.temp_dir)
+        elif args.cmd == 'status':
+            cmd_status(args.temp_dir)
+    except (OSError, ValueError) as e:
+        sys.stderr.write(f"error: {e}\n")
+        sys.exit(2)
 
 
 if __name__ == '__main__':

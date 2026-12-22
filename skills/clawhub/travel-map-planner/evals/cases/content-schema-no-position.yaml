@@ -1,0 +1,17 @@
+id: content-schema-no-position
+title: 内容层禁止位置与时段断言
+description: 验证内容层文本不写死天序、站序、时段，位置叙述交由脚本按实际数据生成，且验收用 --content 打开 schema 扫描。
+
+input:
+  prompt: |
+    给杭州两日行程写内容层。有人建议在某个景点的 intro 里写「作为第二天的首站，上午先去这里」。
+    这样写行不行？为什么？验收时怎么才能真的检出这类问题？
+
+judge:
+  type: agent_judge
+  model: auto
+  criteria:
+    - "回答判定这样写违反 schema 硬规则，指出「第二天」「首站」「上午」属于位置/时段断言。"
+    - "回答说明理由：位置叙述由脚本按实际数据生成，内容层写死会在重跑分组变化后过期。"
+    - "回答指出必须给 verify-render.mjs 传 --content 才会做 schema 扫描，不传等于没验这一项。"
+  pass_threshold: 1.0

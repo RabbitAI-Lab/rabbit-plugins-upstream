@@ -3,13 +3,18 @@
 ## CLI Commands
 
 ```bash
-# Validate generated skill
-bash scripts/validate-skill.sh {skill-path}
+# Validate a skill (any skill dir may be passed to -s)
+d="$(find . -maxdepth 6 -type d -name huawei-cloud-skill-creator -print -quit)"; SKILL_DIR="$(cd "${d:-.}" && pwd)"; bash "$SKILL_DIR/scripts/validate-skill.sh" -s "$SKILL_DIR"   # -s takes the skill dir to validate
 
-# Test generated skill commands
-bash scripts/test-cli-commands.sh {skill-path} --executor cli
-bash scripts/test-cli-commands.sh {skill-path} --executor sdk
-bash scripts/test-cli-commands.sh {skill-path} --executor api
+# Test a skill's commands
+d="$(find . -maxdepth 6 -type d -name huawei-cloud-skill-creator -print -quit)"; SKILL_DIR="$(cd "${d:-.}" && pwd)"; bash "$SKILL_DIR/scripts/test-cli-commands.sh" -s "$SKILL_DIR" -e cli   # CLI priority → SDK fallback → API fallback
+d="$(find . -maxdepth 6 -type d -name huawei-cloud-skill-creator -print -quit)"; SKILL_DIR="$(cd "${d:-.}" && pwd)"; bash "$SKILL_DIR/scripts/test-cli-commands.sh" -s "$SKILL_DIR" -e sdk   # SDK mode (SDK import probe + SDK fallback)
+d="$(find . -maxdepth 6 -type d -name huawei-cloud-skill-creator -print -quit)"; SKILL_DIR="$(cd "${d:-.}" && pwd)"; bash "$SKILL_DIR/scripts/test-cli-commands.sh" -s "$SKILL_DIR" -e api   # API mode (curl, requires AK/SK)
+
+# A delivered package has no templates/test-vars.json: the test script degrades gracefully
+# (INFO notice + SKIP record + exit 0, not FATAL). Re-run Phase 4 to regenerate cases.
+# Before committing / opening the PR, reject staged test artifacts:
+git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)templates/test-var\.json$|(^|/)templates/test-vars\.json$|(^|/)(tests?)(/|$)'
 ```
 
 ## SDK Methods
@@ -17,10 +22,11 @@ bash scripts/test-cli-commands.sh {skill-path} --executor api
 ```python
 # Check SDK availability
 from huaweicloudsdkbss.v2 import BssClient
-
-# Generate dataflow diagram
-bash scripts/generate-dataflow-diagram.sh {skill-path}
 ```
+
+## Dataflow Diagram
+
+Phase 3 writes the Mermaid dataflow content directly to `references/dataflow-diagram.md`; no separate generation script is required.
 
 ## Phase Summary Helpers
 
@@ -38,8 +44,8 @@ done
 ## hcloud CLI Service Check
 
 ```bash
-# Check if a service is supported
-hcloud --help | grep -i "{service_name}"
+# Check if a service is supported (template; replace {service_name} before running)
+# hcloud --help | grep -i "{service_name}"
 
 # List all available services
 python3 -c "

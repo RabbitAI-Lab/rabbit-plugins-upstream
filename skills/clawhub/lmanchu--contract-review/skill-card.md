@@ -1,44 +1,58 @@
-## Description: <br>
-Legal contract analysis using CUAD dataset (41 risk categories). Supports NDA, SaaS, M&A, employment, payment/merchant, and finder/broker agreements. Identifies red flags, suggests redlines, compares to market standards. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Legal contract analysis using CUAD dataset (41 risk categories). Supports NDA, SaaS, M&A, employment, payment/merchant, and finder/broker agreements. Identifies red flags, suggests redlines, compares to market standards.
 
-## Publisher: <br>
-[lmanchu](https://clawhub.ai/user/lmanchu) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT <br>
+## Publisher:
 
+[lmanchu](https://clawhub.ai/user/lmanchu)
 
-## Use Case: <br>
-Employees, external users, legal operations teams, and business reviewers use this skill to review contracts, extract key terms, flag red flags, and draft negotiation-focused redline suggestions. It is informational only and is not a substitute for qualified legal counsel. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT
 
-## Known Risks and Mitigations: <br>
-Risk: Legal agreements may contain sensitive or privileged information. <br>
-Mitigation: Use copies of important agreements when possible and avoid exposing unnecessary sensitive content. <br>
-Risk: Generated redlines or legal-risk interpretations may be incorrect, incomplete, or jurisdiction-dependent. <br>
-Mitigation: Review generated edits before accepting them and involve qualified counsel for material terms. <br>
-Risk: File edit permissions support redline drafting but can modify agreement files. <br>
-Mitigation: Work from copies or version-controlled documents and inspect all proposed edits before applying them. <br>
+## Use Case:
 
+Legal, procurement, business, and operations users can use this skill to review contracts before signing, extract key terms, identify red flags and missing provisions, and prioritize negotiation asks. The skill is an informational aid and does not replace review by qualified legal counsel.
 
-## Reference(s): <br>
-- [Contract Review Skill Repository](https://github.com/IrisGoLab/contract-review-skill) <br>
-- [IrisGo.AI](https://irisgo.ai) <br>
-- [ClawHub Skill Page](https://clawhub.ai/lmanchu/contract-review) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [Text, Markdown, Guidance] <br>
-**Output Format:** [Markdown contract review report with summaries, tables, risk analysis, missing provisions, and suggested redlines] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Informational only; generated edits and legal interpretations require human review before use.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-1.0.0 (source: frontmatter and server release metadata) <br>
+Risk: Contract-review output could be mistaken for legal advice or relied on without professional review.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Treat the skill as an informational aid and review material terms, risks, and proposed redlines with qualified counsel before signing or applying changes.
+
+Risk: Contracts may contain confidential or sensitive business information.
+
+Mitigation: Provide only contracts intended for inspection by the agent and follow the user's data-handling requirements before sharing documents.
+
+Risk: Suggested redlines or market-standard comparisons may be incorrect or unsuitable for the user's jurisdiction or leverage position.
+
+Mitigation: Verify proposed language against the actual contract text, governing law, and negotiation context before use.
+
+## Reference(s):
+
+- [Contract Review repository metadata](https://github.com/IrisGoLab/contract-review-skill)
+- [Contract Review ClawHub page](https://clawhub.ai/lmanchu/skills/contract-review)
+
+## Skill Output:
+
+**Output Type(s):** [Text, Markdown, Guidance]
+
+**Output Format:** [Markdown report with tables, risk ratings, checklists, and suggested redlines]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [Informational only; not legal advice.]
+
+## Skill Version(s):
+
+1.0.0 (source: frontmatter and server release metadata)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

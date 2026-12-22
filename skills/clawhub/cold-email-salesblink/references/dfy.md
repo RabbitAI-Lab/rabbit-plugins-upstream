@@ -1,20 +1,56 @@
 # Done-For-You (DFY) — Domains & Mailboxes
 
-Use these endpoints to purchase domains and provision Google Workspace / Microsoft 365 mailboxes with full deliverability setup.
+Use these endpoints to search domains and view existing Done-For-You orders.
 
-> **Prerequisites**: A saved payment method is required. Trial plans cannot place DFY orders.
->
-> **Payment Safety**: Treat all DFY order, mailbox, and billing actions as payment-sensitive. Before placing any order, obtain explicit user approval of the exact domain names, mailbox counts, provider, price, and cancellation limits. Do not place orders unless explicitly requested.
+> **Important**: Placing new DFY orders, adding mailboxes to an existing order and canceling a mailbox must be done through the SalesBlink web UI. The API supports searching domains and listing orders. The order, add-mailbox and cancel endpoints only return a magic login link to the right page.
 
 ## Endpoints
 
-| Endpoint                                    | Method | Description                                        |
-| ------------------------------------------- | ------ | -------------------------------------------------- |
-| `/domains/search`                           | GET    | Search available .com domains for DFY purchase     |
-| `/dfy/orders`                               | POST   | Place a new DFY domain + mailbox order             |
-| `/dfy/orders`                               | GET    | List all DFY orders                                |
-| `/dfy/orders/:orderId/mailboxes`            | POST   | Add mailboxes to an existing order                 |
-| `/dfy/orders/:orderId/mailboxes/:mailboxId` | DELETE | Cancel a mailbox (returns billing management link) |
+| Endpoint                                    | Method | Scope | Description                                        |
+| ------------------------------------------- | ------ | ----- | -------------------------------------------------- |
+| `/domains/search`                           | GET    | `domains.read` | Search `.com` domains for DFY purchase     |
+| `/dfy/orders`                               | GET    | `dfy.read` | List all DFY orders                            |
+| `/dfy/order-link`                           | GET    | `login_link` | Get a magic login link to place a DFY order |
+| `/dfy/orders/:orderId/mailbox-link`         | GET    | `login_link` | Get a magic login link to add mailboxes to an order |
+| `/dfy/orders/:orderId/mailboxes/:mailboxId/cancel-link` | GET | `login_link` | Get a magic login link to cancel a mailbox (billing management) |
+
+## Warmup on New DFY Mailboxes
+
+A new DFY mailbox starts with warmup off. SalesBlink turns warmup on by itself 48 hours after the mailbox first connects. Sending `warmup_enabled: true` before then starts warmup now and cancels the automatic start; leaving warmup off does not cancel it. Expired or cancelled DFY mailboxes are never started.
+
+## Placing Orders and Adding Mailboxes
+
+`GET /dfy/order-link` and `GET /dfy/orders/:orderId/mailbox-link` return magic login links to the relevant page in the SalesBlink web UI. Each link works once and expires after 5 minutes.
+
+**GET** `/dfy/order-link` response:
+
+```json
+{
+  "success": true,
+  "message": "Please place Done-For-You orders through the SalesBlink web UI.",
+  "data": {
+    "login_link": "https://run.salesblink.io/magic?code=sc_...&redirect=%2Foutreach%2Femail-senders%3Faddsenders%3Dtrue",
+    "destination": "/outreach/email-senders?addsenders=true",
+    "purpose": "place_dfy_order"
+  }
+}
+```
+
+The `destination` still uses the old `/outreach/email-senders` path. It redirects to the Mailboxes page (`/outreach/mailboxes`), and `addsenders=true` opens the add-mailbox wizard.
+
+**GET** `/dfy/orders/:orderId/mailbox-link` response. The route does not check `:orderId`.
+
+```json
+{
+  "success": true,
+  "message": "Please manage mailbox subscriptions through the SalesBlink web UI.",
+  "data": {
+    "login_link": "https://run.salesblink.io/magic?code=sc_...&redirect=%2Faccount%2Fbilling%3Ftab%3Dsubscriptions",
+    "destination": "/account/billing?tab=subscriptions",
+    "purpose": "manage_subscriptions"
+  }
+}
+```
 
 ## Search Domains
 
@@ -24,9 +60,11 @@ Headers:
 - `Authorization`: `SALESBLINK_API_KEY`
 
 Query params:
-- `keyword` (required) — domain name to search (e.g. `mybrand` or `mybrand.com`). Only `.com` domains are supported.
+- `keyword` (required): domain name to search (e.g. `mybrand` or `mybrand.com`). Only `.com` domains are supported. A keyword without a dot gets `.com` added.
 
-Returns up to 10 available `.com` domains with pricing and workspace availability.
+Returns up to 10 `.com` results with pricing and workspace availability. Each result has a `status` of `available` or `unavailable`. Banned and premium domains are left out. `price` falls back to `15` when the provider sends none.
+
+Errors: `400` with `keyword is required`, or `400` with `Only .com domains are supported` when the keyword ends in another TLD.
 
 Response:
 ```json
@@ -45,153 +83,6 @@ Response:
 }
 ```
 
-## Place DFY Order
-
-**POST** `/dfy/orders`
-
-Headers:
-
-- `Authorization`: `SALESBLINK_API_KEY`
-- `Content-Type`: `application/json`
-
-### Provider-specific payloads
-
-#### Google Workspace (buy domain)
-
-```json
-{
-  "domains": [
-    {
-      "domain": "mybrand.com",
-      "isConnect": false,
-      "mailboxes": [
-        { "username": "john", "firstName": "John", "lastName": "Doe" },
-        { "username": "jane", "firstName": "Jane", "lastName": "Smith" }
-      ]
-    }
-  ],
-  "type": "google",
-  "password": "SecurePass123!",
-  "redirectionUrl": "https://mybrand.com"
-}
-```
-
-#### Google Workspace (connect existing domain)
-
-```json
-{
-  "domains": [
-    {
-      "domain": "mybrand.com",
-      "isConnect": true
-    }
-  ],
-  "type": "google",
-  "password": "SecurePass123!"
-}
-```
-
-#### Microsoft 365 / Outlook (buy domain)
-
-```json
-{
-  "domains": [
-    {
-      "domain": "mybrand.com",
-      "isConnect": false,
-      "mailboxes": [
-        { "username": "sales", "firstName": "Sales", "lastName": "Team" }
-      ]
-    }
-  ],
-  "type": "outlook"
-}
-```
-
-#### Azure (100 mailboxes per domain)
-
-```json
-{
-  "domains": [
-    {
-      "domain": "mybrand.com",
-      "mailboxes": [
-        { "username": "user001", "firstName": "User", "lastName": "001" },
-        { "username": "user002", "firstName": "User", "lastName": "002" }
-        // ... 98 more mailboxes (exactly 100 total per domain)
-      ]
-    }
-  ],
-  "type": "azure"
-}
-```
-
-### Fields
-
-| Field              | Type   | Req | Description                                                                                                                            |
-| ------------------ | ------ | --- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `domains`          | array  | ✅  | Array of domain objects (see below). Buy and Connect domains cannot be mixed.                                                          |
-| `type`             | string | ✅  | Mailbox provider: `google`, `outlook`, or `azure`                                                                                      |
-| `password`         | string |     | **Required for Google.** Common password for ALL mailboxes. Auto-generated if omitted for google buy domains with no custom mailboxes. |
-| `redirectionUrl`   | string |     | Redirect URL for the domain                                                                                                            |
-| `masterInboxEmail` | string |     | Master inbox email for admin access                                                                                                    |
-| `couponCode`       | string |     | Optional Stripe coupon code                                                                                                            |
-
-### Domain object
-
-| Field       | Type    | Req | Description                                                                                                |
-| ----------- | ------- | --- | ---------------------------------------------------------------------------------------------------------- |
-| `domain`    | string  | ✅  | Domain name to purchase or connect                                                                         |
-| `isConnect` | boolean |     | `false` = buy new domain (default), `true` = connect your own existing domain                              |
-| `mailboxes` | array   |     | Array of mailbox objects. Required for all provider types. Each domain needs ≥1 for google/outlook, exactly 100 for azure. Optional for connect-domain orders. |
-
-### Mailbox object
-
-| Field       | Type   | Req | Description                                  |
-| ----------- | ------ | --- | -------------------------------------------- |
-| `username`  | string | ✅  | Mailbox username (with or without `@domain`) |
-| `firstName` | string |     | First name                                   |
-| `lastName`  | string |     | Last name                                    |
-
-### Rules
-
-- You cannot mix buy and connect domains in the same order.
-- For **Google**, `password` is required. Each domain must have at least 1 mailbox in the `mailboxes` array.
-- For **Outlook**, each domain must have at least 1 mailbox in the `mailboxes` array.
-- For **Azure**, each domain must have exactly 100 mailboxes in the `mailboxes` array.
-- For **connect domains** (`isConnect: true`), no `mailboxes` array is needed in the request; the system will provision admin mailboxes automatically.
-- Connect domain orders return `nameservers` in the response. You must update your domain's nameservers before provisioning can begin.
-
-### Response
-
-Buy domain success:
-
-```json
-{
-  "success": true,
-  "message": "DFY order placed successfully",
-  "data": {
-    "id": "...",
-    "type": "google",
-    "status": "paid",
-    "amount": 23.00,
-    "domains": [...],
-    "nameservers": null
-  }
-}
-```
-
-Connect domain success:
-
-```json
-{
-  "success": true,
-  "message": "DFY order placed successfully",
-  "data": { ... },
-  "notice": "This is a connect domain order. Please update your domain's nameservers..."
-}
-```
-
 ## List DFY Orders
 
 **GET** `/dfy/orders`
@@ -199,6 +90,8 @@ Connect domain success:
 Headers:
 
 - `Authorization`: `SALESBLINK_API_KEY`
+
+Returns every DFY order in the workspace, newest first. There is no pagination.
 
 Response:
 
@@ -208,57 +101,72 @@ Response:
   "message": "DFY orders retrieved successfully",
   "data": [
     {
-      "id": "...",
+      "id": "6740f0c2a1b2c3d4e5f60718",
       "type": "google",
       "status": "paid",
+      "payment_status": true,
       "amount": 23.00,
-      "domains": [...],
+      "currency": "usd",
+      "date_created": "2026-11-20T09:00:00.000Z",
+      "last_updated": "2026-11-20T09:10:00.000Z",
+      "fullfillment_status": false,
+      "mailboxCountPerDomain": 2,
+      "redirectionUrl": "https://mybrand.com",
+      "masterInboxEmail": "hello@mybrand.com",
+      "mailbox_subscription_expired": false,
+      "domains": [
+        {
+          "domain": "mybrand.com",
+          "domain_purchase_status": true,
+          "dns_status": true,
+          "redirect_status": true,
+          "status": "active",
+          "domain_id": "...",
+          "isConnect": false,
+          "mailboxes": [
+            {
+              "username": "sam",
+              "firstName": "Sam",
+              "lastName": "Lee",
+              "mailbox_id": "...",
+              "isAdmin": true,
+              "status": "active"
+            }
+          ]
+        }
+      ],
       "nameservers": null
     }
   ]
 }
 ```
 
-## Add Mailboxes to Order
+- `id` is the `:orderId` for the other endpoints, and `mailbox_id` is the `:mailboxId`.
+- `type` is `google`, `outlook` or `azure`. `status` is `pending`, `paid`, `completed` or `failed`.
+- `payment_status` and `fullfillment_status` (spelled this way) are booleans.
+- A domain `status` is `queued`, `pending_ns`, `active` or `failed`. `isConnect` is `true` for a domain you already own. Each domain also has `workspace_availability`, as the provider reported it.
+- A mailbox `status` is `pending` until the mailbox is `active`. It can also hold a status copied from the provider.
+- `nameservers` is always `null` in this list. The nameservers of a connected domain are shown only when the order is placed in the dashboard.
 
-**POST** `/dfy/orders/:orderId/mailboxes`
+## Get Mailbox Cancel Link
 
-Headers:
-
-- `Authorization`: `SALESBLINK_API_KEY`
-- `Content-Type`: `application/json`
-
-Body:
-
-```json
-{
-  "domainName": "mybrand.com",
-  "emails": ["alice", "bob"],
-  "password": "SecurePass123!"
-}
-```
-
-| Field        | Type   | Req | Description                              |
-| ------------ | ------ | --- | ---------------------------------------- |
-| `domainName` | string | ✅  | Domain in the order to add mailboxes to  |
-| `emails`     | array  | ✅  | Array of usernames (without `@domain`)   |
-| `password`   | string |     | Password for new mailboxes (Google only) |
-
-Rules:
-
-- Cannot add mailboxes to Azure orders.
-- Cannot add mailboxes to a domain where all mailboxes have been cancelled.
-- Duplicate usernames are rejected.
-
-## Cancel Mailbox
-
-**DELETE** `/dfy/orders/:orderId/mailboxes/:mailboxId`
+**GET** `/dfy/orders/:orderId/mailboxes/:mailboxId/cancel-link`
 
 Headers:
 
 - `Authorization`: `SALESBLINK_API_KEY`
 
-Cancels a mailbox. Returns a billing management login link because subscription changes must be managed from the web UI.
+Returns a billing management login link because subscription changes must be managed from the web UI. The route first checks that the order is yours and the mailbox is still active.
+
+Errors:
+
+| Status | Message |
+|--------|---------|
+| 404 | `Order not found` |
+| 400 | `This order does not support mailbox modifications.` |
+| 404 | `Mailbox not found or already cancelled` |
+
+An `orderId` that is not a valid order `id` returns `500`.
 
 Response:
 
@@ -267,9 +175,11 @@ Response:
   "success": true,
   "message": "Please manage your mailbox subscription from the billing page.",
   "data": {
-    "login_link": "https://run.salesblink.io/magic?token=...&redirect=%2Faccount%2Fbilling%3Ftab%3Dsubscriptions",
+    "login_link": "https://run.salesblink.io/magic?code=sc_...&redirect=%2Faccount%2Fbilling%3Ftab%3Dsubscriptions",
     "destination": "/account/billing?tab=subscriptions",
     "purpose": "manage_subscriptions"
   }
 }
 ```
+
+To place a new DFY order, open the SalesBlink app, go to Mailboxes (`/outreach/mailboxes`), choose Add mailbox, then Buy mailboxes (done for you). To add mailboxes to an order or cancel one, use the Subscriptions section of Billing (`/account/billing?tab=subscriptions`).

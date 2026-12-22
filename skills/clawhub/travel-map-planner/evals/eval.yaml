@@ -1,0 +1,31 @@
+schema_version: v1alpha1
+
+environment:
+  type: none
+
+skills:
+  - source: local_path
+    path: .
+
+engine:
+  name: qodercli
+
+cases:
+  files:
+    - evals/cases/user-specified-points-preserved.yaml
+    - evals/cases/poi-name-coverage-rejection.yaml
+    - evals/cases/mode-ladder-and-alternatives.yaml
+    - evals/cases/content-schema-no-position.yaml
+    - evals/cases/official-tags-per-point.yaml
+    - evals/cases/fixed-depart-reproducibility.yaml
+  defaults:
+    timeout_seconds: 600
+    max_turns: 30
+  parallelism: 2
+
+benchmark:
+  enabled: true
+
+report:
+  formats: [json, html]
+  artifacts: [transcript]
