@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/cloud-monitoring-alert-configuration",
+  "repo": "google/skills",
+  "skillId": "cloud-monitoring-alert-configuration",
+  "branch": "main",
+  "pushedAt": "2026-12-22T15:02:18Z",
+  "contentHash": "0193c429c46160a76dba7e4685a3a7ebcea90a37f25754fa71eb0c0c2c73137c",
+  "fetchedAt": "2026-12-22T15:05:58.834Z"
+}
