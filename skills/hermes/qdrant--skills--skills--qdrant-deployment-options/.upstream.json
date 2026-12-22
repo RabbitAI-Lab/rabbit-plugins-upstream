@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/qdrant/skills/tree/main/skills/qdrant-deployment-options",
+  "identifier": "qdrant/skills/skills/qdrant-deployment-options",
+  "repo": "qdrant/skills",
+  "path": "skills/qdrant-deployment-options",
+  "branch": "main",
+  "pushedAt": "2026-12-22T14:02:01Z",
+  "contentHash": "1828d63106940e11d547eeb3324aeaa59e4658219c044fdae0de5beabec921c8",
+  "fetchedAt": "2026-12-22T15:04:37.184Z"
+}

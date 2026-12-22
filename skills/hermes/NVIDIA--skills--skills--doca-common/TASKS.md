@@ -3,8 +3,7 @@
 **Where to start:** The verbs run `configure → build → modify → run
 → test → debug`, with `## use` and `## log` as supplementary
 foundation verbs (the `use` verb walks the universal foundation
-skeleton; the `log` verb is the verb-side of the two-tier log model
-folded in from the historical doca-log content). The `## test` verb
+skeleton; the `log` verb is the verb-side of the two-tier log model). After `## modify` changes source, rerun `## build` before `## run`. The `## test` verb
 is an iterative loop (cap-query cross-check → lifecycle smoke →
 PE-drive verification → loop back if any of the three findings
 mutate the configure step), not a one-shot pass.
@@ -17,9 +16,9 @@ policy that these workflows assume, see
 [CAPABILITIES.md](CAPABILITIES.md). For the universal
 modify-a-shipped-sample workflow and the cross-library
 `DOCA_ERROR_*` taxonomy these workflows rest on, see
-[`doca-programming-guide`](../../doca-programming-guide/SKILL.md).
+`doca-programming-guide/SKILL.md`.
 For the cross-cutting debug ladder that the Common debug verb feeds
-into, see [`doca-debug`](../../doca-debug/SKILL.md).
+into, see `doca-debug/SKILL.md`.
 
 Each verb below describes the **shape of the workflow**, not a
 copy-paste recipe. The agent's job is to walk the user through the
@@ -30,9 +29,9 @@ next call.
 
 DOCA Common is part of every DOCA install — installing doca-common
 in isolation is not a thing. The install verb routes to
-[`doca-setup`](../../doca-setup/SKILL.md) for the env / install
+`doca-setup/SKILL.md` for the env / install
 chain, and to
-[`doca-public-knowledge-map ## Layout of an installed DOCA package`](../../doca-public-knowledge-map/SKILL.md#layout-of-an-installed-doca-package)
+`doca-public-knowledge-map ## Layout of an installed DOCA package` (`doca-public-knowledge-map/SKILL.md#layout-of-an-installed-doca-package`)
 for the on-disk layout the rest of this file assumes.
 
 The agent's checks before declaring the install ready for any
@@ -41,20 +40,20 @@ foundation work:
 1. **`pkg-config --modversion doca-common` returns a semver
    string** — this is the universal anchor every doca-common
    workflow assumes. If the query fails, the install is broken;
-   route to [`doca-setup ## debug`](../../doca-setup/TASKS.md#debug)
+   route to `doca-setup ## debug` (`doca-setup/TASKS.md#debug`)
    layer 1 (install).
 2. **`doca_caps --version` agrees** with the `pkg-config` result
    per the four-way match rule in
-   [`doca-version CAPABILITIES.md ## Version compatibility`](../../doca-version/CAPABILITIES.md#version-compatibility).
+   `doca-version CAPABILITIES.md ## Version compatibility` (`doca-version/CAPABILITIES.md#version-compatibility`).
 3. **The Common headers are resolvable** under
    $(pkg-config --variable=includedir doca-common) (`doca_buf.h`,
    `doca_ctx.h`, `doca_dev.h`, `doca_pe.h`, `doca_log.h`,
    `doca_mmap.h`, …) per the headers-win-over-docs rule in
-   [`doca-version`](../../doca-version/SKILL.md).
+   `doca-version/SKILL.md`.
 
 If any of the three checks fails, **stop** — this skill's
 workflows assume the install is healthy, and a partial install is a
-[`doca-setup`](../../doca-setup/SKILL.md) concern.
+`doca-setup/SKILL.md` concern.
 
 ## configure
 
@@ -65,11 +64,11 @@ Rmax, …) is going to consume.
 Steps the agent should walk the user through:
 
 1. **Confirm the installed DOCA version.** Use the procedure in
-   [`doca-version TASKS.md ## configure`](../../doca-version/TASKS.md#configure).
+   `doca-version TASKS.md ## configure` (`doca-version/TASKS.md#configure`).
    Quote the version observed (`pkg-config --modversion
    doca-common`, then `doca_caps --version`); do not assume
    "latest". The four-way match rule lives in
-   [`doca-version CAPABILITIES.md ## Version compatibility`](../../doca-version/CAPABILITIES.md#version-compatibility).
+   `doca-version CAPABILITIES.md ## Version compatibility` (`doca-version/CAPABILITIES.md#version-compatibility`).
 2. **Enumerate devices and pick one.** Call
    `doca_devinfo_create_list(&devinfos, &num)`; iterate; pick the
    `doca_devinfo` whose `doca_devinfo_get_pci_addr_str` /
@@ -127,16 +126,16 @@ flags.
 
 The build pattern for any DOCA C/C++ consumer is fully documented
 in
-[`doca-programming-guide TASKS.md ## build`](../../doca-programming-guide/TASKS.md#build).
+`doca-programming-guide TASKS.md ## build` (`doca-programming-guide/TASKS.md#build`).
 This skill carries only the doca-common-specific overlay:
 
 | Slot | Value for doca-common | Why it matters |
 | --- | --- | --- |
-| `pkg-config` module name | `doca-common` (always present on any healthy install; the universal anchor) | The Common surface is the foundation every higher-level library depends on. The agent's probe rule is `pkg-config --exists doca-common` first; if it fails, the install is broken (route to [`doca-setup ## debug`](../../doca-setup/TASKS.md#debug) layer 1) |
+| `pkg-config` module name | `doca-common` (always present on any healthy install; the universal anchor) | The Common surface is the foundation every higher-level library depends on. The agent's probe rule is `pkg-config --exists doca-common` first; if it fails, the install is broken (route to `doca-setup ## debug` (`doca-setup/TASKS.md#debug`) layer 1) |
 | Required runtime libs | `libdoca_common` (returned by `pkg-config --libs doca-common`) | Any DOCA app links this transitively through its primary library's `.pc`, but a Common-only consumer (e.g. a device-discovery tool) links it directly |
 | Include flags | `pkg-config --cflags doca-common` resolves to includes under $(pkg-config --variable=includedir doca-common) (`doca_buf.h`, `doca_ctx.h`, `doca_dev.h`, `doca_pe.h`, `doca_log.h`, `doca_mmap.h`, `doca_error.h`, `doca_types.h`, …) | Hand-typed `-I` lines drift between releases; only `pkg-config` survives a DOCA upgrade |
 | Link flags | `pkg-config --libs doca-common` returns the canonical `-l` list | Hand-typed `-l` lines are the failure mode; the order matters for static-linking and `pkg-config` knows the right shape |
-| Minimum required DOCA version | Query with `pkg-config --modversion doca-common`; never hardcode in build files | The four-way match rule in [`doca-version CAPABILITIES.md ## Version compatibility`](../../doca-version/CAPABILITIES.md#version-compatibility) requires the build-time version to be reachable; hardcoding it breaks the chain |
+| Minimum required DOCA version | Query with `pkg-config --modversion doca-common`; never hardcode in build files | The four-way match rule in `doca-version CAPABILITIES.md ## Version compatibility` (`doca-version/CAPABILITIES.md#version-compatibility`) requires the build-time version to be reachable; hardcoding it breaks the chain |
 | Companion library probes (optional) | If the release exposes a standalone `doca-log.pc` (release-dependent), probe it with `pkg-config --exists doca-log` and use it for the log subsystem; otherwise the log surface ships through `doca-common` | Per [`CAPABILITIES.md ## Version compatibility`](CAPABILITIES.md#version-compatibility), the agent must verify on the user's install — never quote one shape from memory |
 
 For non-C consumers (Rust, Go, Python), the wrapper consumes the
@@ -146,7 +145,7 @@ through the language's own FFI generator (e.g. `bindgen` against
 `doca_log.h`). The lifecycle, the cap-query rule, the PE drive
 loop, and the two-tier log model still apply — the wrapper consumes
 a `*.so` that has its own runtime version per
-[`doca-version CAPABILITIES.md ## Version compatibility`](../../doca-version/CAPABILITIES.md#version-compatibility).
+`doca-version CAPABILITIES.md ## Version compatibility` (`doca-version/CAPABILITIES.md#version-compatibility`).
 
 ## modify
 
@@ -157,7 +156,7 @@ and apply a **minimum diff** to add or change the foundation wiring
 without rewriting from scratch.
 
 The universal modify-a-shipped-sample workflow is in
-[`doca-programming-guide TASKS.md ## modify`](../../doca-programming-guide/TASKS.md#modify);
+`doca-programming-guide TASKS.md ## modify` (`doca-programming-guide/TASKS.md#modify`);
 this skill provides the doca-common-specific slot fill.
 
 | Slot | Value | Source |
@@ -166,9 +165,9 @@ this skill provides the doca-common-specific slot fill.
 | Pick the closest sample | Whichever sample the user is *already* modifying for their primary library. The Common foundation is identical across them; modifying the foundation of an unrelated sample is a strictly larger diff than the user needs | Per the path-selection table in [`CAPABILITIES.md ## Capabilities and modes`](CAPABILITIES.md#capabilities-and-modes) |
 | Identify the foundation modify surface | Device pick (the `doca_devinfo_create_list` loop's filter / pick condition); buffer wiring (`doca_mmap_set_memrange`, `doca_buf_inventory_buf_get_by_args` callers); PE drive loop (`doca_pe_progress` location and cadence); log wiring (the `doca_log_register_source` call at init and the `DOCA_LOG_*` emissions across the file) | The sample's existing `*_main.c` is the carrier; the user's foundation edits are the diff |
 | Keep the lifecycle intact | Do NOT delete `doca_pe_connect_ctx` (the sample wired it; removing it is the universal "tasks submit but nothing completes" failure mode); do NOT reorder `ctx_start` before `pe_connect_ctx`; do NOT remove the `doca_ctx_get_num_inflight_tasks` drain on shutdown | Per the lifecycle order in [`CAPABILITIES.md ## ctx`](CAPABILITIES.md#ctx) and [`CAPABILITIES.md ## progress engine`](CAPABILITIES.md#progress-engine) |
-| Keep the build manifest unchanged | The sample's existing `meson.build` already wires the right `pkg-config` modules (`doca-common` at minimum); do not switch to a hand-rolled Makefile for *"simplicity"* — it removes the version-check rail | Per the build slot table in [`## build`](#build) |
+| Keep the build manifest unchanged | The sample's existing `meson.build` already wires the right `pkg-config` modules (`doca-common` at minimum); do not switch to a hand-rolled Makefile for *“simplicity”* — it removes the version-check rail | Per the build slot table in [`## build`](#build) |
 
-The agent's anti-pattern alert: a *"clean rewrite"* that swaps the
+The agent's anti-pattern alert: a *“clean rewrite”* that swaps the
 sample's foundation wiring for hand-rolled code is almost always
 the wrong shape. The sample is the verified source of truth for the
 exact release that's installed; keeping the minimum diff is what
@@ -187,11 +186,11 @@ Steps the agent should walk the user through:
    agree. A mismatch means the binary is loading a different
    `libdoca_common.so` than the one its build-time `pkg-config`
    saw — debug via
-   [`doca-version TASKS.md ## debug`](../../doca-version/TASKS.md#debug)
+   `doca-version TASKS.md ## debug` (`doca-version/TASKS.md#debug`)
    before assuming a Common bug.
 2. **Set the SDK log tier explicitly on first run.** Pass
-   `--sdk-log-level WARNING` (most shipped samples / reference apps
-   accept it) or `DOCA_LOG_LEVEL_SDK=WARNING` in the environment.
+   `--sdk-log-level 40` (= WARNING; the flag takes a number; most
+   shipped samples / reference apps accept it) or call `doca_log_level_set_global_sdk_limit()` in code.
    The default is WARNING per
    [`CAPABILITIES.md ## log`](CAPABILITIES.md#log); for first runs
    the agent should default the SDK tier to WARNING (do not crank
@@ -201,8 +200,12 @@ Steps the agent should walk the user through:
    `doca_log_level_set_global_lower_limit` on the app-tier registry
    (or the per-source setter for fine-grained control). For first
    runs the agent should default the app tier to DEBUG so the user
-   can see their own DEBUG-shaped lines; drop to INFO for
-   steady-state operation.
+   can see their own DEBUG-shaped lines. This is a temporary
+   override of the steady-state default in
+   [`CAPABILITIES.md ## log`](CAPABILITIES.md#log) (the authoritative
+   default — quote the observed one): restore the app tier to that
+   default (typically INFO) once the first `## test` loop pass is
+   green, and before any long-running or production run.
 4. **Drive the PE on every loop iteration.** The minimal run loop
    is `while (running) doca_pe_progress(pe);` — for a control-plane
    thread, prefer the notification handle (`doca_pe_get_notification_handle`
@@ -214,30 +217,32 @@ Steps the agent should walk the user through:
 5. **Submit one task and confirm it completes.** Use the
    per-library `task_*_submit` for the user's primary library;
    confirm the completion callback fires through `doca_pe_progress`.
-   This is the cheapest smoke that the foundation is alive — if
-   the callback never fires, the failure is at the foundation
-   layer, not the per-library layer.
+   This is the cheapest smoke that the foundation is alive. If the
+   callback never fires, capture both possibilities: a foundation
+   failure (PE not driven or context not connected) and a per-library
+   failure (task submission or callback registration), then route
+   through [`## debug`](#debug) without assuming which layer owns it.
 6. **Capture the structured log.** Redirect `stderr` to a file
    (`2> doca.log`) so the subsequent `## test` iterations have a
    stable artifact to diff against.
 
 For the runtime version + `LD_LIBRARY_PATH` cross-checks that
-underlie *"the program built but does nothing"*, see
-[`doca-version TASKS.md ## run`](../../doca-version/TASKS.md#run).
+underlie *“the program built but does nothing”*, see
+`doca-version TASKS.md ## run` (`doca-version/TASKS.md#run`).
 
 ## test
 
 Goal: prove the foundation is behaving as expected — the device was
 picked correctly, the cap-queries the configure step ran still
 hold, the lifecycle is in order, and the PE drive loop is wired —
-before claiming the *"wire doca-common into the app"* journey is
+before claiming the *“wire doca-common into the app”* journey is
 done.
 
-**`## test` is an iterative loop, not a one-shot pass.** The agent's
-job is to run the four steps below in order, and *loop back to
-step 1 whenever the spec is mutated by a cross-check finding*.
+**`## test` is an iterative loop, not a one-shot pass.** Run the
+four steps below in order; the table maps each failure back to the
+step it re-opens, and *Loop termination* below bounds the rerun.
 Treating validate-once as good-enough is the failure mode this loop
-replaces; every spec mutation re-opens validate.
+replaces.
 
 The eval-loop overlay (rows apply to every Common skeleton, not
 just one):
@@ -249,8 +254,15 @@ just one):
 | 1 → 4 → 1 | PE-drive verification (step 4) may reveal `doca_pe_progress` is never called or is called on the wrong PE; loop back to step 1 with the loop fixed | [`CAPABILITIES.md ## progress engine`](CAPABILITIES.md#progress-engine) |
 | 4 → ## debug | Tasks submit, PE is driven, completions still do not arrive — escalate to the Common debug overlay | [`## debug`](#debug) |
 
-The agent's rule: every mutation between steps re-opens the four
-steps. Skipping the re-validate after a mutation is the universal
+An **evidence-backed mutation** is a single code or configuration
+change that a specific failing step's captured output justifies (for
+example step 3 showing `doca_ctx_start` called before
+`doca_pe_connect_ctx`, so the call is moved) — not a speculative
+change, and never more than one change at a time.
+
+The agent's rule: the first evidence-backed mutation between steps
+re-opens the four steps for one complete rerun (bounded by *Loop
+termination* below); skipping the re-validate is the universal
 foundation-layer failure mode.
 
 Steps:
@@ -266,7 +278,7 @@ Steps:
    library exposes that cap publicly). The result must match the
    configure-time baseline; if it does not, the device or firmware
    state changed (mode flip, firmware burn — see
-   [`doca-hardware-safety`](../../doca-hardware-safety/SKILL.md))
+   `doca-hardware-safety/SKILL.md`)
    and the user is operating on a different surface than they
    thought.
 3. **Lifecycle smoke.** With the user's smallest possible
@@ -281,10 +293,12 @@ Steps:
    created the PE. Catches the case where the run loop drives a
    different PE than the one the contexts are connected to.
 
-Loop termination: stop iterating once the four steps each pass
-without mutating the prior step. Beyond that, escalate suspicious
-behavior to
-[`doca-debug TASKS.md ## debug`](../../doca-debug/TASKS.md#debug)
+Loop termination: run the four-step sweep once and permit at most one
+evidence-backed mutation followed by one complete rerun. Stop when
+that second sweep finishes, even if another mutation appears useful.
+If all four steps are not green without mutating a prior step,
+escalate to
+`doca-debug TASKS.md ## debug` (`doca-debug/TASKS.md#debug`)
 with the captured log + baseline + version state as evidence.
 
 ## debug
@@ -301,15 +315,15 @@ before recommending any code change.
 > `--sdk-log-level`, `DOCA_LOG_LEVEL`, the `doca-<lib>-trace` build
 > flavor, container-vs-native debug, core dumps, Developer Forum
 > escalation), see
-> [`doca-debug ## debug`](../../doca-debug/TASKS.md#debug). The
+> `doca-debug ## debug` (`doca-debug/TASKS.md#debug`). The
 > agent should walk the cross-cutting ladder first whenever the
 > symptom layer is not yet known; this Common overlay layers on top
 > once the symptom is confirmed to be inside the foundation surface.
 
 Walk in this order — do not skip steps:
 
-1. **Tier-confusion sanity (cheapest).** If the symptom is *"my log
-   lines do not appear"* or *"my console is flooded"*, the first
+1. **Tier-confusion sanity (cheapest).** If the symptom is *“my log
+   lines do not appear”* or *“my console is flooded”*, the first
    hypothesis is two-tier confusion per
    [`CAPABILITIES.md ## log`](CAPABILITIES.md#log). Walk the table
    before any code change.
@@ -334,22 +348,27 @@ Walk in this order — do not skip steps:
    `DOCA_ERROR_NOT_PERMITTED`, this is a host-side env issue
    (kernel module loads, user group, ulimits, IOMMU mode, missing
    capabilities) — route to
-   [`doca-setup TASKS.md ## debug`](../../doca-setup/TASKS.md#debug).
+   `doca-setup TASKS.md ## debug` (`doca-setup/TASKS.md#debug`).
 6. **Version sanity.** If a previously working spec now fails or
    behaves differently, confirm the installed DOCA version did not
    change via the four-source coherence check in
-   [`doca-version TASKS.md ## debug`](../../doca-version/TASKS.md#debug)
+   `doca-version TASKS.md ## debug` (`doca-version/TASKS.md#debug`)
    layer 2. A library upgrade between sessions is a common and
    easy-to-miss cause.
 7. **Escalation criteria.** If the lifecycle is correct, the
    cap-queries hold, the PE is driven, permissions are right, and
-   the version is unchanged AND the symptom persists — the bug is
-   below the Common API surface (driver or firmware). Stop
-   attempting Common-spec changes; capture state per
-   [`doca-debug ## test`](../../doca-debug/TASKS.md#test) (the
+   the version is unchanged AND the symptom persists — that *points
+   to* a cause outside the Common call sequence the user controls
+   (driver, firmware, device state, or a library defect); it does not
+   prove which one. Stop attempting Common-spec changes; capture state per
+   `doca-debug ## test` (`doca-debug/TASKS.md#test`) (the
    read-only triple) and escalate via
-   [`doca-debug ## debug` *Where to ask for help*](../../doca-debug/TASKS.md#debug)
-   to the public DOCA Developer Forum.
+   `doca-debug ## debug` *Where to ask for help* (`doca-debug/TASKS.md#debug`)
+   to the public DOCA Developer Forum. Before posting, redact
+   secrets, tokens, credentials, hostnames, and payload contents
+   from the captured logs; keep only the identifiers (PCIe address,
+   DOCA version, error strings) needed to reproduce, and share
+   anything sensitive only through a private support channel.
 
 ## use
 
@@ -403,23 +422,43 @@ The universal skeleton, in order:
     `doca_pe_progress`. Skipping this is the canonical "tasks
     submit but nothing completes" failure mode.
 11. **`doca_ctx_start(ctx)`** — transition the context to RUNNING.
-12. **Drive the run loop** — `while (running) doca_pe_progress(pe);`
+    Treat `DOCA_ERROR_IN_PROGRESS` as an asynchronous start, not a
+    failure: call `doca_pe_progress(pe)` until `doca_ctx_get_state`
+    (or the state-changed callback) reports RUNNING, within an
+    application deadline; if the deadline passes, go to
+    [`## debug`](#debug) step 2.
+12. **Submit the initial tasks via the per-library task API**, then
+    resubmit from each task's completion callback as needed.
+13. **Drive the run loop** — `while (running) doca_pe_progress(pe);`
     (or the notification-handle variant for control-plane threads).
-13. **Submit tasks via the per-library task API.** Completions
-    surface through the PE on the thread that drives it.
+    Completions, and the resubmissions they trigger, surface through
+    the PE on the thread that drives it.
 14. **Shutdown.** Drain inflight tasks
     (`doca_ctx_flush_tasks(ctx)` or
     `doca_pe_progress(pe)` until
     `doca_pe_get_num_inflight_tasks(pe) == 0`) → `doca_ctx_stop(ctx)`
-    → per-library `doca_<library>_destroy(...)` → buffer-stack
-    teardown (`doca_buf_inventory_stop` → `_destroy` →
+    and keep progressing until `doca_ctx_get_state` reports IDLE
+    → per-library `doca_<library>_destroy(...)` → release every
+    remaining `doca_buf` (`doca_buf_dec_refcount` on each handle the
+    program still holds, including those from completed tasks) →
+    buffer-stack teardown (`doca_buf_inventory_stop` → `_destroy` →
     `doca_mmap_stop` → `_destroy`) → `doca_pe_destroy(pe)` →
     `doca_dev_close(dev)` → `doca_devinfo_destroy_list(devinfos)`.
+    **Bound the drain and the stop wait** with an application
+    deadline (a wall-clock limit or a maximum number of
+    `doca_pe_progress` iterations, chosen by the user). If the
+    inflight count is still non-zero, or the context has not reached
+    IDLE, when the deadline expires: log the remaining count and the
+    context state, do **not** destroy the mmap, inventory, or buffers
+    those tasks reference (that is a use-after-free), and escalate via
+    [`## debug`](#debug) step 4 with that evidence. Exiting the
+    process at that point is the user's call; say that kernel/driver
+    cleanup then happens at process exit, not in the program.
 
 The agent's rule: **this sequence is the same regardless of which
 higher-level library is layered on top.** When the user asks
-*"what's the doca-common skeleton I need before I open my Flow port
-/ my RDMA context / my Eth queue / my DMA context?"*, the answer is
+*“what's the doca-common skeleton I need before I open my Flow port
+/ my RDMA context / my Eth queue / my DMA context?”*, the answer is
 this list, with the per-library `_create` call slotted into step 7
 and the library's `_set_*` setters into step 8.
 
@@ -431,9 +470,8 @@ library's own log lines, with the two tiers under independent
 control.
 
 This verb is the verb-side of the two-tier model documented in
-[`CAPABILITIES.md ## log`](CAPABILITIES.md#log). It is folded from
-the historical doca-log skill into this skill because the log
-subsystem ships through the `doca-common` `pkg-config` module per
+[`CAPABILITIES.md ## log`](CAPABILITIES.md#log). DOCA Log is covered
+here because the log subsystem ships through the `doca-common` `pkg-config` module per
 [`CAPABILITIES.md ## Version compatibility`](CAPABILITIES.md#version-compatibility).
 
 Steps the agent should walk the user through:
@@ -451,7 +489,7 @@ Steps the agent should walk the user through:
    [`CAPABILITIES.md ## log`](CAPABILITIES.md#log), the agent must
    surface that SDK level controls *DOCA library internals*
    (default `WARNING`; setter `--sdk-log-level` /
-   `DOCA_LOG_LEVEL_SDK`) and app level controls *user code
+   `doca_log_level_set_global_sdk_limit()`) and app level controls *user code
    emissions* (default `INFO`; setter is the app-side
    `doca_log_level_set_global_lower_limit`). Confusing the two is
    the number-one first-app debug failure. The agent should
@@ -463,10 +501,14 @@ Steps the agent should walk the user through:
    component), call `doca_log_register_source(<name>, &source_id)`
    at component init time. Per
    [`CAPABILITIES.md ## log`](CAPABILITIES.md#log) objects table,
-   an unregistered source ID passed to a `DOCA_LOG_*` macro
-   returns `DOCA_ERROR_INVALID_VALUE`. The register call sits
-   BEFORE any `DOCA_LOG_*` from that source; do not invert the
-   order.
+   emitting under a source that was never registered is invalid
+   (calls that take an explicit source ID report
+   `DOCA_ERROR_INVALID_VALUE`; the `DOCA_LOG_*` macros themselves do
+   not return an error code, so the symptom there is missing or
+   mis-attributed lines). Shipped samples register the file's source
+   with a file-scope registration line — copy it from a sample `.c`
+   rather than inventing one. The registration sits BEFORE any
+   `DOCA_LOG_*` from that source; do not invert the order.
 4. **Optionally install a custom backend / sink.** The default sink
    is `stderr` (created implicitly via `doca_log_backend_create_standard`
    on most app init paths). If the user wants log lines to land in
@@ -503,9 +545,9 @@ the agent does not invent guidance:
 - **deploy.** Deploying DOCA apps at scale, routing log output to
   centralized aggregation systems, K8s sidecars — out of scope for
   this skill; partial guidance in
-  [`doca-public-knowledge-map`](../../doca-public-knowledge-map/SKILL.md)
-  for DOCA Log Service and DOCA Telemetry Service routing, and
-  [`doca-container-deployment`](../../doca-container-deployment/SKILL.md)
+  `doca-public-knowledge-map/SKILL.md`
+  for DOCA Telemetry Service routing, and
+  `doca-container-deployment/SKILL.md`
   for the container path.
 - **rollback.** Coordinated rollback across multiple hosts /
   DPUs — out of scope for this skill. For single-host config
@@ -535,24 +577,27 @@ unprivileged user unless noted.
 
 **Infra-aware preamble (every row below).** Per the bundle's
 detect → prefer → fall back → report contract documented in
-[`doca-structured-tools-contract ## The agent behavior contract`](../../doca-structured-tools-contract/SKILL.md#the-agent-behavior-contract),
+`doca-structured-tools-contract ## The agent behavior contract` (`doca-structured-tools-contract/SKILL.md#the-agent-behavior-contract`),
 the agent should:
 
-1. Probe for the matching structured helper FIRST (`doca-env
-   --json` for version + devices + libraries in one shot;
-   `doca-capability-snapshot` for per-device capability flags;
-   `version-matrix.json` for *"available since"* lookups).
+1. Check whether your site provides an optional structured helper
+   (for example an env-report script that emits JSON) per
+   `doca-structured-tools-contract`; none ships with public DOCA,
+   so probe it with `command -v <site env-report helper>` if your
+   site has one, and by default use the real commands
+   (`pkg-config --modversion doca-common`, `doca_caps --version`,
+   `cat /opt/mellanox/doca/applications/VERSION`).
 2. If the probe succeeds, the structured tool's output is the
    authoritative answer and the agent SHOULD NOT also run the
-   manual command in the row below. Report *"using structured
-   `<tool>`"*.
+   manual command in the row below. Report *“using structured
+   `<tool>`”*.
 3. If the probe fails, fall back to the manual command in the row.
-   Report *"falling back to manual chain"*.
+   Report *“falling back to manual chain”*.
 4. The schemas the structured tools emit are defined in
-   [`doca-structured-tools-contract ## Schemas`](../../doca-structured-tools-contract/SKILL.md#schemas);
+   `doca-structured-tools-contract ## Schemas` (`doca-structured-tools-contract/SKILL.md#schemas`);
    the version-handling semantics (four-way match, NGC,
    headers-win) are owned by
-   [`doca-version`](../../doca-version/SKILL.md).
+   `doca-version/SKILL.md`.
 
 | Command (worked example) | Owning step | Class of question it answers | What healthy output looks like |
 | --- | --- | --- | --- |
@@ -562,31 +607,30 @@ the agent should:
 | `doca_caps --version` | [`## install`](#install) check 2; [`## debug`](#debug) step 6 | What is the *runtime* DOCA version on this host? | A semver string matching `pkg-config --modversion doca-common` |
 | `doca_caps --list-devs` | [`## configure`](#configure) step 2; [`## use`](#use) step 1 | Which devices on this host can be used as a `doca_dev`? | One row per visible device with PCIe address and capability flags |
 | `ls "$(pkg-config --variable=includedir doca-common)/"` | [`## configure`](#configure); [`## modify`](#modify) | Which Common headers are installed (the headers-win-over-docs anchor)? | A list including `doca_buf.h`, `doca_ctx.h`, `doca_dev.h`, `doca_pe.h`, `doca_log.h`, `doca_mmap.h`, `doca_error.h` |
-| `<binary> --sdk-log-level WARNING 2> doca.log` | [`## run`](#run) step 2 | What does the SDK tier emit at WARNING (production default)? | Mostly silent on a healthy run; warnings are rare and load-bearing when they fire |
-| `<binary> --sdk-log-level DEBUG 2> doca.log` | [`## test`](#test) | What does the SDK tier emit at DEBUG (DOCA library internal trace)? | A flood of per-call DOCA library internal log lines; the user's own DEBUG lines remain controlled by the app tier and are *not* affected by this flag |
-| `DOCA_LOG_LEVEL_SDK=DEBUG <binary> 2> doca.log` | [`## run`](#run) step 2 | Same as above via env var (for samples that don't accept `--sdk-log-level`) | Same shape |
+| `<binary> --sdk-log-level 40 2> doca.log` (40 = WARNING) | [`## run`](#run) step 2 | What does the SDK tier emit at WARNING (production default)? | Mostly silent on a healthy run; warnings are rare and load-bearing when they fire |
+| `<binary> --sdk-log-level 60 2> doca.log` (60 = DEBUG) | [`## test`](#test) | What does the SDK tier emit at DEBUG (DOCA library internal trace)? | A flood of per-call DOCA library internal log lines; the user's own DEBUG lines remain controlled by the app tier and are *not* affected by this flag |
 | `grep -RH 'doca_log_register_source\|DOCA_LOG_INFO' /opt/mellanox/doca/samples/ \| head` | [`## modify`](#modify); [`## log`](#log) | Which shipped samples have canonical DOCA Log usage to read as a reference? | Multiple hits across `samples/<library>/<sample>/*_main.c` — DOCA Log is in every sample |
 | `cat /opt/mellanox/doca/applications/VERSION` | [`## install`](#install) check 2; [`## debug`](#debug) step 6 | What does the install tree itself claim its version is? | A semver string matching the other version sources |
 
 For commands shared across libraries (`pkg-config --modversion`,
 `doca_caps`, `cat /opt/mellanox/doca/applications/VERSION`,
-`DOCA_LOG_LEVEL` / `DOCA_LOG_LEVEL_SDK`) the cross-library overlay
+`--sdk-log-level`) the cross-library overlay
 is in
-[`doca-debug TASKS.md ## Command appendix`](../../doca-debug/TASKS.md#command-appendix);
+`doca-debug TASKS.md ## Command appendix` (`doca-debug/TASKS.md#command-appendix`);
 this table adds the doca-common-specific rows on top.
 
 Three cross-cutting rules for this appendix:
 
 - **Never invent Common symbols or paths.** The Common ABI is
-  large and version-gated; `ls
-  $(pkg-config --variable=includedir doca-common) ` on the user's install
+  large and version-gated; `ls "$(pkg-config --variable=includedir doca-common)"` on the user’s
+  install
   and the installed `doca_*.h` headers are the only safe sources.
 - **Never paraphrase a Common `DOCA_ERROR_*`.** Quote
   `doca_error_get_descr()` verbatim — the layer-classifier in
-  [`doca-debug ## debug`](../../doca-debug/TASKS.md#debug) layer 5
+  `doca-debug ## debug` (`doca-debug/TASKS.md#debug`) layer 5
   needs the exact text.
 - **Cross-link instead of duplicate.** Cross-cutting commands (the
   read-only triple, `dmesg`, `lspci`, `mlxconfig -d <pcie> q`) live
   in
-  [`doca-debug TASKS.md ## Command appendix`](../../doca-debug/TASKS.md#command-appendix);
+  `doca-debug TASKS.md ## Command appendix` (`doca-debug/TASKS.md#command-appendix`);
   this appendix names only the doca-common-specific ones.

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/garrytan/gstack/tree/main/eval-plan",
+  "identifier": "garrytan/gstack/eval-plan",
+  "repo": "garrytan/gstack",
+  "path": "eval-plan",
+  "branch": "main",
+  "pushedAt": "2026-12-22T14:59:50Z",
+  "contentHash": "ba2ec9f686ae21d349743d1ac525528d2eb57149c494e867978f09bb0bc8cb4c",
+  "fetchedAt": "2026-12-22T15:04:45.650Z"
+}

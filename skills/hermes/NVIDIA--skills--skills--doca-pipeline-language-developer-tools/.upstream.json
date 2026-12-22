@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/doca-pipeline-language-developer-tools",
+  "identifier": "NVIDIA/skills/skills/doca-pipeline-language-developer-tools",
+  "repo": "NVIDIA/skills",
+  "path": "skills/doca-pipeline-language-developer-tools",
+  "branch": "main",
+  "pushedAt": "2026-12-21T23:10:00Z",
+  "contentHash": "c3af7645e1b2fc3f282edd66663a25fe56ac462c951e34d39d587fd1705d98c5",
+  "fetchedAt": "2026-12-22T15:04:44.109Z"
+}

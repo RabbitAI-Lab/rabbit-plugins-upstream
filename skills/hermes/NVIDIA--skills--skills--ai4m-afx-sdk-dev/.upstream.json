@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/ai4m-afx-sdk-dev",
+  "identifier": "NVIDIA/skills/skills/ai4m-afx-sdk-dev",
+  "repo": "NVIDIA/skills",
+  "path": "skills/ai4m-afx-sdk-dev",
+  "branch": "main",
+  "pushedAt": "2026-12-21T23:10:00Z",
+  "contentHash": "8726c521f2fb7f2cab45abfa2c144865e33f20a70fe9d4563d8fa6153b9ea3f0",
+  "fetchedAt": "2026-12-22T15:04:43.834Z"
+}
