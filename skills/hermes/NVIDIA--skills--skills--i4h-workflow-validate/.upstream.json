@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/i4h-workflow-validate",
+  "identifier": "NVIDIA/skills/skills/i4h-workflow-validate",
+  "repo": "NVIDIA/skills",
+  "path": "skills/i4h-workflow-validate",
+  "branch": "main",
+  "pushedAt": "2026-12-21T23:10:00Z",
+  "contentHash": "2f557eaf50bb70ce9427c0f12a2e11a6e4cfe05fcc66c41d30f859f0fc11499f",
+  "fetchedAt": "2026-12-23T14:58:34.365Z"
+}
