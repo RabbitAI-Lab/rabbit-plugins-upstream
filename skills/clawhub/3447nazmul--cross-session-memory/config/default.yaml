@@ -1,0 +1,15 @@
+# Cross-session defaults
+# Copy these values into your own project config; the CLI ships the
+# same defaults, so this file is documentation and a starting point.
+default_scope: default
+brief_max_tokens: 800
+recall_limit: 5
+default_confidence: 0.8
+# 0 = never expires. Set a TTL when a fact has a known shelf life
+# (promo codes, prices, temporary workarounds).
+default_ttl_days: 0
+# Keep at most this many decisions/facts in a brief; older ones stay
+# in the store and are still reachable with recall.
+brief_decisions: 5
+brief_facts: 5
+brief_episodes: 2

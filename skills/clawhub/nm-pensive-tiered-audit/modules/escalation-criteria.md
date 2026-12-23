@@ -9,11 +9,11 @@ category: audit-scoping
 
 # Escalation Criteria
 
-Audit tiers escalate based on evidence from the
-previous tier, not by default.
+Audit tiers escalate only on evidence from the
+previous tier.
 Each escalation requires documented justification.
 
-## Tier 1 -> Tier 2 Escalation
+## Tier 1 to Tier 2 Escalation
 
 Tier 1 (git-history analysis) flags areas for Tier 2
 when ANY of these criteria are met:
@@ -39,7 +39,11 @@ when ANY of these criteria are met:
 - Large changes are statistically more likely to
   contain defects
 
-### Suspicious Patterns
+### Suspicious Patterns (manual check)
+
+`scripts/tiered_audit.py` computes the four signals above and
+below. It does not compute these; check them by hand when the
+history suggests them:
 
 - Reverted commits (indicates something went wrong)
 - Commits with no tests added alongside implementation
@@ -53,7 +57,7 @@ when ANY of these criteria are met:
 - Indicates new feature work that may lack review
   coverage
 
-## Tier 2 -> Tier 3 Escalation
+## Tier 2 to Tier 3 Escalation
 
 Tier 2 (targeted area audit) recommends Tier 3 when
 ANY of these criteria are met:

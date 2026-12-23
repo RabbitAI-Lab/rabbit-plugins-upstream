@@ -1,16 +1,29 @@
 # Operational Patterns
 
+Resume from the approved plan and its selected progress tracker. If one artifact serves both roles, keep state there. If the approval source is separate or read-only, read its approved revision and record progress in the tracker. Use `.plan/task_plan.md` only when the work selected the scratch format.
+
 ## Context Management Rules
 
 | Situation | Action |
 |-----------|--------|
-| Starting new phase | Read .plan/task_plan.md (refresh goals in attention window) |
-| After any discovery | Write to .plan/findings.md immediately |
-| After completing phase | Update .plan/task_plan.md status, log to .plan/progress.md |
-| After viewing image/PDF | Write findings NOW (multimodal content doesn't persist) |
-| Resuming after gap | Read all planning files, run `git diff --stat` to reconcile actual vs planned state |
+| Starting new phase | Read the approved plan and selected tracker |
+| Discovery changes the plan | Record it under the affected phase or decision in the selected artifact, subject to approval |
+| After completing phase | Update status, verification result, and next step in the tracker |
+| Image/PDF evidence must survive the turn | Record only the deciding observation under the affected phase |
+| Resuming after gap | Read the approved plan and tracker, run `git diff --stat`, and reconcile actual vs planned state |
 | Just wrote a file | Don't re-read it (still in context) |
-| Error occurred | Log to .plan/task_plan.md, read relevant files for state |
+| Error occurred | Record the error class and location in the tracker, redact secrets, tokens, and credentials, then read relevant files for state |
+
+**Cut first vs protect.**
+
+| Cut first | Protect |
+|-----------|---------|
+| Failed attempts and their output, once the conclusion is recorded | The task definition and acceptance criteria |
+| Verbose tool output already summarized | The active error text under investigation |
+| Superseded drafts, once the current version is written | The file currently being edited |
+| Exploratory reads that produced nothing | Decisions, with their reasons |
+
+Place task-critical content last in a brief or handoff. Models attend most reliably to the start and end of a context window and least to the middle (Liu et al., 2023, "Lost in the Middle"), so keep stable rules and specs early and the active task material last.
 
 ## Error Protocol
 
@@ -25,11 +38,7 @@ Never repeat the exact same failing action. Track attempts, mutate approach.
 
 ## Iterative Refinement
 
-For complex projects, iterate on the plan before implementing:
-1. Draft initial plan
-2. Dispatch a plan-reviewer subagent with the plan document and original spec (not session history) to evaluate completeness, feasibility, and gaps
-3. Fix issues found, re-dispatch reviewer if needed (max 3 iterations)
-4. Present to user for final approval before implementation
+For high-risk or genuinely ambiguous plans, run one independent review against the original request and the plan. Revise only findings that expose a concrete gap. Run another review only after a material redesign. Seek approval only for unresolved choices that belong to the user.
 
 ## 5-Question Context Check
 
@@ -37,18 +46,18 @@ If you can answer these, your planning is solid:
 
 | Question | Source |
 |----------|--------|
-| Where am I? | Current phase in .plan/task_plan.md |
+| Where am I? | The tracker's next step, confirmed against per-phase status |
 | Where am I going? | Remaining phases |
 | What's the goal? | Approach section |
-| What have I learned? | .plan/findings.md |
-| What have I done? | .plan/progress.md |
+| What have I learned? | Decisions in the approved plan and affected phase notes in the tracker |
+| What have I done? | Phase status and verification results in the tracker |
 
 ## Session Continuity & Traceability
 
-**Numbered outputs for long sessions.** For multi-phase implementations, write numbered intermediate files to `.plan/` (e.g., `01-setup.md`, `02-phase1-complete.md`) so state survives context compaction. Read from files, not conversation memory, when resuming work after compaction or across sessions.
+**Intermediate outputs for long sessions.** Add a recovery artifact only when the selected tracker and working-tree diff cannot hold the needed state. For a scratch plan, use a numbered file under `.plan/`. Read the durable state when resuming after compaction or across sessions.
 
-**Session continuity.** At session start or after compaction: read `.plan/progress.md` → check which tasks are complete → review the current phase. At session end: update progress with what was done, note blockers, commit in-progress work. Mark interrupted tasks with a stopping-point note so the next session resumes without re-discovery.
+**Session continuity.** At session start or after compaction, resolve the recorded artifact identity before following its next step. Confirm the step against phase status and the working-tree diff. Refresh the next step whenever phase status changes. Before an interruption, record the stopping point, completed verification, and blockers that change the next action.
 
-**SHA recording.** When a task completes and is committed, note the commit SHA inline: `- [x] Task 1.1 \`abc1234\``. Creates traceability from plan to code.
+**SHA recording.** When an external tracker, review boundary, or multi-session handoff needs commit traceability, note the commit SHA inline: `- [x] Task 1.1 \`abc1234\``. Skip it when version control already makes the relationship obvious.
 
-**Deviation documentation.** When the implementation deviates from the plan, document why inline: `**Deviation**: [what changed and why]` under the affected task. Silent deviation breaks trust -- the orchestrator assumes the plan was followed.
+**Deviation documentation.** Record a deviation only when it changes a preserved decision, acceptance criterion, dependency, or next action. Do not log harmless implementation discoveries that the current diff already explains.
