@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/bigquery-migration-validator",
+  "repo": "google/skills",
+  "skillId": "bigquery-migration-validator",
+  "branch": "main",
+  "pushedAt": "2026-12-23T02:03:06Z",
+  "contentHash": "4d4ab51b8ee0541382ea799b90f3a3b880bbd2a3e906003c0f4026f179c1e8c2",
+  "fetchedAt": "2026-12-23T14:59:04.158Z"
+}

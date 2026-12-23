@@ -1,0 +1,216 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "pptx-nova-image-state/v1",
+  "type": "object",
+  "properties": {
+    "imagePalette": { "enum": ["indigo", "graphite", "azure", "clay", "iris"] },
+    "schemaVersion": {
+      "const": "pptx-nova-image-state/v1"
+    },
+    "snapshot": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "paths": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lock": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assets": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["plan", "lock", "content"],
+      "additionalProperties": false
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$"
+          },
+          "priority": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "running",
+              "received",
+              "waiting-input",
+              "retryable",
+              "validated",
+              "approved",
+              "selected",
+              "rejected",
+              "unknown-outcome",
+              "blocked"
+            ]
+          },
+          "request": {
+            "type": "object"
+          },
+          "requestHash": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "originalRequestHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "placements": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "referenceInputs": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "enum": ["style", "subject", "composition"]
+                },
+                "contentHash": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "format": {
+                  "enum": ["png", "jpeg"]
+                }
+              },
+              "required": ["role", "contentHash", "format"],
+              "additionalProperties": false
+            }
+          },
+          "previousSelection": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "waitingFor": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": ["id", "priority", "status", "request", "requestHash", "placements"],
+        "additionalProperties": true
+      }
+    },
+    "ledger": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "task": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$"
+          },
+          "requestHash": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "received",
+              "waiting-input",
+              "rate-limited",
+              "rejected",
+              "unknown-outcome"
+            ]
+          },
+          "reservedMicros": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          }
+        },
+        "required": ["key", "task", "requestHash", "status"],
+        "additionalProperties": true
+      }
+    },
+    "out": {
+      "type": ["string", "null"]
+    },
+    "bound": {
+      "type": ["string", "null"]
+    },
+    "locks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "placement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "contentHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": ["placement", "contentHash"],
+        "additionalProperties": false
+      }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "repairs": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "deckReview": {
+      "type": "object",
+      "properties": {
+        "status": { "enum": ["needs-repair", "reviewed"] },
+        "createDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": ["createDir", "digest", "status"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["schemaVersion", "snapshot", "paths", "tasks", "ledger"],
+  "additionalProperties": false
+}
