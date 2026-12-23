@@ -1,0 +1,12 @@
+# Custom domains
+
+Use a hostname the user controls, when they request it. The publication must be an eligible, live HTML-format page or site with no password. Domain management requires an authorized BrewPage account or separate REST owner proof that already has the required account reach. Resolve the owner and operation before publishing material with a requested domain.
+
+- MCP: include `domain` on `publish` when creating an eligible publication. For an existing item, use `domains` with `action: "attach"`, its exact target and the requested hostname. Use the installed schema.
+- Runner create: append `--domain '{hostname}'` for eligible HTML or sites with an existing saved or privately supplied account owner token that permits this operation. Before creating, the runner checks that token's profile reach and domain capability through `GET /api/limits`; missing or unresolved proof leaves the write pending. The actual result carries any other eligibility problem, DNS records and notices. The runner opens no OAuth connection and changes no DNS.
+- REST for an existing item: `PUT /api/publications/{type}/{ns}/{id}/domain` with `{"hostname":"www.example.com"}` and eligible `X-Owner-Token` proof; `type` is `html` or `site`. Use the exact publication identity and a host capability authorized for this request. Without that capability or account proof, offer the first-party connected workflow.
+- If creation succeeded and attachment failed, return the existing BrewPage link and actual domain outcome. Never republish to retry attachment.
+- Give the owner the exact DNS records from the response's `records`, and follow its `status`, `nextStep` and `nextCheckAt`. A provider UI that appends the zone commonly takes `host` instead of the full `name`. The user or their authorized DNS integration applies the records.
+- After the records are applied, use the supported `check` once, then read status on the returned schedule. In `pending_dns` or `verifying` the original BrewPage link remains the working address. Report the custom `url` as live only on confirmed `active` and `serving: true`. If the publication moved to a required subdomain, also relay its returned BrewPage link.
+
+Keep owner tokens, management keys and OAuth out of requests to custom hosts and DNS providers. The first-party [custom domains guide](https://brewpage.app/llms-full.txt#custom-domains) describes eligibility, record formats and service status.

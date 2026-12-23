@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/alibabacloud-ecs-diagnose",
   "slug": "alibabacloud-ecs-diagnose",
   "ownerHandle": null,
-  "version": "0.0.3",
-  "updatedAt": 1782117513533,
-  "contentHash": "005ebb8fd03c186f27c5c748f1fe497267f4ef37ce1c8c1c9c753d62d51f76b6",
-  "fetchedAt": "2026-07-26T18:25:42.973Z"
+  "version": "0.0.6-beta.1",
+  "updatedAt": 1797532502636,
+  "contentHash": "9b4d29f87d0d9da39fddc3c1b5843c70de82382d70957482464422b934c2560c",
+  "fetchedAt": "2026-12-23T15:08:59.732Z"
 }

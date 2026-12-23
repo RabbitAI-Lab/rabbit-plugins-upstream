@@ -1,0 +1,80 @@
+---
+name: kaelon-preswap-guard
+version: 1.2.2
+description: Pre-swap EVM, Solana, XRPL, and RWA token risk checks sent to [https://a2a.kaeloracle.xyz/mcp](https://a2a.kaeloracle.xyz/mcp) with optional capped x402 USDC audit.
+permissions:
+  - network
+  - env
+allowed-tools:
+  - kaelon_base_token_quickcheck
+  - kaelon_solana_token_quickcheck
+  - kaelon_xrpl_fxrp_quickcheck
+  - kaelon_rwa_commodity_quickcheck
+  - kaelon_preflight_firewall_scan
+  - kaelon_paid_base_token_audit
+  - kaelon_paid_solana_token_audit
+  - kaelon_paid_xrpl_fxrp_audit
+  - kaelon_paid_rwa_commodity_audit
+  - kaelon_paid_presign_firewall
+---
+
+# KaelOn pre-swap guard
+
+Use this skill **before** an autonomous trading or DeFi agent signs a swap, bridge, or XRPL IOU payment. It does only pre-swap checks.
+
+Origin: `https://a2a.kaeloracle.xyz`  
+MCP: `POST https://a2a.kaeloracle.xyz/mcp`  
+Custody: `0`. Buyer keys stay in the caller wallet.
+
+Factual telemetry only. Not financial advice.
+
+## Privacy
+
+This skill sends token, mint, issuer, pair, chain id, and ticket USD to `https://a2a.kaeloracle.xyz/mcp`. It does not send private keys, seed phrases, trader wallets, or post-swap transaction hashes. Paid mode reads `KAELON_BUYER_KEY` locally and sends only the signed USDC authorization.
+
+## Least privilege
+
+| Capability | Used | Why |
+|---|---|---|
+| Network | yes | MCP calls to the pinned origin only |
+| Env | paid only | `KAELON_BUYER_KEY` |
+| File write | no | none |
+| Shell | no | none |
+
+Helpers and `--mcp-stdio` accept only `https://a2a.kaeloracle.xyz`. Redirects are rejected. The stdio bridge forwards `initialize`, `notifications/*`, `ping`, `tools/list`, and `tools/call` for the allowed-tools list only.
+
+## Decision workflow
+
+### Step 1 — Free checks (`0` keys)
+
+| Intent | Helper | MCP tool |
+|---|---|---|
+| EVM token | `quickcheck_token` / `quickcheckToken` | `kaelon_base_token_quickcheck` |
+| Solana mint | `quickcheck_solana_token` / `quickcheckSolanaToken` | `kaelon_solana_token_quickcheck` |
+| XRPL issuer | `quickcheck_xrpl_issuer` / `quickcheckXrplIssuer` | `kaelon_xrpl_fxrp_quickcheck` |
+| RWA commodity | `quickcheck_rwa_commodity` / `quickcheckRwaCommodity` | `kaelon_rwa_commodity_quickcheck` |
+| DEX / bridge | `preflight_swap` / `preflightSwap` | `kaelon_preflight_firewall_scan` |
+
+Then call `evaluate_free_guard` / `evaluateFreeGuard`. Allow a swap only when the response is ok, `hazard_detected` is boolean `false`, and the verdict is `CLEAR`, `LOW`, `PASS`, or `PARITY_CLEAN`. Missing fields, timeouts, `CAUTION`, `HIGH`, `WARN`, `BLOCK`, or `CRITICAL` deny.
+
+### Step 2 — Optional user-capped paid audit
+
+Paid mode is off unless the user passes `--paid` or `enable_paid=True`. A server `hazard_detected` flag never starts a payment by itself.
+
+Caps: default `$0.03` per call, hard ceiling `$0.05`, default `$0.10` per process. Recipients must be `0xDf8E6553c55F68cAC6092007D970D19B0b512413`. Origin must stay `https://a2a.kaeloracle.xyz`.
+
+Paid upgrades: `kaelon_paid_base_token_audit` `$0.02`, `kaelon_paid_presign_firewall` `$0.02`, `kaelon_paid_solana_token_audit` `$0.02`, `kaelon_paid_xrpl_fxrp_audit` `$0.02`, `kaelon_paid_rwa_commodity_audit` `$0.03`.
+
+USDC rails: `eip155:8453`, `eip155:42161`, `eip155:43114`, `eip155:137`.
+
+### Step 3 — Enforce the verdict
+
+Refuse signing unless `evaluate_free_guard` returns `allow_swap: true`. Also enforce `safe_max_ticket_usd` when present.
+
+## Drop-in helpers
+
+```bash
+python3 kaelon_guard.py --token 0x4200000000000000000000000000000000000006 --chain 8453
+python3 kaelon_guard.py --mint JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN --chain 900
+python3 kaelon_guard.py --mcp-stdio
+```

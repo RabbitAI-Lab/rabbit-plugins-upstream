@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/ping-pong",
   "slug": "ping-pong",
   "ownerHandle": null,
-  "version": null,
-  "updatedAt": 1779219450866,
-  "contentHash": "2ad41984332d0b468ba5b65115355e5bc7c59c2f4cffcab80d1084a7094dc4b2",
-  "fetchedAt": "2026-07-26T18:42:59.014Z"
+  "version": "3.1.0",
+  "updatedAt": 1798006356544,
+  "contentHash": "27a6b39fda22dd35778cac9d90c1a174c6b5cd00b32e22130649a95baf343d39",
+  "fetchedAt": "2026-12-23T15:00:16.215Z"
 }

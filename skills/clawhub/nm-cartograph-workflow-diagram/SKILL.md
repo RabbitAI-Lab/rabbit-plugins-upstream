@@ -2,7 +2,7 @@
 name: workflow-diagram
 description: |
   Generates a Mermaid workflow diagram showing process steps, decisions, and state transitions
-version: 1.9.8
+version: 1.11.0
 triggers:
   - documenting CI/CD pipelines or lifecycle processes
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/cartograph", "emoji": "\ud83e\udd9e"}}
@@ -10,7 +10,7 @@ source: claude-night-market
 source_plugin: cartograph
 ---
 
-> **Night Market Skill** — ported from [claude-night-market/cartograph](https://github.com/athola/claude-night-market/tree/master/plugins/cartograph). For the full experience with agents, hooks, and commands, install the Claude Code plugin.
+> **Night Market Skill**: ported from [claude-night-market/cartograph](https://github.com/athola/claude-night-market/tree/master/plugins/cartograph). For the full experience with agents, hooks, and commands, install the Claude Code plugin.
 
 
 # Workflow Diagram
@@ -24,6 +24,11 @@ pipelines, or state machines from code or documentation.
 - Documenting multi-step development workflows
 - Mapping state machines or lifecycle processes
 - Answering "what steps happen when X runs?"
+
+## When NOT To Use
+
+- Data moving between components (use `cartograph:data-flow`)
+- Component structure (use `cartograph:architecture-diagram`)
 
 ## Workflow
 
@@ -95,7 +100,28 @@ mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram
 
 If rendering fails, fix syntax and retry (max 2 retries).
 
+If the Mermaid Chart MCP is not connected (the tool is absent, or it
+asks for authorization), skip this step. Present the syntax in a
+```` ```mermaid ```` block, which GitHub and most editors render, and say
+the MCP was unavailable.
+
 ### Step 4: Present Results
 
 Show the rendered diagram with a brief description of
 the workflow stages and decision points (2-3 sentences).
+
+## Exit Criteria
+
+- [ ] Mermaid `flowchart` syntax generated containing at least one
+      diamond `{Decision}` node representing a conditional branch
+- [ ] `mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram`
+      called and returns without error (or retry attempted and result
+      reported)
+- [ ] Error/fallback paths rendered as dotted arrows (`-.->`) distinct
+      from happy-path arrows when error paths exist in the source
+- [ ] Node count is at most 20; if more steps exist, sub-processes
+      are collapsed into `[[Subroutine]]` nodes
+- [ ] A 2-3 sentence description of workflow stages and decision
+      points is shown alongside the diagram
+- [ ] When the Mermaid Chart MCP is not connected, the syntax is shown
+      in a `mermaid` block and the missing MCP is stated

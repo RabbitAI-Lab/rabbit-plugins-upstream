@@ -1,0 +1,7 @@
+interface:
+  display_name: "FUSE Science Express"
+  short_description: "Find the result worth writing up and prepare a paper"
+  default_prompt: "Use $fuse-science to interpret our final results and tell me whether any finding merits a paper."
+
+policy:
+  allow_implicit_invocation: true
