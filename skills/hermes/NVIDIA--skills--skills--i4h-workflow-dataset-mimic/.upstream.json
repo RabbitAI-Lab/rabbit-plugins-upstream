@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/i4h-workflow-dataset-mimic",
+  "identifier": "NVIDIA/skills/skills/i4h-workflow-dataset-mimic",
+  "repo": "NVIDIA/skills",
+  "path": "skills/i4h-workflow-dataset-mimic",
+  "branch": "main",
+  "pushedAt": "2026-12-21T23:10:00Z",
+  "contentHash": "2ee8cc19e62aec771dae25fdc946e5dae170f488403a614cdadacd16a44ec054",
+  "fetchedAt": "2026-12-23T14:58:34.363Z"
+}

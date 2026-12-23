@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/physics/spectral-analysis",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/physics/spectral-analysis",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/physics/spectral-analysis",
+  "branch": "main",
+  "pushedAt": "2026-12-23T14:20:34Z",
+  "contentHash": "80b94584a322daf9cb581d0f22cfbb6fd9de7d49df54366b1ebd1aa90645e48f",
+  "fetchedAt": "2026-12-23T14:58:26.756Z"
+}

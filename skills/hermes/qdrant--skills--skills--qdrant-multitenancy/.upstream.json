@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/qdrant/skills/tree/main/skills/qdrant-multitenancy",
+  "identifier": "qdrant/skills/skills/qdrant-multitenancy",
+  "repo": "qdrant/skills",
+  "path": "skills/qdrant-multitenancy",
+  "branch": "main",
+  "pushedAt": "2026-12-22T14:02:01Z",
+  "contentHash": "a18a4832bb9cf421a35bd340aa3edec86015c51e44e9b96a0fef50cc72a67485",
+  "fetchedAt": "2026-12-23T14:58:25.537Z"
+}

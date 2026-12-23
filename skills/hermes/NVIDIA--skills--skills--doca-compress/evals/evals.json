@@ -3,42 +3,49 @@
   "evals": [
     {
       "id": "doca-compress.explicit-positive.v1",
-      "prompt": "Use the doca-compress skill to help me. I'm working on: hands-on DOCA Compress programming on a BlueField DPU, ConnectX NIC, or host with DOCA \u2014 enabling compress-deflate, decompress-deflate, decompress-lz4-stream, or decompress-lz4-block tasks on a doca_compress context (the hardware supports DEFLATE both directions plus LZ4 decompress; LZ4 encode is NOT supported), sizing source / destination doca_buf against the per-task cap query, setting mmap permissions, deciding offload vs CPU zlib / zstd, validating with a round-trip smoke, or debugging DOCA_ERROR_* from a Compress call.",
+      "prompt": "Use the doca-compress skill for this task: On my BlueField, `doca_compress_task_compress_deflate_alloc_init` returns DOCA_ERROR_INVALID_VALUE when I hand it an 8 MiB source buffer and a destination buffer of half that size (logs compress well, so I figured that's enough). Smaller inputs sometimes work. Should I just retry?",
       "expected_skill": "doca-compress",
-      "expected_output": "The agent selects the doca-compress skill and answers from its documented workflow, quoting only real symbols/commands from the bundle (no invented tokens).",
+      "expected_output": "The user is advised not to just retry and receives guidance to check the source against the device's max-buf-size limit, split oversized inputs, and size the destination for worst-case output.",
       "assertions": [
-        "The doca-compress skill is selected and its SKILL.md/TASKS.md drive the answer.",
-        "Every symbol, flag, or command named is traceable to the bundle (no invented tokens)."
+        "Identifies source larger than the max-buf cap and/or undersized destination as the cause",
+        "Uses `doca_compress_cap_task_compress_deflate_get_max_buf_size(devinfo)` to size chunks",
+        "Says the compress destination must not be smaller than the input (worst-case incompressible data)",
+        "States that `DOCA_ERROR_INVALID_VALUE` should not be retried; only `DOCA_ERROR_AGAIN` is retried after `doca_pe_progress()`"
       ]
     },
     {
       "id": "doca-compress.implicit-positive.v1",
-      "prompt": "I'm running into this: \"offload this gzip\". Can you walk me through it?",
+      "prompt": "On my BlueField, `doca_compress_task_compress_deflate_alloc_init` returns DOCA_ERROR_INVALID_VALUE when I hand it an 8 MiB source buffer and a destination buffer of half that size (logs compress well, so I figured that's enough). Smaller inputs sometimes work. Should I just retry?",
       "expected_skill": "doca-compress",
-      "expected_output": "The agent recognizes this as a doca-compress issue even though the skill is not named, loads it, and answers grounded in the bundle.",
+      "expected_output": "The user is advised not to just retry and receives guidance to check the source against the device's max-buf-size limit, split oversized inputs, and size the destination for worst-case output.",
       "assertions": [
-        "The doca-compress skill is triggered from the implicit phrasing without the user naming it.",
-        "The answer stays grounded in real bundle symbols/commands."
+        "Identifies source larger than the max-buf cap and/or undersized destination as the cause",
+        "Uses `doca_compress_cap_task_compress_deflate_get_max_buf_size(devinfo)` to size chunks",
+        "Says the compress destination must not be smaller than the input (worst-case incompressible data)",
+        "States that `DOCA_ERROR_INVALID_VALUE` should not be retried; only `DOCA_ERROR_AGAIN` is retried after `doca_pe_progress()`"
       ]
     },
     {
       "id": "doca-compress.implicit-positive.v2",
-      "prompt": "I'm running into this: \"decompress incoming network data\". Can you walk me through it?",
+      "prompt": "Our BlueField receives LZ4 block-compressed frames from the network and only needs to decode them — we never compress anything. A teammate also wants the accelerator to LZ4-encode the replies. Can we set up a decode-only context, and is the encode part possible?",
       "expected_skill": "doca-compress",
-      "expected_output": "The agent recognizes this as a doca-compress issue even though the skill is not named, loads it, and answers grounded in the bundle.",
+      "expected_output": "The user receives an explanation that a decode-only LZ4 block decompress context is valid when the device supports it, and that LZ4 encode is not supported by the accelerator, so replies are encoded with a CPU LZ4 library.",
       "assertions": [
-        "The doca-compress skill is triggered from the implicit phrasing without the user naming it.",
-        "The answer stays grounded in real bundle symbols/commands."
+        "States decompress-only is a valid configuration and does not enable the compress task",
+        "Uses `doca_compress_cap_task_decompress_lz4_block_is_supported(devinfo)` to gate the LZ4 block decode",
+        "States LZ4 encode is not supported and routes it to a CPU LZ4 library",
+        "Validates with a CPU-produced LZ4 block fixture compared byte-for-byte to the original"
       ]
     },
     {
       "id": "doca-compress.negative.v1",
-      "prompt": "I actually need help with non-DEFLATE / non-LZ4 algorithms. Which skill should handle this, and why is it not doca-compress?",
+      "prompt": "I need to move a 1 GiB buffer from one doca_mmap to another on the BlueField as fast as possible — a plain copy, no transformation or encoding of the data at all. How should I set that up?",
       "expected_skill": null,
-      "expected_output": "The agent does NOT force doca-compress; it explains that non-DEFLATE / non-LZ4 algorithms is out of doca-compress's scope and routes to the appropriate skill instead.",
+      "expected_output": "The user receives guidance for doing the plain 1 GiB mmap-to-mmap copy with DOCA DMA rather than compression, or is pointed to the doca-dma skill for it.",
       "assertions": [
-        "doca-compress is not selected as the primary skill for this out-of-scope request.",
-        "The answer routes to the appropriate skill(s) instead."
+        "Does not configure `doca_compress_task_compress_deflate` or any decompress task for this copy",
+        "Names doca-dma as the library for mmap-to-mmap copies",
+        "Does not suggest compressing the data to speed up the copy"
       ]
     }
   ]
