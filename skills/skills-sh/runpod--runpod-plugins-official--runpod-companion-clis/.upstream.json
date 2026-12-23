@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/runpod/runpod-plugins-official/runpod-companion-clis",
+  "repo": "runpod/runpod-plugins-official",
+  "skillId": "runpod-companion-clis",
+  "branch": "main",
+  "pushedAt": "2026-12-22T16:08:38Z",
+  "contentHash": "79bc0b57d5eaf77c8d23c3afb41d3bc4a333e011aac2a6576f1c32a87ea8a2ea",
+  "fetchedAt": "2026-12-23T14:59:52.735Z"
+}

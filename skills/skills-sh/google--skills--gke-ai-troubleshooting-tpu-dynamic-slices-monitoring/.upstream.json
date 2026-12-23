@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-ai-troubleshooting-tpu-dynamic-slices-monitoring",
+  "repo": "google/skills",
+  "skillId": "gke-ai-troubleshooting-tpu-dynamic-slices-monitoring",
+  "branch": "main",
+  "pushedAt": "2026-12-23T02:03:06Z",
+  "contentHash": "99b90dc1135114e5b6c2aac7aef65ae87b6f440a72738b3fab11dcc28896cd60",
+  "fetchedAt": "2026-12-23T14:59:03.599Z"
+}
