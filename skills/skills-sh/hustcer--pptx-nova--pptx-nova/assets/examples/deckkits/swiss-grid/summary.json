@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "pptx-nova-example-summary/v1",
+  "deckkit": "swiss-grid",
+  "caseId": "swiss-grid.golden-lecture",
+  "kind": "golden",
+  "title": "网格系统",
+  "source": {
+    "content": "pptx-nova/assets/deckkits/swiss-grid/examples/placeholder-content.json",
+    "build": "pptx-nova/assets/deckkits/swiss-grid/examples/build.mjs",
+    "expected": "pptx-nova/benchmarks/visual/cases/swiss-grid/golden-lecture/expected.json",
+    "benchmarkIndex": "pptx-nova/benchmarks/visual/index.json"
+  },
+  "validation": {
+    "valid": true,
+    "errors": 0,
+    "warnings": 0,
+    "fitDiagnostics": 0,
+    "blockingFitDiagnostics": 0
+  },
+  "patch": {
+    "schemaVersion": "pptx-patch/v1",
+    "ops": 1947
+  },
+  "dryRun": {
+    "status": "success",
+    "warnings": 0,
+    "changedParts": 58,
+    "opResults": 1947,
+    "visualRisks": {
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "total": 0
+    }
+  },
+  "apply": {
+    "status": "success",
+    "warnings": 0,
+    "changedParts": 58,
+    "opResults": 1947,
+    "visualRisks": {
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "total": 0
+    }
+  },
+  "vision": {
+    "status": "success",
+    "slideCount": 15,
+    "issueCount": 0,
+    "autoFixable": 0,
+    "bySeverity": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "lowBuckets": {
+      "total": 0,
+      "styleAllowed": 0,
+      "baselineKnown": 0,
+      "new": 0,
+      "changed": 0,
+      "resolved": 0,
+      "reviewable": 0,
+      "baselineUnavailable": false,
+      "baselineUpdated": false
+    },
+    "lowByFamily": {},
+    "newLowByFamily": {},
+    "changedLowByFamily": {},
+    "baseline": {
+      "schemaVersion": "pptx-nova-vision-baseline/v1",
+      "fingerprintVersion": "pptx-nova-vision-fingerprint/v1",
+      "path": "pptx-nova/benchmarks/visual/baselines/swiss-grid.golden-lecture.vision-baseline.json",
+      "available": true,
+      "issueCount": 0
+    },
+    "stylePolicy": {
+      "schemaVersion": "pptx-nova-vision-style-policy/v1",
+      "source": "catalog.qualityProfile",
+      "minFontPt": 10,
+      "labelFontPt": 10,
+      "sourceFontPt": 10,
+      "note": "Contract-driven typography with a 10pt floor; actual render review remains required."
+    },
+    "newLowSamples": [],
+    "changedLowSamples": [],
+    "resolvedLowSamples": []
+  },
+  "contactSheet": {
+    "format": "webp",
+    "quality": 85,
+    "encoder": {
+      "tool": "cwebp",
+      "command": "cwebp -quiet -q 85 -m 6 <png> -o <webp>"
+    },
+    "sourcePng": {
+      "bytes": 310625,
+      "sha256": "adf3c7d17db70f29aea86c7af8c2e9fa573ec5baa1ec90c7bcf47bc6e98e4bbe"
+    },
+    "webp": {
+      "bytes": 168908,
+      "sha256": "0cb848b3c6f1d2c2234423e6e53e59f27e95250d8bfb0159ef1911ce75d180fb"
+    }
+  }
+}

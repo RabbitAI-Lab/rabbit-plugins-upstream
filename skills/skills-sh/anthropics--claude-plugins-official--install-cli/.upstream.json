@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/anthropics/claude-plugins-official/install-cli",
+  "repo": "anthropics/claude-plugins-official",
+  "skillId": "install-cli",
+  "branch": "main",
+  "pushedAt": "2026-12-21T21:20:22Z",
+  "contentHash": "93bbbd82b14b523a818e5c3092c819035fe43c524fdad7798e7fd2fdaf1d777d",
+  "fetchedAt": "2026-12-24T14:55:36.276Z"
+}

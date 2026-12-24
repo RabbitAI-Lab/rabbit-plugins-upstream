@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-ai-troubleshooting-tpu-performance-degradation",
+  "repo": "google/skills",
+  "skillId": "gke-ai-troubleshooting-tpu-performance-degradation",
+  "branch": "main",
+  "pushedAt": "2026-12-24T13:30:15Z",
+  "contentHash": "d2feab10d70534e37ca27791cc894295dd7e367d19c9940df3b30145747cc806",
+  "fetchedAt": "2026-12-24T14:55:35.219Z"
+}

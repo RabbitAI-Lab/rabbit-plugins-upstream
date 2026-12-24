@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/elevenlabs/skills/speech-to-text",
+  "repo": "elevenlabs/skills",
+  "skillId": "speech-to-text",
+  "branch": "main",
+  "pushedAt": "2026-12-22T15:07:00Z",
+  "contentHash": "10f7e09fc64b302c97bbc50fc786205c839d78a40fc9aad63c1e6c12750696f4",
+  "fetchedAt": "2026-12-24T14:55:04.514Z"
+}

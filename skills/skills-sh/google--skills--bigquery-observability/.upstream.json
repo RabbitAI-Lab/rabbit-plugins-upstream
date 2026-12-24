@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/bigquery-observability",
+  "repo": "google/skills",
+  "skillId": "bigquery-observability",
+  "branch": "main",
+  "pushedAt": "2026-12-24T13:30:15Z",
+  "contentHash": "c8dbed15b9fbb8b30d883e1db12e9c0c441613aaad0a4d9bffe96810afdeecc3",
+  "fetchedAt": "2026-12-24T14:55:35.077Z"
+}
