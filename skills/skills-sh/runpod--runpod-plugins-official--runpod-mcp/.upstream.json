@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/runpod/runpod-plugins-official/runpod-mcp",
+  "repo": "runpod/runpod-plugins-official",
+  "skillId": "runpod-mcp",
+  "branch": "main",
+  "pushedAt": "2026-12-23T20:32:41Z",
+  "contentHash": "b36f97f431d9f9f885fe536f91b1197a92b9716c35b9abb3c47e5811775112ca",
+  "fetchedAt": "2026-12-24T14:55:38.096Z"
+}

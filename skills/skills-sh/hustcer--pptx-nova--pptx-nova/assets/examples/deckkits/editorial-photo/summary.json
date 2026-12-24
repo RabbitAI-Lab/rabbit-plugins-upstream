@@ -1,0 +1,206 @@
+{
+  "schemaVersion": "pptx-nova-example-summary/v1",
+  "deckkit": "editorial-photo",
+  "caseId": "editorial-photo.golden-placeholder",
+  "kind": "golden",
+  "title": "The first proof",
+  "source": {
+    "content": "pptx-nova/assets/deckkits/editorial-photo/examples/placeholder-content.json",
+    "build": "pptx-nova/assets/deckkits/editorial-photo/examples/build.mjs",
+    "expected": "pptx-nova/benchmarks/visual/cases/editorial-photo/golden-placeholder/expected.json",
+    "benchmarkIndex": "pptx-nova/benchmarks/visual/index.json"
+  },
+  "validation": {
+    "valid": true,
+    "errors": 0,
+    "warnings": 0,
+    "fitDiagnostics": 0,
+    "blockingFitDiagnostics": 0
+  },
+  "patch": {
+    "schemaVersion": "pptx-patch/v1",
+    "ops": 691
+  },
+  "dryRun": {
+    "status": "success",
+    "warnings": 0,
+    "changedParts": 59,
+    "opResults": 691,
+    "visualRisks": {
+      "high": 0,
+      "medium": 0,
+      "low": 1,
+      "total": 1
+    }
+  },
+  "apply": {
+    "status": "success",
+    "warnings": 0,
+    "changedParts": 59,
+    "opResults": 691,
+    "visualRisks": {
+      "high": 0,
+      "medium": 0,
+      "low": 1,
+      "total": 1
+    }
+  },
+  "vision": {
+    "status": "success",
+    "slideCount": 15,
+    "issueCount": 1,
+    "autoFixable": 0,
+    "bySeverity": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    },
+    "lowBuckets": {
+      "total": 1,
+      "styleAllowed": 0,
+      "baselineKnown": 1,
+      "new": 0,
+      "changed": 0,
+      "resolved": 12,
+      "reviewable": 0,
+      "baselineUnavailable": false,
+      "baselineUpdated": false
+    },
+    "lowByFamily": {
+      "overlap": 1
+    },
+    "newLowByFamily": {},
+    "changedLowByFamily": {},
+    "baseline": {
+      "schemaVersion": "pptx-nova-vision-baseline/v1",
+      "fingerprintVersion": "pptx-nova-vision-fingerprint/v1",
+      "path": "pptx-nova/benchmarks/visual/baselines/editorial-photo.golden-placeholder.vision-baseline.json",
+      "available": true,
+      "issueCount": 13
+    },
+    "stylePolicy": {
+      "schemaVersion": "pptx-nova-vision-style-policy/v1",
+      "source": "catalog.qualityProfile",
+      "minFontPt": 10,
+      "labelFontPt": 10,
+      "sourceFontPt": 10,
+      "note": "Contract-driven typography with a 10pt floor; actual render review remains required."
+    },
+    "newLowSamples": [],
+    "changedLowSamples": [],
+    "resolvedLowSamples": [
+      {
+        "severity": "low",
+        "family": "overlap",
+        "kind": "geometry-overlap",
+        "slideIndex": 2,
+        "target": "S2_Picture1",
+        "fingerprint": "cad792822aad019ace96"
+      },
+      {
+        "severity": "low",
+        "family": "overlap",
+        "kind": "geometry-overlap",
+        "slideIndex": 4,
+        "target": "S4_Picture1",
+        "fingerprint": "9c77067523fb3593ab98"
+      },
+      {
+        "severity": "low",
+        "family": "overlap",
+        "kind": "geometry-overlap",
+        "slideIndex": 5,
+        "target": "S5_Picture1",
+        "fingerprint": "33b8f6a431ff580acaef"
+      },
+      {
+        "severity": "low",
+        "family": "overlap",
+        "kind": "geometry-overlap",
+        "slideIndex": 7,
+        "target": "S7_Picture1",
+        "fingerprint": "cf4d818b179a0b8542ab"
+      },
+      {
+        "severity": "low",
+        "family": "overlap",
+        "kind": "geometry-overlap",
+        "slideIndex": 7,
+        "target": "S7_Picture2",
+        "fingerprint": "a7fe32f4b261c645e5f3"
+      },
+      {
+        "severity": "low",
+        "family": "overlap",
+        "kind": "geometry-overlap",
+        "slideIndex": 8,
+        "target": "S8_Picture1",
+        "fingerprint": "77b675ec27e70bfbdee6"
+      },
+      {
+        "severity": "low",
+        "family": "overlap",
+        "kind": "geometry-overlap",
+        "slideIndex": 9,
+        "target": "S9_Picture1",
+        "fingerprint": "d8eaaa210589ab0155b4"
+      },
+      {
+        "severity": "low",
+        "family": "overlap",
+        "kind": "geometry-overlap",
+        "slideIndex": 10,
+        "target": "S10_Picture1",
+        "fingerprint": "ad8f3141abdac2180cdc"
+      },
+      {
+        "severity": "low",
+        "family": "overlap",
+        "kind": "geometry-overlap",
+        "slideIndex": 12,
+        "target": "S12_Picture1",
+        "fingerprint": "90e01fcea1a3f5d69a12"
+      },
+      {
+        "severity": "low",
+        "family": "overlap",
+        "kind": "geometry-overlap",
+        "slideIndex": 12,
+        "target": "S12_Picture2",
+        "fingerprint": "32b05c86dac4f1a06f76"
+      },
+      {
+        "severity": "low",
+        "family": "overlap",
+        "kind": "geometry-overlap",
+        "slideIndex": 12,
+        "target": "S12_Picture3",
+        "fingerprint": "3bea9a73cdfc1f91ad08"
+      },
+      {
+        "severity": "low",
+        "family": "overlap",
+        "kind": "geometry-overlap",
+        "slideIndex": 14,
+        "target": "S14_Picture1",
+        "fingerprint": "0756cf29566835f68afc"
+      }
+    ]
+  },
+  "contactSheet": {
+    "format": "webp",
+    "quality": 85,
+    "encoder": {
+      "tool": "cwebp",
+      "command": "cwebp -quiet -q 85 -m 6 <png> -o <webp>"
+    },
+    "sourcePng": {
+      "bytes": 271485,
+      "sha256": "00438264562ba46d8dd9e52485c98f3feca98a038cdbc0a73529acf9ca35d68c"
+    },
+    "webp": {
+      "bytes": 138128,
+      "sha256": "eed8b1e584be45192c78e7671463019f39aada8df7148911c5f675131bf309c5"
+    }
+  }
+}

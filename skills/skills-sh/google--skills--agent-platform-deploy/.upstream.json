@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/agent-platform-deploy",
+  "repo": "google/skills",
+  "skillId": "agent-platform-deploy",
+  "branch": "main",
+  "pushedAt": "2026-12-24T13:30:15Z",
+  "contentHash": "79907b36f123829132a34a98c67155c4fe08d8fb9f859a80bd671b287509dfe9",
+  "fetchedAt": "2026-12-24T14:55:34.057Z"
+}
