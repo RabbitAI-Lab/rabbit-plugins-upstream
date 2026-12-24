@@ -2,13 +2,16 @@
 name: smart-photo-editor
 license: MIT
 description: |
-  AI-powered photo editing and restoration skill - smart object removal, background removal, old photo restoration, and basic edits.
+  AI-powered photo editing and restoration skill - smart object removal, background removal, old photo restoration, and basic edits. AI tasks send the photo and prompt to VolcEngine Ark (third-party, pay-as-you-go) after explicit per-call consent.
 
 metadata:
   author: Team
-  version: "1.5.1"
+  version: "1.5.7"
   category: ai/image-editing
-  compatibility: Requires Node.js 18+ and network access to VolcEngine Ark API (with Seedream model enabled) for AI features.
+  compatibility: Requires Python 3 with OpenCV/Pillow/NumPy, ImageMagick, and network access to the VolcEngine Ark API (with Seedream model enabled) for AI features.
+  origin: local
+allowed-tools: "Bash, Read, Write, WebFetch, Env"
+permissions: [shell, network, file_read, file_write, env]
 ---
 
 # Smart Photo Editor Skill
@@ -42,16 +45,27 @@ These features only require ImageMagick and/or OpenCV (both widely available on 
 - **Background removal (basic)** — solid-color background removal via ImageMagick
 - **Geometric inpainting** — wire/line/rect removal with known coordinates (`inpaint.py`)
 
-### 🔒 Requires Seedream skill (AI features)
+> **⚠️ Privacy / data egress — per-call consent required:** the AI features below
+> send the reference image file(s) and prompt text to VolcEngine Ark (a
+> third-party cloud service, `ark.cn-beijing.volces.com` /
+> `ark.cn-shanghai.volces.com`, pay-as-you-go). Before the call the script
+> requires explicit consent: at an interactive terminal type `YES`, or for
+> non-interactive (agent) use pass `SMART_PHOTO_REMOTE_CONSENT=1` after the
+> user has agreed. Without consent the AI task fails with a clear message.
+> Set `SMART_PHOTO_NO_REMOTE=1` to block all remote AI calls and use only the
+> deterministic local tools (resize/crop/color/inpaint). Do not send
+> confidential or sensitive photos without telling the user first.
 
-These features require the `byted-ark-seedream-skill` (VolcEngine Ark Agent Plan, managed skill):
+### 🔒 Requires `ark-media-payg` (AI features)
+
+These features require the shared `ark-media-payg` skill (VolcEngine Ark **pay-as-you-go `/api/v3`**, managed skill):
 
 - **Object removal (natural language)** — remove objects described in text (people, vehicles, watermarks)
 - **Old photo restoration** — AI scratch/dust/fading repair
 - **Scene replacement (`replace-scene`)** — put subject into a new scene via multi-reference fusion
 - **Background removal (AI)** — rembg-based, or Seedream-based for complex edges
 
-> **Note:** The `byted-ark-seedream-skill` is an OpenClaw managed skill that requires a VolcEngine Ark account with the Seedream model enabled. Install with `openclaw skills install byted-ark-seedream-skill`.
+> **Note:** `ark-media-payg` calls Ark directly with `ARK_MODEL_API_KEY` and downloads generated files locally. The retired AgentPlan-only `byted-ark-seedream-skill` / `/api/plan/v3` bridge is no longer used. The current Ark API has no `reference_strength` field; subject fidelity is controlled by the prompt templates.
 
 ---
 
@@ -158,7 +172,7 @@ python3 -c "import cv2, numpy, PIL, piexif, exif, rembg; print('all deps ok')"
 ### Required & Optional Dependencies
 | Dependency | Required | Purpose | Installation |
 |------------|----------|---------|--------------|
-| **byted-ark-seedream-skill** | ✅ Required | AI object removal, old photo restoration, image-to-image editing | Requires VolcEngine Ark API access. Follow [official setup guide](https://www.volcengine.com/docs/82379/2375486) to enable Seedream model access |
+| **ark-media-payg** | ✅ Required | AI object removal, old photo restoration, scene replacement | Shared skill at `~/.openclaw/skills/ark-media-payg`; requires `ARK_MODEL_API_KEY` and Seedream model activation in Ark console |
 | **imagemagick** | ✅ Required | Basic image editing (resize, crop, format conversion, color adjustments) | `sudo apt install imagemagick` (Debian/Ubuntu) or `brew install imagemagick` (macOS) |
 | **opencv-python-headless** | ✅ Required | Wire removal, spot removal, image resizing | `pip install opencv-python-headless` |
 | **rembg** | ⚠️ Optional | AI-powered background removal (better results for complex scenes) | `pip install rembg` |
@@ -171,37 +185,14 @@ source ~/.openclaw/venv-clawd/bin/activate
 pip install rembg piexif exif
 ```
 
-### Cloudflare R2 Upload (Large Reference Images)
-
-When a reference image (subject or scene image) exceeds **1.5 MB**, the skill can upload it to Cloudflare R2 instead of embedding it as a base64 data URI. This avoids hitting Seedream API payload size limits.
-
-**R2 is optional.** Without configuration, large images fall back to base64 data URI (which may fail for very large files due to CLI argument limits).
-
-**To enable R2 upload, deploy your own Cloudflare Worker:**
-
-1. Create a Cloudflare R2 bucket and a Worker that accepts PUT requests (see the [Cloudflare R2 documentation](https://developers.cloudflare.com/r2/))
-2. Set the following environment variables:
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `SEEDREAM_UPLOAD_TOKEN` | ✅ Yes | Bearer token for your R2 upload worker. |
-| `SEEDREAM_UPLOAD_WORKER_URL` | ✅ Yes | Your worker URL, e.g. `https://your-worker.your-subdomain.workers.dev`. |
-
-```bash
-# Add to your shell profile or ~/.openclaw/.env
-export SEEDREAM_UPLOAD_TOKEN="your-token-here"
-export SEEDREAM_UPLOAD_WORKER_URL="https://your-worker.your-subdomain.workers.dev"
-```
-
-Without both variables, large images gracefully fall back to the data URI path (works for most cases; may hit CLI arg limits for very large multi-image batches).
-
 ### VolcEngine Ark Setup
-For AI editing features (object removal, photo restoration), ensure:
-1. You have a VolcEngine Ark account with API access
-2. The Seedream (豆包生图) model is enabled for your account
-3. Your OpenClaw configuration has valid VolcEngine API credentials
+For AI editing features (object removal, restoration, scene replacement), ensure:
+1. The shared `ark-media-payg` skill is present
+2. Seedream is activated in the Ark console for `/api/v3` pay-as-you-go access
+3. `ARK_MODEL_API_KEY` is available in the environment or `~/.openclaw/.env`
 
-See the [official VolcEngine Ark documentation](https://www.volcengine.com/docs/82379/2375486) for detailed setup instructions.
+See the [Seedream 5.0 tutorial](https://www.volcengine.com/docs/ark/seedream-5-0-pro)
+for API and model details. Do not use the retired AgentPlan `/api/plan/v3` endpoint.
 
 ---
 
@@ -214,12 +205,10 @@ See the [official VolcEngine Ark documentation](https://www.volcengine.com/docs/
 **Usage:**
 ```bash
 # AI method (recommended) - complex scenes
-image_generate \
-  model="byted-ark-seedream-skill" \
-  mode="image-to-image" \
-  image="/path/to/photo.jpg" \
-  reference_strength=0.85 \
-  prompt="Remove the [object description] located at [location description]. Restore the seamless texture, keep everything else exactly the same."
+./scripts/edit.py --task remove-object \
+  --image /path/to/photo.jpg \
+  --prompt "Remove the [object description] located at [location description]. Restore the seamless texture, keep everything else exactly the same." \
+  --output /path/to/edited.png
 ```
 
 **OpenCV method** — simple lines/minor imperfections:
@@ -290,12 +279,10 @@ rembg i input.jpg output.png
 
 **Usage:**
 ```bash
-image_generate \
-  model="byted-ark-seedream-skill" \
-  mode="image-to-image" \
-  image="/path/to/old_photo.jpg" \
-  reference_strength=0.7 \
-  prompt="Restore this old photo. Remove all scratches, dust spots, and damage. Enhance clarity and contrast. Restore natural, vivid colors while preserving the original photo's character. Do not change the composition or subjects."
+./scripts/edit.py --task restore \
+  --image /path/to/old_photo.jpg \
+  --prompt "Restore this old photo. Remove all scratches, dust spots, and damage. Enhance clarity and contrast. Restore natural, vivid colors while preserving the original photo's character. Do not change the composition or subjects." \
+  --output /path/to/restored.png
 ```
 
 ---
@@ -536,9 +523,8 @@ HDR-style tone mapping to enhance dynamic range on single images. Uses bilateral
 Place a subject (portrait / pet / product) into a new scene using Seedream's
 multi-reference image fusion. Wraps 豆包 app's "多图融合" + "换场景" feature.
 
-**Requires:** the `byted-ark-seedream-skill` (this task is AI-only; an
-OpenCV/ImageMagick fallback would produce poor results and is intentionally
-omitted).
+**Requires:** `ark-media-payg` (this task is AI-only; an OpenCV/ImageMagick
+fallback would produce poor results and is intentionally omitted).
 
 **Usage:**
 ```bash
@@ -820,6 +806,57 @@ The recommended entry point for all photo editing operations.
 
 ## Changelog
 
+### 1.5.7 — 2026-12-20
+
+**Permission declaration + description disclosure (ClawScan LP1 follow-up)**
+- Frontmatter now declares `permissions: [shell, network, file_read, file_write, env]`
+  and expands `allowed-tools` to `Bash, Read, Write, WebFetch, Env` so the
+  declared tool scope matches detected capabilities.
+- Skill description now discloses the third-party VolcEngine Ark transfer of
+  photos and prompts (per-call consent required).
+
+### 1.5.6 — 2026-12-20
+
+**Per-call consent gate for third-party transfer (ClawScan TP4)**
+- `_call_seedream` now refuses to call VolcEngine Ark unless the user has
+  consented for this call: interactive terminals must type `YES`, and
+  non-interactive callers must pass `SMART_PHOTO_REMOTE_CONSENT=1`.
+  A `[NOTICE]` line is written to stderr on every remote call.
+- README gains the same third-party-transfer disclosure at the top.
+
+### 1.5.5 — 2026-12-20
+
+**Privacy disclosure + EXIF tool hardening (ClawScan follow-up)**
+- SKILL.md now states that AI tasks send the photo and prompt to the
+  third-party VolcEngine Ark endpoint; `SMART_PHOTO_NO_REMOTE=1` disables
+  remote calls.
+- `scripts/exif_utils.py` now validates input/output paths the same way as
+  `edit.py` (realpath, cwd-confined outputs, no symlink destinations, no
+  ImageMagick bracket/wildcard syntax, no file:// or URL paths).
+
+### 1.5.4 — 2026-12-20
+
+**Security hardening (ClawScan findings)**
+- Output-path validation now resolves symlinks with `realpath` and confines
+  writes to the working directory; symlinked outputs, wildcard/bracket
+  filename syntax (ImageMagick `file[0-9]` forms), and non-local
+  (`file://`, `http://`, `https://`) output paths are rejected.
+- `replace-scene` now validates its subject and output paths through the same
+  gate; default outputs (`<input>.<task>.<ext>`) are validated as well.
+- Removed stale R2/Cloudflare uploader documentation and the leftover
+  `SEEDREAM_UPLOAD_*` env var table that referenced the removed uploader.
+
+### 1.5.3 — 2026-12-18
+
+**Seedream bridge migrated to shared `ark-media-payg`**
+- Replaced the removed AgentPlan `byted-ark-seedream-skill` Node CLI with
+  `ark-media-payg/scripts/ark_media.py` and Ark `/api/v3` pay-as-you-go.
+- Local reference images are passed as file paths; no huge base64 CLI arguments,
+  temporary R2 uploader, or Node runtime are needed.
+- `reference_strength` remains accepted by internal call sites for compatibility,
+  but is no longer sent to Ark; prompts control subject preservation.
+- Verified with a real `remove-object` call and visual output inspection.
+
 ### 1.5.0 — 2026-07-19
 
 **New `replace-scene` parameters**
@@ -828,8 +865,7 @@ The recommended entry point for all photo editing operations.
 
 **R2 large-file upload for Seedream reference images**
 - When a reference image exceeds 1.5 MB, the skill can upload to Cloudflare R2 and pass the public URL to Seedream instead of embedding a base64 data URI.
-- Requires self-deployed Cloudflare R2 Worker + `SEEDREAM_UPLOAD_TOKEN` and `SEEDREAM_UPLOAD_WORKER_URL` env vars.
-- Without R2 configured, large images gracefully fall back to base64 data URI.
+- Superseded in 1.5.3: the R2 uploader and its env vars were removed when the bridge moved to ark-media-payg.
 
 ### 1.4.0 — 2026-07-14
 

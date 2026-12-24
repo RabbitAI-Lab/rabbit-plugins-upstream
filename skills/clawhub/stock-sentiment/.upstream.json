@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/stock-sentiment",
   "slug": "stock-sentiment",
   "ownerHandle": null,
-  "version": "0.1.4",
-  "updatedAt": 1784878002103,
-  "contentHash": "0a110962437b6657494106b4cf9ea18d897def9da48e650a2c6298c6f4ebab11",
-  "fetchedAt": "2026-07-26T18:05:32.872Z"
+  "version": "0.7.1",
+  "updatedAt": 1798010658865,
+  "contentHash": "5653fe6590699d7bfa156f1742b4ff581b578fc9fe192cb6598d3d25de178c11",
+  "fetchedAt": "2026-12-24T14:59:00.914Z"
 }

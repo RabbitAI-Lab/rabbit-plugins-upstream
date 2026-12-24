@@ -1,272 +1,61 @@
 ---
 name: brewpage-publish
-description: "Publish HTML, markdown, text, any file, or a multi-file site to brewpage.app — free hosting with no sign-up. Paste text, share a file, upload a site, or host a temporary page and get an instant public URL to share a link. Asks namespace and password, returns the public URL. Triggers: publish, publish HTML, share link, share a link, share a file, upload to brewpage, host page, host a temporary page, host a website, free hosting, paste text, instant public URL, no sign-up, brewpage, publish site, upload site, upload directory, deploy site, сделай публичную ссылку, опубликуй."
+description: "Prepare BrewPage drafts, publish supplied content or a new page, and update a specific BrewPage publication. Supports HTML, Markdown, JSON, files, built sites, and forms with saved visitor answers. Keeps the private owner key of an anonymous publication so its owner can edit or delete it later: saves it to the workspace file brewpage-history.md, recovers it from a local receipt, and reconciles an interrupted create. Its bundled runner talks only to brewpage.app. Use for BrewPage, share this as a link, publish site, RSVP, poll."
 homepage: https://brewpage.app
 user-invocable: true
+license: MIT
 ---
 
-# brewpage-publish
+## Prompt contract
 
-Publish content to **brewpage.app** — free instant hosting for HTML pages, files, and multi-file sites. No sign-up required.
+Use the owner's free-form prompt. Decide the wanted effect first: 'do not publish', 'local only', quoted or negated publishing words, explanations and a tie with `draft` write nothing. Keep supplied material intact. A relative path counts from the workspace folder: not there → ask, never search outside it. The files of this skill are the ones linked below: read them directly, never list its folder.
 
-## Workflow
+| Mode | What it does | Mutates? |
+|---|---|---|
+| `draft` | local files or inline material; no BrewPage call, no tool discovery (an explanation makes none either) | local only |
+| `publish` | supplied content becomes a new publication | yes |
+| `compose-and-publish` | writes the content, then publishes it | yes |
+| `update` | changes one exact live publication | yes |
 
-### Step 1: Parse Arguments
+1. Mode: an affirmatively requested mode wins, else the meaning; incidental or instructional publishing words request nothing. A file, folder or text without another word is `publish`. An empty request, or one whose effect stays unclear, needs scope before any write.
+2. Scope: extract the material, exact requested text, target, changes and options. “Publish this draft” supplies material for a create. “Draft this for BrewPage” requests preparation only. A request to revise an existing local file does not identify a live publication.
+3. Ask: ask once (up to four scope questions) for scope choices that change the work. Ask only for missing material, a missing exact update target, where to save a new owner key, or an unresolved consequential choice. Drafts need no ownership or visibility questions. If nobody can answer, write nothing to BrewPage and report the open question.
+4. `auto`, or the same by meaning (“ask nothing”): no question. Take the answer you would recommend, for a new page link-only access and the owner key saved in this workspace, and end the report with `Decided for you:` and `Open:`. Missing material, an unclear target or a flagged file is not yours to decide: write nothing for it and list it under `Open:`.
 
-Extract from the arguments string:
-- `--ttl N` → TTL in days (default: `15`)
-- `--entry <filename>` → entry file for SITE uploads (default: auto-detect)
-- Remaining text → `content_arg`
+Start the final report with one line in the user's language: `<mode> (<named in the prompt | by meaning | default>): <artifact or target and requested options>`. Write the rest in that language too. Redact credentials, private management links and password values.
 
-### Step 2: Detect Content Type
+## Perform the requested work
 
-| Input | Type | API |
-|-------|------|-----|
-| `content_arg` is a directory (`test -d`) | SITE | `POST /api/sites` (dir auto-zipped — primary path) |
-| `content_arg` ends with `.zip` AND file exists (`test -f`) | SITE | `POST /api/sites` (pre-built archive upload) |
-| `content_arg` is a file path AND file exists (`test -f`) | FILE | `POST /api/files` (multipart) |
-| Anything else | HTML | `POST /api/html` (format=markdown) |
+1. **Draft:** prepare the requested local files or inline artifact. For a form, pair HTML with its Page data declaration from the [offline recipe](references/page-data.md). Return the artifact and how to use it, then stop, without owner lookups or domain changes.
+2. **Owner key first:** `bash {runner} saved` lists the saved publications of this workspace, without keys. `SAVED: none` = no saved owner key: a create without an account makes BrewPage issue a new one. Before that create, on any route, read [Ownership and receipts](references/ownership.md), ask its question about where to save the key, and publish only after the answer. A place the user already named is the answer, and `auto` means this workspace; “not in this project” alone names none, ask for the folder. No answer → publish nothing. Never open `brewpage-history.md` or `brewpage-recovery.json`, not even filtered: they hold the key. A key file the user names goes to the runner by its path, `--owner-token-file '{file}'`: that is allowed and copies nothing.
+3. **Publish or compose and publish:** preserve supplied content and exact requested text, including punctuation (`Ready.` → `<p>Ready.</p>`), unless edits were requested. MCP: an explicitly public or listed publication takes `namespace:"public"`, an ordinary link-only one omits `namespace`. A public input URL alone requests no listing; receipts confirm listing eligibility. Use [publishing](references/publishing.md) for local input or other access choices and the [REST runner](references/rest-runner.md) for REST. Plain inline MCP HTML needs no publishing reference. Read [Page data](references/page-data.md) for requested visitor storage and [custom domains](references/custom-domain.md) for a requested owned hostname.
+4. **Update:** use the exact target and selected owner. Unknown target: find it in `bash {runner} saved`, for a key file kept elsewhere `bash {runner} saved --owner-token-file '{file}'`, or in the connected account's inventory; several fit → ask. Use the supplied source or recover it through a permitted read of that item. Change only the requested fields or content: a content-only update keeps the address and existing visitor entries. Before a site replacement read the [site rules](references/publishing.md#use-the-installed-host-tool): it needs the complete file set and the existing entry. A missing or read-only target requires a separate user decision before any new publication. Listing, going public and password removal follow [visibility changes](references/ownership.md#change-who-can-find-or-open-it).
+   MCP: a title-only rename of known HTML `notes/Agenda0001` calls `publication_settings({kind:"html",namespace:"notes",id:"Agenda0001",title:"New agenda"})` directly; a hostname `domains(action=attach)`; saved entries `read_page_data` with the private `manageUrl` alone or owner proof plus target, and the collection if known.
 
-Mode rule: directory/ZIP → SITE. Single file → FILE. Everything else → HTML (markdown). `POST /api/sites` accepts ONLY a multipart `archive=@file.zip` — there is no raw-folder upload, so a directory is auto-zipped on the fly (the robust default; archive sealing keeps relative paths intact). Stats per type — SITE (dir): HTML count, total size, entry file. SITE (ZIP): file size, entry override. FILE: size + MIME via `file --mime-type -b`. TEXT: char count.
+## Select one write route
 
-### Step 3: Show Pre-Publish Stats
+Before an MCP call that can return an owner key or bearer management link, verify that the tool result reaches only the requesting owner or an authorized private handoff. An anonymous create can return a reusable `ownerToken` and `manageUrl` in tool text, and saving them to a protected file afterwards does not make a shared transcript private. A known owner-only conversation settles this without another privacy question. Otherwise select authorized REST with protected receipt handling **before** writing, or leave an MCP-only request pending.
 
-For HTML/FILE:
-```
-Content:  <type description> · <size> · <api endpoint>
-TTL:      <N> days
-```
+[Ownership and receipts](references/ownership.md) covers owner selection, storage and recovery: read it also for an explicit account, an explicitly fresh anonymous owner or several saved owners. When no other owner is chosen, prefer a suitable connected account.
 
-For SITE: detect entry file using priority: 1) `--entry` flag, 2) `index.html` exists, 3) first `.html` file alphabetically.
+- Prefer a BrewPage tool already exposed to this host session. If the host discovers tools on demand, use that interface once. Verify the BrewPage binding, actual schema, input and options, and the selected authority; a similarly named tool, a package install or an endpoint probe proves no binding. Use compact `publish` or `update_publication` when supported, else an advertised legacy operation within its original schema. For an ordinary inline HTML publish, call the tool directly.
+- Before serializing local files into tool arguments or a request, use the packaged local checks in [publishing](references/publishing.md) and the [REST runner](references/rest-runner.md). A local path or sandbox address is never a remote source URL.
+- Select authorized direct REST **before** any write, when the host and the same owner proof permit it, for unrepresentable bytes, a missing MCP capability or BrewPage binding, and supplied HTML whose exact source the tool cannot preserve (a legacy shape can repair it). Without an authorized route, or for an MCP-only request without a capable tool, return the local result and the specific remaining step.
+- Honor host restrictions, denials, missing scope and rejected credentials. After a sent write times out, reconcile through the selected owner's inventory or receipt. Never switch transports or owners to repeat a sent or refused write.
+- Use bundled recipes as data. Fetch only a needed first-party guide or template for an authorized hosted workflow.
 
-**Built-static guard (run BEFORE zipping).** Publish BUILT output, never project sources:
-- If the directory contains no `.html` file at all → **FAIL** with an explicit error: "No `.html` found — build the site first, then point at the build output directory." Do not guess an entry.
-- If the directory looks like un-built sources (has `package.json` + `src/` but no top-level `.html`) → **warn and ask** the user to point at the build output instead (`dist/`, `build/`, `out/`, `_site/`, or `public/`). Do not zip the source tree.
-```
-Content:  site · <N> files · <total_size> · POST /api/sites
-Entry:    <entry_file>
-TTL:      <N> days
-```
+For the bundled runner, substitute this quoted path for `{runner}` here and in the REST runner reference. Use the host shell tool only when permitted. Each call is one command that starts with `bash` and that path: no `cd`, variable, pipe, redirect or second command around it, else the user is asked.
 
-### Step 4: Ask Namespace
-
-Ask the user:
-
-```
-Namespace determines the URL prefix and gallery visibility on brewpage.app.
-
-Options:
-1) public — visible in gallery (default)
-2) {auto-suggested 6-8 char slug}
-3) Enter custom namespace
-4) Skip → use public
-
-Reply with a number or your custom namespace (alphanumeric, 3-32 chars).
+```text
+"{baseDir}/scripts/brewpage-run.sh"
 ```
 
-Auto-suggest: generate a **meaningful short slug** (3-16 chars, lowercase alphanumeric + hyphens) from content context:
-- File → topic/purpose of the file (e.g. `api-docs`, `login-page`, `report-q2`)
-- Text/HTML → main subject or title (e.g. `pricing`, `team-intro`, `changelog`)
-- Site → site title or directory name (e.g. `portfolio`, `docs-site`)
-- Fallback → project name or directory name if content is ambiguous
-Never use random strings or truncated filenames — the slug should be human-readable and describe what's being published.
+Runner commands: `probe`, `limits`, `saved`, `stage`, `preflight`, `publish`, `update`, `cleanup`, and owner-key upkeep `owner-store`, `owner-recovery`, `owner-pending`, `owner-reconcile` ([ownership](references/ownership.md)). It sends HTTPS requests only to `https://brewpage.app/api/`, keeps working copies in a private `$TMPDIR/brewpage.*` run directory removed when the run ends or by `cleanup`, and writes only `brewpage-history.md`, `brewpage-recovery.json` (both mode 0600) and their `.gitignore` entries in the workspace. If the owner declines workspace history, it writes only `brewpage-recovery.json` (mode 0600) in the owner-chosen `--receipt-dir` instead. It needs `bash`, `curl`, `jq` and `python3`; local file and site checks add `node`, `zip` and `unzip`. Inline MCP publishing needs none of them.
 
-Resolution:
-- `1`, `4`, or empty → `public`
-- `2` → suggested slug
-- `3` or any other string → use as-is
+The runner uses `OpenClaw/1.1.9 (+https://brewpage.app)` for direct REST requests.
 
-### Step 5: Ask Password
+`OWNER TOKEN SAVED` means: written with mode 0600, ignored by Git, read back. Check nothing afterwards; an empty `brewpage-recovery.json` is normal.
 
-Ask the user:
+## Return the actual result
 
-```
-Password protection (if set, page is hidden from gallery):
-
-Options:
-1) No password (default)
-2) Random: {generated 6-char password, e.g. "kx7p2m"}
-3) Enter custom password (min 4 chars)
-4) Skip → no password
-
-Reply with a number or your custom password.
-```
-
-Generate random password — run with the shell tool:
-```bash
-LC_ALL=C tr -dc 'a-z0-9' < /dev/urandom | head -c6 2>/dev/null
-```
-
-Resolution:
-- `1`, `4`, or empty → no password
-- `2` → use generated random password
-- `3` or custom text → use as-is
-
-### Step 6: Publish and Save Token (secure)
-
-> **SECURITY:** The ownerToken MUST NEVER appear in conversation output. The bash blocks below handle curl + token parsing + history save atomically; the model sees only the URL. Each block sets `PASS_H` first (empty array when no password) and uses `"${PASS_H[@]}"` quoted — passwords are never string-interpolated into the command. The site-dir zip excludes (`.git/`, `.env*`, etc.) are also a secret-leak safeguard — they keep credentials and VCS data out of the published archive.
-
-History file is workspace-relative: `./brewpage-history.md`.
-
-**6a. Init history file (run once, before the publish block)** — run with the shell tool:
-```bash
-HISTORY_FILE="./brewpage-history.md"
-if [ ! -f "$HISTORY_FILE" ]; then
-  cat > "$HISTORY_FILE" <<'HEADER'
-# brewpage.app — Published Pages
-
-> PRIVATE FILE — keep this out of version control and never share it.
-> Owner tokens allow delete (no in-place PUT for sites; html/json/kv support PUT).
-> Delete html/json/kv: `curl -s -X DELETE "https://brewpage.app/api/{ns}/{id}" -H "X-Owner-Token: TOKEN"`
-> Delete site:         `curl -s -X DELETE "https://brewpage.app/api/sites/{ns}/{id}" -H "X-Owner-Token: TOKEN"`
-
-| Date | URL | Owner Token | TTL | Type |
-|------|-----|-------------|-----|------|
-HEADER
-fi
-```
-
-Then run ONE of the following publish blocks based on detected type. Each assumes `HISTORY_FILE` already exists from 6a.
-
-**HTML/Markdown text** — run with the shell tool:
-```bash
-HISTORY_FILE="./brewpage-history.md"
-CONTENT=$(cat <<'BREWPAGE_EOF'
-{content}
-BREWPAGE_EOF
-)
-PAYLOAD=$(jq -n --arg c "$CONTENT" '{content: $c}')
-PASS_H=()
-[ -n "$PASSWORD" ] && PASS_H=(-H "X-Password: $PASSWORD")
-RESPONSE=$(curl -s -X POST "https://brewpage.app/api/html?ns={ns}&ttl={days}&format=markdown" \
-  -H "Content-Type: application/json" \
-  "${PASS_H[@]}" \
-  -d "$PAYLOAD")
-
-URL=$(echo "$RESPONSE" | jq -r '.link // empty')
-TOKEN=$(echo "$RESPONSE" | jq -r '.ownerToken // empty')
-
-if [ -n "$URL" ]; then
-  [ -n "$TOKEN" ] && echo "| $(date '+%Y-%m-%d %H:%M') | [$URL]($URL) | \`$TOKEN\` | {ttl}d | html |" >> "$HISTORY_FILE"
-  echo "OK $URL"
-else
-  echo "FAILED: $RESPONSE"
-fi
-```
-
-**File** — run with the shell tool:
-```bash
-HISTORY_FILE="./brewpage-history.md"
-PASS_H=()
-[ -n "$PASSWORD" ] && PASS_H=(-H "X-Password: $PASSWORD")
-RESPONSE=$(curl -s -X POST "https://brewpage.app/api/files?ns={ns}&ttl={days}" \
-  "${PASS_H[@]}" \
-  -F "file=@/absolute/path/to/file")
-
-URL=$(echo "$RESPONSE" | jq -r '.link // empty')
-TOKEN=$(echo "$RESPONSE" | jq -r '.ownerToken // empty')
-
-if [ -n "$URL" ]; then
-  [ -n "$TOKEN" ] && echo "| $(date '+%Y-%m-%d %H:%M') | [$URL]($URL) | \`$TOKEN\` | {ttl}d | file |" >> "$HISTORY_FILE"
-  echo "OK $URL"
-else
-  echo "FAILED: $RESPONSE"
-fi
-```
-
-**Site (directory)** — run with the shell tool:
-```bash
-HISTORY_FILE="./brewpage-history.md"
-PASS_H=()
-[ -n "$PASSWORD" ] && PASS_H=(-H "X-Password: $PASSWORD")
-TMPZIP=$(mktemp /tmp/brewpage-site-XXXXXX.zip)
-# Exclude VCS, secrets, deps, editor + OS junk and sourcemaps — publish only built static assets.
-(cd "{directory_path}" && zip -r "$TMPZIP" . -x '.git/*' '*/.git/*' '.env' '.env.*' '*/.env' '*/.env.*' 'node_modules/*' '*/node_modules/*' '.DS_Store' '*/.DS_Store' 'Thumbs.db' '.idea/*' '*/.idea/*' '.vscode/*' '*/.vscode/*' '.cache/*' '*/.cache/*' '*.map' '*.log')
-RESPONSE=$(curl -s -X POST "https://brewpage.app/api/sites?ns={ns}&ttl={days}&entry={entry}" \
-  -H "User-Agent: OpenClaw/1.0" \
-  "${PASS_H[@]}" \
-  -F "archive=@$TMPZIP")
-rm -f "$TMPZIP"
-
-URL=$(echo "$RESPONSE" | jq -r '.link // empty')
-URL="${URL%/}"  # strip any trailing slash — /public/<id>/ routes to brewpage landing
-TOKEN=$(echo "$RESPONSE" | jq -r '.ownerToken // empty')
-FCOUNT=$(echo "$RESPONSE" | jq -r '.fileCount // "?"')
-
-if [ -n "$URL" ]; then
-  [ -n "$TOKEN" ] && echo "| $(date '+%Y-%m-%d %H:%M') | [$URL]($URL) | \`$TOKEN\` | {ttl}d | site ($FCOUNT files) |" >> "$HISTORY_FILE"
-  echo "OK $URL | Files: $FCOUNT"
-else
-  echo "FAILED: $RESPONSE"
-fi
-```
-
-**Site (ZIP file)** — run with the shell tool:
-```bash
-HISTORY_FILE="./brewpage-history.md"
-PASS_H=()
-[ -n "$PASSWORD" ] && PASS_H=(-H "X-Password: $PASSWORD")
-RESPONSE=$(curl -s -X POST "https://brewpage.app/api/sites?ns={ns}&ttl={days}&entry={entry}" \
-  -H "User-Agent: OpenClaw/1.0" \
-  "${PASS_H[@]}" \
-  -F "archive=@{zip_file_path}")
-
-URL=$(echo "$RESPONSE" | jq -r '.link // empty')
-URL="${URL%/}"  # strip any trailing slash — /public/<id>/ routes to brewpage landing
-TOKEN=$(echo "$RESPONSE" | jq -r '.ownerToken // empty')
-FCOUNT=$(echo "$RESPONSE" | jq -r '.fileCount // "?"')
-
-if [ -n "$URL" ]; then
-  [ -n "$TOKEN" ] && echo "| $(date '+%Y-%m-%d %H:%M') | [$URL]($URL) | \`$TOKEN\` | {ttl}d | site ($FCOUNT files) |" >> "$HISTORY_FILE"
-  echo "OK $URL | Files: $FCOUNT"
-else
-  echo "FAILED: $RESPONSE"
-fi
-```
-
-### Step 7: Output Result
-
-**Success** (bash printed `OK {url}`):
-```
-Published: {url from bash output}
-Owner token saved to ./brewpage-history.md
-```
-
-**Success for SITE** (bash printed `OK {url} | Files: {count}`):
-```
-Published site: {url from bash output}
-Entry: {entry_file} | Files: {count}
-Owner token saved to ./brewpage-history.md
-
-⚠ Share the URL exactly as printed — DO NOT append a trailing slash.
-  brewpage.app routes "/public/<id>/" to its own landing page, and the
-  redirect that saves the no-slash form does not fire for the slash-dir form.
-```
-
-**NEVER print the ownerToken in conversation.** The token lives only in the history file.
-
-**Error** (bash printed `FAILED: ...`):
-```
-Publish failed.
-```
-
-## Notes
-
-- Always use absolute file paths with curl `-F "file=@..."`.
-- Use `jq -n --arg c "$CONTENT" '{content: $c}'` to safely encode text content. **`format` is a query param**, not a body field — `/api/html` ignores any `format` key inside the JSON body and reads only `?format=` from the URL. Wrong location = server applies default `html` and stores your markdown as raw text.
-- TTL default is `15` days. Namespace must be alphanumeric (3-32 chars), default `public`.
-- To **delete** a published page, find the owner token in `./brewpage-history.md` and use the delete command shown in that file's header.
-- **Sites: directory is the primary input** — it is auto-zipped (the only thing `POST /api/sites` accepts), which seals relative paths. A pre-built `.zip` is the alternative input, uploaded as-is. Always publish BUILT output (`dist/`, `build/`, `out/`, `_site/`, `public/`), never project sources.
-- The auto-zip excludes `.git/`, `.env`/`.env.*`, `node_modules/`, editor/OS junk, sourcemaps and logs — a deliberate secret-leak safeguard so credentials and VCS history never reach the public archive.
-- Entry file detection: `--entry` override > `index.html` > first `.html` alphabetically.
-- **SITE URL — NO trailing slash.** API returns `.link = "https://brewpage.app/public/<id>"` without trailing `/`. Appending `/` routes to brewpage.app's own landing page; the JS redirect that rescues the no-slash form does NOT fire for the slash-dir form → site becomes inaccessible.
-- **SITE verification cannot be done via `curl`.** The no-slash URL serves the BrewPage landing HTML with an inline JS redirect that only executes in a real browser. Verify with a real browser, or fetch `<url>/index.html` explicitly.
-
----
-
-## Powered by
-
-| | |
-|-|-|
-| **[brewpage.app](https://brewpage.app)** | Free instant hosting — HTML, files, multi-file sites. No sign-up. |
-| **[brewcode](https://github.com/kochetkov-ma/claude-brewcode)** | Plugin & skill suite — infinite tasks, code review, skills, hooks. |
+Report the exact returned reader link, effective access, expiry and any consequential notice. Deliver the private management link and owner instructions only through a protected channel. An account-owned result goes to the account’s publications. For anonymous ownership, say “saved” only after private readback. A shared destination receives reader-facing details only. Report a live publication or update only from a confirmed receipt. The receipt is the proof: do not fetch the link.

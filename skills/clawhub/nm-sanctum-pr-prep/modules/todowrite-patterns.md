@@ -1,5 +1,5 @@
 ---
-parent_skill: sanctum:shared
+parent_skill: sanctum:pr-prep
 name: todowrite-patterns
 description: TodoWrite naming conventions and patterns for sanctum skills
 category: patterns
@@ -73,7 +73,7 @@ TaskUpdate now supports deleting tasks. Use deletion to clean up completed workf
 - Temporary tracking items that served their purpose
 
 ### When NOT to Delete
-- Items that serve as audit trails (proof-of-work items)
+- Items that are audit trails (proof-of-work items)
 - Items referenced by other active workflows
 - Items the user may want to review later
 
@@ -85,7 +85,7 @@ TaskUpdate(id: "pr-prep:quality-gates", delete: true)
 ```
 
 ### Recommended Approach
-Create → Complete → (optionally) Delete stale items after workflow success. Keep proof-of-work and audit items intact.
+Create, then complete, then (optionally) delete stale items after workflow success. Keep proof-of-work and audit items intact.
 
 ## Best Practices
 

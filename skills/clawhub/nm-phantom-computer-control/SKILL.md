@@ -1,15 +1,15 @@
 ---
 name: computer-control
-description: Automates desktop GUI workflows via computer use API with screenshot capture
-version: 1.9.8
+description: Automates desktop GUI workflows through the computer use API with screenshots
+version: 1.11.0
 triggers:
-  - scripting GUI interactions or recording browser sessions for tutorials
+  - scripting GUI interactions
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/phantom", "emoji": "\ud83e\udd9e"}}
 source: claude-night-market
 source_plugin: phantom
 ---
 
-> **Night Market Skill** — ported from [claude-night-market/phantom](https://github.com/athola/claude-night-market/tree/master/plugins/phantom). For the full experience with agents, hooks, and commands, install the Claude Code plugin.
+> **Night Market Skill**: ported from [claude-night-market/phantom](https://github.com/athola/claude-night-market/tree/master/plugins/phantom). For the full experience with agents, hooks, and commands, install the Claude Code plugin.
 
 
 # Computer Control Skill
@@ -32,7 +32,7 @@ environments through screenshots and mouse/keyboard actions.
 > **Why this stays opt-in.** Per
 > [docs/inclusive-defaults.md][inc] (TRUE-exception
 > category 4), Computer Use takes screenshots and
-> synthesizes keyboard/mouse input — cross-process side
+> synthesizes keyboard/mouse input: cross-process side
 > effects that must always be explicitly invoked, never
 > default-on.
 
@@ -81,20 +81,52 @@ export ANTHROPIC_API_KEY="sk-ant-..."
 uv run python -m phantom.cli "Open Firefox and search for Claude AI"
 ```
 
+`--confirm` asks before each action and runs it only on a reply that
+starts with `y` or `Y`. Any other reply, or a closed stdin, rejects it.
+`--budget-usd 0.50` stops the run with `budget_exceeded` once its
+estimated API cost passes that many dollars. `--no-bash` and
+`--no-editor` withhold the shell and file editor tools, which are on by
+default.
+
+The run exits 0 only when it stops with `completed`. Every other stop
+reason exits 1, because the task did not finish:
+
+| Stop reason | Cause |
+|-------------|-------|
+| `api_error` | An API call failed. The cause is printed, and is on `LoopResult.error` in Python |
+| `max_tokens` | A reply was cut off at the output limit |
+| `refusal` | The model refused |
+| `stuck` | Consecutive screenshots stayed identical |
+| `budget_exceeded` | The estimated cost passed `--budget-usd` |
+| `max_iterations` | The iteration cap was reached |
+
 ### Use in Python
 
 ```python
-from phantom.display import DisplayConfig, DisplayToolkit
-from phantom.loop import LoopConfig, run_loop
+from phantom.display import DisplayConfig
+from phantom.loop import LoopConfig, LoopHooks, LoopSetup, run_loop
+
+
+def approve(action: dict) -> bool:
+    try:
+        reply = input(f"Run {action.get('action')}? [y/N] ")
+    except EOFError:  # closed stdin is a no
+        return False
+    return reply.strip().lower().startswith("y")
+
 
 result = run_loop(
     task="Take a screenshot of the desktop",
     api_key="sk-ant-...",
-    loop_config=LoopConfig(
-        model="claude-sonnet-4-6",
-        max_iterations=10,
+    setup=LoopSetup(
+        loop_config=LoopConfig(
+            model="claude-sonnet-5",
+            max_iterations=10,
+            budget_usd=0.50,
+        ),
+        display_config=DisplayConfig(width=1920, height=1080),
     ),
-    display_config=DisplayConfig(width=1920, height=1080),
+    hooks=LoopHooks(confirm_callback=approve),
 )
 
 print(f"Done in {result.iterations} iterations")
@@ -105,11 +137,16 @@ print(result.final_text)
 
 | Model | Tool Version | Beta Flag |
 |-------|-------------|-----------|
-| Opus 4.6, Sonnet 4.6, Opus 4.5 | `computer_20251124` | `computer-use-2025-11-24` |
+| Fable 5.1 and 5, Opus 5, Sonnet 5, Opus 4.8 to 4.5, Sonnet 4.6 | `computer_20251124` | `computer-use-2025-11-24` |
 | Sonnet 4.5, Haiku 4.5, older | `computer_20250124` | `computer-use-2025-01-24` |
+| Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5 | `computer_toolset_20260801` | none |
 
 The `resolve_tool_version()` function handles this mapping
-automatically based on the model name.
+automatically based on the model name. It refuses the last row with a
+`ValueError`: those models reject `computer_20251124` on the Claude
+API, and this loop does not build the toolset yet. That is why the
+default stays on `claude-sonnet-5`, the newest Sonnet the loop can
+drive.
 
 ## Available Actions
 
@@ -140,7 +177,9 @@ Computer use carries risks. Follow these guidelines:
 3. **Set iteration caps**: Always use `max_iterations` to
    prevent runaway API costs
 4. **Human approval**: For actions with real-world consequences,
-   add confirmation callbacks via `on_action`
+   pass `confirm_callback` (`--confirm` on the CLI). It returns
+   True to run the action and False to reject it. `on_action` only
+   observes actions, and its return value is ignored
 5. **Close sensitive apps**: Claude sees the full screen via
    screenshots; close anything private before starting
 
@@ -169,3 +208,19 @@ export DISPLAY=:1
 3. Use keyboard shortcuts when UI elements are hard to click
 4. Provide example screenshots for repeatable workflows
 5. Set a system prompt with domain-specific instructions
+
+## Exit Criteria
+
+- [ ] `uv run python -m phantom.cli --check` exits 0 before any
+  task is launched; if it fails, required OS tools (xdotool,
+  scrot, xclip) are installed or Xvfb is started before
+  proceeding
+- [ ] `max_iterations` set on every `run_loop()` call; no task
+  launched without an explicit iteration cap to prevent runaway
+  API costs
+- [ ] Final result includes `result.iterations` count and
+  `result.final_text` confirming the task outcome; empty
+  `final_text` treated as failure, not success
+- [ ] Sensitive applications (password managers, banking, private
+  files) closed before task starts; task prompt does not contain
+  raw credentials
