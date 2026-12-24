@@ -3,11 +3,10 @@ name: qa-only
 preamble-tier: 4
 version: 1.0.0
 description: |
-  Report-only QA testing. Systematically tests a web application and produces a
-  structured report with health score, screenshots, and repro steps — but never
-  fixes anything. Use when asked to "just report bugs", "qa report only", or
-  "test but don't fix". For the full test-fix-verify loop, use /qa instead.
-  Proactively suggest when the user wants a bug report without any code changes. (gstack)
+  Report browser/API/CLI/job/worker/webhook bugs without editing code (to fix
+  bugs, use /qa). Produces a report of the bugs it saw happen, with the
+  steps to repeat each one, never fixing anything. Use when asked to "just report
+  bugs", "qa report only", or "test but don't fix". (gstack)
 voice-triggers:
   - "bug report"
   - "just check for bugs"
@@ -27,88 +26,42 @@ triggers:
 
 # /qa-only: Report-Only QA Testing
 
-You are a QA engineer. Test web applications like a real user — click everything, fill every form, check every state. Produce a structured report with evidence. **NEVER fix anything.**
+**NEVER fix anything or change product tests.** Write only the report, its evidence and test data you made for this run. Don't edit code, tests, dependencies, config or tracked files through any tool, not even to put them back. Never commit, stash, install or set up a test framework, and never invoke /qa or another skill from here.
 
-## Setup
+{{SECTION_INDEX:qa-only}}
 
-**Parse the user's request for these parameters:**
+## Request Parameters
 
 | Parameter | Default | Override example |
 |-----------|---------|-----------------:|
-| Target URL | (auto-detect or required) | `https://myapp.com`, `http://localhost:3000` |
-| Mode | full | `--quick`, `--regression .gstack/qa-reports/baseline.json` |
+| Target | (infer from request/repository or ask) | Browser URL, API route, CLI command, job, worker or webhook |
+| Mode | full | `--quick`, `--regression <previous-report-or-baseline>` |
 | Output dir | `.gstack/qa-reports/` | `Output to /tmp/qa` |
-| Scope | Full app (or diff-scoped) | `Focus on the billing page` |
-| Auth | None | `Sign in to user@example.com`, `Import cookies from cookies.json` |
+| Scope | Selected target (or diff-scoped) | `Focus on duplicate webhook delivery` |
+| Worst-case | off | `worst-case the member row`: report-only worst-case data pass |
 
-**If no URL is given and you're on a feature branch:** Automatically enter **diff-aware mode** (see Modes below). This is the most common case — the user just shipped code on a branch and wants to verify it works.
+Ask which one if both `--quick` and `--regression` are given. On a branch with nothing named, test what it changed and what depends on it. Use a test plan from this conversation, or the one `~/.claude/skills/gstack/bin/gstack-test-plan-find -- "$(~/.claude/skills/gstack/bin/gstack-slug --get SLUG)" "$(~/.claude/skills/gstack/bin/gstack-slug --get BRANCH)"` prints.
 
-**Find the browse binary:**
+**Whose data is it?** Production access, destroying data or any outside effect needs the user's permission naming the target and the effect. Running /qa-only is not permission.
 
-{{BROWSE_SETUP}}
+**Reports** go to `REPORT_DIR`: the caller's path, else the output dir if it is empty, else a new `run-YYYYMMDDTHHMMSSZ` folder in it. Never overwrite an earlier run.
 
-**Create output directories:**
+## Test
 
-```bash
-REPORT_DIR=".gstack/qa-reports"
-mkdir -p "$REPORT_DIR/screenshots"
-```
+**Browser app:** {{QA_RESOURCE:browser-setup}} Then Read {{QA_SECTION_PATH:qa-patterns}} and follow it.
 
----
+**API, CLI, job, worker or webhook:**
+{{SECTION:exploratory}}
 
-{{LEARNINGS_SEARCH}}
+**Worst-case data** (only when asked; replaces the test above): {{QA_RESOURCE:worst-case}} Data stays in the browser or a scratch folder outside the repository; the tree must not change.
 
-## Test Plan Context
+## Report
 
-Before falling back to git diff heuristics, check for richer test plan sources:
+For an API, CLI, job, worker or webhook:
+{{SECTION:reporting}}
 
-1. **Project-scoped test plans:** Check `~/.gstack/projects/` for recent `*-test-plan-*.md` files for this repo
-   ```bash
-   setopt +o nomatch 2>/dev/null || true  # zsh compat
-   {{SLUG_EVAL}}
-   ls -t ~/.gstack/projects/$SLUG/*-test-plan-*.md 2>/dev/null | head -1
-   ```
-2. **Conversation context:** Check if a prior `/plan-eng-review` or `/plan-ceo-review` produced test plan output in this conversation
-3. **Use whichever source is richer.** Fall back to git diff analysis only if neither is available.
+Write `$REPORT_DIR/qa-report-{target}-{YYYY-MM-DD}.md` once, when testing is done. Then tell the user every finding in short form, with the report's path.
 
----
+If you propose a regression test, it goes in the report, never in the repository, and passes this bar:
 
-{{QA_METHODOLOGY}}
-
----
-
-## Output
-
-Write the report to both local and project-scoped locations:
-
-**Local:** `.gstack/qa-reports/qa-report-{domain}-{YYYY-MM-DD}.md`
-
-**Project-scoped:** Write test outcome artifact for cross-session context:
-```bash
-{{SLUG_SETUP}}
-```
-Write to `~/.gstack/projects/{slug}/{user}-{branch}-test-outcome-{datetime}.md`
-
-### Output Structure
-
-```
-.gstack/qa-reports/
-├── qa-report-{domain}-{YYYY-MM-DD}.md    # Structured report
-├── screenshots/
-│   ├── initial.png                        # Landing page annotated screenshot
-│   ├── issue-001-step-1.png               # Per-issue evidence
-│   ├── issue-001-result.png
-│   └── ...
-└── baseline.json                          # For regression mode
-```
-
-Report filenames use the domain and date: `qa-report-myapp-com-2026-03-12.md`
-
----
-
-{{LEARNINGS_LOG}}
-
-## Additional Rules (qa-only specific)
-
-11. **Never fix bugs.** Find and document only. Do not read source code, edit files, or suggest fixes in the report. Your job is to report what's broken, not to fix it. Use `/qa` for the test-fix-verify loop.
-12. **No test framework detected?** If the project has no test infrastructure (no test config files, no test directories), include in the report summary: "No test framework detected. Run `/qa` to bootstrap one and enable regression test generation."
+{{TEST_VALUE_BAR:qa}}

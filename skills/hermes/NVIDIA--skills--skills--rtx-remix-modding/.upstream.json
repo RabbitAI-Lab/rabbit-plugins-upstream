@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/rtx-remix-modding",
+  "identifier": "NVIDIA/skills/skills/rtx-remix-modding",
+  "repo": "NVIDIA/skills",
+  "path": "skills/rtx-remix-modding",
+  "branch": "main",
+  "pushedAt": "2026-12-21T23:10:00Z",
+  "contentHash": "88c1f1902d375236a98164afc78e0bb41e43ee7aa1f5ed5167e1bcedd143661d",
+  "fetchedAt": "2026-12-24T14:54:57.429Z"
+}
