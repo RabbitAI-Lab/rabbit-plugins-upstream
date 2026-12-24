@@ -39,7 +39,7 @@ Do NOT apply when:
 2. Find the matching level in Level Definitions below
 3. Check all required controls listed for that level
 4. Document any additional controls you choose to add
-5. Never skip required controls; you may add optional ones
+5. Never skip required controls. You may add optional ones
 
 ## Why Four Levels
 
@@ -52,7 +52,7 @@ Four levels balance granularity with usability:
 
 The 0-3 scale maps naturally to: Routine/Watch/Elevated/Critical.
 Each level has a clear escalation trigger and distinct required
-controls. The gap between levels is meaningful, not arbitrary.
+controls.
 
 This pattern emerged from observing that teams with simple,
 actionable risk frameworks actually use them, while teams with

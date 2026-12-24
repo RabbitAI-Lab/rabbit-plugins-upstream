@@ -1,0 +1,42 @@
+{
+  "_comment": "Shipped defaults. Do not put personal preferences here; set them in ~/.config/crew/roles.json, where a task's 'prefer' lists the models to use for it, first choice first (an entry is part of a model name, optionally 'cli/part').",
+  "policy": {
+    "min_quota": 20,
+    "avoid_for_members": []
+  },
+  "tasks": {
+    "main": {
+      "label": "统筹 / 主会话"
+    },
+    "coding": {
+      "label": "通用编码 / 重构 / 修 bug"
+    },
+    "frontend": {
+      "label": "前端 / UI / 网页"
+    },
+    "eval": {
+      "label": "评测 / 验收"
+    },
+    "review": {
+      "label": "代码评审 / 规范核对"
+    },
+    "agentic": {
+      "label": "长链路代理任务 / 多步执行"
+    },
+    "writing": {
+      "label": "文档 / 文案 / 对话"
+    },
+    "vision": {
+      "label": "看图 / 截图分析"
+    },
+    "research": {
+      "label": "检索 / 调研"
+    },
+    "3d": {
+      "label": "3D / 图形"
+    },
+    "labeling": {
+      "label": "数据打标 / 标注 / 结构化抽取"
+    }
+  }
+}

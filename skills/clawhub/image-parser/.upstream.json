@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/image-parser",
   "slug": "image-parser",
   "ownerHandle": null,
-  "version": "0.1.2",
-  "updatedAt": 1778492131891,
-  "contentHash": "54f1ef23b31ec9cfa042571dae90695940ccf06da076d42ca59ff383eeff106a",
-  "fetchedAt": "2026-07-26T19:52:05.942Z"
+  "version": "0.3.0",
+  "updatedAt": 1797922435647,
+  "contentHash": "0b2a5c98005a740ffbcc311c77cab75f3171ef093df0e6290d4fb9ccd1ee048f",
+  "fetchedAt": "2026-12-24T15:01:49.000Z"
 }
