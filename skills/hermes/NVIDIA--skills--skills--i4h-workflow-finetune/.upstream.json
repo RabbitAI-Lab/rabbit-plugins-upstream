@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/i4h-workflow-finetune",
+  "identifier": "NVIDIA/skills/skills/i4h-workflow-finetune",
+  "repo": "NVIDIA/skills",
+  "path": "skills/i4h-workflow-finetune",
+  "branch": "main",
+  "pushedAt": "2026-12-21T23:10:00Z",
+  "contentHash": "d344b477b19083c782968df574ce8753d77f4247dc719043254e71b38fb06ce4",
+  "fetchedAt": "2026-12-24T14:54:56.929Z"
+}
