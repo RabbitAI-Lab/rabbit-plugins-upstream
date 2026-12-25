@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/qdrant/skills/tree/main/skills/qdrant-edge",
+  "identifier": "qdrant/skills/skills/qdrant-edge",
+  "repo": "qdrant/skills",
+  "path": "skills/qdrant-edge",
+  "branch": "main",
+  "pushedAt": "2026-12-23T20:05:01Z",
+  "contentHash": "a2f336eb0db0bafdd613b4b89b530aa5fc0531e912df4edd1ace31c72177fb85",
+  "fetchedAt": "2026-12-25T14:52:10.773Z"
+}

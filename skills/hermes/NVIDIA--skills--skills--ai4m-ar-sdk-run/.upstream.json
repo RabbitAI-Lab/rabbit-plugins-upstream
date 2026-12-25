@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/ai4m-ar-sdk-run",
+  "identifier": "NVIDIA/skills/skills/ai4m-ar-sdk-run",
+  "repo": "NVIDIA/skills",
+  "path": "skills/ai4m-ar-sdk-run",
+  "branch": "main",
+  "pushedAt": "2026-12-21T23:10:00Z",
+  "contentHash": "94fb4d1cc6e8f0962ebed406e262f81682a1cb1373def605908a1aa3b2b3d840",
+  "fetchedAt": "2026-12-25T14:52:17.004Z"
+}
