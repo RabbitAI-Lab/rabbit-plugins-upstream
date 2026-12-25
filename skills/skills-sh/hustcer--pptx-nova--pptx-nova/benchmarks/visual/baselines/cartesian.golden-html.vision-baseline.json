@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "pptx-nova-vision-baseline/v1",
+  "fingerprintVersion": "pptx-nova-vision-fingerprint/v1",
+  "deckkit": "cartesian",
+  "caseId": "cartesian.golden-html",
+  "kind": "golden",
+  "generatedAt": "2026-12-24T03:15:02.243Z",
+  "review": {
+    "status": "accepted",
+    "source": "--update-baseline",
+    "note": "Current low-severity issues are accepted as the DeckKit visual baseline."
+  },
+  "stylePolicy": {
+    "schemaVersion": "pptx-nova-vision-style-policy/v1",
+    "source": "catalog.qualityProfile",
+    "minFontPt": 10,
+    "labelFontPt": 10,
+    "sourceFontPt": 10,
+    "note": "Contract-driven typography with a 10pt floor; actual render review remains required."
+  },
+  "summary": {
+    "low": {
+      "total": 1,
+      "styleAllowed": 0,
+      "reviewed": 1,
+      "byFamily": {
+        "overlap": 1
+      }
+    }
+  },
+  "issues": [
+    {
+      "severity": "low",
+      "family": "overlap",
+      "kind": "geometry-overlap",
+      "slideIndex": 4,
+      "target": "S4_Picture1",
+      "messageKey": "a-shape-overlaps-and-may-hide-text-underneath-over-shape-12",
+      "metrics": {
+        "overlapRatio": 1
+      },
+      "identity": "2c984b700063e38dece2",
+      "fingerprint": "33b81f4ede387253cf31",
+      "source": {
+        "shapeName": "S4_Picture1",
+        "shapeId": 2
+      },
+      "disposition": "reviewed-low",
+      "reason": "accepted by benchmark --update-baseline"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/runpod/runpod-plugins-official/runpod-pod-deploy",
+  "repo": "runpod/runpod-plugins-official",
+  "skillId": "runpod-pod-deploy",
+  "branch": "main",
+  "pushedAt": "2026-12-23T20:32:41Z",
+  "contentHash": "6da43a90197ff009d5b2b99524b482aa5e629f2d7720fbc39a80631af3318202",
+  "fetchedAt": "2026-12-25T14:53:06.492Z"
+}
