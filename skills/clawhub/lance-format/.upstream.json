@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/lance-format",
   "slug": "lance-format",
   "ownerHandle": null,
-  "version": "0.11.1",
-  "updatedAt": 1784746200796,
-  "contentHash": "49cb8f841d25328e71fb11692091a75478f1ed7111f6ee42767fd0b34b9d2779",
-  "fetchedAt": "2026-07-26T18:07:49.761Z"
+  "version": "0.23.0",
+  "updatedAt": 1798127617208,
+  "contentHash": "591ef2dc92f7a35d4e5dc4309e26028ae2df14f926e534ee397ad077282ab8ce",
+  "fetchedAt": "2026-12-25T14:54:00.709Z"
 }

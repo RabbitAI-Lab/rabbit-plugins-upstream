@@ -1,43 +1,48 @@
 ---
 name: typescript-dev
-description: "Build full-stack TypeScript apps with Vite 8, React 19, Tailwind CSS v4, shadcn/ui, Biome, Vitest, and Hono. Covers the frontend (Vite/Rolldown build + dev server, type-safe React 19, strict TypeScript 6.0, Tailwind/shadcn styling, Biome lint/format, Vitest) and the Hono 4 backend/edge layer (routing, middleware, Zod validation, end-to-end type-safe RPC, OpenAPI, multi-runtime deploy). Use when setting up or working in a TypeScript project: configuring Vite, writing components, the React Compiler, Tailwind/shadcn, dev server/HMR, bundles, tests, lint/format/CI, or building a Hono API and wiring its RPC client to React. Triggers on vite, rolldown, react, tsx, typescript, tsconfig, react compiler, tailwind, shadcn, cva, biome, vitest, hmr, dev server, hono, hono rpc, hc client, cloudflare workers, edge api, zod validator, zod-openapi."
+description: Full-stack TypeScript with Vite 8, React 19, Tailwind v4, shadcn/ui, Biome, Vitest, and Hono 5. Use when setting up or working in a TypeScript project - components, styling, build and HMR, tests, lint/CI, or a Hono API with type-safe RPC.
 metadata:
-  version: "0.3.2"
+  version: "0.6.0"
+  categories: "development"
+  topics: "typescript, vite, react, tailwind, hono"
   openclaw:
     homepage: https://github.com/tenequm/skills/tree/main/skills/typescript-dev
     emoji: "🟦"
-  upstream: "vite@8.1.2, @vitejs/plugin-react@6.0.3, react@19.2.7, typescript@6.0.3, tailwindcss@4.3.2, @biomejs/biome@2.5.2, vitest@4.1.9, babel-plugin-react-compiler@1.0.0, class-variance-authority@0.7.1, hono@4.12.27"
+  upstream: "vite@8.4.6, @vitejs/plugin-react@6.4.0, @rolldown/plugin-babel@0.3.2, react@19.3.1, typescript@7.1.2, tailwindcss@4.3.5, @biomejs/biome@2.6.12, vitest@5.1.2, babel-plugin-react-compiler@1.0.0, class-variance-authority@0.7.1, hono@5.0.5, @hono/node-server@2.2.0, shadcn@4.24.1, cn@0.5.2"
 ---
 
 # TypeScript Frontend Development
 
-One coherent stack for building type-safe TypeScript apps: **Vite 8** (build + dev server, Rolldown-powered), **React 19.2** with the React Compiler, **TypeScript 6.0** (strict), **Tailwind CSS v4.3 + shadcn/ui** for styling, **Biome 2.4** for linting and formatting, **Vitest 4** for testing, and **Hono 4** for the backend/edge API. The pieces are designed to fit together - this skill covers how they wire up and the sharp edges that span more than one of them. Hono's RPC client (`hc`) shares server types directly with the React frontend, so the front and back end stay type-safe end to end without codegen.
+One coherent stack for building type-safe TypeScript apps: **Vite 8** (build + dev server, Rolldown-powered), **React 19.3** with the React Compiler, **TypeScript 7.1** (strict, Go-native), **Tailwind CSS v4.3 + shadcn/ui** for styling, **Biome 2.6** for linting and formatting, **Vitest 5** for testing, and **Hono 5** for the backend/edge API. The pieces are designed to fit together - this skill covers how they wire up and the sharp edges that span more than one of them. Hono's RPC client (`hc`) shares server types directly with the React frontend, so the front and back end stay type-safe end to end without codegen.
 
 The body below is the cross-cutting layer: the rules that bite when these tools meet, plus one working end-to-end setup. Each tool also has a deep-dive reference - read the one you need:
 
 - **[references/vite.md](references/vite.md)** - Vite 8 config, dev server, proxy, HMR, Rolldown, code splitting, build optimization, deployment.
-- **[references/react.md](references/react.md)** - React 19 patterns: Actions, `use()`, Activity, `useEffectEvent`, document metadata, and the React Compiler.
-- **[references/typescript.md](references/typescript.md)** - Strict TypeScript 6.0 config and patterns: tsconfig defaults, generics, utility types, `import defer`, tsgo.
+- **[references/react.md](references/react.md)** - React 19 patterns: Actions, `use()`, Activity, `<ViewTransition>`, Fragment refs, `useEffectEvent`, document metadata, and the React Compiler.
+- **[references/typescript.md](references/typescript.md)** - Strict TypeScript 7 config and patterns: tsconfig defaults, the 6.0 compat path for tools on the old API, generics, Zod.
 - **[references/tailwind.md](references/tailwind.md)** - Tailwind CSS v4 CSS-first config, OKLCH theming, dark mode, v4.3 utilities.
-- **[references/shadcn.md](references/shadcn.md)** - shadcn/ui CLI, component authoring with CVA + `data-slot`, registries, Radix vs Base UI.
+- **[references/shadcn.md](references/shadcn.md)** - shadcn/ui CLI, component authoring with CVA + `data-slot`, the `cn` package, registries, Base UI / Radix / React Aria.
 - **[references/biome.md](references/biome.md)** - Biome config, `biome check`, domains, type-aware linting, GritQL, ESLint/Prettier migration.
-- **[references/vitest.md](references/vitest.md)** - Vitest config, Testing Library, jsdom/happy-dom, coverage, browser mode, projects.
-- **[references/hono.md](references/hono.md)** - Hono 4 web framework: routing, context, middleware, validation (Zod), end-to-end type-safe RPC, OpenAPI, helpers, and multi-runtime deployment (Workers/Node/Bun/Deno).
+- **[references/vitest.md](references/vitest.md)** - Vitest 5 config, Testing Library, mocking, coverage, browser mode, projects, v4->v5 migration, test speed.
+- **[references/hono.md](references/hono.md)** - Hono 5 web framework: routing, context, middleware, validation (Zod), end-to-end type-safe RPC, OpenAPI, helpers, v4->v5 migration, and multi-runtime deployment (Workers/Node/Bun/Deno).
 
 ## Version targets
 
 | Tool | Version | Note |
 |------|---------|------|
-| Vite | 8.1.2 | Rolldown is the single default bundler |
-| @vitejs/plugin-react | 6.0.3 | v6 removed the inline `babel` option |
-| React / react-dom | 19.2.7 | React Compiler is stable (1.0) |
+| Vite | 8.4.6 | Rolldown is the single default bundler; before 8.3.7 (or an older line's backport, see vite.md) a dev server exposed with `--host` has a critical RCE |
+| @vitejs/plugin-react | 6.4.0 | v6 removed the inline `babel` option |
+| @rolldown/plugin-babel | 0.3.2 | runs the React Compiler for plugin-react v6 |
+| React / react-dom | 19.3.1 | React Compiler is stable (1.0); 19.3.1 patches a critical RSC RCE |
 | babel-plugin-react-compiler | 1.0.0 | pin with `--save-exact` |
-| TypeScript | 6.0.3 | last JS-based TS; TS 7.0 (tsgo) now RC |
-| Tailwind CSS | 4.3.2 | CSS-first config, no JS config file |
-| shadcn/ui CLI | 4.12.0 | `create` is an alias of `init` |
-| Biome | 2.5.2 | single binary for lint + format + imports |
-| Vitest | 4.1.9 | Vite-native test runner; reuses vite.config |
-| Hono | 4.12.27 | Web Standards backend/edge framework; no v5 |
+| TypeScript | 7.1.2 | Go-native, ~10x faster; its new JS API is not the old one (6.0 compat path in typescript.md) |
+| Tailwind CSS | 4.3.5 | CSS-first config, no JS config file |
+| shadcn/ui CLI | 4.24.1 | Base UI is the default base; `cn` is its own package |
+| Biome | 2.6.12 | single binary for lint + format + imports (2.6 adds Markdown, SCSS, YAML) |
+| Vitest | 5.1.2 | Vite-native test runner; reuses vite.config |
+| Hono | 5.0.5 | Web Standards backend/edge framework, ESM-only; v4 (`hono@latest-4`, 4.13.28+) gets security fixes until April 2027 |
+
+**Node.js 22.18+ or 24.11+** is the floor for the app, set by Babel 8 (what `@babel/core` installs today). Vite alone accepts 20.19+; Vitest 5, `@rolldown/plugin-babel`, Hono 5, and `@hono/node-server` 2.2 require 22.12+. Component tests raise it to **22.22.2+, 24.15+, or 26+**, because jsdom 30+ does.
 
 ## Cross-cutting critical rules
 
@@ -66,7 +71,9 @@ import babel from '@rolldown/plugin-babel'
 plugins: [react(), babel({ presets: [reactCompilerPreset()] })]
 ```
 
-Install: `pnpm add -D @rolldown/plugin-babel @babel/core babel-plugin-react-compiler @types/babel__core`.
+Install: `pnpm add -D @rolldown/plugin-babel @babel/core babel-plugin-react-compiler` (add `@types/babel__core` only on Babel 7).
+
+plugin-react 6.1+ also ships an **experimental** native (Rust) compiler path, `react({ compiler: true })`, that skips Babel entirely - see [react.md](references/react.md). The Babel wiring above remains the stable route.
 
 This also ripples into Biome: `useExhaustiveDependencies` can't tell the compiler is handling deps for you, so most compiler users turn it off (see [biome.md](references/biome.md)).
 
@@ -83,9 +90,39 @@ Tailwind v4 configures everything in CSS via `@theme`, `@utility`, `@plugin`, `@
 
 And never assemble class names from fragments (`bg-${color}-500`) - Tailwind's scanner only sees complete literal strings, so dynamic names silently produce no CSS. Use a lookup map of full class strings.
 
-### TypeScript 6.0 changed the defaults - lean on them, don't fight them
+### TypeScript 7: lean on the new defaults, and know its JS API is new
 
-TS 6.0 bakes in much of what used to be manual: `strict` and `noUncheckedSideEffectImports` are now **on by default**, so drop them from a fresh tsconfig. But two new defaults will break builds if you ignore them: `types` now defaults to `[]` (add `"types": ["node"]` if you use Node globals) and `module`/`target` shifted (`module` defaults to `esnext`, not `nodenext`). `baseUrl` is deprecated - use prefixed `paths` instead. See [typescript.md](references/typescript.md) for the full 6.0 tsconfig and migration notes.
+TS 6.0 and 7.x bake in much of what used to be manual: `strict` and `noUncheckedSideEffectImports` are **on by default**, so drop them from a fresh tsconfig. Two defaults break a Vite app if ignored: `types` defaults to `[]`, and side-effect imports are now checked - so `import "./styles.css"` fails (TS2882) and `import.meta.env` is untyped (TS2339) until you add `"types": ["vite/client"]` (append `"node"` etc. as needed). `baseUrl` is deprecated - use prefixed `paths`.
+
+A plain `pnpm add -D typescript` now installs **7.1**. Its new API lives on subpaths (`typescript/sync`, `typescript/async`); `import ts from "typescript"` still yields only the version, so tools written for the old API break. This stack is fine - Biome, plugin-react, and the shadcn CLI never import `typescript` - but typescript-eslint, `vue-tsc`, `astro check`, and anything else on the old API need the official 6.0 alias pair. See [typescript.md](references/typescript.md).
+
+### Vite never type-checks - gate on `tsc -b`
+
+`vite dev` and `vite build` only strip types, so a type error ships green unless something runs `tsc`. Use the create-vite solution layout - it also type-checks `vite.config.ts`, which an app-only `"include": ["src"]` never does - and put the check in front of the build:
+
+```jsonc
+// tsconfig.json - the solution file that `tsc -b` builds
+{
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }],
+  "compilerOptions": { "paths": { "@/*": ["./src/*"] } } // the shadcn CLI resolves the alias from here
+}
+```
+
+```json
+{
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "check": "biome check --write . && tsc -b && vitest run",
+    "check:ci": "tsc -b && biome ci --error-on-warnings . && vitest run && vite build"
+  }
+}
+```
+
+`tsconfig.app.json` is the config in the end-to-end setup below; `tsconfig.node.json` covers the config file (`"include": ["vite.config.ts"]`, `"types": ["node"]`, `"module": "nodenext"`, `"noEmit": true`, and `"skipLibCheck": true` - without that last one the compiler plugin's own types fail the check). Give each a `"tsBuildInfoFile": "./node_modules/.tmp/<name>.tsbuildinfo"` so incremental build info stays out of the source tree. `check` fixes locally; `check:ci` only verifies, and `--error-on-warnings` matters because `biome ci` exits 0 when only warnings remain. `"type": "module"` is required: without it `tsc -b` rejects the ESM `vite.config.ts` (`npm init -y` writes `commonjs`). Run `check` once on new code to format it, and add a first test, because `vitest run` exits 1 when there is none. CI also runs `vite build`, since code that typechecks can still fail to bundle. Never use a bare `tsc --noEmit` here: with `"files": []` it checks nothing and exits 0. Run the project's own `tsc` (scripts or `pnpm exec tsc`), never a global `tsc` or `npx tsc` - a stale global TypeScript reports bogus option errors. With TanStack Router, commit `routeTree.gen.ts` (its FAQ says so): the plugin only regenerates it during `vite dev`/`build`, so a fresh clone's `tsc -b` fails without it.
 
 ### One Biome command, and `files.includes` is the only include key
 
@@ -99,12 +136,21 @@ works if **both sides run the same Hono version** and both `tsconfig.json` set `
 (a mismatch throws "Type instantiation is excessively deep"). Two more rules that bite at this
 seam: handlers must specify status codes (`c.json(data, 200)`) for the client to infer
 responses, and routes the client calls must not use `c.notFound()`. As the route count grows,
-compile the client type once (`hcWithType`) so the IDE stays fast. Full details in
+compile the client type once (`hcWithType`) so the IDE stays fast. `import type { AppType }` is erased from the client bundle, so
+there is no need to hand-mirror server types to keep server code out of it. Run `pnpm why hono` to catch a
+second copy pulled in by an adapter's peer range. If Hono handles CORS behind the Vite dev server,
+set `server.cors: false` in `vite.config.ts` so the two CORS layers don't conflict. Full details in
 [hono.md](references/hono.md).
 
 ## End-to-end setup
 
 A minimal but complete React + TypeScript + Tailwind + Biome project. Swap the framework plugin for your router/SSR choice (see [vite.md](references/vite.md) for TanStack and Cloudflare variants).
+
+```bash
+pnpm add react react-dom class-variance-authority cn
+pnpm add -D vite @vitejs/plugin-react @rolldown/plugin-babel @babel/core typescript @types/react @types/react-dom @types/node tailwindcss @tailwindcss/vite vitest
+pnpm add -D --save-exact babel-plugin-react-compiler @biomejs/biome
+```
 
 ### vite.config.ts
 
@@ -121,37 +167,39 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] }),
   ],
   resolve: {
-    alias: { '@': new URL('./src', import.meta.url).pathname },
+    alias: { '@': `${import.meta.dirname}/src` },
   },
 })
 ```
 
-`import.meta.url` is the ESM-correct way to resolve paths - there is no `__dirname` in an ESM config, and Vite configs are ESM-only.
+`import.meta.dirname` is the ESM replacement for `__dirname`. Avoid `new URL('./src', import.meta.url).pathname`: it is percent-encoded, so the build fails when the project path contains a space.
 
-### tsconfig.json (TypeScript 6.0)
+### tsconfig.app.json (TypeScript 7, also valid on 6.0)
 
 ```jsonc
 {
   "compilerOptions": {
-    // strict + noUncheckedSideEffectImports are ON by default in 6.0 - omitted on purpose
+    // strict + noUncheckedSideEffectImports are ON by default since 6.0 - omitted on purpose
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "target": "es2023",
     "module": "preserve",
     "moduleResolution": "bundler",
     "moduleDetection": "force",
     "jsx": "react-jsx",
     "verbatimModuleSyntax": true,
-    "isolatedModules": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
     "erasableSyntaxOnly": true,
     "skipLibCheck": true,
-    "types": [],
+    "noEmit": true,
+    "types": ["vite/client"],
     "paths": { "@/*": ["./src/*"] }
-  }
+  },
+  "include": ["src"]
 }
 ```
 
-`module: preserve` + `moduleResolution: bundler` is the right pairing for a Vite-bundled app; use `nodenext` instead only for Node-executed code. `types: []` keeps ambient `@types/*` from leaking in globally - add `["node"]` (or others) explicitly when needed.
+`module: preserve` + `moduleResolution: bundler` is the right pairing for a Vite-bundled app; use `nodenext` instead only for Node-executed code. `"types": ["vite/client"]` is load-bearing: it declares CSS/asset modules and `import.meta.env`, without which the default-on side-effect-import check rejects `import "./styles.css"`. Other ambient types stay out until you list them (`"node"`, `"vitest/globals"`). `exactOptionalPropertyTypes` means an optional prop that may receive `undefined` must be declared `prop?: T | undefined`.
 
 ### biome.json
 
@@ -166,28 +214,39 @@ export default defineConfig({
     "rules": { "preset": "recommended" },
     "domains": { "react": "recommended" }
   },
+  "tailwind": { "stylesheet": "./src/styles.css" },
   "javascript": { "formatter": { "quoteStyle": "double" } },
   "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } }
 }
 ```
+
+`tailwind.stylesheet` is load-bearing: without it Biome rejects `@theme` and `@custom-variant` as `Tailwind-specific syntax is disabled` and the check fails. `useIgnoreFile` reads `.gitignore`, so create one that lists `node_modules`, `dist`, and `.vitest`; without it Biome checks build output too, and outside a git repository it refuses to run (`couldn't find an ignore file`).
 
 ### src/styles.css
 
 ```css
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --primary: oklch(0.205 0 0);
   --primary-foreground: oklch(0.985 0 0);
-  --radius: 0.5rem;
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --input: oklch(0.922 0 0);
+  --radius: 0.625rem;
 }
 .dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --primary: oklch(0.922 0 0);
   --primary-foreground: oklch(0.205 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --input: oklch(1 0 0 / 15%);
 }
 
 @theme inline {
@@ -195,10 +254,14 @@ export default defineConfig({
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-input: var(--input);
+  --radius-md: calc(var(--radius) * 0.8);
 }
 ```
 
-The `@import "tailwindcss";` line is load-bearing: the `@tailwindcss/vite` plugin alone produces no styles without it - a missing import is the classic "Tailwind renders nothing" footgun. Use `@theme inline` (not plain `@theme`) for tokens that reference CSS variables, so they track dark-mode changes.
+The `@import "tailwindcss";` line is load-bearing: the `@tailwindcss/vite` plugin alone produces no styles without it - a missing import is the classic "Tailwind renders nothing" footgun. Use `@theme inline` (not plain `@theme`) for tokens that reference CSS variables, so they track dark-mode changes. Every token a component uses needs a line here: an unmapped one (`bg-accent` without `--color-accent`) emits no CSS and no error. The `@custom-variant dark` line makes `dark:` utilities follow the `.dark` class; without it they follow `prefers-color-scheme` while the tokens follow `.dark`, and the two disagree.
 
 ### A component, the way the whole stack wants it
 
@@ -206,7 +269,7 @@ Plain function, `ref` as a regular prop (no `forwardRef`), native element props 
 
 ```tsx
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "@/lib/utils"
+import { cn } from "cn"
 
 const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50",
@@ -239,9 +302,11 @@ function Button({
     />
   )
 }
+
+export { Button, buttonVariants }
 ```
 
-Note the `cn()` order: defaults first, consumer `className` last, so tailwind-merge's last-wins resolution lets callers override.
+Note the `cn()` order: defaults first, consumer `className` last, so its last-wins resolution lets callers override.
 
 ## Best practices
 
@@ -255,11 +320,13 @@ Note the `cn()` order: defaults first, consumer `className` last, so tailwind-me
 8. **Pin exact versions for tooling that rewrites code** (`babel-plugin-react-compiler`, `@biomejs/biome`) to avoid surprise diffs between releases.
 9. **Keep secrets off the client** - only `VITE_`-prefixed env vars reach browser code via `import.meta.env`.
 10. **Test through `vite.config.ts`** - Vitest reuses your build config, so tests see the same aliases and transforms; `vitest run` in CI, `jsdom` for component tests.
+11. **Bump one dependency at a time with pnpm.** `pnpm add <pkg>@~x.y.z` (or `^`) instead of a broad `pnpm update`, which drags in unrelated transitive bumps; check that the lockfile diff touches only that package and `pnpm why <pkg>` shows one copy. Pin pnpm itself with `packageManager` in `package.json` so shell, corepack, Docker, and CI agree. pnpm 11+ applies a one-day `minimumReleaseAge` by default, but not strictly: if nothing in the range is old enough it installs the fresh version anyway and lists it in `minimumReleaseAgeExclude`. Set `minimumReleaseAge` yourself in `pnpm-workspace.yaml` to have it refused, and then take the newest version past the cutoff instead of bypassing the gate. Dependency build scripts run only for packages approved in `allowBuilds`; an unreviewed one fails the install.
 
 ## Resources
 
 - Vite: https://vite.dev/guide/ - Vite 8 blog: https://vite.dev/blog/announcing-vite8
-- React 19.2: https://react.dev/blog/2025/10/01/react-19-2 - Compiler: https://react.dev/learn/react-compiler
-- TypeScript 6.0: https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/
+- React 19.3: https://react.dev/blog/2026/09/09/react-19-3 - Compiler: https://react.dev/learn/react-compiler
+- TypeScript 7.1: https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/
+- Vitest 5: https://vitest.dev/blog/vitest-5 - Hono: https://hono.dev/docs/ - Hono v5 migration: https://hono.dev/docs/guides/migrating-to-v5
 - Tailwind CSS: https://tailwindcss.com/docs - shadcn/ui: https://ui.shadcn.com/docs
 - Biome: https://biomejs.dev/

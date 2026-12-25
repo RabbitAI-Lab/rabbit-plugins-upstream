@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/nm-abstract-skill-graph-audit",
   "slug": "nm-abstract-skill-graph-audit",
   "ownerHandle": null,
-  "version": "1.9.16",
-  "updatedAt": 1784058332077,
-  "contentHash": "44c83a9fe2cc362e0eacd7861752b6f39bf17d3eb4c094efb0f79681d86ad388",
-  "fetchedAt": "2026-07-26T18:14:30.540Z"
+  "version": "1.11.0",
+  "updatedAt": 1797988112059,
+  "contentHash": "78824df0670e28f88dfd65a476205c520e592ac5fc279b44b4b07e6e1d8ebdc9",
+  "fetchedAt": "2026-12-25T14:57:48.695Z"
 }

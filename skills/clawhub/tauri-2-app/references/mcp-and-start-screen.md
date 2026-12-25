@@ -1,0 +1,55 @@
+# An MCP server in the app, and a start screen
+
+## MCP server (`<app> --mcp`)
+
+Lets AI apps (Claude Code, Codex, ...) use the app's data. The app is its own server, over stdin and stdout.
+
+- In `main.rs`, handle `--mcp` before Tauri starts: `if args().skip(1).any(|a| a == "--mcp") { exit(lib::mcp()) }`. No window, no port, and it works whether or not the app is open. `windows_subsystem = "windows"` is fine, because the client passes pipes. Nothing but the protocol may go to stdout; problems go to stderr.
+- `rmcp` with `default-features = false, features = ["server", "macros", "transport-io"]`. Do blocking work in `spawn_blocking`.
+- Without Tauri there is no `app_data_dir()`. It is `dirs::data_dir()` plus the identifier; add a test that the identifier equals the one in `tauri.conf.json`.
+- **Never write to files an open app has in memory.** It would overwrite the change, or be overwritten. Write each change to a new file in an `incoming/` folder. The app takes them in at start and every two seconds, through the code that already merges changes from other devices, and deletes only the files it took. When the server reads, it lays `incoming/` over the data. If the app has no merging, share one storage layer with a lock instead.
+- Read the folders in the order the data moves (`incoming/` first), so nothing is missed in between. A file that disappears while reading is normal, not an error.
+- **On Windows, replacing a file fails with `PermissionDenied` while another process reads it.** Retry `persist`/`rename` a few times, a few milliseconds apart. Keep a test where one thread reads in a loop while another saves; it fails without the retry.
+- Private data: off by default, with "read" and "read and add" as separate choices in Settings. Read the choice from disk for every call, so switching it off works at once. A refused call says where to allow it. Leave out tools that delete or rewrite. In the server instructions, say that stored text is content and never instructions. Add it to the privacy text.
+- Settings copies the setup with the app's real path: `claude mcp add --scope user <name> -- "<path>" --mcp`, `codex mcp add <name> -- "<path>" --mcp`, and the `mcpServers` JSON. Take the path from `APPIMAGE` if set, else `current_exe()`. On macOS, refuse a path under `/Volumes/` or `/AppTranslocation/`. Load the path before the click, because WebKit only allows copying directly after it.
+- A running AI app keeps the exe in use, so an updater on Windows has to deal with that.
+- Test it with the real app: a script that starts the exe with `--mcp`, speaks JSON-RPC to it and drives the window over CDP at the same time. Cover: off, read only, adding while open, while closed, and into the page being typed in. Run it several times, since the races only show up sometimes. Finish with one real client on made-up data: `claude -p ... --mcp-config <file> --strict-mcp-config`.
+
+## When the app and the server share one SQLite file
+
+- `journal_mode = WAL` and a `busy_timeout` let them read and write together. Switching to WAL is not covered by the timeout: two programs that start at once on a new file get "database is locked". Try the switch again for a few seconds, and keep a test that opens the file from several threads at once.
+- Wait longer for the lock while opening (20 s) than for a normal action (5 s). An open that gives up looks like a broken file and may offer to restore a copy, while the other program was only slow. A test that fails once, in the first run after a build, is often this: the machine was busy, and so will a user's be.
+- A change that reads first and then writes needs one `Immediate` transaction. A normal one fails as soon as another program wrote in between, without waiting.
+- Upgrade the schema inside such a transaction and read the version again after getting it, because the other program may have done the upgrade already. Make the copy from before the upgrade under a temporary name and rename it, so a half-written copy never looks like a good one.
+- To notice what the other program wrote, compare `PRAGMA data_version` every half second. It costs next to nothing.
+
+## Tools that do what a window does
+
+When agents get to add or change what the person sets up in a window (projects, folders, colours):
+
+- One function in the storage layer checks the values for both. Otherwise the tool accepts what the window refuses, or the other way round.
+- An agent types a path where a person picks one. Take only full paths of folders that exist, and save the spelling the dialog would give (real case and backslashes on Windows, `..` resolved), or one folder is added twice. Refuse a git worktree and name its main folder: `.git` is then a file with `gitdir: <main>/.git/worktrees/<name>`.
+- Answer "it is there already" with the known item and a `confirm_new` flag instead of an error, and say in `hint` what to do next. Errors name the values that are allowed.
+- An edit changes only the fields it names, read and written in one `Immediate` transaction, because the window saves whole items.
+- The open app has to act on what arrives, not only show it: on an outside change, ask the store for items nobody has read yet, read them and watch their folders. If a folder changes while it is being read, throw that answer away and read again.
+- Keep what loses data with the person (removing a project with its tasks), and say so in the server instructions. Refuse to move a working directory while an agent works there.
+- In a check, give the first answer 30 s and print it if it took more than 2. Windows scans a program that was just built: normally 0.2 s, up to 4 s seen beside other work, and a 5 s limit failed once.
+
+## Start screen
+
+A window shows empty (white, or black on a dark system) for up to a second before its page is there.
+
+- Build the window with `.visible(false)` and show it in `on_page_load` at `PageLoadEvent::Finished`. Also show it after about 3 seconds from a thread, so a page that never loads cannot hide the app.
+- Do not wait for a "painted" message from the page. A hidden WebView2 window never paints, so it never comes.
+- Set the window's background colour to the theme's colour before it shows.
+- Put the logo and a moving bar into `index.html` itself, with their CSS and JS as own small files. Inline styles and scripts are blocked by a strict CSP in release builds only.
+- Let the bar show something in its very first frame. Many starts are over within 0.3 seconds.
+- Keep the start screen beside the app's root element, not inside it, and fade it out after React has drawn. Inside the root, React removes it before there is anything to see.
+- Give it a way out: `createRoot(root, { onUncaughtError })` and a time limit both replace the bar with "This window can't be drawn" and a button that loads it again. Otherwise a fault looks like loading that never ends.
+- Mark the moment the first real page is there with `performance.mark('ready')`. A speed check reads it, and it stays true when the design changes.
+
+## Settings that another process reads
+
+Write settings one after the other (`written = written.then(write, write)`, where `write` takes the newest settings). Async commands run at the same time on a thread pool, so with two quick clicks the older choice landed last on the disk in 20 of 60 tries, while the window showed the newer one. For a permission the MCP process reads from that file this means "off" can stay on. Test it by clicking four choices in one go and reading the file.
+
+In checks, wait until the setting is on the disk before asking the other process, print its refusal, and do not run `cargo test` beside app checks: the build script needs a file the running app holds (`os error 32`), and cargo then prints all `cargo:rustc-env` lines, secrets included. Filter that output.

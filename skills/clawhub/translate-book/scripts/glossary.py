@@ -35,6 +35,12 @@ import sys
 import tempfile
 from pathlib import Path
 
+from manifest import chunk_id_from_file_name, list_chunk_files, preserved_ids
+
+if os.name == "nt":
+    sys.exit("translate-book runs on macOS and Linux only. "
+             "On Windows, run it in WSL (Windows Subsystem for Linux).")
+
 
 GLOSSARY_SCHEMA_VERSION = 2
 DEFAULT_TOP_N = 20
@@ -74,8 +80,18 @@ def glossary_hash(glossary):
 
 
 def term_hash(term):
-    """SHA-256 of a single term's identifying fields."""
+    """SHA-256 of a single term's prompt-affecting fields.
+
+    Aliases participate because they are injected into the per-chunk term
+    table (别名 column). The alias segment is appended only when aliases
+    exist, so alias-less terms keep their historical hash; for run_state.json
+    records without local_entity_targets, run_state recomputes this hash over
+    categories and alias subsets to tell whether the target changed.
+    """
     payload = f"{term.get('source', '')}→{term.get('target', '')}|{term.get('category', '')}"
+    aliases = sorted(term.get('aliases', []) or [])
+    if aliases:
+        payload += '|aliases=' + json.dumps(aliases, ensure_ascii=False)
     return hashlib.sha256(payload.encode('utf-8')).hexdigest()
 
 
@@ -420,7 +436,7 @@ def _term_appears_in_text(term, text):
 
 
 def count_frequencies(glossary_path, chunks_dir):
-    """Scan all source chunks and write per-term frequency back into the glossary.
+    """Count terms in the source chunks selected for translation.
 
     Frequency = sum of source-occurrences plus every alias-occurrence. Source
     chunk discovery excludes `output_chunk*.md` files so re-runs don't
@@ -429,12 +445,11 @@ def count_frequencies(glossary_path, chunks_dir):
     glossary = load_glossary(glossary_path)
     chunks_dir_path = Path(chunks_dir)
 
-    chunk_paths = sorted(
-        p for p in chunks_dir_path.glob('chunk*.md')
-        if not p.name.startswith('output_')
-    )
+    preserved = preserved_ids(chunks_dir)
+    chunk_paths = [chunks_dir_path / name for name in list_chunk_files(chunks_dir)
+                   if chunk_id_from_file_name(name) not in preserved]
 
-    if not chunk_paths:
+    if not chunk_paths and not preserved:
         print(f"Warning: no chunk*.md files found under {chunks_dir}", file=sys.stderr)
 
     all_text_parts = []
@@ -536,24 +551,33 @@ def main():
     p_hash.add_argument('temp_dir')
 
     args = parser.parse_args()
+    if not os.path.isdir(args.temp_dir):
+        print(f"Error: Temp directory not found: {args.temp_dir}", file=sys.stderr)
+        sys.exit(1)
     glossary_path = os.path.join(args.temp_dir, 'glossary.json')
 
-    if args.cmd == 'count-frequencies':
-        count_frequencies(glossary_path, args.temp_dir)
-    elif args.cmd == 'print-terms-for-chunk':
-        glossary = load_glossary(glossary_path)
-        chunk_path = os.path.join(args.temp_dir, args.chunk_filename)
-        with open(chunk_path, 'r', encoding='utf-8') as f:
-            chunk_text = f.read()
-        terms = select_terms_for_chunk(
-            glossary, chunk_text, top_n=args.top_n, max_terms=args.max_terms
-        )
-        table = format_terms_for_prompt(terms)
-        if table:
-            print(table)
-    elif args.cmd == 'compute-hash':
-        glossary = load_glossary(glossary_path)
-        print(glossary_hash(glossary))
+    try:
+        if args.cmd == 'count-frequencies':
+            count_frequencies(glossary_path, args.temp_dir)
+        elif args.cmd == 'print-terms-for-chunk':
+            if chunk_id_from_file_name(args.chunk_filename) in preserved_ids(args.temp_dir):
+                return  # No translation prompt, even for book-wide top terms.
+            glossary = load_glossary(glossary_path)
+            chunk_path = os.path.join(args.temp_dir, args.chunk_filename)
+            with open(chunk_path, 'r', encoding='utf-8') as f:
+                chunk_text = f.read()
+            terms = select_terms_for_chunk(
+                glossary, chunk_text, top_n=args.top_n, max_terms=args.max_terms
+            )
+            table = format_terms_for_prompt(terms)
+            if table:
+                print(table)
+        elif args.cmd == 'compute-hash':
+            glossary = load_glossary(glossary_path)
+            print(glossary_hash(glossary))
+    except (OSError, ValueError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == '__main__':

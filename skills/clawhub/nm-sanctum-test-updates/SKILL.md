@@ -2,7 +2,7 @@
 name: test-updates
 description: |
   Updates, generates, and validates tests using git-workspace context and TDD/BDD methodology
-version: 1.9.8
+version: 1.11.0
 triggers:
   - tdd
   - bdd
@@ -11,54 +11,25 @@ triggers:
   - test-generation
   - pytest
   - code changes require new or updated test coverage
-metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/sanctum", "emoji": "\ud83e\udd9e", "requires": {"config": ["night-market.test-driven-development", "night-market.git-workspace-review", "night-market.file-analysis"]}}}
+metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/sanctum", "emoji": "\ud83e\udd9e", "requires": {"config": ["night-market.superpowers:test-driven-development", "night-market.git-workspace-review"]}}}
 source: claude-night-market
 source_plugin: sanctum
 ---
 
-> **Night Market Skill** — ported from [claude-night-market/sanctum](https://github.com/athola/claude-night-market/tree/master/plugins/sanctum). For the full experience with agents, hooks, and commands, install the Claude Code plugin.
-
-
-## Table of Contents
-
-- [Overview](#overview)
-- [Core Philosophy](#core-philosophy)
-- [What It Is](#what-it-is)
-- [Quick Start](#quick-start)
-- [Quick Checklist for First Time Use](#quick-checklist-for-first-time-use)
-- [detailed Test Update](#detailed-test-update)
-- [Targeted Test Updates](#targeted-test-updates)
-- [TDD for New Features](#tdd-for-new-features)
-- [Using the Scripts Directly](#using-the-scripts-directly)
-- [When to Use It](#when-to-use-it)
-- [Workflow Integration](#workflow-integration)
-- [Phase 1: Discovery](#phase-1:-discovery)
-- [Phase 2: Strategy](#phase-2:-strategy)
-- [Phase 3: Implementation](#phase-3:-implementation)
-- [Phase 4: Validation](#phase-4:-validation)
-- [Quality Assurance](#quality-assurance)
-- [Examples](#examples)
-- [BDD-Style Test Generation](#bdd-style-test-generation)
-- [Test Enhancement](#test-enhancement)
-- [Integration with Existing Skills](#integration-with-existing-skills)
-- [Success Metrics](#success-metrics)
-- [Troubleshooting FAQ](#troubleshooting-faq)
-- [Common Issues](#common-issues)
-- [Performance Tips](#performance-tips)
-- [Getting Help](#getting-help)
+> **Night Market Skill**: ported from [claude-night-market/sanctum](https://github.com/athola/claude-night-market/tree/master/plugins/sanctum). For the full experience with agents, hooks, and commands, install the Claude Code plugin.
 
 
 # Test Updates and Maintenance
 
 ## Overview
 
-detailed test management system that applies TDD/BDD principles to maintain, generate, and enhance tests across codebases. This skill practices what it preaches - it uses TDD principles for its own development and serves as a living example of best practices.
+detailed test management system that applies TDD/BDD principles to maintain, generate, and enhance tests across codebases. This skill practices what it preaches - it uses TDD principles for its own development and is a living example of best practices.
 
 ### Core Philosophy
 
 - **RED-GREEN-REFACTOR**: Strict adherence to TDD cycle
 - **Behavior-First**: BDD patterns that describe what code should do
-- **Invariant-Encoding**: Tests guard design decisions, not just behavior
+- **Invariant-Encoding**: Tests guard design decisions as well as behavior
 - **Meta Dogfooding**: The skill's own tests demonstrate the principles it teaches
 - **Quality Gates**: detailed validation before considering tests complete
 
@@ -103,73 +74,43 @@ Skill(test-updates) --tdd-only --target new_feature.py
 
 ### Using the Scripts Directly
 
-**Human-Readable Output:**
 ```bash
-# Analyze test coverage gaps
-python plugins/sanctum/scripts/test_analyzer.py --scan src/
+# Find source files with no test file, and names no test mentions.
+# Tests are found anywhere in the project, so scanning src/ still
+# sees tests/.
+python plugins/sanctum/scripts/test_analyzer.py --scan src/ --output-json
 
-# Generate test scaffolding
+# Write a scaffold to the project's tests/ (refuses to replace an
+# existing file without --force). Styles: pytest_bdd, docstring_bdd,
+# gherkin (a .feature file).
 python plugins/sanctum/scripts/test_generator.py \
     --source src/my_module.py --style pytest_bdd
 
-# Check test quality
-python plugins/sanctum/scripts/quality_checker.py \
-    --validate tests/test_my_module.py
-```
-**Verification:** Run `pytest -v` to verify tests pass.
-
-**Programmatic Output (for Claude Code):**
-```bash
-# Get JSON output for programmatic parsing - test_analyzer
-python plugins/sanctum/scripts/test_analyzer.py \
-    --scan src/ --output-json
-
-# Returns:
-# {
-#   "success": true,
-#   "data": {
-#     "source_files": ["src/module.py", ...],
-#     "test_files": ["tests/test_module.py", ...],
-#     "uncovered_files": ["module_without_tests", ...],
-#     "coverage_gaps": [{"file": "...", "reason": "..."}]
-#   }
-# }
-
-# Get JSON output - test_generator
-python plugins/sanctum/scripts/test_generator.py \
-    --source src/my_module.py --output-json
-
-# Returns:
-# {
-#   "success": true,
-#   "data": {
-#     "test_file": "path/to/test_my_module.py",
-#     "source_file": "src/my_module.py",
-#     "style": "pytest_bdd",
-#     "fixtures_included": true,
-#     "edge_cases_included": true,
-#     "error_cases_included": true
-#   }
-# }
-
-# Get JSON output - quality_checker
+# Check a test file: static findings plus a pytest run.
 python plugins/sanctum/scripts/quality_checker.py \
     --validate tests/test_my_module.py --output-json
-
-# Returns:
-# {
-#   "success": true,
-#   "data": {
-#     "static_analysis": {...},
-#     "dynamic_validation": {...},
-#     "metrics": {...},
-#     "quality_score": 85,
-#     "quality_level": "QualityLevel.GOOD",
-#     "recommendations": [...]
-#   }
-# }
 ```
-**Verification:** Run `pytest -v` to verify tests pass.
+
+Every script prints `{"success": ..., "data": ...}` with `--output-json`
+and exits 1 on an error.
+
+- `test_analyzer.py`: `data.uncovered_files` lists source paths with no
+  test file. Each `data.coverage_gaps` entry has `file`, `test_file`,
+  `missing_tests` and `reason`. Its `coverage_percentage` is a name
+  match: the share of public names that appear in some test function
+  name. It is null for a source file that could not be parsed, and
+  `reason` gives the error. Line coverage comes from `pytest --cov`.
+- `test_generator.py`: `data.test_file` is the path written. The
+  scaffold compiles and collects, and every body is a `TODO`
+  placeholder to replace.
+- `quality_checker.py`: `data.static_analysis` holds one list per
+  category (`structure_issues`, `naming_issues`, `assertion_issues`,
+  `bdd_compliance`, `documentation`). Each issue is an object with
+  `severity` (`error`, `warning`, `info`), `message`, `line_number`
+  and `suggestion`. `data.dynamic_validation` holds `passed`,
+  `failures`, `errors`, and `inconclusive` or `not_measured` when the
+  run could not be counted. `quality_score` summarizes the rest. The
+  rubric behind it is in `modules/quality-validation.md`.
 
 ## When To Use It
 
@@ -187,10 +128,6 @@ python plugins/sanctum/scripts/quality_checker.py \
 
 ## When NOT To Use
 
-- Auditing
-  test suites - use pensive:test-review
-- Writing production code
-  - focus on implementation first
 - Auditing
   test suites - use pensive:test-review
 - Writing production code
@@ -245,8 +182,7 @@ def test_plugins_never_import_from_other_plugins():
         imports = extract_imports(plugin_dir)
         for imp in imports:
             assert not imp.startswith("plugins."), (
-                f"{plugin_dir} imports {imp} — "
-                f"violates plugin independence invariant"
+                f"{plugin_dir} imports {imp} — violates plugin independence invariant"
             )
 ```
 
@@ -263,12 +199,13 @@ If an invariant-encoding test needs to change, do NOT
 silently update the assertion. Flag it for human review
 with the three options: preserve the invariant, layer
 on top, or revise the invariant. This is a judgment
-call that requires human wisdom — models default to
+call that requires human wisdom: models default to
 the "average" of training data and get these wrong far
 too often.
 
 ### Phase 3: Implementation
-1. Write failing tests (RED) - see `modules/tdd-workflow.md`
+1. Write failing tests (RED). `modules/tdd-workflow.md` has what is local;
+   `Skill(superpowers:test-driven-development)` adds the cycle, if installed
 2. Implement minimal passing code (GREEN)
 3. Refactor for clarity (REFACTOR)
 
@@ -300,7 +237,8 @@ class TestGitWorkflow:
     """BDD-style tests for Git workflow operations."""
 
     def test_commit_workflow_with_staged_changes(self):
-        """
+        """Committing with staged changes produces a formatted commit.
+
         GIVEN a Git repository with staged changes
         WHEN the user runs the commit workflow
         THEN it should create a commit with proper message format
@@ -321,7 +259,8 @@ See `modules/test-enhancement.md` for enhancement strategies.
 ## Integration with Existing Skills
 
 1. **git-workspace-review**: Get context of changes
-2. **file-analysis**: Understand code structure
+2. **structure mapping**: Map layout, languages and large files
+   with `modules/structure-mapping.md`
 3. **test-driven-development**: Apply strict TDD discipline
 4. **skills-eval**: Validate quality and compliance
 
@@ -363,7 +302,7 @@ A: Mutation testing is resource-intensive:
 
 **Q: Can't find tests for my file**
 A: The analyzer uses naming conventions:
-- Source: `my_module.py` → Test: `test_my_module.py`
+- Source `my_module.py` maps to test `test_my_module.py`
 - Check that test files follow pytest naming patterns
 - validate test directory structure is standard
 
@@ -379,3 +318,20 @@ A: The analyzer uses naming conventions:
 2. Use `--verbose` flag for more information
 3. Review the validation report for specific recommendations
 4. Start with small modules to understand patterns before scaling
+
+## Exit Criteria
+
+- [ ] `pytest -v` passes with zero failures after all test updates
+      are applied to the target files
+- [ ] Test coverage for files in scope exceeds 85% as reported by
+      `pytest --cov`
+- [ ] All new tests include a GIVEN/WHEN/THEN docstring matching
+      the BDD pattern from `modules/bdd-patterns.md`
+- [ ] `quality_checker.py --validate <test_file> --output-json`
+      on each updated test file reports no issue with `severity`
+      `error`, `dynamic_validation.failures` and `errors` of 0, and no
+      `inconclusive` or `not_measured` flag. Each remaining `warning`
+      is fixed or named in the report with a reason
+- [ ] If an invariant-encoding test changes, it is flagged for human
+      review with the three options (preserve/layer/revise) before
+      any assertion is modified

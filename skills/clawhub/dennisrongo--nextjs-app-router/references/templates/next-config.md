@@ -1,0 +1,30 @@
+# `next.config.ts` template
+
+```ts
+import type { NextConfig } from 'next';
+
+const nextConfig: NextConfig = {
+  reactStrictMode: true,
+  poweredByHeader: false,
+
+  // The backend is in-app under src/app/api/**/route.ts. No rewrites are needed.
+  // (Do not add a rewrite forwarding /api/* to an external host — this project is fullstack.)
+
+  images: {
+    remotePatterns: [
+      // Add allowed external image hosts here. Leave empty by default.
+    ],
+  },
+
+  experimental: {
+    // Enable on a case-by-case basis only.
+  },
+};
+
+export default nextConfig;
+```
+
+**Notes:**
+
+- Don't rewrite `/api/*` to another host. NextAuth needs `/api/auth/*` in the app, and the session cookie depends on requests being same-origin.
+- `output: 'export'` disables the middleware and Route Handlers. `output: 'standalone'` is only for container deployments.
