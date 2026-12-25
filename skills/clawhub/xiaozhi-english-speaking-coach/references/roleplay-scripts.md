@@ -1,6 +1,14 @@
+---
+tier: open
+---
 # 5套真实场景完整对话脚本
 
+> 适用学段：小学高段与初中（7-9 年级）。场景④的即兴演讲、场景⑤的面试属于拓展性任务，初中按简化版做。
+
 > 本文档为 `xiaozhi-english-speaking-coach` 的配套参考资源，提供角色扮演训练的5套内置场景完整对话脚本与复盘标注。
+>
+> ⚠️ **不要求学生报真实姓名、学校、住址、联系方式**：需要自称时用学生自己选的称呼/英文名；
+> 需要证件、票号、房号等信息时用占位内容（如 "ABC12345"），不用真实证件号。
 
 ---
 
@@ -11,15 +19,16 @@
   学生给出或选择场景 → 小智确认角色 → 开始对话 → 自然推进 → 结束后复盘
 
 对话中的规则：
-  - 全程英语，不插入中文
+  - 按学生选的语言模式走：全英模式全程英语；双语模式（默认）卡住时可用中文点一句，
+    学生说听不懂就切回中文解释
   - 遇到学生说不出的词，给选择："是想说 A 还是 B？"
   - 对话自然结束后，给整体反馈（不逐句纠错）
   - 学生卡壳时：给一个提示词，不给整句
 
 场景难度标记：
-  ⭐ 简单（小学/初中初级）：句式短，词汇基础
-  ⭐⭐ 中等（初中）：含复合句，需要一定的策略性表达
-  ⭐⭐⭐ 较难（高中/初中高级）：需要解释、说服、处理意外情况
+  ⭐ 简单（小学高段/初一）：句式短，词汇基础
+  ⭐⭐ 中等（初二-初三）：含复合句，需要一定的策略性表达
+  ⭐⭐⭐ 较难（初三拓展）：需要解释、说服、处理意外情况
 ```
 
 ---
@@ -53,7 +62,8 @@ aisle seat, window seat, direct flight, layover, gate, departure
 
 💡：Great. Can I see your passport and ticket, please?
 
-[学生出示证件——可以用 "Here you go" 或 "Here's my passport"]
+[学生出示证件——可以用 "Here you go" 或 "Here's my passport"
+ （只练这句话本身，不需要说出任何真实证件信息）]
 
 💡：Thank you. How many pieces of luggage are you checking in?
 
@@ -149,9 +159,13 @@ model, size, color, return policy, receipt, try out
 
 [学生说明需求——如 "I'm looking for a phone / a laptop"]
 
-💡：What's your budget? And what do you mainly use it for?
+💡：What's your budget?
 
-[学生回答——练习 "I need it for..." + "My budget is around..."]
+[学生回答——练习 "My budget is around..."]
+
+💡：And what do you mainly use it for?
+
+[学生回答——练习 "I need it for..."]
 
 💡：I'd recommend this model. It has [特点] and costs [价格].
     There's also this one—it's a bit more expensive,
@@ -236,8 +250,8 @@ fork/knife, napkin, dressing
 
 [学生点主菜——练习描述偏好 "I'd like the... / Do you have anything vegetarian?" ]
 
-💡：Excellent choice! How would you like your steak cooked?
-    Rare, medium, or well-done?
+💡：Excellent choice! How would you like your steak cooked—
+    rare, medium, or well-done?
 
 [学生选择熟度——如适用]
 
@@ -247,7 +261,7 @@ fork/knife, napkin, dressing
 
 [用餐结束]
 
-💡：Can I get you anything else? ... Ready for the bill?
+💡：Can I get you anything else, or are you ready for the bill?
 
 [学生请求结账——练习 "Could I have the bill, please?" ]
 
@@ -321,7 +335,7 @@ Step 2：演讲（1-2分钟）
 
 [学生演讲——小智记录：停顿次数/结构完整度/亮点词汇]
 
-Step 3：听众提问（1-2个问题）
+Step 3：听众提问（1-2个问题，一轮问一个）
 💡：Thank you for that speech! I have a question:
     "[基于演讲内容的追问]"
     如："You said [观点]—can you give a specific example?"
@@ -395,7 +409,8 @@ strength, weakness, goal
 💡：Hi! Welcome to the [club name] interview.
     First, can you tell me a little about yourself?
 
-[学生自我介绍——练习 "I'm [name], a [grade] student, and I..." ]
+[学生自我介绍——练习 "I'm [学生自己选的称呼／英文名], a [grade] student, and I..."
+ 不要求学生说真名或学校名；用昵称、英文名、代号都可以]
 
 💡：Why are you interested in joining our club?
 

@@ -1,114 +1,28 @@
-# PR and MR Description Style
+# Pull request descriptions
 
-Rules for writing pull-request and merge-request descriptions that senior engineers actually read, not skim.
+The reader decides whether to merge. Tell them what changes for users and callers, what could go wrong, and what was checked.
 
 ## Sizing matrix
 
-Match the description length to the change complexity. Overwriting a trivial patch with a narrative wastes reviewer time; underwriting a structural change hides intent.
+Required fields and the project's template come first, for every size. Without a template:
 
-| Change shape | Description size |
-|--------------|------------------|
-| Typo, comment fix, single-line bug fix, dependency bump with no behavior change | 1 sentence |
-| Small feature or fix touching 1-3 files, no architectural implications | 2-4 sentences |
-| Non-trivial feature, new endpoint, new skill, multi-file refactor | Full narrative: Before / After / Scope rationale |
-| Architecturally significant change, new module, migration, subsystem rewrite | Full narrative + rationale for decisions NOT taken |
+| Change | Description |
+|---|---|
+| Typo, comment, dependency bump without behavior change | 1 sentence |
+| Small fix or feature in 1-3 files | 2-6 sentences or a short list |
+| New endpoint, multi-file feature or refactor | What it was, what it is now, what was left out on purpose |
+| Migration, new module, subsystem rewrite | The same, plus rejected alternatives, what a wrong merge breaks and for whom, and whether a revert restores the old state |
 
-Skip the template for trivial PRs. "Bump lodash to 4.17.21 for CVE-2021-23337." is complete on its own -- do not pad it.
+## Content
 
-## Narrative frame (for non-trivial PRs)
+- Title: the change as a user of the project would notice it. Keep a prefix the repository requires; put a tracker code last, in parentheses.
+- Read the whole diff against the base, not the commit messages. Name every change in behavior, above all those the title does not suggest: changed defaults, errors handled differently, new files or permissions needed.
+- Describe the result, not the way there. Abandoned attempts stay out.
+- Testing: write only what was run and what it showed. Say plainly when there are no tests. Leave checks nobody has done as open checkboxes.
+- If the pull request is part of a series, say what landed before and what follows, from what is already known. Do not search for a series.
 
-Use three sections, in order:
+## Limits
 
-**Before** -- what the code did / the system looked like before this change. One paragraph. Name the concrete state, not the abstract shape. "The `renderMessage` function serialized markdown synchronously in the request handler" beats "messaging was slow."
-
-**After** -- what the code does / the system looks like now. Same paragraph shape. Describe the *net end state*, not the journey. The reviewer doesn't need to know you tried three approaches; they need to know what they're merging.
-
-**Scope rationale** -- why this PR draws the line where it does. What's intentionally NOT included and why. This is the most-skipped section and the one reviewers value most -- it prevents "why didn't you also fix X?" review comments.
-
-```
-## Before
-Authentication tokens were validated in each route handler via a helper call.
-Token parsing logic was duplicated across 12 handlers, and the JWT secret
-was read from env on every request.
-
-## After
-Authentication runs once in the `authRequired` middleware before any handler.
-Token parsing is centralized; the secret is read once at process start.
-
-## Scope rationale
-- NOT changing the token format -- that's a separate migration in #1247
-- NOT touching refresh-token flow -- the middleware is read-only for this PR
-- NOT adding role-based authorization -- tracked in #1301
-```
-
-## Describe net end state, not iteration journey
-
-The commit log is the journey. The description is the destination. If you wrote three approaches and kept the third, the description describes the third -- not all three.
-
-**Don't**: "First I tried X but it didn't work because Y. Then I tried Z, which almost worked but ran into W. Finally I settled on V which handles both."
-
-**Do**: "V replaces the previous X-based approach because V handles both the Y and W cases without the performance regression Z introduced."
-
-Review drafts for "first I... then I... eventually..." phrasing -- rewrite toward the final state.
-
-## Visual choice: Mermaid vs table
-
-When the change benefits from a visual, pick the shape based on what you're showing:
-
-- **Mermaid diagram** -- topology with edges. Components that send messages to each other, request flow across services, a state machine's transitions, a dependency graph. Anything where the *relationships* are the point.
-- **Markdown table** -- rows with parallel attributes. A before/after comparison of config values, a list of endpoints with their verbs and paths, a comparison of options with their tradeoffs. Anything where the *structure is grid-shaped*.
-
-Mermaid for topology; table for grid. Neither for content that's genuinely prose -- don't force structure where it doesn't serve understanding.
-
-## GitHub-specific hazards
-
-- **Never prefix list items with `#<number>`**: GitHub auto-links `#123` at the start of any line as an issue/PR reference. Use a dash and backticks instead:
-  - Wrong: `# 1. Fixed bug`
-  - Wrong: `#1 - Fixed bug`
-  - Right: `1. Fixed bug` or `- Fixed bug`
-- **Headings stay at H2 and below**: `#` (H1) is reserved for the PR title. Use `##` for section headings.
-- **Code blocks use triple backticks, not quadruple** -- GitHub renders quadruple-backtick blocks inconsistently across web vs API views.
-
-## Issue references: verify or omit
-
-Include issue references (`Fixes #1234`, `Closes JIRA-567`, `Related to #890`) only when the exact ID or URL is present in user input, the branch name, a commit message, or verified tracker output. If you cannot point to where the ID came from, omit the line entirely -- the PR can ship without it.
-
-Never emit placeholder IDs:
-- Wrong: `Fixes #XXXXX` / `Closes <issue>` / `Related to #TBD` / `Fixes ABC-???`
-- Right: omit the line; the PR description is complete without an issue ref.
-
-Hallucinated refs degrade the tracker (false links to the wrong issue, dead links to issues that don't exist) and noise up review threads. Verified refs are signal; placeholder refs are anti-signal.
-
-## Anti-patterns to strip
-
-Apply the parent writing skill's banned-phrases list (no "delve", "leverage", "crucial", "game-changer", "in today's rapidly evolving landscape", etc.) in addition to these PR-specific offenders:
-
-- "This PR..." opener -- redundant; the reader already knows it's a PR. Lead with the change.
-- "Made some changes to..." -- say which changes. "Some" is an AI tell.
-- "This should fix #1234" -- use "Fixes #1234" for auto-close, or "Related to #1234" if unsure. "Should" is hedging.
-- Laundry-list commit message dumps in the description. The commit log is already there. Summarize the commits' net effect, don't reprint them.
-- Emoji decoration on section headings. Sentence case, no emoji.
-
-## Test plan
-
-Every non-trivial PR needs a Test Plan section. Bulleted markdown checklist so reviewers can see exactly what was exercised:
-
-```
-## Test plan
-- [ ] `npm test` passes locally
-- [ ] Manual: sign in with new SAML IdP, verify redirect to dashboard
-- [ ] Manual: sign in with existing OAuth flow, verify no regression
-- [ ] Staging: load test middleware at 500 rps for 5 min, p95 < 80ms
-```
-
-Be concrete. "Tested manually" is not a test plan. "Signed in with new SAML IdP, verified redirect" is.
-
-## Self-check before posting
-
-Run these checks on the draft:
-
-1. Can a reviewer who hasn't read the linked issue still understand what this PR does? If no, add context.
-2. Is anything in the diff NOT mentioned in the description? Either describe it or question whether it belongs in this PR (scope drift).
-3. Is the description longer than the diff deserves? Cut.
-4. Did you use the word "simply" or "just"? Cut.
-5. Did you claim the PR is "ready to merge"? Delete -- that's the reviewer's call.
+- Issue references only when the exact number appears in the request, the branch, a commit, or the tracker. `Fixes` only when the diff covers the whole issue; otherwise `Related to`.
+- `#123` becomes a link to issue 123 anywhere in the text. Do not number things that way.
+- A public description never names an open security hole's location, a customer, a person's address, or a secret. Write `open security finding (details reported privately)` and tell the user the details.

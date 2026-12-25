@@ -1,0 +1,77 @@
+# icon_sources.yaml — 开源图标资产源注册表（含权属元数据，2026-12-23 权属三查留证）
+#
+# ⚖️ 合规总则（2026-12-23 用户指示「不要涉及侵权问题」）:
+# 1. 本技能仓库不含任何第三方资产文件——所有资产运行时从上游拉取，权属归上游
+# 2. MIT/Apache 源: 成品可自由使用，分发时保留上游版权声明
+# 3. GPL 源: 成品仅限个人桌面使用；若分发成品（如图标包），整包须遵循 GPL-3.0 并署名上游
+# 4. ClawHub/GitHub 等公开面只发布本技能原创代码 + 本注册表指针，绝不打包资产
+
+sources:
+  fluent-emoji-3d:
+    license: MIT
+    copyright: "Copyright (c) Microsoft Corporation"
+    repo: https://github.com/microsoft/fluentui-emoji
+    path: "assets/<Emoji名称>/3D/<snake_case>_3d.png"
+    style: 立体 3D 渲染，透明底，1595 个
+    fetch: shallow-clone 或 raw 直链
+    emoji_examples:
+      游戏: Video game
+      文档: Books
+      终端: Keyboard
+      云盘: Cloud
+      证书: Shield
+      设置: Gear
+      机器人/AI: Robot
+      图表: Bar chart
+
+  tabler:
+    license: MIT
+    copyright: "Copyright (c) 2020-2026 Paweł Kuna"
+    repo: https://github.com/tabler/tabler-icons
+    path: "icons/outline/<name>.svg（jsdelivr: npm/@tabler/icons@3）"
+    style: 线性描边
+    fetch: cdn/raw
+
+  mdi:
+    license: Pictogrammers Free License（Apache-2.0 子集）
+    copyright: "Pictogrammers Free License, GPL friendly"
+    repo: https://github.com/Templarian/MaterialDesign
+    path: "raw.githubusercontent.com/Templarian/MaterialDesign/master/svg/<name>.svg"
+    style: Material 填充
+    fetch: raw 直链
+
+  papirus:
+    license: GPL-3.0
+    copyright: "PapirusDevelopmentTeam"
+    repo: https://github.com/PapirusDevelopmentTeam/papirus-icon-theme
+    path: "Papirus/48x48/places/folder-blue.svg（folder.svg 是 symlink 勿用）"
+    style: 扁平 folder（27 色体系）
+    fetch: raw 直链
+    note: 染色成品仅个人使用；分发成品须整包 GPL-3.0 并署名
+
+  mactahoe:
+    license: GPL-3.0
+    copyright: "vinceliuice"
+    repo: https://github.com/vinceliuice/MacTahoe-icon-theme
+    path: "src/places/scalable/folder.svg（主色在渐变 stop-color 里）"
+    style: macOS Tahoe 液态玻璃
+    fetch: shallow-clone 兜底
+    note: 同 papirus，成品仅个人使用
+
+  whitesur:
+    license: GPL-3.0
+    copyright: "vinceliuice"
+    repo: https://github.com/vinceliuice/WhiteSur-icon-theme
+    path: "src/places/scalable/folder.svg"
+    style: macOS Big Sur 拟真
+    fetch: shallow-clone 兜底
+    note: 成品仅个人使用
+
+  colloid:
+    license: GPL-3.0
+    copyright: "vinceliuice"
+    repo: https://github.com/vinceliuice/Colloid-icon-theme
+    path: "src/places/scalable/folder.svg"
+    style: 极简现代
+    fetch: shallow-clone 兜底
+    note: 成品仅个人使用

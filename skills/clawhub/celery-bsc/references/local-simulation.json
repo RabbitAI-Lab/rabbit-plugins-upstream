@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "4.0",
+  "scope": "Conditions for interpreting a separate developer test on chain 31337. No signer code or live action in this reference.",
+  "production": "No mainnet execution, real Binance account session or real VRF validation is established by this package. An optional local experimental Arena fixture can use a separate arenaVrf mock; production games continue to use random.",
+  "requirements": [
+    "schema4 deployment.localSimulation=true",
+    "private/loopback base and RPC; actual chainId31337",
+    "current same deployment graph and actual public ABI",
+    "project protocol/scripts/chain.mjs test signers only, with local gas funds",
+    "use actual event request IDs; queued-block uses a future eligible block and the local keeper, never an arbitrary test seed",
+    "do not reset/redeploy/advance time or grant identities to make a plan appear successful"
+  ],
+  "repositoryOnlyForLocalSigner": "Project test signers belong in a separately authorized developer environment. This ClawHub edition omits the replay script. Do not use those signers for a real account.",
+  "flow": [
+    "inspect current state; do not assume old seed/demo state",
+    "prepare one action; only first actionable step may be replayed after authorization",
+    "verify ordinary action with CLI receipt, then reprepare with the returned reprepareInput",
+    "CLI receipt intentionally does not certify the internal mock fulfill operation; use the dedicated example checks"
+  ],
+  "stateNotGuaranteed": "The shared test site may be changed by other tests. Treat stale quote/nonce/deployment/ownership as a reason to inspect, not to overwrite state.",
+  "examplesAreTemplates": true
+}

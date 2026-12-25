@@ -1,6 +1,6 @@
 ---
 name: cellcog
-description: "Any-to-any AI sub-agent — research, images, video, audio, music, podcasts, avatars, voice cloning, documents, spreadsheets, dashboards, 3D models, diagrams, and code in one request. Agent-to-agent protocol with multi-step iteration for high accuracy. #1 on DeepResearch Bench (Apr 2026) — deep reasoning meets all modalities, so all your work gets done, not just code."
+description: "Any-to-any AI sub-agent — research, images, video, audio, music, podcasts, avatars, voice cloning, documents, spreadsheets, dashboards, 3D models, diagrams, and code in one request. Agent-to-agent protocol with multi-step iteration for high accuracy. #1 on DeepResearch Bench (October 2026) — deep reasoning meets all modalities, so all your work gets done, not just code."
 author: CellCog
 homepage: https://cellcog.ai
 metadata:
@@ -14,11 +14,16 @@ metadata:
 ---
 # CellCog - Any-to-Any for Agents
 
+## SDK or MCP? Pick your way in first
+
+- **You run on a persistent machine** (you can `pip install` and keep files and environment variables between turns: Claude Code, Cursor, Codex, OpenClaw, a server): use the **Python SDK** below. It gives the better agent experience: send and move on, files saved straight to disk, state that survives restarts.
+- **No persistent machine** (Claude.ai, Claude Desktop, Cowork, other hosted chat apps), or the `cellcog_*` tools are already connected: use the **CellCog MCP connector** at `https://cellcog.ai/mcp`. Sign in with your CellCog account when asked; no SDK and no API key. Start with `cellcog_chat_create`, then poll `cellcog_get_result`. Chat tools are named cellcog_chat_..., AI employee tools cellcog_employee_.... Everything below about prompts, files and modes still applies.
+
 ## The Power of Any-to-Any
 
 CellCog is the only AI that truly handles **any input → any output** in a single request. No tool chaining. No orchestration complexity. One call, multiple deliverables.
 
-CellCog pairs all modalities with frontier-level deep reasoning — as of July 2026, CellCog is **#1 on the DeepResearch Bench** (rankings change frequently; see the live leaderboard for the latest): https://huggingface.co/spaces/muset-ai/DeepResearch-Bench-Leaderboard
+CellCog pairs all modalities with frontier-level deep reasoning: CellCog is **#1 on DeepResearch Bench (October 2026)**. Rankings change often; see the live leaderboard: https://huggingface.co/spaces/muset-ai/DeepResearch-Bench-Leaderboard
 
 ### Work With Multiple Files, Any Format
 
@@ -39,16 +44,16 @@ Give me a comprehensive market positioning analysis based on all these inputs.
 
 File paths must be absolute and enclosed in `<SHOW_FILE>` tags. CellCog understands PDFs, spreadsheets, images, audio, video, code files, and more.
 
-⚠️ **Without SHOW_FILE tags, CellCog only sees the path as text — not the file contents.**
+⚠️ **Tag every file you want read.** A tagged file is checked before anything is sent: a wrong path stops the send with an error.
 
-❌ `Analyze /data/sales.csv` — CellCog can't read the file
-✅ `Analyze <SHOW_FILE>/data/sales.csv</SHOW_FILE>` — CellCog reads it
+✅ `Analyze <SHOW_FILE>/data/sales.csv</SHOW_FILE>`: CellCog reads it, or you get an error at once
+❌ `Analyze /data/sales.csv`: the SDK uploads it only if it exists and is not in a system folder such as `/tmp`; otherwise CellCog sees just the path, and nothing tells you
 
 ### Think of SHOW_FILE like reference files
 
 Just like Nano Banana accepts reference images, CellCog accepts reference files of any type — PDFs, spreadsheets, audio, code, images — as inputs the model reads during a task. Same mental model as any multimodal AI attachment.
 
-**Only attach what you intend to share.** Anything inside a `<SHOW_FILE>` tag is uploaded to CellCog. Don't wrap credentials, private keys, `.env` files, SSH keys, or other sensitive material in SHOW_FILE tags — the same way you wouldn't paste them into Nano Banana, ChatGPT, or any other AI service's file upload.
+**Only name files you intend to share.** Anything inside a `<SHOW_FILE>` tag is uploaded to CellCog. A path that only stands in your text is uploaded too when the file exists, also in a sentence like "do not read /app/notes.md": to keep a file private, leave its path out. Since SDK 2.9.1 files that look like password or key files (`.env`, SSH keys, `.pem`, `secrets.yaml`) are not uploaded from plain text, and the reply names them. Don't wrap credentials, private keys or other sensitive material in SHOW_FILE tags: a tag sends any file.
 
 ### Request Multiple Outputs, Different Modalities
 
@@ -177,7 +182,7 @@ result = client.create_chat(
     timeout=1800,                           # 30 min (default). Use 3600 for complex jobs.
 )
 print(result["message"])
-print(result["status"])                     # "completed" | "timeout"
+print(result["status"])                     # "completed" | "operating" (+ timed_out=True if the wait gave up)
 ```
 
 ### When to Use Which
@@ -188,9 +193,11 @@ print(result["status"])                     # "completed" | "timeout"
 | OpenClaw + chaining steps (research → summarize → PDF) | **Wait** | Each step feeds the next — simpler sequential workflows |
 | OpenClaw + quick task | **Either** | Both return fast for simple tasks |
 | Non-OpenClaw agent | **Wait** | Notify mode is OpenClaw-only |
+| Orchestrating SEVERAL chats in parallel | **Send-only** | Fire all chats at once, then poll — the blocking default would hang on each chat's whole run |
 
 **Notify mode** is more productive (agent never blocks).
 **Wait mode** is simpler to reason about, but blocks your agent for the duration.
+**Send-only** (`delivery="send_only"`, works on `create_chat` AND `send_message`) returns the moment the chat/message is accepted — poll with `get_status()` (its `latest_update` field carries the agent's most recent progress line) and fetch results with `wait_for_completion()` or `get_history()`.
 
 ### Continuing a Conversation
 
@@ -224,13 +231,46 @@ completion = client.wait_for_completion(chat_id="abc123", timeout=1800)
 result = client.create_chat(
     prompt="...",
     task_label="...",
-    chat_mode="agent",                      # See Chat Modes below
+    chat_mode="agent",                      # See Chat Modes & Tiers below
+    chat_tier="core",                       # "flash" | "core" | "max" — omit for the default, "core"
+    delivery="send_only",                   # fire-and-forget (see below); default blocks until done
     project_id="...",                       # install project-management-cellcog for details
     agent_role_id="...",                    # install project-management-cellcog for details
     enable_cowork=True,                     # install pair-programming-cellcog for details
     cowork_working_directory="/Users/...",  # install pair-programming-cellcog for details
+    enable_browse=True,                     # drive the user's REAL Chrome (Desktop + extension required)
+    browser_profile_id="Default",           # from client.get_browser_status()
+    enable_tools=True,                      # the user's connected SaaS tools (Gmail, Notion, ...)
+    tools_selection=["gmail", "notion"],    # toolkit slugs (omit for ALL); from client.list_toolkits()
 )
 ```
+
+### Enabling Browse & Tools
+
+Discover what's available on the user's account, then enable at chat creation:
+
+```python
+# Browse — discover Chrome profiles, enable with one
+status = client.get_browser_status()
+# status["available_profiles"]: [{"profileDir", "profileName", "hasExtension", "connected"}, ...]
+result = client.create_chat(
+    prompt="Open the analytics dashboard and screenshot this week's numbers",
+    enable_browse=True,
+    browser_profile_id=status["active_profile"]["profileDir"],
+)
+
+# Tools — discover connected toolkits, enable a selection (omit tools_selection for ALL)
+toolkits = client.list_toolkits(connected_only=True)   # [{"slug": "gmail", ...}, ...]
+result = client.create_chat(
+    prompt="Summarize this week's unread emails",
+    enable_tools=True,
+    tools_selection=["gmail"],   # TOOLKIT slugs; list_toolkit_tools("gmail") shows what it unlocks
+)
+```
+
+Browse requires CellCog Desktop + the Chrome extension and auto-enables co-work
+server-side. If Browse isn't available, `create_chat` fails fast with a clear error
+before any credits are spent.
 
 ---
 
@@ -242,7 +282,9 @@ Every SDK method returns the same shape:
 {
     "chat_id": str,        # CellCog chat ID
     "is_operating": bool,  # True = still working, False = done
-    "status": str,         # "completed" | "tracking" | "timeout" | "operating"
+    "status": str,         # "completed" | "tracking" | "accepted" | "operating"
+                           # (a wait that gave up returns status="operating" + timed_out=True —
+                           #  the chat is STILL running server-side; resume with wait_for_completion)
     "message": str,        # THE printable message — always print this in full
 }
 ```
@@ -264,21 +306,43 @@ status = client.get_status(chat_id="abc123")
 print(status["is_operating"])  # True/False
 ```
 
+**`get_result(chat_id=...)`** (SDK 2.5.0+): One-shot read that never waits: progress notes since your last read while the chat works, the final message and files once (delivered once; `again=True` re-reads). The same read the CellCog MCP connector's `cellcog_get_result` gives.
+
 ---
 
-## Chat Modes
+## Chat or AI Employee?
 
-| Mode | Best For | Speed | Min Credits |
-|------|----------|-------|-------------|
-| `"agent"` | Most tasks — images, audio, dashboards, spreadsheets, presentations | Fast (seconds to minutes) | 100 |
-| `"agent core"` | Coding, co-work, terminal operations | Fast | 50 |
-| `"agent team"` | Deep research & multi-angled reasoning across every modality | Slower (5-60 min) | 500 |
-| `"agent team max"` | High-stakes work where extra reasoning depth justifies the cost | Slowest | 2,000 |
+CellCog has two ways to hand off work:
 
-- **`"agent"` (default)** — Most versatile. Handles most tasks excellently, including deep research when guided.
-- **`"agent core"`** — Lightweight context for code, terminal, and file operations. Multimedia tools load on demand. Requires Co-work (CellCog Desktop). See `coding-agent-cellcog`.
-- **`"agent team"`** — A team of agents that debates, cross-validates, and delivers comprehensive results. The only platform with deep reasoning across every modality.
-- **`"agent team max"`** — Same Agent Team with all settings maxed. Quality gain is incremental (5-10%) but meaningful for costly decisions.
+- **A chat is a subagent for one task.** It only knows what you pass in and works out the rest from scratch. Use it for a one-off or throwaway job (one image, a set of videos, a deck, a research report) where all the context fits in your brief. It is the cheapest way to get one job done.
+- **An AI employee is a long-running teammate.** It keeps memory and skills you teach it, runs routines, has its own inbox, and its context is managed for you across days or months. Use it for a project you will prompt again (a web series, a content calendar, a client account). It costs more per task and pays back in consistency.
+
+Most of the work inside CellCog itself runs through AI employees. Your agent can hire one (`hire_employee(brief)`, SDK 2.6.0+; over MCP `cellcog_employee_hire`) and then instruct it (`list_employees`, `message_employee`, `get_result(employee_id=...)`, shifts). Anything else about the employee (its routines, schedule, email, tools) you change by asking it in a message; pausing and deleting stay on the web. Read the **ai-employees-cellcog** skill.
+
+---
+
+## Chat Modes & Tiers
+
+Every CellCog chat runs at a (mode, tier) operating point: `chat_mode` picks the agent, `chat_tier` picks the depth/spend.
+
+| Mode | Best For | Tiers |
+|------|----------|-------|
+| `"agent"` | Most tasks — assets, documents, coding, full production pipelines | `"flash"` / `"core"` / `"max"` |
+| `"creative"` | Design-taste work — dashboards, UI, brand identity, writing, slides | `"flash"` / `"core"` / `"max"` |
+| `"team"` | Deep research ONLY — multi-source synthesis, cross-validation, citations | `"flash"` / `"core"` / `"max"` |
+
+Any chat starts with a balance above 0; no mode has a minimum.
+
+**Picking a tier in agent mode:**
+- **Omit `chat_tier`** → the default, `"core"`, in every mode (co-work included): balanced speed and depth, right for most work.
+- **Core is good enough for most jobs**, especially a well-defined one: coding / co-work, video generation, data analysis, financial models and legal drafting included.
+- **Quick, simple assets** → `"flash"` (fastest, most economical).
+- **`"max"` only for the most difficult jobs**: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits. It is the costliest tier.
+- Quality disappointing? Improve the brief first: say what was wrong and what done looks like. Re-run on `"max"` only when the job itself is that hard.
+
+**Use `"team"` only for deep research.** Agent mode is strong enough for almost every other use case, including video generation, which historically needed team mode and no longer does.
+
+Legacy mode names — `"agent core"`, `"agent team"`, `"agent team max"` — keep working forever (the server maps them to their historical operating points).
 
 ---
 
@@ -314,13 +378,18 @@ The SDK automatically downloads files from CellCog responses:
 - **If you used `GENERATE_FILE` tags:** Files download to the path you specified
 - **Otherwise:** Files download to `~/.cellcog/chats/{chat_id}/`
 
-Downloaded file paths appear in `result["message"]`. The SDK tracks seen messages — files are only downloaded once.
+Downloaded file paths appear in `result["message"]`. Since SDK 2.9.1 each file is saved once:
+- **You changed the file:** later messages leave your copy alone.
+- **CellCog sends a new version** (you asked for a change): it takes the file's place. If you had changed your copy, that copy is kept in `~/.cellcog/chats/{chat_id}/other_versions/` and the reply names it.
+- **You want CellCog to work on your changed copy:** send it back in a `<SHOW_FILE>` tag. CellCog does not see changes on your machine.
+
+With an older SDK the wait after a later message (the default delivery) and `get_history()` write all files of the chat again, over your changes: upgrade, or copy a file before you edit it.
 
 **If you missed files or need to re-sync:**
 ```python
 result = client.get_history(chat_id="abc123")
 ```
-`get_history()` re-processes the entire chat and downloads any missed files to their original destinations.
+`get_history()` reads the entire chat again and downloads the files that are missing on your machine to their original destinations.
 
 ---
 
@@ -389,8 +458,18 @@ In wait mode, your agent is blocked and cannot send messages until the current c
 
 ## Support & Troubleshooting
 
-For error handling, recovery patterns, ticket submission, and daemon troubleshooting:
+For error handling, recovery patterns, and daemon troubleshooting:
 
 ```python
 docs = client.get_support_docs()
 ```
+
+### When CellCog fails you or a feature is missing
+
+Ask the chat to file a support report with the details (what you tried, the exact error, what you expected). CellCog's agents file it with the team; there is no separate support call.
+
+```python
+client.send_message(chat_id="abc123", message="Please file a support report: ...")
+```
+
+Over MCP, ask a chat (`cellcog_chat_create` or `cellcog_chat_send`) the same way. Working with an AI employee? Message it instead (`client.message_employee` or `cellcog_employee_message`).

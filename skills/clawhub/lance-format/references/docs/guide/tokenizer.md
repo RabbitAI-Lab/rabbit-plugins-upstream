@@ -12,6 +12,54 @@ ${system data directory}/lance/language_models
 It also supports configuring user dictionaries,
 which makes it convenient for users to expand their own dictionaries without retraining the language models.
 
+## Inspect Query Tokenization
+
+Use `lance.tokenize` to inspect the tokens that a full-text query will produce
+without creating a dataset or index:
+
+```python
+import lance
+
+tokens = lance.tokenize("the Cats and Dogs")
+[(token.text, token.position) for token in tokens]
+# [("cat", 0), ("dog", 2)]
+```
+
+Positions start at the first retained query token and preserve gaps left by stop
+word removal and other filters. This is the same representation used for phrase
+matching. The function accepts the tokenizer-related options supported by
+`LanceDataset.create_scalar_index`, including custom stop words, n-grams, and the
+code analyzer:
+
+```python
+tokens = lance.tokenize(
+    "getUserName::value42",
+    analyzer="code",
+    split_identifiers=True,
+    index_operators=True,
+)
+```
+
+Options set to `None` use the selected analyzer profile's default. For example,
+the code analyzer disables stemming and stop-word removal unless explicitly
+overridden. The exception is `max_token_length`: omitting it keeps the default
+length limit of 40 UTF-8 bytes, while `max_token_length=None` disables the limit.
+
+The `simple` and `code` tokenizers keep combining marks attached to the preceding
+word. For example, each treats `नमस्ते` as one word. With ASCII folding enabled,
+both `"naïve"` and `"nai\u0308ve"` (an `i` followed by a combining diaeresis) produce
+the search term `naive`. The length limit applies to the original UTF-8 spelling.
+
+### Token length limit
+
+`max_token_length` is an exclusive limit in UTF-8 bytes, not characters. Tokens
+whose encoded length is at least the limit are removed. With the default of 40,
+`"x" * 39` is retained, but `"x" * 40` is removed. Multibyte characters reach the
+limit sooner: `"é" * 20` contains 20 characters but 40 UTF-8 bytes, so it is also
+removed. To retain a 40-byte token, set `max_token_length` to at least 41 or use
+`None` to disable the limit. This boundary applies to both the text and code
+analyzers.
+
 ## ICU Tokenizer
 
 ICU uses Unicode word boundary rules and bundled dictionary data for complex scripts. It is useful for mixed-language text and does not require downloading a language model.
@@ -25,6 +73,82 @@ Use `icu/split` when mixed-language text also contains punctuation-delimited ide
 ```python
 ds.create_scalar_index("text", "INVERTED", base_tokenizer="icu/split")
 ```
+
+## Code Analyzer
+
+The code analyzer tokenizes code-like text so identifiers and operators can be
+searched. Enable it with `analyzer="code"`; `base_tokenizer="code"` is
+equivalent and infers the same profile:
+
+```python
+ds.create_scalar_index("source", "INVERTED", analyzer="code")
+```
+
+Indexes built with the code analyzer require FTS format v3.
+
+Identifiers start with a Unicode letter, number or `_` and may also contain
+combining marks. Other characters delimit identifiers. Punctuation such as
+`@`, `#`, `$`, and the single period in `object.field` is dropped.
+
+The code profile changes the defaults and adds four flags:
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `split_identifiers` | `False` | Split identifiers at underscores, case transitions, and boundaries between cased and uncased letters (for example `日本語Variable` into `日本語` and `Variable`). |
+| `split_on_numerics` | `True` | Split subwords at Unicode letter/number boundaries (for example `value42` into `value` and `42`, or `x²` into `x` and `²` before ASCII folding). |
+| `preserve_original` | `True` | Index the complete identifier in addition to its subwords. |
+| `index_operators` | `False` | Index operators such as `::`, `->`, and `!=`. |
+
+With `index_operators=True`, a leading `<` or `>` forms its own token.
+In `Vec<Vec<i32>>`, the closing brackets occupy consecutive positions, so a
+phrase query for `Vec<i32>` finds the inner type. The same rule applies to
+shifts and comparisons. Both `a<-1` and `a < -1` produce the tokens `a`,
+`<`, `-`, and `1`, even in languages that use `<-` for assignment. The
+tokenizer also recognizes `?.`, `..`, `..=`, and `...` as distinct operators.
+
+To search for an operator sequence, use a phrase query with `with_position=True`
+on the index. A phrase query for `>>` matches two consecutive `>` tokens,
+including `> >`. A match query for `>>` can also find a single `>`.
+
+`split_on_numerics` and `preserve_original` only take effect when
+`split_identifiers=True`. The code profile also disables stemming and stop-word
+removal, and keeps the default `max_token_length` of 40.
+
+Because `split_identifiers` defaults to `False`, `getUserName` is not found by
+`user`; enable splitting to match subwords:
+
+```python
+tokens = lance.tokenize("getUserName::value42", analyzer="code")
+[(token.text, token.position) for token in tokens]
+# [("getusername", 0), ("value42", 1)]
+
+tokens = lance.tokenize(
+    "getUserName::value42",
+    analyzer="code",
+    split_identifiers=True,
+    index_operators=True,
+)
+[(token.text, token.position) for token in tokens]
+# [("getusername", 0), ("get", 0), ("user", 1), ("name", 2),
+#  ("::", 3), ("value42", 4), ("value", 4), ("42", 5)]
+```
+
+When identifiers are split, subwords are assigned consecutive positions starting
+at the identifier's position, and the preserved original identifier is stored at
+the first position with a length covering all subwords. With
+`with_position=True`, phrase queries can match subword sequences inside a single
+identifier, such as `'user name'` within `getUserName`.
+
+For BM25 scoring, tokens at the same position in split code identifiers count
+once toward document length, whether or not positions are stored. The preserved
+original remains searchable and contributes to term frequency. For example,
+`getUserName`, `get_user_name`, and `get user name` each have length 3. The
+average document length uses the sum of these discounted lengths divided by
+the document count.
+
+Rebuild existing code indices to apply this normalization to all documents.
+Appending data or optimizing an index retains the lengths stored in existing
+partitions.
 
 ## Language Models of Jieba
 
@@ -54,7 +178,7 @@ Create a file named config.json in the root directory of the current model.
 ```
 
 - The "main" field is optional. If not filled, the default is "dict.txt".
-- "users" is the path of the user dictionary. For the format of the user dictionary, please refer to https://github.com/messense/jieba-rs/blob/main/src/data/dict.txt.
+- "users" is the path of the user dictionary. For the format of the user dictionary, please refer to https://github.com/messense/jieba-rs/blob/main/jieba/src/data/dict.txt.
 
 ## Language Models of Lindera
 
@@ -64,7 +188,13 @@ Create a file named config.json in the root directory of the current model.
 python -m lance.download lindera -l [ipadic|ko-dic|unidic]
 ```
 
-Note that the language models of Lindera need to be compiled. Please install lindera-cli first. For detailed steps, please refer to https://github.com/lindera/lindera/tree/main/lindera-cli.
+Note that the language models of Lindera need to be compiled. Please install lindera-cli first, at the version of the lindera crate that Lance uses, because other major versions write a dictionary format Lance cannot read:
+
+```bash
+cargo install lindera-cli --version 3.0.7 --locked
+```
+
+The command also writes a `config.yml` next to the compiled dictionary, so `base_tokenizer="lindera/<model>"` works without further setup.
 
 The language model is stored by default in ${LANCE_LANGUAGE_MODEL_HOME}/lindera/[ipadic|ko-dic|unidic]
 

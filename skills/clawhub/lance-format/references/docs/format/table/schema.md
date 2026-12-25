@@ -45,8 +45,8 @@ Data types are represented as strings in the schema and can be grouped into seve
 
 | Logical Type | Arrow Type | Description |
 |---|---|---|
-| `string` | `Utf8` | Variable-length UTF-8 encoded string |
-| `binary` | `Binary` | Variable-length binary data |
+| `string` | `Utf8`, `Utf8View` | Variable-length UTF-8 encoded string |
+| `binary` | `Binary`, `BinaryView` | Variable-length binary data |
 | `large_string` | `LargeUtf8` | Variable-length UTF-8 string (supports large offsets) |
 | `large_binary` | `LargeBinary` | Variable-length binary data (supports large offsets) |
 
@@ -56,11 +56,41 @@ Decimal types support arbitrary-precision numeric values. The format is: `decima
 
 | Logical Type | Arrow Type | Precision | Example |
 |---|---|---|---|
+| `decimal:32:P:S` | `Decimal32` | Up to 9 digits | `decimal:32:9:2` |
+| `decimal:64:P:S` | `Decimal64` | Up to 18 digits | `decimal:64:18:4` |
 | `decimal:128:P:S` | `Decimal128` | Up to 38 digits | `decimal:128:10:2` (10 total digits, 2 after decimal) |
 | `decimal:256:P:S` | `Decimal256` | Up to 76 digits | `decimal:256:20:5` |
 
-- **Precision (P)**: Total number of digits (1-38 for Decimal128, up to 76 for Decimal256)
-- **Scale (S)**: Number of digits after the decimal point (0 ≤ S ≤ P)
+- **Precision (P)**: Total number of digits (1-9 for Decimal32, 1-18 for Decimal64, 1-38 for Decimal128, up to 76 for Decimal256)
+- **Scale (S)**: Number of digits after the decimal point. For `decimal:32` and `decimal:64`,
+  0 ≤ S ≤ P, so an Arrow `Decimal32` or `Decimal64` with a negative scale has no Lance logical type
+  and writers reject it. For `decimal:128` and `decimal:256`, -128 ≤ S ≤ P; a negative scale is
+  allowed, as in Arrow, and implementations must round-trip it.
+
+#### Decimal32 and Decimal64
+
+`decimal:32` and `decimal:64` require format version 2.3 or later. The rules below apply to any
+field, at any nesting depth, whose logical type is one of them or is a `fixed_size_list`, possibly
+nested, whose element type is one of them:
+
+- A Lance file whose schema contains such a field, including an index file, must use file version
+  2.3 or later.
+- A table whose schema contains such a field must have data storage version
+  (`Manifest.data_format.version`) 2.3 or later and must set `FLAG_DECIMAL32_AND_DECIMAL64` (`2^23`)
+  in both `reader_feature_flags` and `writer_feature_flags`; see
+  [Feature Flags](versioning.md#feature-flags). A writer sets both bits in every commit whose schema
+  contains such a field. Once set, dropping the field, overwriting the table, or restoring an older
+  version does not clear them, and a clone of a version that sets them also sets them.
+
+Readers reject as invalid a `decimal:32` or `decimal:64` type whose precision or scale is out of
+range, a file below version 2.3 whose schema contains such a field, and a manifest whose schema
+contains such a field but has a data storage version below 2.3 or does not set both bits.
+
+Lance releases that predate these logical types cannot parse them. A data storage version of 2.3
+alone does not tell a client whether it can read the table, and older releases do not reject a
+commit on that basis. The feature flag does both: a client that does not implement these types
+refuses to read or write a table that sets it, including an append that would leave the new fields
+null. This guarantee covers only clients that enforce feature flags.
 
 ### Date and Time Types
 
@@ -79,15 +109,15 @@ Decimal types support arbitrary-precision numeric values. The format is: `decima
 
 ### Timestamp Types
 
-Timestamp types represent a point in time and may include timezone information.
-Format: `timestamp:<unit>:<timezone>`
+A timestamp uses `timestamp:<unit>:<timezone>`. The unit is `s` (seconds), `ms` (milliseconds),
+`us` (microseconds), or `ns` (nanoseconds).
 
-- **Unit**: `s` (seconds), `ms` (milliseconds), `us` (microseconds), `ns` (nanoseconds)
-- **Timezone**: IANA timezone string (e.g., `UTC`, `America/New_York`) or `-` for no timezone
+The timezone is the entire suffix after the second colon. It can be a timezone name or a fixed
+offset. Use `-` when the timestamp has no timezone.
 
-Examples:
 - `timestamp:us:UTC` - Microsecond precision timestamp in UTC
 - `timestamp:ms:America/New_York` - Millisecond precision timestamp in America/New_York timezone
+- `timestamp:us:+08:00` - Microsecond precision timestamp with a fixed UTC offset of +08:00
 - `timestamp:ns:-` - Nanosecond precision timestamp with no timezone
 
 ### Complex Types
@@ -100,20 +130,8 @@ A struct is a container for named fields with heterogeneous types.
 |---|---|---|
 | `struct` | `Struct` | Composite type containing multiple named fields |
 
-Struct fields are represented as child fields in the schema.
-
-Example schema with a struct:
-```protobuf
-Field {
-    name: "address"
-    type: "struct"
-    children: [
-        Field { name: "street", type: "string" },
-        Field { name: "city", type: "string" },
-        Field { name: "zip", type: "int32" }
-    ]
-}
-```
+Each child follows the struct in the flat field list and references the struct's `id` through
+`parent_id`. See [Nested Structure](#nested-structure).
 
 #### List Types
 
@@ -178,6 +196,11 @@ Lance supports custom extension types that provide semantic meaning on top of Ar
 
 #### Blob Type
 
+Blob v2 uses the `lance.blob.v2` Arrow extension marker on a struct field.
+Its accepted logical schemas and stored descriptor are defined in the
+[Blob v2 Specification](blob.md). The `blob` logical type below describes the
+earlier binary blob representation.
+
 Represents large binary data stored externally.
 
 | Logical Type | Description |
@@ -199,8 +222,23 @@ They are essential for robust schema evolution, as they allow fields to be renam
 
 ### Field ID Assignment
 
-**Initial assignment (depth-first order):**
-When a table is created, field IDs are assigned to all fields in depth-first order, starting from 0.
+**Initial assignment:**
+When a table is created, a writer either assigns every field an ID in depth-first order, starting
+from 0, or takes the IDs supplied with the input schema, such as the Arrow field metadata
+`lance:field_id`. When the input supplies IDs, a field without one receives an ID greater than the
+largest supplied ID, in depth-first order.
+
+A negative supplied ID counts as no ID. Supplied IDs must be unique across all fields including
+nested fields, and every field ID of the new table must be less than 2^30 (1073741824), which
+leaves room for about a billion fields added later. A writer that takes supplied IDs rejects input
+that breaks these rules instead of renumbering it. It cannot tell where they came from: a schema
+copied from another table carries that table's IDs, so a caller that does not intend them must not
+supply them. The limit covers IDs a caller supplies. A MemWAL generation keeps its base table's IDs,
+which can be larger because an existing table may assign IDs past the limit.
+
+These rules apply only when a table is created. A field added to an existing table receives its ID
+as described under "New field assignment", and an Overwrite assigns IDs as described in
+[Schema Evolution](#schema-evolution).
 
 Nested fields are linked via the `parent_id` field in the protobuf message. For example, if field "c" (id: 2) is a struct containing fields "x", "y", "z", those child fields will have `parent_id: 2`. Top-level fields have `parent_id: -1`.
 
@@ -221,15 +259,65 @@ Assigned IDs with parent relationships:
 Note: A `parent_id` of -1 indicates a top-level field. For nested fields, `parent_id` references the ID of the parent field. Child fields reference their parent via `parent_id` rather than being stored as separate "children" arrays in the protobuf message (though the Rust in-memory representation maintains a children vector for convenience).
 
 **New field assignment (incremental):**
-When fields are added later (e.g., through schema evolution), they receive the next available ID
-incrementally. This preserves the history of field additions.
+
+`Manifest.max_allocated_field_id` selects between two behaviors:
+
+- If the manifest does not set the field, the dataset uses the legacy behavior. A writer may choose
+  the next ID from fields the current version still references. It may therefore reuse the ID of a
+  dropped field.
+- If the manifest sets the field, the dataset uses non-reusable field IDs. A writer assigns each new field
+  an ID greater than `max_allocated_field_id`. It does not reuse an ID dropped or replaced after
+  activation.
+
+For non-reusable field IDs, a caller cannot choose the ID of a field added to an existing table. An
+Arrow schema may carry field-ID metadata, but the writer discards that metadata for new fields and
+assigns the IDs. The IDs do not have to be consecutive, which leaves room for a future reservation
+mechanism.
+
+The first manifest that sets `max_allocated_field_id` initializes it to the largest field ID of 0
+or greater in the manifest schema, base data files, and overlay files. Earlier versions keep the
+legacy behavior. Activation cannot recover an ID that an earlier version dropped or reused.
+
+`max_allocated_field_id` stores the allocator state. `FLAG_NON_REUSABLE_FIELD_IDS` tells writers that they
+must honor that state. A legacy manifest sets neither value. An activated manifest sets both. A manifest
+that sets only one is invalid. The reader flag for non-reusable field IDs must remain unset because the
+feature does not change read behavior.
+
+A dataset changes to non-reusable field IDs through an explicit migration commit or atomically
+when allocating a clustering definition. The latter commit also sets `FLAG_OBJECT_METADATA`.
+Deployments that meet its [writer-compatibility requirement](clustering.md#reader-and-writer-compatibility)
+already satisfy the operator precondition for this implicit activation. Before activation,
+operators must ensure that all clients that can write to the dataset enforce writer feature flags,
+rejecting writes when they do not support a required flag. Clients that ignore these flags must no
+longer write to the dataset: they may discard the high-water mark and allow field IDs to be reused.
+
+A dataset cannot return to the legacy behavior. After activation, a restore must fail if it targets
+a version that does not set `max_allocated_field_id`. Before activation, different fields may have
+used the same ID in different versions. For example, an old version may assign ID 1 to an integer
+field `x`, while the activation version assigns it to a string field `y`. Restoring the old version
+would make ID 1 refer to `x` again. Keeping the current high-water mark prevents future allocation
+from reusing IDs, but does not resolve this existing conflict. Reading old versions remains supported.
 
 ### Field ID Properties
 
-- **Immutable**: Once assigned, a field's ID never changes
-- **Unique**: Each field within a table has a unique ID
-- **Stable**: IDs are preserved across schema evolution operations
-- **Sparse**: Field IDs may not form a contiguous sequence after schema evolution
+- **Preserved**: A field keeps the same ID for as long as the field exists.
+- **Unique**: No two fields in one dataset version have the same ID.
+- **Sparse**: The field IDs in one version do not have to be consecutive.
+
+When `max_allocated_field_id` is set, two more properties apply:
+
+- **Not reassigned**: After activation, a writer must not assign a field's ID to another field,
+  even after the original field is dropped or replaced.
+- **Increasing**: Every new ID is greater than the activation high-water mark and every ID assigned
+  after activation.
+
+A field ID is unique within one branch of one dataset. It is not unique across datasets or across
+branches that changed independently. A reference stored outside the dataset must name the dataset
+and branch as well as the field ID.
+
+Two branches can assign the same field ID after they diverge. Lance does not yet merge branches. A
+future merge operation must fail if the branches assigned the same ID to different fields. It must
+not pick one field, change an ID stored by an existing version, or match the fields by name.
 
 ### Using Field IDs
 
@@ -276,7 +364,9 @@ The schema is serialized using protobuf messages. Key messages include:
 %%% proto.message.lance.file.Field %%%
 ```
 
-The Field message contains:
+When `type` is omitted, it decodes as `PARENT` (0), even for scalar and list fields.
+Use `logical_type` for the data type and `parent_id` for nesting.
+
 - **id**: Unique field identifier (int32)
 - **name**: Field name (string)
 - **type**: Field type enum (PARENT, REPEATED, or LEAF)
@@ -296,16 +386,74 @@ The complete schema is represented as a collection of top-level fields plus meta
 Field IDs enable efficient schema evolution:
 
 - **Add Column**: Assign a new field ID and add to schema
-- **Drop Column**: Remove field from schema; its ID may be reused in some systems
+- **Drop Column**: Remove the field from the schema; when `max_allocated_field_id` is set, later
+  versions must not reuse its ID
 - **Rename Column**: Change field name; ID remains the same
 - **Reorder Columns**: Change field order in schema; IDs remain the same
-- **Type Evolution**: Data type can be changed. This might require rewriting the column in the data, depending on how the type was changed.
+- **Metadata or Nullability Change**: Preserve the field ID
+- **Type Replacement**: A cast creates a replacement field with a new ID and retires the old
+  identity. This keeps one logical type bound to an ID in every version that references it
+- **Overwrite**: When `max_allocated_field_id` is set, replace all fields and assign every field,
+  including nested fields, a new ID above the previous high-water mark. This applies even when
+  names and types are unchanged. References to old field IDs do not identify the replacement fields
 
 The use of field IDs ensures that data files can be correctly interpreted even as the schema changes over time.
 
+### Blob Identity Namespace
+
+The rules above apply to a Blob field in the manifest schema and to its logical children. For
+example, assume `image` has field ID 0, `data` has ID 1, and `uri` has ID 2. Writer input and the
+manifest schema have this logical shape:
+
+```python
+pa.schema([
+    pa.field(
+        "image",
+        pa.struct([
+            pa.field("data", pa.large_binary()),
+            pa.field("uri", pa.string()),
+        ]),
+        metadata={b"ARROW:extension:name": b"lance.blob.v2"},
+    ),
+])
+```
+
+The writer may temporarily add `kind`, `blob_id`, `blob_size`, and `position`. A Lance data file
+stores this descriptor shape:
+
+```python
+pa.schema([
+    pa.field(
+        "image",
+        pa.struct([
+            pa.field("kind", pa.uint8(), nullable=False),
+            pa.field("position", pa.uint64(), nullable=False),
+            pa.field("size", pa.uint64(), nullable=False),
+            pa.field("blob_id", pa.uint32(), nullable=False),
+            pa.field("blob_uri", pa.string(), nullable=False),
+        ]),
+    ),
+])
+```
+
+The entire descriptor is encoded in one physical column. The data file maps it with
+`DataFile.fields = [0]` and `DataFile.column_indices = [k]`, where `k` is that column's index in the
+Lance file. The reader locates column `k` and decodes the descriptor using its Blob page layout;
+the descriptor children do not have separate entries in either mapping. Their IDs may be `-1` or
+file-local, and they do not change `max_allocated_field_id`.
+
+A descriptor scan returns the stored struct. A materialized scan returns this public shape:
+
+```python
+pa.schema([pa.field("image", pa.large_binary())])
+```
+
+Both scans refer to the top-level field ID 0. The synthetic descriptor children do not become
+dataset fields. The `blob_id` value identifies a stored Blob object; it is not a field ID.
+
 ## Example Schemas
 
-The examples below use a simplified representation of the field structure. In the actual protobuf format, `type` refers to the field type enum (PARENT/REPEATED/LEAF) and `logical_type` contains the data type string representation.
+The examples below omit `type` and show each field's data type in `logical_type`.
 
 ### Simple Table
 
@@ -421,10 +569,12 @@ When converting between logical types and Arrow types, Lance uses the following 
 | `Arrow::Float16` | `halffloat` |
 | `Arrow::Float32` | `float` |
 | `Arrow::Float64` | `double` |
-| `Arrow::Utf8` | `string` |
+| `Arrow::Utf8`, `Arrow::Utf8View` | `string` |
 | `Arrow::LargeUtf8` | `large_string` |
-| `Arrow::Binary` | `binary` |
+| `Arrow::Binary`, `Arrow::BinaryView` | `binary` |
 | `Arrow::LargeBinary` | `large_binary` |
+| `Arrow::Decimal32(p, s)` | `decimal:32:p:s` |
+| `Arrow::Decimal64(p, s)` | `decimal:64:p:s` |
 | `Arrow::Decimal128(p, s)` | `decimal:128:p:s` |
 | `Arrow::Decimal256(p, s)` | `decimal:256:p:s` |
 | `Arrow::Date32` | `date32:day` |
