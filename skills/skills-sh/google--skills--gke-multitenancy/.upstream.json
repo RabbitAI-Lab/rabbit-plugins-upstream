@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/gke-multitenancy",
+  "repo": "google/skills",
+  "skillId": "gke-multitenancy",
+  "branch": "main",
+  "pushedAt": "2026-12-24T13:30:15Z",
+  "contentHash": "9ac47607ddd4c518ecac9dc5907837845226b8d1e939dc12e306f5dcef6f5678",
+  "fetchedAt": "2026-12-25T14:52:15.064Z"
+}

@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/cloud-network-insights",
+  "repo": "google/skills",
+  "skillId": "cloud-network-insights",
+  "branch": "main",
+  "pushedAt": "2026-12-24T13:30:15Z",
+  "contentHash": "a4cb827166b8d8ac542f9b3d6aabf9a40dce927c348e9c5ae9ab67454a739630",
+  "fetchedAt": "2026-12-25T14:52:15.879Z"
+}

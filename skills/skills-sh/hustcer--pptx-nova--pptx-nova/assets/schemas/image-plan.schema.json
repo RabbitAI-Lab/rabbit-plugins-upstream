@@ -1,0 +1,661 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "pptx-nova-image-plan/v1",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "pptx-nova-image-plan/v1"
+    },
+    "deckkit": {
+      "enum": ["cartesian", "midnight-pulse", "editorial-photo"]
+    },
+    "paletteSource": {
+      "const": "images"
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lighting": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "landmarks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "relations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "allowedChanges": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maxItems": 12
+          }
+        },
+        "required": ["id", "landmarks", "relations"],
+        "additionalProperties": false
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$"
+          },
+          "priority": {
+            "enum": ["required", "optional"]
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sourcePolicy": {
+            "enum": ["generate", "user", "licensed", "manual"]
+          },
+          "requestRatio": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\d{1,4}:\\d{1,4}$"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "guidance": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "documentary",
+                  "product",
+                  "architecture",
+                  "character",
+                  "science",
+                  "concept"
+                ]
+              },
+              "subjectCount": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              },
+              "depth": {
+                "enum": ["layered", "isolated", "flat"]
+              },
+              "position": {
+                "enum": ["left", "center", "right"]
+              },
+              "widthPercent": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              }
+            },
+            "required": ["kind"],
+            "additionalProperties": false
+          },
+          "translations": {
+            "type": "object"
+          },
+          "variant": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "textPolicy": {
+            "enum": ["none", "incidental", "figure-internal"]
+          },
+          "allowedText": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "background": {
+            "enum": ["transparent", "opaque", "auto"]
+          },
+          "references": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "properties": {
+                "taskId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$"
+                },
+                "role": {
+                  "enum": ["style", "subject", "composition"]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "fallback": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": ["taskId", "role"],
+              "additionalProperties": false
+            }
+          },
+          "placements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "placementId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$"
+                },
+                "slideKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$"
+                },
+                "slideType": {
+                  "enum": [
+                    "cartesianImageStatsSlide",
+                    "pulseCoverSlide",
+                    "photoCoverSlide",
+                    "photoStorySlide",
+                    "photoChapterSlide",
+                    "photoStatSlide",
+                    "photoPairSlide",
+                    "photoGridSlide"
+                  ]
+                },
+                "layoutId": {
+                  "enum": [
+                    "auto",
+                    "image-left",
+                    "image-right",
+                    "photoRail",
+                    "widePhoto",
+                    "hero-full",
+                    "hero-right",
+                    "hero-fade",
+                    "scene-fade",
+                    "cutout-stage",
+                    "inset-left",
+                    "inset-right",
+                    "hero-wide",
+                    "portrait-left",
+                    "feature-left",
+                    "feature-right",
+                    "hero-split",
+                    "editorial-left",
+                    "editorial-right",
+                    "chapter-scene",
+                    "vertical-rail",
+                    "panoramic-band",
+                    "image-stat",
+                    "paired-contrast",
+                    "image-grid"
+                  ]
+                },
+                "slotId": {
+                  "enum": ["image.editorial", "cover.photo", "photo.1", "photo.2", "photo.3"]
+                },
+                "fitPolicy": {
+                  "enum": ["contain", "cover"]
+                },
+                "visualRole": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "composition": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "shot": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "revisionGoal": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "revisionChecks": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "enum": ["viewpoint", "action", "lighting", "detail", "composition"]
+                    },
+                    "allowedChanges": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "maxItems": 12
+                    },
+                    "originalReference": {
+                      "type": "object",
+                      "properties": {
+                        "role": {
+                          "enum": ["subject", "composition"]
+                        },
+                        "format": {
+                          "enum": ["png", "jpeg"]
+                        },
+                        "history": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        }
+                      },
+                      "required": ["role", "format", "history"],
+                      "additionalProperties": false
+                    },
+                    "beforeHash": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "change": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "minItems": 1,
+                      "maxItems": 12
+                    },
+                    "preserve": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "minItems": 1,
+                      "maxItems": 12
+                    },
+                    "localEdit": {
+                      "type": "object",
+                      "properties": {
+                        "width": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 8192
+                        },
+                        "height": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 8192
+                        },
+                        "editable": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "items": {
+                            "type": "array",
+                            "minItems": 4,
+                            "maxItems": 4,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 8192
+                            }
+                          }
+                        },
+                        "protected": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "items": {
+                            "type": "array",
+                            "minItems": 4,
+                            "maxItems": 4,
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 8192
+                            }
+                          }
+                        },
+                        "tolerancePx": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 32
+                        },
+                        "targets": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "required": ["width", "height", "editable", "protected", "tolerancePx"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["beforeHash", "change", "preserve"],
+                  "additionalProperties": false
+                },
+                "viewpoint": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "continuityGroup": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minEffectivePpi": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "maxCropFraction": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "maxEmptyFraction": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "minSubjectRetention": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "distinctFrom": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "echoOf": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "callout": {
+                  "type": "object",
+                  "properties": {
+                    "point": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "items": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "contentHash": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "basis": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": ["point", "label", "contentHash", "basis"],
+                  "additionalProperties": false
+                },
+                "crop": {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "enum": ["focal", "subject-safe"]
+                    },
+                    "zoom": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 8
+                    },
+                    "focalPoint": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "items": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "contentHash": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "protectedRegions": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "minItems": 4,
+                        "maxItems": 4,
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      }
+                    },
+                    "subjectBoxes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "rect": {
+                            "type": "array",
+                            "minItems": 4,
+                            "maxItems": 4,
+                            "items": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          },
+                          "minRetention": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$"
+                          }
+                        },
+                        "required": ["rect"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["mode", "contentHash"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["placementId", "slideKey", "slideType", "slotId"],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          },
+          "subjectIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$"
+            },
+            "minItems": 1
+          },
+          "candidateCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "useSceneText": {
+            "type": "boolean"
+          },
+          "useRevisionText": {
+            "type": "boolean"
+          },
+          "useSubjectText": {
+            "type": "boolean"
+          }
+        },
+        "required": ["id", "priority", "purpose", "sourcePolicy", "requestRatio", "placements"],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "style": {
+      "type": "object",
+      "properties": {
+        "preset": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$"
+        },
+        "lighting": {
+          "type": "string",
+          "minLength": 1
+        },
+        "medium": {
+          "type": "string",
+          "minLength": 1
+        },
+        "palette": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "avoid": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": ["preset"],
+      "additionalProperties": false
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "maxImages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxRequests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxRetriesPerImage": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxConcurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "maxCostUSD": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "slideMap": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "promptLanguage": {
+      "enum": ["auto", "preserve", "zh-CN", "en"]
+    },
+    "preferredLanguage": {
+      "enum": ["zh-CN", "en"]
+    },
+    "preserveTerms": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "subjects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "invariants"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$"
+          },
+          "invariants": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "allowedChanges": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["schemaVersion", "deckkit", "items"],
+  "additionalProperties": false
+}
