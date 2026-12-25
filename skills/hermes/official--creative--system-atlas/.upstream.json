@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NousResearch/hermes-agent/tree/main/optional-skills/creative/system-atlas",
+  "identifier": "official/creative/system-atlas",
+  "repo": "NousResearch/hermes-agent",
+  "path": "optional-skills/creative/system-atlas",
+  "branch": "main",
+  "pushedAt": "2026-12-25T14:49:21Z",
+  "contentHash": "fddaaa6fc575431b209b70fa9e32e75f2db4cba10e0de7707151fe73ed1a397f",
+  "fetchedAt": "2026-12-25T14:52:40.680Z"
+}

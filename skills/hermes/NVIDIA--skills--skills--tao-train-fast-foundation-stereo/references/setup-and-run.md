@@ -47,7 +47,7 @@ Shape consistency: `crop_size` in `dataset.test_dataset.augmentation.crop_size` 
 
 ## Run (Step 5)
 
-Create writable home/cache directories inside the mounted output path before using `--user`. Some TAO containers do not have an `/etc/passwd` entry for the host UID, and PyTorch / matplotlib need writable cache paths when running as that UID.
+Create writable home/cache directories inside the mounted output path before using `--user`. Some TAO containers do not have a passwd entry for the host UID, and PyTorch / matplotlib need writable cache paths when running as that UID.
 
 ```bash
 mkdir -p <output_dir>/home \
@@ -57,7 +57,7 @@ mkdir -p <output_dir>/home \
 ```
 
 ```
-docker run --gpus 'device=0' --shm-size 16G --ipc=host \
+docker run --gpus 'device=0' --shm-size 16G --shm-size=8g \
   --user "$(id -u):$(id -g)" \
   -e USER="$(id -un)" \
   -e LOGNAME="$(id -un)" \
