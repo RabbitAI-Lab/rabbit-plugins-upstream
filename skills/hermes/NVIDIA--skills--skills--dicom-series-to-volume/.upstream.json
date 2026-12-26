@@ -5,7 +5,7 @@
   "repo": "NVIDIA/skills",
   "path": "skills/dicom-series-to-volume",
   "branch": "main",
-  "pushedAt": "2026-07-24T21:26:54Z",
-  "contentHash": "c386e6d3d2bb44a7fc2f15a51f5da86563e8b428ae71c611d04726ba3b50cfba",
-  "fetchedAt": "2026-07-26T17:03:52.261Z"
+  "pushedAt": "2026-12-21T23:10:00Z",
+  "contentHash": "5e691bd2626f41fa14e797aef1ddbdb216198081d569413b471fd16aeaa72082",
+  "fetchedAt": "2026-12-26T14:16:22.607Z"
 }

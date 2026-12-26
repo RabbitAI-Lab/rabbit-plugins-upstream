@@ -13,17 +13,18 @@ from typing import Any
 PREFLIGHT_MANIFEST_ENV = "PHYSICAL_AI_PREFLIGHT_MANIFEST"
 PREFLIGHT_REQUIRED_ENV = "PHYSICAL_AI_REQUIRE_PREFLIGHT"
 DEFAULT_MANIFEST_NAME = "cad-to-simready-preflight.json"
+_ENTRY_PATH_KEYS = ("root", "path", "venv")
 
 
-def skill_hub_home() -> Path:
-    return Path(os.environ.get("PHYSICAL_AI_SKILL_HUB_HOME", "~/.physical-ai-skill-hub")).expanduser()
+def cad_to_simready_home() -> Path:
+    return Path(os.environ.get("OMNIVERSE_CAD_TO_SIMREADY_HOME", "~/.omniverse-cad-to-simready")).expanduser()
 
 
 def default_manifest_path() -> Path:
-    state_root = os.environ.get("PHYSICAL_AI_SKILL_HUB_STATE")
+    state_root = os.environ.get("OMNIVERSE_CAD_TO_SIMREADY_STATE")
     if state_root:
         return Path(state_root).expanduser() / DEFAULT_MANIFEST_NAME
-    return skill_hub_home() / "state" / DEFAULT_MANIFEST_NAME
+    return cad_to_simready_home() / "state" / DEFAULT_MANIFEST_NAME
 
 
 def configured_manifest_path() -> Path:
@@ -57,6 +58,43 @@ def preflight_block_message(target: str, path: Path | None = None) -> str:
     )
 
 
+def _path_is_present(value: Any) -> bool:
+    if not value:
+        return False
+    return Path(str(value)).expanduser().exists()
+
+
+def _executable_is_present(value: Any) -> bool:
+    # Local import: script_utils also uses the preflight guard helpers.
+    from script_utils import find_cli
+
+    if not value:
+        return False
+    text = str(value)
+    if _path_is_present(text):
+        return True
+    has_separator = os.sep in text or (os.altsep is not None and os.altsep in text)
+    return not has_separator and find_cli(text) is not None
+
+
+def _entry_freshness_error(entry: dict[str, Any]) -> str | None:
+    """Return a reason if a recorded `ready`/`present` entry no longer reflects reality.
+
+    A preflight manifest is a point-in-time snapshot. If the checkout, venv,
+    executable it recorded as `ready` has since disappeared, callers must not keep trusting the cached status.
+    Returns None when the entry still checks out.
+    """
+    for key in _ENTRY_PATH_KEYS:
+        value = entry.get(key)
+        if value and not _path_is_present(value):
+            return f"recorded {key} no longer exists: {value}"
+    for key in ("executable", "usd_cli_executable"):
+        executable = entry.get(key)
+        if executable and not _executable_is_present(executable):
+            return f"recorded executable no longer exists: {executable}"
+    return None
+
+
 def runtime_entry(manifest: dict[str, Any] | None, name: str) -> dict[str, Any] | None:
     if not manifest:
         return None
@@ -77,16 +115,6 @@ def upstream_entry(manifest: dict[str, Any] | None, name: str) -> dict[str, Any]
     return entry if isinstance(entry, dict) else None
 
 
-def service_entry(manifest: dict[str, Any] | None, name: str) -> dict[str, Any] | None:
-    if not manifest:
-        return None
-    services = manifest.get("services")
-    if not isinstance(services, dict):
-        return None
-    entry = services.get(name)
-    return entry if isinstance(entry, dict) else None
-
-
 def manifest_env_value(manifest: dict[str, Any] | None, name: str) -> str | None:
     if not manifest:
         return None
@@ -101,7 +129,10 @@ def manifest_path_value(entry: dict[str, Any] | None, key: str) -> Path | None:
     if not entry:
         return None
     value = entry.get(key)
-    return Path(str(value)).expanduser().resolve() if value else None
+    if not value:
+        return None
+    path = Path(str(value)).expanduser().resolve()
+    return path if path.exists() else None
 
 
 def ready_path_from_runtime(manifest: dict[str, Any] | None, runtime_name: str, key: str = "root") -> Path | None:
@@ -123,22 +154,13 @@ def ready_executable_from_runtime(manifest: dict[str, Any] | None, runtime_name:
     if not entry or entry.get("status") != "ready":
         return None
     executable = entry.get("executable")
-    return str(executable) if executable else None
+    if not executable or not _executable_is_present(executable):
+        return None
+    if _path_is_present(executable):
+        return str(executable)
+    from script_utils import find_cli
 
-
-def ready_service_url(manifest: dict[str, Any] | None, service_name: str) -> str | None:
-    entry = service_entry(manifest, service_name)
-    if entry and entry.get("status") == "ready" and entry.get("base_url"):
-        return str(entry["base_url"]).rstrip("/")
-    env_name_by_service = {
-        "material": "CONTENT_AGENTS_MATERIAL_AGENT_BASE_URL",
-        "physics": "CONTENT_AGENTS_PHYSICS_AGENT_BASE_URL",
-        "texture": "CONTENT_AGENTS_TEXTURE_AGENT_BASE_URL",
-        "ovrtx": "RENDER_ENDPOINT",
-    }
-    env_name = env_name_by_service.get(service_name)
-    value = manifest_env_value(manifest, env_name) if env_name else None
-    return value.rstrip("/") if value else None
+    return find_cli(str(executable))
 
 
 def preflight_status_check(target: str, component: str) -> dict[str, Any]:
@@ -150,14 +172,22 @@ def preflight_status_check(target: str, component: str) -> dict[str, Any]:
             "severity": "error",
             "message": preflight_block_message(target, path),
         }
-    entry = runtime_entry(manifest, component) or service_entry(manifest, component) or upstream_entry(manifest, component)
+    entry = runtime_entry(manifest, component) or upstream_entry(manifest, component)
     passed = bool(entry and entry.get("status") in {"ready", "present"})
+    staleness_reason: str | None = None
+    if passed:
+        staleness_reason = _entry_freshness_error(entry)
+        if staleness_reason:
+            passed = False
     detail = f"Preflight manifest: {path}"
     if entry:
         detail = f"{detail}; {component} status: {entry.get('status')}"
+    block_message = preflight_block_message(target, path)
+    if staleness_reason:
+        block_message = f"{block_message}; {component}: {staleness_reason}"
     return {
         "name": f"preflight_{target}_ready",
         "passed": passed,
         "severity": "error",
-        "message": detail if passed else preflight_block_message(target, path),
+        "message": detail if passed else block_message,
     }

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/adaptyv",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/adaptyv",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/adaptyv",
+  "branch": "main",
+  "pushedAt": "2026-12-26T08:10:33Z",
+  "contentHash": "4e4ad42c6b73a951bf7924aacdb802be64ff2be7df2270ad5e981f57e612dcbf",
+  "fetchedAt": "2026-12-26T14:16:14.491Z"
+}
