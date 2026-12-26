@@ -1,17 +1,6 @@
 <!--
-Copyright (c) 2026, NVIDIA CORPORATION.  All rights reserved.
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: CC-BY-4.0 AND Apache-2.0
 -->
 
 # Hardware Audit & Container Selection Reference
@@ -98,7 +87,7 @@ Key columns to read: **Container version**, **Min driver**, **CUDA version**, **
 ### Write the result to phase1_hardware.yaml
 
 ```yaml
-ngc_image: "nvcr.io/nvidia/pytorch:25.03-py3"   # example — use actual lookup result
+ngc_image: "nvcr.io/nvidia/pytorch:25.03-py3"   # unpinned: example — use actual lookup result
 pytorch_version: "2.7.0"                           # from support matrix, not guessed
 ```
 
@@ -108,8 +97,8 @@ If the web search fails (no network, timeout), use the last-known-good image tha
 the driver floor. The only verified-in-production image is:
 
 ```
-driver ≥ 555 → nvcr.io/nvidia/pytorch:24.09-py3  (PyTorch 2.5.0, CUDA 12.6, Python 3.10)
-driver ≥ 535 → nvcr.io/nvidia/pytorch:24.01-py3  (PyTorch 2.3.0, CUDA 12.3, Python 3.10)
+driver ≥ 555 → nvcr.io/nvidia/pytorch:24.09-py3  (PyTorch 2.5.0, CUDA 12.6, Python 3.10)  # unpinned: documented fallback
+driver ≥ 535 → nvcr.io/nvidia/pytorch:24.01-py3  (PyTorch 2.3.0, CUDA 12.3, Python 3.10)  # unpinned: documented fallback
 ```
 
 Log a warning in PROGRESS.md when falling back.
@@ -138,7 +127,7 @@ Use this to advise users on batch sizes and LoRA vs full finetune decisions:
 ## Container Verification Commands
 
 ```bash
-NGC_IMAGE="nvcr.io/nvidia/pytorch:25.01-py3"
+NGC_IMAGE="nvcr.io/nvidia/pytorch:25.01-py3"  # unpinned: example — Phase 2 selects the live tag
 
 # 1. Pull (first time only, ~15-25GB)
 docker pull $NGC_IMAGE
@@ -234,9 +223,8 @@ Optional for faster tokenizer:
 Most `nvcr.io/nvidia/pytorch` images are publicly accessible without authentication.
 If you get a 401 error:
 ```bash
-docker login nvcr.io
-# Username: $oauthtoken
-# Password: <your NGC API key from ngc.nvidia.com>
+set -a; source /path/to/.env; set +a   # omit if already exported
+echo "$NGC_KEY" | docker login nvcr.io -u '$oauthtoken' --password-stdin
 ```
 
 ---
@@ -245,7 +233,7 @@ docker login nvcr.io
 
 After running detection commands, write:
 ```yaml
-ngc_image: nvcr.io/nvidia/pytorch:25.01-py3
+ngc_image: nvcr.io/nvidia/pytorch:25.01-py3  # unpinned: recorded example
 driver_version: "570.86.15"
 driver_major: 570
 cuda_version: "12.7"
