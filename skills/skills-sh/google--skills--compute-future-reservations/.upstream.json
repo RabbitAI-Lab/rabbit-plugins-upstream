@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/compute-future-reservations",
+  "repo": "google/skills",
+  "skillId": "compute-future-reservations",
+  "branch": "main",
+  "pushedAt": "2026-12-24T13:30:15Z",
+  "contentHash": "cabc212c80d38f60800a5c61f17c9701c9088a6fc978f9605bf67b8593acdf1d",
+  "fetchedAt": "2026-12-26T14:16:58.125Z"
+}

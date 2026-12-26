@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/runpod/runpod-plugins-official/runpod-lifecycle-crud",
+  "repo": "runpod/runpod-plugins-official",
+  "skillId": "runpod-lifecycle-crud",
+  "branch": "main",
+  "pushedAt": "2026-12-23T20:32:41Z",
+  "contentHash": "bf77abdcf1e9b635c2ce2f4ccc1e887d4bbc4005b33abd2527bb21125d7962e7",
+  "fetchedAt": "2026-12-26T14:17:42.003Z"
+}

@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "pptx-nova-vision-baseline/v1",
+  "fingerprintVersion": "pptx-nova-vision-fingerprint/v1",
+  "deckkit": "warm-clay",
+  "caseId": "warm-clay.golden-workshop",
+  "kind": "golden",
+  "generatedAt": "2026-12-24T03:15:04.466Z",
+  "review": {
+    "status": "accepted",
+    "source": "--update-baseline",
+    "note": "Current low-severity issues are accepted as the DeckKit visual baseline."
+  },
+  "stylePolicy": {
+    "schemaVersion": "pptx-nova-vision-style-policy/v1",
+    "source": "catalog.qualityProfile",
+    "minFontPt": 10.5,
+    "labelFontPt": 10.5,
+    "sourceFontPt": 10.5,
+    "note": "Contract-driven typography with a 10.5pt floor; actual render review remains required."
+  },
+  "summary": {
+    "low": {
+      "total": 1,
+      "styleAllowed": 0,
+      "reviewed": 1,
+      "byFamily": {
+        "overlap": 1
+      }
+    }
+  },
+  "issues": [
+    {
+      "severity": "low",
+      "family": "overlap",
+      "kind": "geometry-overlap",
+      "slideIndex": 0,
+      "target": "S0_Picture1",
+      "messageKey": "a-shape-overlaps-and-may-hide-text-underneath-over-shape-30",
+      "metrics": {
+        "overlapRatio": 1
+      },
+      "identity": "ff70c713e2d6932d0e44",
+      "fingerprint": "55f7f004cc4d41d721e6",
+      "source": {
+        "shapeName": "S0_Picture1",
+        "shapeId": 2
+      },
+      "disposition": "reviewed-low",
+      "reason": "accepted by benchmark --update-baseline"
+    }
+  ]
+}
