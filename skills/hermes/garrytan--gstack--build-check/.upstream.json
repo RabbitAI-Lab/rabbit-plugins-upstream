@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/garrytan/gstack/tree/main/build-check",
+  "identifier": "garrytan/gstack/build-check",
+  "repo": "garrytan/gstack",
+  "path": "build-check",
+  "branch": "main",
+  "pushedAt": "2026-12-26T14:10:48Z",
+  "contentHash": "b2ec47eb9d0e9ee8971593f95523616db878bf9ca88d7923a9a1bec308176f69",
+  "fetchedAt": "2026-12-26T14:16:21.933Z"
+}

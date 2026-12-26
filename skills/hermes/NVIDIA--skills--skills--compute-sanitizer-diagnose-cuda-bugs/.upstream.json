@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/compute-sanitizer-diagnose-cuda-bugs",
+  "identifier": "NVIDIA/skills/skills/compute-sanitizer-diagnose-cuda-bugs",
+  "repo": "NVIDIA/skills",
+  "path": "skills/compute-sanitizer-diagnose-cuda-bugs",
+  "branch": "main",
+  "pushedAt": "2026-12-21T23:10:00Z",
+  "contentHash": "8c5ef58f558494976cfff2f4f16e21becd34058020623ddddef38df60a0ff179",
+  "fetchedAt": "2026-12-26T14:16:22.552Z"
+}

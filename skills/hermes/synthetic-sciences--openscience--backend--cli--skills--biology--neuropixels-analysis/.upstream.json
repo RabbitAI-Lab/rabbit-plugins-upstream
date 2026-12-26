@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/neuropixels-analysis",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/neuropixels-analysis",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/neuropixels-analysis",
+  "branch": "main",
+  "pushedAt": "2026-12-26T08:10:33Z",
+  "contentHash": "def2ba354b4390dea5a7fe0e1a6825a30b81b7c854dbb54b46dc2fdfe43d2dd2",
+  "fetchedAt": "2026-12-26T14:16:14.568Z"
+}

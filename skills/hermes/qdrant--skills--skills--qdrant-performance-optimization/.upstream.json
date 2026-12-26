@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/qdrant/skills/tree/main/skills/qdrant-performance-optimization",
+  "identifier": "qdrant/skills/skills/qdrant-performance-optimization",
+  "repo": "qdrant/skills",
+  "path": "skills/qdrant-performance-optimization",
+  "branch": "main",
+  "pushedAt": "2026-12-23T20:05:01Z",
+  "contentHash": "49f729d0d4ee1c9e5baa94ada12ddc2eb1ae014059e9820bc28aa8eeab3cde36",
+  "fetchedAt": "2026-12-26T14:16:13.410Z"
+}
