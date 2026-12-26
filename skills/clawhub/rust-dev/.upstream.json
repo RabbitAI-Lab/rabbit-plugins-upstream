@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/rust-dev",
   "slug": "rust-dev",
   "ownerHandle": null,
-  "version": "0.4.1",
-  "updatedAt": 1784746248744,
-  "contentHash": "f96f160781373b7345ed8d5e532f74b08206783696e175ff477e38a173082994",
-  "fetchedAt": "2026-07-26T18:07:46.584Z"
+  "version": "0.10.0",
+  "updatedAt": 1798126899755,
+  "contentHash": "aeb3e7fbfb5930856610928aa22804627f35d441c08aec48b6098d636d63e565",
+  "fetchedAt": "2026-12-26T14:20:30.014Z"
 }

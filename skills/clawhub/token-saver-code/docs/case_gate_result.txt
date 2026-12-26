@@ -1,0 +1,10 @@
+zh_1_源码文件.md | EXIT=0 | 结论: PASS 放行
+en_1_源码文件.md | EXIT=0 | 结论: PASS 放行
+zh_2_配置与规则文件.md | EXIT=0 | 结论: PASS 放行
+en_2_配置与规则文件.md | EXIT=0 | 结论: PASS 放行
+zh_3_工具回包.md | EXIT=0 | 结论: PASS 放行
+en_3_工具回包.md | EXIT=0 | 结论: PASS 放行
+zh_4_脚本命令.md | EXIT=0 | 结论: PASS 放行
+en_4_脚本命令.md | EXIT=0 | 结论: PASS 放行
+zh_5_查询与数据.md | EXIT=0 | 结论: PASS 放行
+en_5_查询与数据.md | EXIT=0 | 结论: PASS 放行

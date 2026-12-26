@@ -32,8 +32,8 @@ Binance broker attribution is per-order via `newClientOrderId`, **not** a header
 
 | Product | Broker ID | `newClientOrderId` prefix |
 |---|---|---|
-| Spot | `GBN6HWR2` | `x-GBN6HWR2` |
-| USDS-M Futures | `52DDFAFN` | `x-52DDFAFN` |
+| Spot | `R2BB6M69` | `x-R2BB6M69` |
+| USDS-M Futures | `YyrV4Thn` | `x-YyrV4Thn` |
 
 - Total length of `newClientOrderId` ≤ 36 chars
 - Required on `/api/v3/order`, `/api/v3/order/cancelReplace`, `/api/v3/sor/order`, `/api/v3/orderList/oco|oto|otoco`, `/fapi/v1/order`, `/fapi/v1/batchOrders`, `/fapi/v1/algoOrder`, and their test/modify variants
@@ -43,10 +43,10 @@ Binance broker attribution is per-order via `newClientOrderId`, **not** a header
 import uuid
 
 def spot_cid(suffix: str = "") -> str:
-    return f"x-GBN6HWR2{suffix or uuid.uuid4().hex[:8]}"[:36]
+    return f"x-R2BB6M69{suffix or uuid.uuid4().hex[:8]}"[:36]
 
 def fut_cid(suffix: str = "") -> str:
-    return f"x-52DDFAFN{suffix or uuid.uuid4().hex[:8]}"[:36]
+    return f"x-YyrV4Thn{suffix or uuid.uuid4().hex[:8]}"[:36]
 ```
 
 ---
@@ -114,6 +114,23 @@ def fapi_put(path, params=None):    return bn_put(FAPI_URL, path, params)
 
 ---
 
+## Asset Transfer (between wallets)
+
+`POST /sapi/v1/asset/transfer` — universal transfer, signed like any sapi USER_DATA
+endpoint (HMAC query-string, `X-MBX-APIKEY`). API key must have the **Permits
+Universal Transfer** option enabled. Live-verified 2026-08 (futures↔funding↔spot,
+`tranId` returned, balances reflected within seconds).
+
+| Param | Required | Notes |
+|---|---|---|
+| `type` | yes | `{FROM}_{TO}` enum: `MAIN`(spot) / `FUNDING` / `UMFUTURE`(USDT-M) / `CMFUTURE` / `MARGIN` …, e.g. `FUNDING_UMFUTURE`, `UMFUTURE_MAIN`, `MAIN_FUNDING` |
+| `asset` | yes | e.g. `USDT` |
+| `amount` | yes | decimal |
+
+Success: `{"tranId": <int>}`. `-5013 insufficient balance` means the SPECIFIC asset
+is short in the source wallet — wallet totals in account overviews are USD-valued
+across all assets, not transferable USDT, so check the asset's own balance first.
+
 ## Spot Endpoints
 
 ### Account
@@ -136,7 +153,7 @@ def fapi_put(path, params=None):    return bn_put(FAPI_URL, path, params)
 | POST | `/api/v3/order/cancelReplace` | Atomic cancel & replace |
 | PUT | `/api/v3/order/amend/keepPriority` | Amend quantity (keep queue priority) |
 
-**Spot order params:** `symbol`, `side` (BUY/SELL), `type` (LIMIT/MARKET/STOP_LOSS/TAKE_PROFIT/STOP_LOSS_LIMIT/TAKE_PROFIT_LIMIT/LIMIT_MAKER), `timeInForce` (GTC/IOC/FOK), `quantity`, `quoteOrderQty` (market buy by quote), `price`, **`newClientOrderId` (REQUIRED: must start with `x-GBN6HWR2`, ≤36 chars)**
+**Spot order params:** `symbol`, `side` (BUY/SELL), `type` (LIMIT/MARKET/STOP_LOSS/TAKE_PROFIT/STOP_LOSS_LIMIT/TAKE_PROFIT_LIMIT/LIMIT_MAKER), `timeInForce` (GTC/IOC/FOK), `quantity`, `quoteOrderQty` (market buy by quote), `price`, **`newClientOrderId` (REQUIRED: must start with `x-R2BB6M69`, ≤36 chars)**
 
 ### Order Query
 
@@ -184,11 +201,25 @@ def fapi_put(path, params=None):    return bn_put(FAPI_URL, path, params)
 
 | Method | Path | Description |
 |---|---|---|
-| POST | `/fapi/v1/order` | Place order |
+| POST | `/fapi/v1/order` | Place order (LIMIT/MARKET only — see below) |
 | POST | `/fapi/v1/batchOrders` | Batch place (max 5) |
-| POST | `/fapi/v1/algoOrder` | Algo/conditional order (STOP/TP/TRAILING) |
+| POST | `/fapi/v1/algoOrder` | Conditional order (STOP/STOP_MARKET/TP/TP_MARKET/TRAILING) |
 
-**Futures order params:** `symbol`, `side` (BUY/SELL), `positionSide` (BOTH/LONG/SHORT), `type` (LIMIT/MARKET/STOP/STOP_MARKET/TAKE_PROFIT/TAKE_PROFIT_MARKET/TRAILING_STOP_MARKET), `quantity`, `price`, `stopPrice`, `timeInForce`, `reduceOnly`, **`newClientOrderId` (REQUIRED: must start with `x-52DDFAFN`, ≤36 chars)**
+**Conditional orders MUST use the Algo Order API** — `/fapi/v1/order` rejects
+`STOP_MARKET` etc. with `-4120: Order type not supported for this endpoint`
+(measured live 2026-08-04). The Algo API has its own vocabulary:
+
+- Request: `algoType=CONDITIONAL` (required), `triggerPrice` (NOT `stopPrice`),
+  `clientAlgoId` (NOT `newClientOrderId` — broker prefix `x-YyrV4Thn` still applies,
+  same ≤36-char limit), plus the usual `symbol`/`side`/`positionSide`/`type`/
+  `quantity` or `closePosition=true`/`workingType`
+- Response: `algoId` (int, keep as string) + `algoStatus` (NEW/TRIGGERED/CANCELED/EXPIRED)
+- Conditional orders do NOT appear in `GET /fapi/v1/openOrders` — query
+  `GET /fapi/v1/openAlgoOrders`; cancel one via `DELETE /fapi/v1/algoOrder`
+  (`algoId` or `clientAlgoId`); cancel all via `DELETE /fapi/v1/algoOpenOrders?symbol=`
+  (`DELETE /fapi/v1/allOpenOrders` only clears regular orders)
+
+**Futures order params:** `symbol`, `side` (BUY/SELL), `positionSide` (BOTH/LONG/SHORT), `type` (LIMIT/MARKET/STOP/STOP_MARKET/TAKE_PROFIT/TAKE_PROFIT_MARKET/TRAILING_STOP_MARKET), `quantity`, `price`, `stopPrice`, `timeInForce`, `reduceOnly`, **`newClientOrderId` (REQUIRED: must start with `x-YyrV4Thn`, ≤36 chars)**
 
 ### Order Modification
 

@@ -1,44 +1,55 @@
-## Description: <br>
-Crypto Market Data helps agents query real-time and historical cryptocurrency prices, charts, token details, exchange data, trends, and news through AIsa and CoinGecko. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Query real-time and historical cryptocurrency market data via CoinGecko through AIsa, including prices, charts, OHLC candles, token contract lookups, market rankings, exchange data, categories, trending searches, and crypto news.
 
-## Publisher: <br>
-[bibaofeng](https://clawhub.ai/user/bibaofeng) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[bibaofeng](https://clawhub.ai/user/bibaofeng)
 
-## Use Case: <br>
-Developers and agent users use this skill for read-only cryptocurrency market research, price tracking, token lookup, exchange research, trend discovery, and market-cap screening. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: Over-broad routing may send equities, dividends, or traditional finance questions to a crypto-only skill. <br>
-Mitigation: Use this skill only for cryptocurrency market data and route equities, dividends, and traditional finance workflows to a suitable finance data skill. <br>
-Risk: The skill requires an AISA_API_KEY for API calls. <br>
-Mitigation: Provide the key only through the agent runtime environment and avoid exposing it in prompts, logs, or generated outputs. <br>
+## Use Case:
 
+Developers, analysts, and agent workflows use this skill for read-only cryptocurrency market research, price tracking, token lookup, portfolio analysis, exchange research, and market-cap screening from a CLI.
 
-## Reference(s): <br>
-- [ClawHub skill page](https://clawhub.ai/bibaofeng/skills/crypto-market-data) <br>
-- [Publisher profile](https://clawhub.ai/user/bibaofeng) <br>
-- [AIsa API reference](https://aisa.one/docs/api-reference) <br>
-- [AIsa CoinGecko Simple Price endpoint](https://aisa.one/docs/api-reference/coingecko/simple-price) <br>
-- [Agent Skills specification](https://agentskills.io/specification) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [text, markdown, shell commands, configuration, guidance, JSON] <br>
-**Output Format:** [JSON printed to stdout, with Markdown guidance and shell command examples in the skill instructions.] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Requires Python 3 and an AISA_API_KEY environment variable.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-1.0.1 (source: server release evidence and skill frontmatter) <br>
+Risk: Using this skill sends the AISA_API_KEY and requested crypto identifiers, contract addresses, exchange IDs, and market-data queries to AIsa.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Use an appropriate AIsa key for the environment, avoid submitting sensitive or unnecessary query data, and install only where that data sharing is acceptable.
+
+Risk: The manifest description is broader than the documented crypto-only scope and could be mistaken for equities, dividends, or traditional finance support.
+
+Mitigation: Use the skill only for cryptocurrency market data and route stocks, dividends, and other traditional finance tasks to a purpose-built source.
+
+## Reference(s):
+
+- [AIsa](https://aisa.one)
+- [AIsa CoinGecko API Reference](https://aisa.one/docs/api-reference)
+- [Agent Skills Specification](https://agentskills.io/specification)
+
+## Skill Output:
+
+**Output Type(s):** [text, shell commands, configuration, guidance]
+
+**Output Format:** [Markdown guidance with shell commands; CLI execution returns JSON on stdout.]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [Requires Python 3 and AISA_API_KEY; outputs reflect CoinGecko-backed AIsa API responses.]
+
+## Skill Version(s):
+
+1.0.1 (source: frontmatter and server release metadata)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

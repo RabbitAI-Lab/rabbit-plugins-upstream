@@ -1739,126 +1739,6 @@
       ],
       "type": "string"
     },
-    "common.CohortsFilter": {
-      "properties": {
-        "aggregation": {
-          "$ref": "#/definitions/common.CohortsFilter.Aggregation"
-        },
-        "name": {
-          "type": "string"
-        },
-        "selectorExpr": {
-          "$ref": "#/definitions/common.SelectorExpr"
-        },
-        "symbol": {
-          "type": "boolean"
-        },
-        "timeRange": {
-          "$ref": "#/definitions/common.TimeRangeLite"
-        }
-      },
-      "type": "object"
-    },
-    "common.CohortsFilter.Aggregation": {
-      "properties": {
-        "aggregateProperties": {
-          "$ref": "#/definitions/common.CohortsFilter.Aggregation.AggregateProperties"
-        },
-        "operator": {
-          "$ref": "#/definitions/common.CohortsFilter.Aggregation.OperatorType"
-        },
-        "total": {
-          "$ref": "#/definitions/common.CohortsFilter.Aggregation.Total"
-        },
-        "value": {
-          "items": {
-            "$ref": "#/definitions/common.Any",
-            "type": "object"
-          },
-          "type": "array"
-        }
-      },
-      "type": "object"
-    },
-    "common.CohortsFilter.Aggregation.AggregateProperties": {
-      "properties": {
-        "propertyName": {
-          "type": "string"
-        },
-        "type": {
-          "$ref": "#/definitions/common.CohortsFilter.Aggregation.AggregateProperties.AggregationType"
-        }
-      },
-      "type": "object"
-    },
-    "common.CohortsFilter.Aggregation.AggregateProperties.AggregationType": {
-      "default": "SUM",
-      "enum": [
-        "SUM",
-        "AVG",
-        "MEDIAN",
-        "MIN",
-        "MAX",
-        "DISTINCT_COUNT",
-        "LAST",
-        "FIRST"
-      ],
-      "type": "string"
-    },
-    "common.CohortsFilter.Aggregation.OperatorType": {
-      "default": "EQ",
-      "enum": [
-        "EQ",
-        "NEQ",
-        "GT",
-        "GTE",
-        "LT",
-        "LTE",
-        "BETWEEN",
-        "NOT_BETWEEN"
-      ],
-      "type": "string"
-    },
-    "common.CohortsFilter.Aggregation.Total": {
-      "type": "object"
-    },
-    "common.CohortsGroup": {
-      "properties": {
-        "filters": {
-          "items": {
-            "$ref": "#/definitions/common.CohortsFilter",
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "joinOperator": {
-          "$ref": "#/definitions/common.JoinOperator"
-        }
-      },
-      "type": "object"
-    },
-    "common.CohortsQuery": {
-      "properties": {
-        "groups": {
-          "items": {
-            "$ref": "#/definitions/common.CohortsGroup",
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "id": {
-          "type": "string"
-        },
-        "joinOperator": {
-          "$ref": "#/definitions/common.JoinOperator",
-          "title": "not support THEN"
-        },
-        "name": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
     "common.CoinID": {
       "properties": {
         "address": {
@@ -2259,6 +2139,9 @@
     },
     "common.Organization": {
       "properties": {
+        "banned": {
+          "type": "boolean"
+        },
         "createdAt": {
           "format": "int64",
           "type": "string"
@@ -2642,116 +2525,6 @@
       "title": "Metrics query",
       "type": "object"
     },
-    "common.RetentionQuery": {
-      "properties": {
-        "criteria": {
-          "$ref": "#/definitions/common.RetentionQuery.Criteria"
-        },
-        "groupBy": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "interval": {
-          "$ref": "#/definitions/common.RetentionQuery.Interval"
-        },
-        "resources": {
-          "items": {
-            "$ref": "#/definitions/common.RetentionQuery.Resource",
-            "type": "object"
-          },
-          "title": "only support 2 resources",
-          "type": "array"
-        },
-        "segmentBy": {
-          "items": {
-            "$ref": "#/definitions/common.SegmentParameter",
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "selectorExpr": {
-          "$ref": "#/definitions/common.SelectorExpr"
-        },
-        "windowSize": {
-          "format": "int32",
-          "type": "integer"
-        }
-      },
-      "type": "object"
-    },
-    "common.RetentionQuery.Criteria": {
-      "default": "OnOrAfter",
-      "enum": [
-        "OnOrAfter",
-        "On"
-      ],
-      "type": "string"
-    },
-    "common.RetentionQuery.Filter": {
-      "properties": {
-        "propertyFilter": {
-          "$ref": "#/definitions/common.SelectorExpr"
-        },
-        "timeFilter": {
-          "$ref": "#/definitions/common.RetentionQuery.Filter.TimeFilter"
-        }
-      },
-      "type": "object"
-    },
-    "common.RetentionQuery.Filter.TimeFilter": {
-      "properties": {
-        "type": {
-          "$ref": "#/definitions/common.RetentionQuery.Filter.TimeFilter.Type"
-        }
-      },
-      "type": "object"
-    },
-    "common.RetentionQuery.Filter.TimeFilter.Type": {
-      "default": "Disable",
-      "enum": [
-        "Disable",
-        "FirstInTimeRange",
-        "FirstInGlobal"
-      ],
-      "type": "string"
-    },
-    "common.RetentionQuery.Interval": {
-      "properties": {
-        "unit": {
-          "$ref": "#/definitions/common.RetentionQuery.Interval.Unit"
-        },
-        "value": {
-          "format": "int32",
-          "type": "integer"
-        }
-      },
-      "type": "object"
-    },
-    "common.RetentionQuery.Interval.Unit": {
-      "default": "Day",
-      "enum": [
-        "Day",
-        "Week",
-        "Month"
-      ],
-      "type": "string"
-    },
-    "common.RetentionQuery.Resource": {
-      "properties": {
-        "eventNames": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "filter": {
-          "$ref": "#/definitions/common.RetentionQuery.Filter"
-        }
-      },
-      "type": "object"
-    },
     "common.RichStruct": {
       "properties": {
         "fields": {
@@ -2827,17 +2600,6 @@
             "type": "object"
           },
           "type": "array"
-        }
-      },
-      "type": "object"
-    },
-    "common.SegmentParameter": {
-      "properties": {
-        "allUsers": {
-          "type": "boolean"
-        },
-        "cohortId": {
-          "type": "string"
         }
       },
       "type": "object"
@@ -2953,12 +2715,6 @@
     },
     "common.SegmentationQuery.Resource": {
       "properties": {
-        "cohortsId": {
-          "type": "string"
-        },
-        "cohortsQuery": {
-          "$ref": "#/definitions/common.CohortsQuery"
-        },
         "multipleNames": {
           "items": {
             "type": "string"
@@ -2976,6 +2732,7 @@
     },
     "common.SegmentationQuery.ResourceType": {
       "default": "EVENTS",
+      "description": " - COHORTS: Cohorts are no longer supported: a query on this resource type is\nrejected. The value stays so that a stored query naming it still decodes\nto it instead of to EVENTS.",
       "enum": [
         "EVENTS",
         "COHORTS"
@@ -3030,6 +2787,7 @@
     },
     "common.Selector.OperatorType": {
       "default": "EQ",
+      "description": "- IN_COHORTS: Cohorts are no longer supported: a selector with this operator is\nrejected. The value stays so that a stored selector naming it still\ndecodes to it instead of to EQ.\n - NOT_IN_COHORTS: No longer supported, see IN_COHORTS.",
       "enum": [
         "EQ",
         "NEQ",
@@ -3050,34 +2808,6 @@
       ],
       "title": "TODO add Date Value and List Value and its data type",
       "type": "string"
-    },
-    "common.SelectorExpr": {
-      "properties": {
-        "logicExpr": {
-          "$ref": "#/definitions/common.SelectorExpr.LogicExpr"
-        },
-        "selector": {
-          "$ref": "#/definitions/common.Selector"
-        }
-      },
-      "title": "TODO migrate segmentationQuery to use this",
-      "type": "object"
-    },
-    "common.SelectorExpr.LogicExpr": {
-      "properties": {
-        "expressions": {
-          "items": {
-            "$ref": "#/definitions/common.SelectorExpr",
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "operator": {
-          "$ref": "#/definitions/common.JoinOperator",
-          "title": "default is AND"
-        }
-      },
-      "type": "object"
     },
     "common.StringList": {
       "properties": {
@@ -3486,6 +3216,7 @@
     },
     "insights_service.DataSource": {
       "default": "METRICS",
+      "description": " - COHORTS: No longer served: a query with this data source is rejected. The value stays\nso that saved panels naming it still decode to it instead of to METRICS.",
       "enum": [
         "METRICS",
         "EVENTS",
@@ -3565,7 +3296,7 @@
       "properties": {
         "dataSource": {
           "$ref": "#/definitions/insights_service.DataSource",
-          "title": "type of the data, can be METRICS, EVENTS, PRICE, FORMULA, COHORTS"
+          "title": "type of the data, can be METRICS, EVENTS, PRICE, FORMULA"
         },
         "eventsQuery": {
           "$ref": "#/definitions/common.SegmentationQuery",
@@ -4089,56 +3820,6 @@
       },
       "type": "object"
     },
-    "price_service.AddAssetByGeckoRequest": {
-      "properties": {
-        "coingeckoId": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "price_service.AddAssetByGeckoResponse": {
-      "properties": {
-        "addresses": {
-          "items": {
-            "$ref": "#/definitions/price_service.AddressID",
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "assetId": {
-          "type": "string"
-        },
-        "currentPrice": {
-          "format": "double",
-          "type": "number"
-        },
-        "message": {
-          "type": "string"
-        },
-        "status": {
-          "$ref": "#/definitions/price_service.AddAssetByGeckoResponse.Status"
-        },
-        "symbol": {
-          "type": "string"
-        },
-        "timestamp": {
-          "format": "date-time",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "price_service.AddAssetByGeckoResponse.Status": {
-      "default": "OK",
-      "enum": [
-        "OK",
-        "ALREADY_EXISTS",
-        "GECKO_NOT_FOUND",
-        "GECKO_RETURN_NON_SUPPORTED_CHAIN"
-      ],
-      "type": "string"
-    },
     "price_service.AddCoinByGeckoRequest": {
       "properties": {
         "coingeckoId": {
@@ -4187,59 +3868,6 @@
         "GECKO_HAS_DUPLICATE_SYMBOL"
       ],
       "type": "string"
-    },
-    "price_service.AddressID": {
-      "properties": {
-        "address": {
-          "type": "string"
-        },
-        "chain": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "price_service.AssetCandidate": {
-      "properties": {
-        "addresses": {
-          "items": {
-            "$ref": "#/definitions/price_service.AddressID",
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "assetClass": {
-          "type": "string"
-        },
-        "assetId": {
-          "type": "string"
-        },
-        "marketCap": {
-          "format": "double",
-          "type": "number"
-        },
-        "name": {
-          "type": "string"
-        },
-        "symbol": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "price_service.AssetRef": {
-      "properties": {
-        "address": {
-          "$ref": "#/definitions/price_service.AddressID"
-        },
-        "assetId": {
-          "type": "string"
-        },
-        "symbol": {
-          "type": "string"
-        }
-      },
-      "type": "object"
     },
     "price_service.BatchGetPricesRequest": {
       "properties": {
@@ -4295,70 +3923,6 @@
         "results": {
           "items": {
             "$ref": "#/definitions/price_service.GetPriceResponse",
-            "type": "object"
-          },
-          "type": "array"
-        }
-      },
-      "type": "object"
-    },
-    "price_service.BatchGetPricesV2Request": {
-      "description": "Cross-product request: each entry in `assets` is priced at each entry in `timestamps`.\nThe response groups the results per asset as a PriceSeries (one point per timestamp).\nIf `timestamps` is empty, the current price is used for every asset.\nUnlike GetPriceSeriesV2 (which returns a continuous range for one asset), this returns\nonly the discrete requested timestamps, across many assets.",
-      "properties": {
-        "assets": {
-          "items": {
-            "$ref": "#/definitions/price_service.AssetRef",
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "source": {
-          "type": "string"
-        },
-        "timestamps": {
-          "items": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "type": "array"
-        }
-      },
-      "type": "object"
-    },
-    "price_service.BatchGetPricesV2Response": {
-      "properties": {
-        "items": {
-          "items": {
-            "$ref": "#/definitions/price_service.BatchGetPricesV2Response.Item",
-            "type": "object"
-          },
-          "type": "array"
-        }
-      },
-      "type": "object"
-    },
-    "price_service.BatchGetPricesV2Response.Item": {
-      "properties": {
-        "asset": {
-          "$ref": "#/definitions/price_service.AssetRef"
-        },
-        "candidates": {
-          "$ref": "#/definitions/price_service.CandidateList"
-        },
-        "error": {
-          "type": "string"
-        },
-        "series": {
-          "$ref": "#/definitions/price_service.PriceSeries"
-        }
-      },
-      "type": "object"
-    },
-    "price_service.CandidateList": {
-      "properties": {
-        "candidates": {
-          "items": {
-            "$ref": "#/definitions/price_service.AssetCandidate",
             "type": "object"
           },
           "type": "array"
@@ -4448,40 +4012,6 @@
       },
       "type": "object"
     },
-    "price_service.GetPriceSeriesV2Response": {
-      "properties": {
-        "candidates": {
-          "$ref": "#/definitions/price_service.CandidateList"
-        },
-        "series": {
-          "$ref": "#/definitions/price_service.PriceSeries"
-        }
-      },
-      "type": "object"
-    },
-    "price_service.GetPriceV2Response": {
-      "properties": {
-        "candidates": {
-          "$ref": "#/definitions/price_service.CandidateList"
-        },
-        "price": {
-          "$ref": "#/definitions/price_service.PricePoint"
-        }
-      },
-      "type": "object"
-    },
-    "price_service.ListAssetsV2Response": {
-      "properties": {
-        "assets": {
-          "items": {
-            "$ref": "#/definitions/price_service.AssetCandidate",
-            "type": "object"
-          },
-          "type": "array"
-        }
-      },
-      "type": "object"
-    },
     "price_service.ListCoinsResponse": {
       "properties": {
         "coinAddressesInChain": {
@@ -4494,55 +4024,6 @@
         "coins": {
           "items": {
             "$ref": "#/definitions/price_service.CoinID",
-            "type": "object"
-          },
-          "type": "array"
-        }
-      },
-      "type": "object"
-    },
-    "price_service.PricePoint": {
-      "properties": {
-        "assetId": {
-          "type": "string"
-        },
-        "price": {
-          "format": "double",
-          "type": "number"
-        },
-        "source": {
-          "type": "string"
-        },
-        "timestamp": {
-          "format": "date-time",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "price_service.PriceSeries": {
-      "properties": {
-        "assetId": {
-          "type": "string"
-        },
-        "points": {
-          "items": {
-            "$ref": "#/definitions/price_service.PricePoint",
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "source": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "price_service.ResolveAssetsResponse": {
-      "properties": {
-        "assets": {
-          "items": {
-            "$ref": "#/definitions/price_service.AssetCandidate",
             "type": "object"
           },
           "type": "array"
@@ -4753,6 +4234,10 @@
           },
           "type": "array"
         },
+        "timeseriesSchemaVersion": {
+          "format": "int32",
+          "type": "integer"
+        },
         "uploadedAt": {
           "format": "date-time",
           "type": "string"
@@ -4835,37 +4320,6 @@
       ],
       "type": "string"
     },
-    "solidity_service.BaseChainConfig": {
-      "properties": {
-        "debugEndpoint": {
-          "type": "string"
-        },
-        "endpoint": {
-          "type": "string"
-        },
-        "oklinkChainShortName": {
-          "title": "Required if source_fetcher_type is OKLINK",
-          "type": "string"
-        },
-        "sourceFetcherApiKeys": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "sourceFetcherEndpoint": {
-          "type": "string"
-        },
-        "sourceFetcherTimeout": {
-          "format": "int64",
-          "type": "string"
-        },
-        "sourceFetcherType": {
-          "$ref": "#/definitions/solidity_service.SourceFetcherType"
-        }
-      },
-      "type": "object"
-    },
     "solidity_service.BlockOverrides": {
       "properties": {
         "baseFee": {
@@ -4896,17 +4350,6 @@
       "properties": {
         "chainId": {
           "type": "string"
-        },
-        "forkId": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "solidity_service.CreateForkResponse": {
-      "properties": {
-        "fork": {
-          "$ref": "#/definitions/solidity_service.Fork"
         }
       },
       "type": "object"
@@ -4968,117 +4411,6 @@
       },
       "type": "object"
     },
-    "solidity_service.ExternalFork": {
-      "properties": {
-        "chainConfig": {
-          "$ref": "#/definitions/solidity_service.BaseChainConfig"
-        },
-        "nodeAdditionalHeaders": {
-          "title": "Additional headers for node requests",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "solidity_service.Fork": {
-      "properties": {
-        "createTime": {
-          "format": "date-time",
-          "type": "string"
-        },
-        "externalFork": {
-          "$ref": "#/definitions/solidity_service.ExternalFork",
-          "title": "presents if type = external_fork"
-        },
-        "extra": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "managedFork": {
-          "$ref": "#/definitions/solidity_service.ManagedFork",
-          "title": "presents if type = managed_fork"
-        },
-        "name": {
-          "type": "string"
-        },
-        "type": {
-          "$ref": "#/definitions/solidity_service.ForkType",
-          "title": "Currently only external fork is supported"
-        },
-        "updateTime": {
-          "format": "date-time",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "solidity_service.ForkService.CreateForkBody": {
-      "properties": {
-        "fork": {
-          "$ref": "#/definitions/solidity_service.Fork"
-        }
-      },
-      "required": [
-        "fork"
-      ],
-      "type": "object"
-    },
-    "solidity_service.ForkService.UpdateForkBody": {
-      "properties": {
-        "fork": {
-          "$ref": "#/definitions/solidity_service.Fork"
-        }
-      },
-      "required": [
-        "fork"
-      ],
-      "type": "object"
-    },
-    "solidity_service.ForkType": {
-      "default": "MANAGED",
-      "enum": [
-        "MANAGED",
-        "EXTERNAL"
-      ],
-      "type": "string"
-    },
-    "solidity_service.GetForkInfoResponse": {
-      "properties": {
-        "currentBlockHash": {
-          "type": "string"
-        },
-        "currentBlockNumber": {
-          "type": "string"
-        },
-        "currentBlockTimestamp": {
-          "format": "uint64",
-          "type": "string"
-        },
-        "environment": {
-          "$ref": "#/definitions/solidity_service.NodeEnvironment"
-        },
-        "forkConfig": {
-          "$ref": "#/definitions/solidity_service.NodeForkConfig"
-        },
-        "hardFork": {
-          "type": "string"
-        },
-        "transactionOrder": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "solidity_service.GetForkResponse": {
-      "properties": {
-        "fork": {
-          "$ref": "#/definitions/solidity_service.Fork"
-        }
-      },
-      "type": "object"
-    },
     "solidity_service.GetSimulationBundleResponse": {
       "properties": {
         "error": {
@@ -5122,77 +4454,6 @@
             "type": "object"
           },
           "type": "array"
-        }
-      },
-      "type": "object"
-    },
-    "solidity_service.ListForksResponse": {
-      "properties": {
-        "forks": {
-          "items": {
-            "$ref": "#/definitions/solidity_service.Fork",
-            "type": "object"
-          },
-          "type": "array"
-        }
-      },
-      "type": "object"
-    },
-    "solidity_service.ManagedFork": {
-      "properties": {
-        "chainId": {
-          "type": "string"
-        },
-        "parentBlockNumber": {
-          "format": "int64",
-          "type": "string"
-        },
-        "parentChainSpec": {
-          "$ref": "#/definitions/solidity_service.ChainIdentifier"
-        },
-        "parentRpcEndpoint": {
-          "type": "string"
-        },
-        "rpcEndpoint": {
-          "type": "string"
-        },
-        "version": {
-          "format": "int64",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "solidity_service.NodeEnvironment": {
-      "properties": {
-        "baseFee": {
-          "type": "string"
-        },
-        "chainId": {
-          "format": "uint64",
-          "type": "string"
-        },
-        "gasLimit": {
-          "type": "string"
-        },
-        "gasPrice": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "solidity_service.NodeForkConfig": {
-      "properties": {
-        "forkBlockNumber": {
-          "format": "uint64",
-          "type": "string"
-        },
-        "forkRetryBackoff": {
-          "format": "uint64",
-          "type": "string"
-        },
-        "forkUrl": {
-          "type": "string"
         }
       },
       "type": "object"
@@ -5428,89 +4689,6 @@
       ],
       "type": "object"
     },
-    "solidity_service.SolidityAPIService.SimulateTransactionBundleOnForkBody": {
-      "example": {
-        "simulations": [
-          {
-            "blockNumber": "17415072",
-            "from": "0x5e8bb488e85ea732e17150862b1acfc213a7c13d",
-            "gas": "0x31ae2",
-            "gasPrice": "0xe59a1adbe",
-            "input": "0x3593564c000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000647dffef0000000000000000000000000000000000000000000000000000000000000002080c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000160000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000003077b58d5d378391980000000000000000000000000000000000000000000000000000000032b2ced3e40e9d100000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000002000000000000000000000000082646b22a3960da69ef7a778c16dd6fb85dd999000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc200000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000032b2ced3e40e9d1",
-            "network_id": "1",
-            "to": "0xef1c6e67703c7bd7107eed8303fbe6ec2554bf6b",
-            "transactionIndex": "97",
-            "value": "0x0"
-          },
-          {
-            "from": "0x99922ca65188cc218a5d316969dc66d8672994f2",
-            "gas": "0x52",
-            "gasPrice": "0xe5909173e",
-            "input": "0x",
-            "maxFeePerGas": "0x147d03",
-            "maxPriorityFeePerGas": "0x3b023380",
-            "to": "0xae96a46b64e08861cf2af8c7d954b722e0725a0c",
-            "value": "0xbe32c0faed7400"
-          }
-        ]
-      },
-      "properties": {
-        "simulations": {
-          "description": "For blockNumber, transactionIndex, networkId, stateOverrides and blockOverrides fields, only the first simulation takes effect.",
-          "items": {
-            "$ref": "#/definitions/solidity_service.Simulation",
-            "type": "object"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "simulations"
-      ],
-      "type": "object"
-    },
-    "solidity_service.SolidityAPIService.SimulateTransactionOnForkBody": {
-      "example": {
-        "simulation": {
-          "blockNumber": "17415072",
-          "blockOverride": {
-            "baseFee": "0x0"
-          },
-          "from": "0x5e8bb488e85ea732e17150862b1acfc213a7c13d",
-          "gas": "0x31ae2",
-          "gasPrice": "0xe59a1adbe",
-          "input": "0x3593564c000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000647dffef0000000000000000000000000000000000000000000000000000000000000002080c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000160000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000003077b58d5d378391980000000000000000000000000000000000000000000000000000000032b2ced3e40e9d100000000000000000000000000000000000000000000000000000000000000a000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000002000000000000000000000000082646b22a3960da69ef7a778c16dd6fb85dd999000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc200000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000032b2ced3e40e9d1",
-          "networkId": "1",
-          "stateOverrides": {
-            "0x0811fd1808e14f0b93f0514313965a5f142c5539": {
-              "balance": "0x1111111111111111"
-            }
-          },
-          "to": "0xef1c6e67703c7bd7107eed8303fbe6ec2554bf6b",
-          "transactionIndex": "97",
-          "value": "0x0"
-        }
-      },
-      "properties": {
-        "simulation": {
-          "$ref": "#/definitions/solidity_service.Simulation"
-        }
-      },
-      "required": [
-        "simulation"
-      ],
-      "type": "object"
-    },
-    "solidity_service.SourceFetcherType": {
-      "default": "ETHERSCAN",
-      "enum": [
-        "ETHERSCAN",
-        "BLOCKSCOUT",
-        "OKLINK",
-        "ETHERSCAN_V2"
-      ],
-      "type": "string"
-    },
     "solidity_service.StateOverride": {
       "properties": {
         "balance": {
@@ -5526,14 +4704,6 @@
             "type": "string"
           },
           "type": "object"
-        }
-      },
-      "type": "object"
-    },
-    "solidity_service.UpdateForkResponse": {
-      "properties": {
-        "fork": {
-          "$ref": "#/definitions/solidity_service.Fork"
         }
       },
       "type": "object"
@@ -5589,9 +4759,6 @@
           },
           "type": "array"
         },
-        "retentionQuery": {
-          "$ref": "#/definitions/common.RetentionQuery"
-        },
         "segmentationQueries": {
           "items": {
             "$ref": "#/definitions/common.SegmentationQuery",
@@ -5616,6 +4783,7 @@
     },
     "web_service.Chart.DataSourceType": {
       "default": "METRICS",
+      "description": " - RETENTION: No longer served: such a panel renders a placeholder. The value stays so\nthat saved panels of this kind still decode to it instead of to METRICS.",
       "enum": [
         "METRICS",
         "NOTES",
@@ -8885,509 +8053,6 @@
         ]
       }
     },
-    "/v1/solidity/{owner}/{slug}/fork": {
-      "get": {
-        "operationId": "ListForks",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "owner",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/solidity_service.ListForksResponse"
-            }
-          }
-        },
-        "summary": "List all forks",
-        "tags": [
-          "Forks"
-        ]
-      },
-      "post": {
-        "operationId": "CreateFork",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "owner",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "body",
-            "name": "body",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/solidity_service.ForkService.CreateForkBody"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/solidity_service.CreateForkResponse"
-            }
-          }
-        },
-        "summary": "Create a fork",
-        "tags": [
-          "Forks"
-        ]
-      }
-    },
-    "/v1/solidity/{owner}/{slug}/fork/{forkId}/bundle/{bundleId}/call_trace": {
-      "get": {
-        "operationId": "GetCallTraceOnForkBundle",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "owner",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "forkId",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "bundleId",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "description": "Fetch the decoded trace, which will give you the function info, decoded parameters of both external and internal call trace.",
-            "in": "query",
-            "name": "withInternalCalls",
-            "required": false,
-            "type": "boolean"
-          },
-          {
-            "description": "Disable optimizations to make internal calls more accurate, but gas costs will differ from the actual execution.",
-            "in": "query",
-            "name": "disableOptimizer",
-            "required": false,
-            "type": "boolean"
-          },
-          {
-            "description": "Only effective when disableOptimizer=true.",
-            "in": "query",
-            "name": "ignoreGasCost",
-            "required": false,
-            "type": "boolean"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/google.api.HttpBody"
-            }
-          }
-        },
-        "summary": "Get trace by bundle simulation",
-        "tags": [
-          "Forks"
-        ]
-      }
-    },
-    "/v1/solidity/{owner}/{slug}/fork/{forkId}/simulation": {
-      "post": {
-        "operationId": "SimulateTransactionOnFork",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "owner",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "forkId",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "body",
-            "name": "body",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/solidity_service.SolidityAPIService.SimulateTransactionOnForkBody"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/solidity_service.SimulateTransactionResponse"
-            }
-          }
-        },
-        "summary": "Run Simulation",
-        "tags": [
-          "Forks"
-        ]
-      }
-    },
-    "/v1/solidity/{owner}/{slug}/fork/{forkId}/simulation/{simulationId}/call_trace": {
-      "get": {
-        "operationId": "GetCallTraceOnForkSimulation",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "owner",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "forkId",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "simulationId",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "description": "Fetch the decoded trace, which will give you the function info, decoded parameters of both external and internal call trace.",
-            "in": "query",
-            "name": "withInternalCalls",
-            "required": false,
-            "type": "boolean"
-          },
-          {
-            "description": "Disable optimizations to make internal calls more accurate, but gas costs will differ from the actual execution.",
-            "in": "query",
-            "name": "disableOptimizer",
-            "required": false,
-            "type": "boolean"
-          },
-          {
-            "description": "Only effective when disableOptimizer=true.",
-            "in": "query",
-            "name": "ignoreGasCost",
-            "required": false,
-            "type": "boolean"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/google.api.HttpBody"
-            }
-          }
-        },
-        "summary": "Get trace by simulation",
-        "tags": [
-          "Forks"
-        ]
-      }
-    },
-    "/v1/solidity/{owner}/{slug}/fork/{forkId}/simulation_bundle": {
-      "post": {
-        "operationId": "SimulateTransactionBundleOnFork",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "owner",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "forkId",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "body",
-            "name": "body",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/solidity_service.SolidityAPIService.SimulateTransactionBundleOnForkBody"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/solidity_service.SimulateTransactionBundleResponse"
-            }
-          }
-        },
-        "summary": "Run bundle simulation",
-        "tags": [
-          "Forks"
-        ]
-      }
-    },
-    "/v1/solidity/{owner}/{slug}/fork/{forkId}/transaction/{txHash}/call_trace": {
-      "get": {
-        "operationId": "GetCallTraceOnForkTransaction",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "owner",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "forkId",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "txHash",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "description": "Fetch the decoded trace, which will give you the function info, decoded parameters of both external and internal call trace.",
-            "in": "query",
-            "name": "withInternalCalls",
-            "required": false,
-            "type": "boolean"
-          },
-          {
-            "description": "Disable optimizations to make internal calls more accurate, but gas costs will differ from the actual execution.",
-            "in": "query",
-            "name": "disableOptimizer",
-            "required": false,
-            "type": "boolean"
-          },
-          {
-            "description": "Only effective when disableOptimizer=true.",
-            "in": "query",
-            "name": "ignoreGasCost",
-            "required": false,
-            "type": "boolean"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/google.api.HttpBody"
-            }
-          }
-        },
-        "summary": "Get trace by transaction",
-        "tags": [
-          "Forks"
-        ]
-      }
-    },
-    "/v1/solidity/{owner}/{slug}/fork/{id}": {
-      "delete": {
-        "operationId": "DeleteFork",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "owner",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "properties": {},
-              "type": "object"
-            }
-          }
-        },
-        "summary": "Delete fork by id",
-        "tags": [
-          "Forks"
-        ]
-      },
-      "get": {
-        "operationId": "GetFork",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "owner",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/solidity_service.GetForkResponse"
-            }
-          }
-        },
-        "summary": "Get fork by id",
-        "tags": [
-          "Forks"
-        ]
-      },
-      "put": {
-        "operationId": "UpdateFork",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "owner",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "body",
-            "name": "body",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/solidity_service.ForkService.UpdateForkBody"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/solidity_service.UpdateForkResponse"
-            }
-          }
-        },
-        "summary": "Update fork by id",
-        "tags": [
-          "Forks"
-        ]
-      }
-    },
-    "/v1/solidity/{owner}/{slug}/fork/{id}/info": {
-      "get": {
-        "operationId": "GetForkInfo",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "owner",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "type": "string"
-          },
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/solidity_service.GetForkInfoResponse"
-            }
-          }
-        },
-        "summary": "Get fork info by id",
-        "tags": [
-          "Forks"
-        ]
-      }
-    },
     "/v1/solidity/{owner}/{slug}/search_transactions": {
       "get": {
         "operationId": "SearchTransactions",
@@ -10136,278 +8801,6 @@
         "tags": [
           "Web"
         ]
-      }
-    },
-    "/api/v2/prices": {
-      "get": {
-        "operationId": "GetPriceV2",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "asset.assetId",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "in": "query",
-            "name": "asset.address.chain",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "in": "query",
-            "name": "asset.address.address",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "in": "query",
-            "name": "asset.symbol",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "format": "date-time",
-            "in": "query",
-            "name": "timestamp",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "in": "query",
-            "name": "source",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "description": "Optional filter to narrow symbol resolution to a single asset class.",
-            "in": "query",
-            "name": "assetClass",
-            "required": false,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/price_service.GetPriceV2Response"
-            }
-          }
-        },
-        "summary": "Returns the price of a single asset at a given timestamp, or candidates when the asset ref is ambiguous."
-      }
-    },
-    "/api/v2/prices/assets": {
-      "get": {
-        "operationId": "ListAssetsV2",
-        "parameters": [
-          {
-            "format": "int32",
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "type": "integer"
-          },
-          {
-            "format": "int32",
-            "in": "query",
-            "name": "offset",
-            "required": false,
-            "type": "integer"
-          },
-          {
-            "in": "query",
-            "name": "searchQuery",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "in": "query",
-            "name": "chain",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "description": "Optional filter to narrow symbol resolution to a single asset class.",
-            "in": "query",
-            "name": "assetClass",
-            "required": false,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/price_service.ListAssetsV2Response"
-            }
-          }
-        },
-        "summary": "Lists known assets with pagination and optional search/chain/class filters."
-      }
-    },
-    "/api/v2/prices/assets/add_by_gecko": {
-      "post": {
-        "operationId": "AddAssetByGecko",
-        "parameters": [
-          {
-            "in": "body",
-            "name": "body",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/price_service.AddAssetByGeckoRequest"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/price_service.AddAssetByGeckoResponse"
-            }
-          }
-        },
-        "summary": "Adds a new asset by its CoinGecko id."
-      }
-    },
-    "/api/v2/prices/assets/resolve": {
-      "get": {
-        "operationId": "ResolveAssets",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "asset.assetId",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "in": "query",
-            "name": "asset.address.chain",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "in": "query",
-            "name": "asset.address.address",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "in": "query",
-            "name": "asset.symbol",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "description": "Optional filter to narrow symbol resolution to a single asset class.",
-            "in": "query",
-            "name": "assetClass",
-            "required": false,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/price_service.ResolveAssetsResponse"
-            }
-          }
-        },
-        "summary": "Resolves an asset ref (symbol/address/id) to the matching asset candidates."
-      }
-    },
-    "/api/v2/prices/batch": {
-      "post": {
-        "operationId": "BatchGetPricesV2",
-        "parameters": [
-          {
-            "description": "Cross-product request: each entry in `assets` is priced at each entry in `timestamps`.\nThe response groups the results per asset as a PriceSeries (one point per timestamp).\nIf `timestamps` is empty, the current price is used for every asset.\nUnlike GetPriceSeriesV2 (which returns a continuous range for one asset), this returns\nonly the discrete requested timestamps, across many assets.",
-            "in": "body",
-            "name": "body",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/price_service.BatchGetPricesV2Request"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/price_service.BatchGetPricesV2Response"
-            }
-          }
-        },
-        "summary": "Prices multiple assets at multiple timestamps in one call, grouping results per asset."
-      }
-    },
-    "/api/v2/prices/series": {
-      "get": {
-        "operationId": "GetPriceSeriesV2",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "asset.assetId",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "in": "query",
-            "name": "asset.address.chain",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "in": "query",
-            "name": "asset.address.address",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "in": "query",
-            "name": "asset.symbol",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "format": "date-time",
-            "in": "query",
-            "name": "start",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "format": "date-time",
-            "in": "query",
-            "name": "end",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "in": "query",
-            "name": "source",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "description": "Optional filter to narrow symbol resolution to a single asset class.",
-            "in": "query",
-            "name": "assetClass",
-            "required": false,
-            "type": "string"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/price_service.GetPriceSeriesV2Response"
-            }
-          }
-        },
-        "summary": "Returns a continuous price series for a single asset over a [start, end] time range."
       }
     }
   },

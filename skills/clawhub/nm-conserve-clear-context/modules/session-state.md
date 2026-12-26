@@ -2,7 +2,7 @@
 name: session-state
 description: |
   Session state persistence format and management for context handoffs.
-  Defines the checkpoint structure that enables seamless continuation.
+  Defines the checkpoint structure that enables smooth continuation.
 category: conservation
 ---
 
@@ -26,7 +26,7 @@ export CONSERVE_SESSION_STATE_PATH="/tmp/my-session-state.md"
 
 ### Full Template
 
-```markdown
+````markdown
 # Session State Checkpoint
 state_version: 1
 
@@ -175,7 +175,7 @@ references them via TaskUpdate instead of creating duplicates.
   "existing_task_ids": []
 }
 ```
-```
+````
 
 ## Minimal Template
 
@@ -317,7 +317,7 @@ If state file is unclear:
 
 For very long tasks, multiple handoffs may occur:
 
-```markdown
+````markdown
 ## Metadata
 
 ```json
@@ -331,7 +331,7 @@ For very long tasks, multiple handoffs may occur:
   ]
 }
 ```
-```
+````
 
 Each continuation agent increments `handoff_count` and adds to `handoff_history`.
 
@@ -343,7 +343,7 @@ Each continuation agent increments `handoff_count` and adds to `handoff_history`
 
 2. **Include Context**: Don't assume continuation agent knows anything
 
-3. **Document Decisions**: Future agents need to understand WHY, not just WHAT
+3. **Document Decisions**: Future agents need to understand WHY as well as WHAT
 
 4. **Test File Paths**: Ensure all referenced files exist and are readable
 

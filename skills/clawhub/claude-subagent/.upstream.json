@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/claude-subagent",
+  "slug": "claude-subagent",
+  "ownerHandle": null,
+  "version": "0.11.0",
+  "updatedAt": 1798286306937,
+  "contentHash": "a76664e015c682dad8b1a36f26d541c23b0c632af4ec2fe2262628c7363cb0b4",
+  "fetchedAt": "2026-12-26T14:17:35.803Z"
+}

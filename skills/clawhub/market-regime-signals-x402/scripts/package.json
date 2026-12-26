@@ -1,0 +1,19 @@
+{
+  "name": "market-regime-signals-x402-helper",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Pay-per-call helper for Market Regime Signals x402 endpoints (trade preflight, regime bundle) with hard client-side price, asset, and payTo caps.",
+  "scripts": {
+    "probe:preflight": "node mrs-call.mjs probe preflight --chain solana --address So11111111111111111111111111111111111111112 --amount-usd 25",
+    "probe:bundle": "node mrs-call.mjs probe bundle",
+    "self-test": "node mrs-call.mjs self-test"
+  },
+  "dependencies": {
+    "@solana/kit": "8.7.0",
+    "@x402/evm": "2.35.0",
+    "@x402/fetch": "2.35.0",
+    "@x402/svm": "2.35.0",
+    "viem": "2.58.15"
+  }
+}

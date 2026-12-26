@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/comfyui-agent-skill-mie",
   "slug": "comfyui-agent-skill-mie",
   "ownerHandle": null,
-  "version": "1.0.0",
-  "updatedAt": 1778492842520,
-  "contentHash": "8cdd13aecedaf91262e62e170def72e2fd7ee110c9784322b61e1dca42c59552",
-  "fetchedAt": "2026-07-26T19:16:46.097Z"
+  "version": "1.0.6",
+  "updatedAt": 1798268876892,
+  "contentHash": "f8067cdab92ec3f36c7dc459775469fd6f7ab770b1778db5813ab2f1e67b4748",
+  "fetchedAt": "2026-12-26T14:18:18.733Z"
 }
