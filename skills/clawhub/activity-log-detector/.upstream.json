@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/activity-log-detector",
   "slug": "activity-log-detector",
   "ownerHandle": null,
-  "version": "1.0.0",
-  "updatedAt": 1778491718264,
-  "contentHash": "dc478176dd1d8e8d28b1484bd8f33539a7832362dd721097d2cbcb6c15d667c0",
-  "fetchedAt": "2026-07-26T20:16:26.464Z"
+  "version": "1.0.1",
+  "updatedAt": 1798231387649,
+  "contentHash": "dc263b91e3dd04b2bfaaada446d8ede3bcb93bb5b69e8fe88c9e69cba7c2386b",
+  "fetchedAt": "2026-12-26T14:18:47.440Z"
 }

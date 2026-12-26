@@ -1,6 +1,6 @@
 # Update Context Files Workflow
 
-Verify and fix AGENTS.md (and CLAUDE.md symlink) against actual codebase state.
+Verify and fix AGENTS.md (and CLAUDE.md, if present as a symlink or `@AGENTS.md` import) against actual codebase state.
 
 ## Step 1: Extract Verifiable Claims
 
@@ -38,6 +38,8 @@ Scan for patterns not yet in AGENTS.md:
 - New directories or modules not mentioned in structure
 
 ## Step 4: Apply Updates
+
+Preserve marked tool-managed blocks and their delimiters byte for byte during manual edits. If a managed claim is stale, identify the generator that owns the block. When writes are authorized and dry-run mode is off, correct the generator's input and regenerate the block with that tool. Otherwise report the stale claim and its owner, or flag unknown ownership.
 
 **If `--dry-run`:** show planned changes as diff without writing.
 

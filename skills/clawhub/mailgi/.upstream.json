@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/mailgi",
   "slug": "mailgi",
   "ownerHandle": null,
-  "version": "1.0.2",
-  "updatedAt": 1778492647488,
-  "contentHash": "7a9357b19b15cc08957964e4a0c7bafec6136ae804c58a96416219747b62545f",
-  "fetchedAt": "2026-07-26T19:25:01.552Z"
+  "version": "1.13.0",
+  "updatedAt": 1798280551647,
+  "contentHash": "9470412c647f48bac2e12a984f58fa3c18530515d33c0fc978abe0e90d9b2c31",
+  "fetchedAt": "2026-12-26T14:17:45.978Z"
 }

@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/nm-leyline-service-registry",
   "slug": "nm-leyline-service-registry",
   "ownerHandle": null,
-  "version": "1.9.16",
-  "updatedAt": 1784058796681,
-  "contentHash": "2bd00606a2ad83f541f1535d2f2534187e1289fc1af6b017fcceade2435c5314",
-  "fetchedAt": "2026-07-26T18:14:20.365Z"
+  "version": "1.11.0",
+  "updatedAt": 1797989262593,
+  "contentHash": "832ff9a68b1f743c66aea4e48521abd5003f34a8b64dd1e82273f9b8bafa01c9",
+  "fetchedAt": "2026-12-26T14:23:44.733Z"
 }

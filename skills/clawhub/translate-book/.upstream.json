@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/translate-book",
   "slug": "translate-book",
   "ownerHandle": null,
-  "version": "1.0.0",
-  "updatedAt": 1778491928981,
-  "contentHash": "ac2ee4f03e65601d957e1746e4b62b873e391b359155664f3ac83e8cb147714f",
-  "fetchedAt": "2026-07-26T20:05:29.793Z"
+  "version": "2.6.0",
+  "updatedAt": 1798268303255,
+  "contentHash": "87cb362130ba1d1e2f3b10cbb1bdc1fb8531e561bd8c08a66fa8c5b07c315eaf",
+  "fetchedAt": "2026-12-26T14:18:10.828Z"
 }

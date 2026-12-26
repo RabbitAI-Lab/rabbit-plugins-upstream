@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/mongodb-connector",
   "slug": "mongodb-connector",
   "ownerHandle": null,
-  "version": "1.0.0",
-  "updatedAt": 1781040344712,
-  "contentHash": "61a00edf7989d6205399747f9dad1cc3386d8677395c3d0547924ceb3e56b0a5",
-  "fetchedAt": "2026-07-26T18:30:15.454Z"
+  "version": "1.0.1",
+  "updatedAt": 1798250915847,
+  "contentHash": "1cc9cc2584347df3cb24756ed5e8168903b445d9e47ecfc3d464210c20f3d2ef",
+  "fetchedAt": "2026-12-26T14:18:32.165Z"
 }

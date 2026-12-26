@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/document-diff",
   "slug": "document-diff",
   "ownerHandle": null,
-  "version": "0.1.2",
-  "updatedAt": 1778492415940,
-  "contentHash": "d450d603274090cb197dc66e714f82cffad45668e406fc91474e479fe9e5eb64",
-  "fetchedAt": "2026-07-26T19:35:51.300Z"
+  "version": "0.3.0",
+  "updatedAt": 1797922409134,
+  "contentHash": "bdf300962f23a7894026fd210d600ec18d7f5d76ded6239f13e1350bf9d0341b",
+  "fetchedAt": "2026-12-26T14:24:38.057Z"
 }

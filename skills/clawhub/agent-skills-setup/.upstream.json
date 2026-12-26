@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/agent-skills-setup",
   "slug": "agent-skills-setup",
   "ownerHandle": null,
-  "version": "0.5.7",
-  "updatedAt": 1784878656777,
-  "contentHash": "72fd1c67bccbc57efba8ba5600c3ad0d2dd3d40959a2077e3787fcc00fd3d289",
-  "fetchedAt": "2026-07-26T18:05:30.497Z"
+  "version": "0.19.0",
+  "updatedAt": 1798288692489,
+  "contentHash": "59af3152ce163304283aab51931e9c1bf8ae8e82bd4b77ac0bdf5c9256a6ae44",
+  "fetchedAt": "2026-12-26T14:17:38.631Z"
 }

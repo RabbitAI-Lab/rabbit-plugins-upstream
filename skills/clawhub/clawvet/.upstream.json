@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/clawvet",
   "slug": "clawvet",
   "ownerHandle": null,
-  "version": "0.8.1",
-  "updatedAt": 1784969755903,
-  "contentHash": "b50dff2704bfd06513780fd6ad9d255f3c869e76d13cbe90a2e0c8432d5d24cf",
-  "fetchedAt": "2026-07-26T18:04:09.584Z"
+  "version": "0.31.0",
+  "updatedAt": 1798145329573,
+  "contentHash": "ffe54afc62c56506f96a78b68127131518b84f2d80a2ca2dc0371aafc28eb866",
+  "fetchedAt": "2026-12-26T14:20:11.524Z"
 }
