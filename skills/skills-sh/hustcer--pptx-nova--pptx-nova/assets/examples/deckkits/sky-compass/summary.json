@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "pptx-nova-example-summary/v1",
+  "deckkit": "sky-compass",
+  "caseId": "sky-compass.golden-operations",
+  "kind": "golden",
+  "title": "Community support Operations review",
+  "source": {
+    "content": "pptx-nova/assets/deckkits/sky-compass/examples/content.json",
+    "build": "pptx-nova/assets/deckkits/sky-compass/examples/build.mjs",
+    "expected": "pptx-nova/benchmarks/visual/cases/sky-compass/golden-operations/expected.json",
+    "benchmarkIndex": "pptx-nova/benchmarks/visual/index.json"
+  },
+  "validation": {
+    "valid": true,
+    "errors": 0,
+    "warnings": 0,
+    "fitDiagnostics": 0,
+    "blockingFitDiagnostics": 0
+  },
+  "patch": {
+    "schemaVersion": "pptx-patch/v1",
+    "ops": 1352
+  },
+  "dryRun": {
+    "status": "success",
+    "warnings": 0,
+    "changedParts": 38,
+    "opResults": 1352,
+    "visualRisks": {
+      "high": 0,
+      "medium": 0,
+      "low": 2,
+      "total": 2
+    }
+  },
+  "apply": {
+    "status": "success",
+    "warnings": 0,
+    "changedParts": 38,
+    "opResults": 1352,
+    "visualRisks": {
+      "high": 0,
+      "medium": 0,
+      "low": 2,
+      "total": 2
+    }
+  },
+  "vision": {
+    "status": "success",
+    "slideCount": 12,
+    "issueCount": 0,
+    "autoFixable": 0,
+    "bySeverity": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "lowBuckets": {
+      "total": 0,
+      "styleAllowed": 0,
+      "baselineKnown": 0,
+      "new": 0,
+      "changed": 0,
+      "resolved": 0,
+      "reviewable": 0,
+      "baselineUnavailable": false,
+      "baselineUpdated": false
+    },
+    "lowByFamily": {},
+    "newLowByFamily": {},
+    "changedLowByFamily": {},
+    "baseline": {
+      "schemaVersion": "pptx-nova-vision-baseline/v1",
+      "fingerprintVersion": "pptx-nova-vision-fingerprint/v1",
+      "path": "pptx-nova/benchmarks/visual/baselines/sky-compass.golden-operations.vision-baseline.json",
+      "available": true,
+      "issueCount": 0
+    },
+    "stylePolicy": {
+      "schemaVersion": "pptx-nova-vision-style-policy/v1",
+      "source": "catalog.qualityProfile",
+      "minFontPt": 10.5,
+      "labelFontPt": 10.5,
+      "sourceFontPt": 10.5,
+      "note": "Contract-driven typography with a 10.5pt floor; actual render review remains required."
+    },
+    "newLowSamples": [],
+    "changedLowSamples": [],
+    "resolvedLowSamples": []
+  },
+  "contactSheet": {
+    "format": "webp",
+    "quality": 85,
+    "encoder": {
+      "tool": "cwebp",
+      "command": "cwebp -quiet -q 85 -m 6 <png> -o <webp>"
+    },
+    "sourcePng": {
+      "bytes": 290968,
+      "sha256": "1620d02319fadb3712089a4216a1bacc4b4acb85cc237df0d0c4249071b30595"
+    },
+    "webp": {
+      "bytes": 195148,
+      "sha256": "6fa421f5f369cc9d163a14411498bf9d1f7df3b860ec4e5fe3e3d62edac9ecdc"
+    }
+  }
+}

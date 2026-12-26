@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "pptx-nova-example-summary/v1",
+  "deckkit": "cartesian",
+  "caseId": "cartesian.golden-html",
+  "kind": "golden",
+  "title": "Cartesian",
+  "source": {
+    "content": "pptx-nova/assets/deckkits/cartesian/examples/placeholder-content.json",
+    "build": "pptx-nova/assets/deckkits/cartesian/examples/build.mjs",
+    "expected": "pptx-nova/benchmarks/visual/cases/cartesian/golden-html/expected.json",
+    "benchmarkIndex": "pptx-nova/benchmarks/visual/index.json"
+  },
+  "validation": {
+    "valid": true,
+    "errors": 0,
+    "warnings": 0,
+    "fitDiagnostics": 0,
+    "blockingFitDiagnostics": 0
+  },
+  "patch": {
+    "schemaVersion": "pptx-patch/v1",
+    "ops": 484
+  },
+  "dryRun": {
+    "status": "success",
+    "warnings": 0,
+    "changedParts": 37,
+    "opResults": 484,
+    "visualRisks": {
+      "high": 0,
+      "medium": 0,
+      "low": 2,
+      "total": 2
+    }
+  },
+  "apply": {
+    "status": "success",
+    "warnings": 0,
+    "changedParts": 37,
+    "opResults": 484,
+    "visualRisks": {
+      "high": 0,
+      "medium": 0,
+      "low": 2,
+      "total": 2
+    }
+  },
+  "vision": {
+    "status": "success",
+    "slideCount": 10,
+    "issueCount": 0,
+    "autoFixable": 0,
+    "bySeverity": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "lowBuckets": {
+      "total": 0,
+      "styleAllowed": 0,
+      "baselineKnown": 0,
+      "new": 0,
+      "changed": 0,
+      "resolved": 1,
+      "reviewable": 0,
+      "baselineUnavailable": false,
+      "baselineUpdated": false
+    },
+    "lowByFamily": {},
+    "newLowByFamily": {},
+    "changedLowByFamily": {},
+    "baseline": {
+      "schemaVersion": "pptx-nova-vision-baseline/v1",
+      "fingerprintVersion": "pptx-nova-vision-fingerprint/v1",
+      "path": "pptx-nova/benchmarks/visual/baselines/cartesian.golden-html.vision-baseline.json",
+      "available": true,
+      "issueCount": 1
+    },
+    "stylePolicy": {
+      "schemaVersion": "pptx-nova-vision-style-policy/v1",
+      "source": "catalog.qualityProfile",
+      "minFontPt": 10,
+      "labelFontPt": 10,
+      "sourceFontPt": 10,
+      "note": "Contract-driven typography with a 10pt floor; actual render review remains required."
+    },
+    "newLowSamples": [],
+    "changedLowSamples": [],
+    "resolvedLowSamples": [
+      {
+        "severity": "low",
+        "family": "overlap",
+        "kind": "geometry-overlap",
+        "slideIndex": 4,
+        "target": "S4_Picture1",
+        "fingerprint": "33b81f4ede387253cf31"
+      }
+    ]
+  },
+  "contactSheet": {
+    "format": "webp",
+    "quality": 85,
+    "encoder": {
+      "tool": "cwebp",
+      "command": "cwebp -quiet -q 85 -m 6 <png> -o <webp>"
+    },
+    "sourcePng": {
+      "bytes": 195832,
+      "sha256": "3c477de2c6ee6a333b151f29e379950d8694e90ca98ef997970219ca121839d9"
+    },
+    "webp": {
+      "bytes": 76528,
+      "sha256": "8f9778367c8f77dabcc740adc00c5e20ed8512557af8e6bd176f5e0cacf910b3"
+    }
+  }
+}

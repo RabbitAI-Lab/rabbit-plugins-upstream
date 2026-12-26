@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/coderabbitai/skills/coderabbit-autofix",
+  "repo": "coderabbitai/skills",
+  "skillId": "coderabbit-autofix",
+  "branch": "main",
+  "pushedAt": "2026-12-25T06:08:52Z",
+  "contentHash": "2e07d81a6b1ef0cf4cbec0e0b45d1f601c42489a99206ef7ca6f5bd32d643ee6",
+  "fetchedAt": "2026-12-26T14:17:46.638Z"
+}
