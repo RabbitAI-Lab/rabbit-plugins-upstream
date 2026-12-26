@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/nixl-docs",
+  "identifier": "NVIDIA/skills/skills/nixl-docs",
+  "repo": "NVIDIA/skills",
+  "path": "skills/nixl-docs",
+  "branch": "main",
+  "pushedAt": "2026-11-30T20:01:06Z",
+  "contentHash": "2833255d66f03e9e27e23beee2e9e1e81c0b3b4dc8979efc578c37db8da9eb65",
+  "fetchedAt": "2026-11-30T20:19:41.906Z"
+}
