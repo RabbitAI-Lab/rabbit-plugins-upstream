@@ -13,20 +13,28 @@ For sourcing-only / TAM list builds, see [`build-tam.md`](build-tam.md). For inv
 ## Pipeline spine
 
 ```
-1. SOURCE    → salesNavigator.searchLeads / searchAccounts            (0.02–0.05/record)
-2. DEDUPE    → cargo.matchProspect / cargo.matchBusiness              (0.5/record)
-3. ENRICH    → cargo.enrichProspectDetails + …Firmographics
-               + waterfall.enrichContact / enrichCompany              (0.5–2/record)
-4. SIGNAL    → cargo.enrichBusinessFundingAndAcquisitions
-               + theirStack.searchJobs                                (0.5/record)
-5. CONTACT   → FullEnrich.findEmail (fallback peopleDataLabs)         (1–3/record)
-6. VERIFY    → waterfall.verifyEmail                                  (0.1/record)
+1. SOURCE    → salesNavigator.searchLeads / searchAccounts            (0.2/record)
+               free first pass? FullEnrich.searchPeople / searchCompanies (0/record)
+2. DEDUPE    → match against the workspace's own Contacts / Companies models
+               on linkedin_url / domain (storage SQL or a segment filter)  (free)
+3. ENRICH    → LinkedIn URL in hand? aiArk.enrichPerson (0.1) for the profile, when the goal needs one
+               aiArk.enrichCompany (0.01) for firmographics
+               + waterfall.enrichContact / enrichCompany              (1–2/record)
+               + apolloio.enrichPerson / enrichOrganization on the residue (1/record)
+4. SIGNAL    → enrichCrm.getFunding                                   (1/record)
+               + theirStack.searchJobs                                (0.5/job returned)
+5. CONTACT   → Find email tool {"kind":"tool","templateSlug":"email_waterfall"}
+               on every row: linkedinUrl, or firstName + lastName + companyDomain (1.1–4/hit)
+6. VERIFY    → none for Find email's output (verified before it returns);
+               Verify email tool (email_validator) only for emails brought in (0.2/record)
 7. WRITEBACK → segment write / CRM upsert / CSV export                (free)
 ```
 
 Adapt by phase: drop steps that aren't relevant. Pure sourcing → step 1 only. "Enrich list I already have" → steps 2–6.
 
-**QA gates (free, local — [`../references/contact-accuracy.md`](../references/contact-accuracy.md)):** run `scripts/validate-emails.ts` on the step-5 output *before* paying for step 6 (culls invalid/disposable/duplicate emails from the verify batch), and `scripts/contact-accuracy-audit.ts` on the merged output *before* step 7 — only `audit_action: SEND` rows go to write-back; report the audit counts in the receipt.
+**Step 5 is the native Find email tool by default**, not a single provider and not the email a step 3 profile call happens to return. It is Cargo's maintained waterfall with verification built in, and it covers far more than any one provider. Hand-build a provider ladder only when the user names a provider, explicitly asks for the cheapest path, or the tool is missing from the workspace, and say which: [`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default).
+
+**QA gates (free, local — [`../references/contact-accuracy.md`](../references/contact-accuracy.md)):** run `scripts/validate-emails.ts` on any imported emails *before* paying for step 6 (culls invalid/disposable/duplicate emails from the verify batch), and `scripts/contact-accuracy-audit.ts` on the merged output *before* step 7 — only `audit_action: SEND` rows go to write-back; report the audit counts in the receipt.
 
 ## Discovery sequence (run before any pipeline)
 
@@ -35,12 +43,16 @@ Adapt by phase: drop steps that aren't relevant. Pure sourcing → step 1 only. 
 cargo-ai whoami
 
 # 2. Confirm priority providers are connected
-for slug in salesNavigator FullEnrich waterfall theirStack cargo peopleDataLabs; do
+for slug in salesNavigator FullEnrich waterfall theirStack enrichCrm peopleDataLabs; do
   cargo-ai connection connector list --integration-slug "$slug" \
     | jq -e '.connectors | length > 0' > /dev/null \
     && echo "✓ $slug" \
     || echo "✗ $slug (NOT CONNECTED — recipe will fall back)"
 done
+# aiArk and apolloio (the other two priority providers) are deliberately not in
+# this loop: their credits-based actions run on cargo's managed connection, so an
+# empty `connector list` doesn't mean unavailable. apolloio's other nine actions
+# (searches, contact CRUD, sequences) DO need your own Apollo API key connector.
 
 # 3. Find the target model (Companies / Contacts) for write-back
 cargo-ai storage model list
@@ -58,61 +70,69 @@ cargo-ai segmentation segment list
 **User**: *"Find me 10 fintech CTOs in NYC, enrich, verify their emails."*
 
 ```bash
-# Step 1 — SOURCE: cheapest at-scale lead search
+# execute-batch --wait-until-finished prints the batch object, not rows. Rows
+# come from batch download: a signed CSV of each input record's columns plus
+# every output key as cargo_<key> (nested objects as dotted columns). A record
+# whose run returned nothing keeps its input columns only.
+batch_rows() {
+  curl -fsSL "$(cargo-ai orchestration batch download --uuid "$1" | jq -r .url)" \
+    | python3 -c 'import csv,json,sys; json.dump(list(csv.DictReader(sys.stdin)), sys.stdout)'
+}
+
+# Step 1 — SOURCE: cheapest at-scale lead search. Codes are LinkedIn's, as
+# strings: industryCodes "43" = Financial Services, geoCodes "103644278" =
+# United States (the geo list is country-level, so narrow to NYC on the
+# returned `location`). A direct run's output is at .runContext.action.
 cargo-ai orchestration action execute \
-  --action '{"kind":"connector","integrationSlug":"salesNavigator","actionSlug":"searchLeads","config":{}}' \
+  --action '{"kind":"connector","integrationSlug":"salesNavigator","actionSlug":"searchLeads"}' \
   --data '{
     "keywords": "CTO",
-    "company": {"industries": [43]},
-    "personal": {"locations": ["New York City Metropolitan Area"]},
+    "personal": {"industryCodes": ["43"], "geoCodes": ["103644278"]},
     "limit": 10
   }' \
-  --wait-until-finished > /tmp/p1-leads.json
+  --wait-until-finished | jq '.runContext.action // []' > /tmp/p1-leads.json
 
-# Step 2 — DEDUPE: resolve each lead to a cargo prospect_id
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"cargo","actionSlug":"matchProspect","config":{}}' \
-  --records "$(jq -c '[.results[] | {full_name, company_name, linkedin: .linkedinUrl}]' /tmp/p1-leads.json)" \
-  --wait-until-finished > /tmp/p1-matched.json
+# Step 2 — DEDUPE: drop leads the workspace already holds (free, no paid action)
+cargo-ai storage query execute \
+  "SELECT linkedin_url FROM default.contacts WHERE linkedin_url IS NOT NULL" \
+  > /tmp/p1-known.json
 
-# Step 3a — ENRICH (prospect details)
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"cargo","actionSlug":"enrichProspectDetails","config":{}}' \
-  --records "$(jq -c '[.results[] | select(.prospect_id) | {prospect_id}]' /tmp/p1-matched.json)" \
-  --wait-until-finished > /tmp/p1-prospect-enriched.json
+jq -c --slurpfile known /tmp/p1-known.json \
+  '[.[] | select(.linkedin_profile_url as $u
+      | ($known[0].rows // [] | map(.linkedin_url)) | index($u) | not)]' \
+  /tmp/p1-leads.json > /tmp/p1-new.json
 
-# Step 3b — ENRICH (firmographics on each contact's company)
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"cargo","actionSlug":"matchBusiness","config":{}}' \
-  --records "$(jq -c '[.results[] | {domain: .companyDomain}]' /tmp/p1-leads.json)" \
-  --wait-until-finished > /tmp/p1-business-matched.json
+# Step 3 — ENRICH (firmographics on each contact's company). searchLeads
+# returns no domain, only the company's LinkedIn id
+B=$(cargo-ai orchestration action execute-batch \
+  --action '{"kind":"connector","integrationSlug":"aiArk","actionSlug":"enrichCompany"}' \
+  --records "$(jq -c '[.[] | select(.sales_navigator_company_id) | {linkedinUrl: ("https://www.linkedin.com/company/" + .sales_navigator_company_id)}] | unique' /tmp/p1-new.json)" \
+  --wait-until-finished | jq -r '.batch.uuid')
+batch_rows "$B" > /tmp/p1-firmo.json
 
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"cargo","actionSlug":"enrichBusinessFirmographics","config":{}}' \
-  --records "$(jq -c '[.results[] | select(.business_id) | {business_id}]' /tmp/p1-business-matched.json)" \
-  --wait-until-finished > /tmp/p1-firmo.json
+# Step 5 — CONTACT: the native Find email tool on every lead. Step 1 capped
+# the search at 10, so this run is its own sample: --limit 20 keeps it there
+# if someone raises the cap. searchLeads
+# returns a LinkedIn URL, which is all the tool needs. Name columns ride
+# along in each record so they come back in the CSV.
+B=$(cargo-ai orchestration action execute-batch \
+  --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+  --records "$(jq -c '[.[] | {linkedinUrl: .linkedin_profile_url, first_name, last_name, company_name}]' /tmp/p1-new.json)" \
+  --limit 20 --wait-until-finished | jq -r '.batch.uuid')
+batch_rows "$B" > /tmp/p1-emails.json   # address in cargo_email
 
-# Step 5 — CONTACT: find email for each prospect
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"FullEnrich","actionSlug":"findEmail","config":{}}' \
-  --records "$(jq -c '[.results[] | {firstName: .firstName, lastName: .lastName, domainName: .companyDomain}]' /tmp/p1-leads.json)" \
-  --wait-until-finished > /tmp/p1-emails.json
-
-# Step 6 — VERIFY each found email
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"waterfall","actionSlug":"verifyEmail","config":{}}' \
-  --records "$(jq -c '[.results[] | select(.email) | {email}]' /tmp/p1-emails.json)" \
-  --wait-until-finished > /tmp/p1-verified.json
-
-# Step 7 — Coalesce + summary
-jq -s '[.[0].results, .[1].results, .[2].results, .[3].results]
-       | flatten
-       | group_by(.input.full_name // .input.firstName)
-       | map(reduce .[] as $r ({}; . * $r))' \
-  /tmp/p1-leads.json /tmp/p1-prospect-enriched.json /tmp/p1-emails.json /tmp/p1-verified.json
+# Step 6 — no paid verify: Find email returns only addresses that passed
+# zeroBounce as valid, so a non-empty cargo_email is already verified.
+# Step 7 — Coalesce + summary: one row per lead, keyed on the LinkedIn URL
+jq '[.[] | {first_name, last_name, company_name, linkedinUrl,
+            email: (.cargo_email // ""),
+            email_status: (if (.cargo_email // "") != "" then "valid" else "" end)}]' \
+  /tmp/p1-emails.json
 ```
 
-**Credit budget**: ~10 leads × (0.02 + 0.5 + 2 + 0.5 + 1 + 0.1) = ~41 credits.
+**Credit budget**: ~10 leads × (0.2 + 0 + 0.01 + 1.1 to 4) = ~14 to 43 credits. Find email bills 1.1 when its first provider settles the address and more when it has to walk further; a row nobody covers costs close to nothing. Quote the sample's receipt, not this range.
+
+**Exception, the user asked for the cheapest path:** run `aiArk.enrichPerson` (0.1) on the LinkedIn URLs first, then Find email or `FullEnrich.findEmail` (1) only on the rows it left without an email, then verify the single-provider emails with the Verify email tool. Say that this trades coverage for credits.
 
 ---
 
@@ -126,91 +146,102 @@ jq -s '[.[0].results, .[1].results, .[2].results, .[3].results]
 
 ```bash
 cargo-ai orchestration action execute \
-  --action '{"kind":"connector","integrationSlug":"theirStack","actionSlug":"searchJobs","config":{}}' \
+  --action '{"kind":"connector","integrationSlug":"theirStack","actionSlug":"searchJobs"}' \
   --data '{
-    "fields": {"job_titles": ["Data Engineer"], "posted_at_max_age_days": 60},
-    "companyFields": {"industries": ["software", "saas"], "employeeCounts": ["50-200","200-500"]},
+    "fields": {"job_title_or": ["Data Engineer"], "posted_at_max_age_days": 60},
+    "companyFields": {"industry_id_or": ["4"], "min_employee_count": 50, "max_employee_count": 500},
     "limit": 100
   }' \
-  --wait-until-finished > /tmp/p2-companies.json
+  --wait-until-finished | jq '.runContext.action // []' > /tmp/p2-companies.json
 ```
+
+`industry_id_or` takes theirStack industry ids as strings (`"4"` is Software Development). Billed 0.5 per job returned. Each job carries its company in `company_object` (`domain`, `linkedin_id`).
 
 ### Step 2 — Dedup + enrich firmographics on the source companies
 
 ```bash
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"cargo","actionSlug":"matchBusiness","config":{}}' \
-  --records "$(jq -c '[.results[].company | {domain}]' /tmp/p2-companies.json)" \
-  --wait-until-finished > /tmp/p2-business-matched.json
+# Dedupe is a free storage read — companies the workspace already holds don't
+# need re-enriching
+cargo-ai storage query execute \
+  "SELECT domain FROM default.companies" > /tmp/p2-known.json
 
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"cargo","actionSlug":"enrichBusinessFirmographics","config":{}}' \
-  --records "$(jq -c '[.results[] | select(.business_id) | {business_id}]' /tmp/p2-business-matched.json)" \
-  --wait-until-finished > /tmp/p2-firmo.json
+jq -c --slurpfile known /tmp/p2-known.json \
+  '[.[].company_object | select(.domain as $d
+      | ($known[0].rows // [] | map(.domain)) | index($d) | not)] | unique_by(.domain)' \
+  /tmp/p2-companies.json > /tmp/p2-new-companies.json
+
+# batch_rows: the helper defined in P1 (batch download CSV -> JSON)
+B=$(cargo-ai orchestration action execute-batch \
+  --action '{"kind":"connector","integrationSlug":"aiArk","actionSlug":"enrichCompany"}' \
+  --records "$(jq -c '[.[] | {domain}]' /tmp/p2-new-companies.json)" \
+  --wait-until-finished | jq -r '.batch.uuid')
+batch_rows "$B" > /tmp/p2-firmo.json
 ```
 
 ### Step 3 — Find Heads of RevOps at each company (fan-out searchLeads per company)
 
 ```bash
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"salesNavigator","actionSlug":"searchLeads","config":{}}' \
-  --records "$(jq -c '[.results[].company | {keywords: "Head of RevOps", company: {linkedinIds: [.linkedinId]}, limit: 3}]' /tmp/p2-companies.json)" \
-  --wait-until-finished > /tmp/p2-leads.json
+# `domain` rides along so it comes back as a CSV column; the search output is
+# an array, so it lands in one `cargo` column as JSON
+B=$(cargo-ai orchestration action execute-batch \
+  --action '{"kind":"connector","integrationSlug":"salesNavigator","actionSlug":"searchLeads"}' \
+  --records "$(jq -c '[.[] | select(.linkedin_id) | {domain, keywords: "Head of RevOps", company: {currentCompanyIds: [.linkedin_id]}, limit: 3}]' /tmp/p2-new-companies.json)" \
+  --wait-until-finished | jq -r '.batch.uuid')
+batch_rows "$B" \
+  | jq '[.[] | .domain as $d | (.cargo // "" | if . == "" then [] else fromjson end)[] | . + {domain: $d}]' \
+  > /tmp/p2-leads.json
 ```
 
-### Step 4 — Match each lead, enrich prospect details
+### Step 4 — Find emails with the native Find email tool
+
+The tool walks several providers and returns `email` (column `cargo_email`) only when the address passed zeroBounce as valid; a miss is an empty cell and costs close to nothing. Sample 20 rows first. This is a quote, not the job:
 
 ```bash
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"cargo","actionSlug":"matchProspect","config":{}}' \
-  --records "$(jq -c '[.results[].leads[] | {full_name, company_name, linkedin: .linkedinUrl}]' /tmp/p2-leads.json)" \
-  --wait-until-finished > /tmp/p2-prospect-matched.json
-
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"cargo","actionSlug":"enrichProspectDetails","config":{}}' \
-  --records "$(jq -c '[.results[] | select(.prospect_id) | {prospect_id}]' /tmp/p2-prospect-matched.json)" \
-  --wait-until-finished > /tmp/p2-prospect-enriched.json
+# Every lead carries a LinkedIn URL from searchLeads, so the tool runs on
+# linkedinUrl alone; domain and names ride along for the CSV.
+jq -c '[.[] | {linkedinUrl: .linkedin_profile_url, first_name, last_name, domain}]' /tmp/p2-leads.json > /tmp/p2-records.json
+B=$(cargo-ai orchestration action execute-batch \
+  --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+  --records "$(cat /tmp/p2-records.json)" --limit 20 \
+  --wait-until-finished | jq -r '.batch.uuid')
+batch_rows "$B" > /tmp/p2-emails-sample.json   # address in cargo_email
 ```
 
-### Step 5 — Find emails (FullEnrich)
+Report the sample's hit rate and the credits it spent, quote the remaining rows at that rate, and **stop until the user approves**. Then run the rest: `--limit` takes the first N rows, so the rest is `.[20:]` and no row is billed twice.
 
 ```bash
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"FullEnrich","actionSlug":"findEmail","config":{}}' \
-  --records "$(jq -c '[.results[].leads[] | {firstName, lastName, domainName: .companyDomain}]' /tmp/p2-leads.json)" \
-  --wait-until-finished > /tmp/p2-emails.json
+if [ "$(jq 'length' /tmp/p2-records.json)" -gt 20 ]; then
+  B=$(cargo-ai orchestration action execute-batch \
+    --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+    --records "$(jq -c '.[20:]' /tmp/p2-records.json)" \
+    --wait-until-finished | jq -r '.batch.uuid')
+  batch_rows "$B" > /tmp/p2-emails-rest.json
+else
+  echo '[]' > /tmp/p2-emails-rest.json   # the sample was the whole job
+fi
+jq -s 'add' /tmp/p2-emails-sample.json /tmp/p2-emails-rest.json > /tmp/p2-emails.json
 ```
 
-### Step 6 — Verify emails (free cull, then waterfall)
+### Step 5 — Free cull (no paid verify)
 
 ```bash
-# 6a. FREE pre-cull — stamp every row with email_risk/recommendation
-#     (QA scripts: ../references/contact-accuracy.md; Node >= 22.18;
-#     execute-batch output is accepted directly — no unwrapping needed)
-node <skill-dir>/scripts/validate-emails.ts --input /tmp/p2-emails.json --json > /tmp/p2-culled.json
-
-# 6b. Paid verification on the SURVIVORS ONLY — the cull is what saves the
-#     credits, so the verify batch must be built from its output, never from
-#     the original list
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"waterfall","actionSlug":"verifyEmail","config":{}}' \
-  --records "$(jq -c '[.[] | select(.recommendation != "skip") | {email}]' /tmp/p2-culled.json)" \
-  --wait-until-finished > /tmp/p2-verified.json
+# FREE pre-cull — stamps every row with email_risk/recommendation (role,
+# disposable, duplicate). QA scripts: ../references/contact-accuracy.md;
+# Node >= 22.18.
+node <skill-dir>/scripts/validate-emails.ts --input /tmp/p2-emails.json \
+  --email-column cargo_email --json > /tmp/p2-culled.json
 ```
 
-### Step 6.5 — Merge, then audit before handoff (free)
+No step 6: the tool already verified every address it returned. A paid verify on top would bill 0.2 a row to learn nothing.
 
-Join the verification statuses back onto the culled rows (the audit must see **every** row with its real status — never pre-filter to `valid` first, or the VERIFY/REMOVE verdicts and their counts are lost), then stamp each row:
+### Step 6.5 — Audit before handoff (free)
+
+Stamp the verification the tool implies onto each row (an address present is `valid`, an empty cell has none), keep every row so the audit counts are honest, then audit:
 
 ```bash
-# Merge: attach each row's verification status by email — join on the
-# LOWERCASED address (verify results may re-case it; a missed join leaves
-# emailStatus empty and the row degrades to VERIFY). Read .email_status
-# (waterfall.verifyEmail output schema) — not .status.
-jq -c --slurpfile ver /tmp/p2-verified.json '
-  ($ver[0].results | map({key: (.email | ascii_downcase), value: .email_status}) | from_entries) as $st
-  | map(. + {emailStatus: ($st[(.email // "" | ascii_downcase)] // "")})
-' /tmp/p2-culled.json > /tmp/p2-merged.json
+jq -c 'map(. + {email: .cargo_email}
+           | . + {emailStatus: (if (.email // "") != "" then "valid" else "" end)})' \
+  /tmp/p2-culled.json > /tmp/p2-merged.json
 
 # Audit: SEND / VERIFY / REVIEW / REMOVE per row; summary counts go in the receipt
 node <skill-dir>/scripts/contact-accuracy-audit.ts --input /tmp/p2-merged.json --json > /tmp/p2-final.json
@@ -224,15 +255,12 @@ jq '[.[] | select(.audit_action == "SEND")]' /tmp/p2-final.json > /tmp/p2-send.j
 If a Contacts model exists, upsert via `cargo-ai storage` patterns — see [`../../cargo-storage/SKILL.md`](../../cargo-storage/SKILL.md). For CRM push, defer to a future CRM-sync recipe.
 
 **Credit budget** (200 leads, ~95 unique companies):
-- theirStack searchJobs: 0.5
-- cargo.matchBusiness × 95: 47.5
-- cargo.enrichBusinessFirmographics × 95: 47.5
-- salesNavigator.searchLeads × 95: ~5.7 (≈ 0.02 × 3 × 95)
-- cargo.matchProspect × 200: 100
-- cargo.enrichProspectDetails × 200: 400
-- FullEnrich.findEmail × 200: 200
-- waterfall.verifyEmail × 200: 20
-- **Total: ~821 credits for 200 fully-enriched + verified prospects** (~4 cred/prospect).
+- theirStack searchJobs × 100 jobs: 50
+- dedupe against the Companies model: 0
+- aiArk.enrichCompany × 95: ~1
+- salesNavigator.searchLeads × 95: ~57 (≈ 0.2 × 3 × 95)
+- Find email tool × 200: ~220 to 800 (1.1 per address the first provider settles, up to 4 when it walks further, little or nothing per miss)
+- **Total: ~330 to 910 credits for 200 prospects with verified emails.** The sample's receipt sets the real figure; quote that, not this range.
 
 ---
 
@@ -256,59 +284,50 @@ cargo-ai segmentation segment fetch \
 # 2. Filter to rows MISSING email
 jq -c '[.records[] | select(.email == null or .email == "")]' /tmp/p3-segment.json > /tmp/p3-missing-email.json
 
-# 3. Try cargo first (cheapest; works on already-known prospects)
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"cargo","actionSlug":"matchProspect","config":{}}' \
-  --records "$(jq -c '[.[] | {full_name, company_name, linkedin}]' /tmp/p3-missing-email.json)" \
-  --wait-until-finished > /tmp/p3-cargo-matched.json
-
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"cargo","actionSlug":"enrichProspectDetails","config":{}}' \
-  --records "$(jq -c '[.results[] | select(.prospect_id) | {prospect_id}]' /tmp/p3-cargo-matched.json)" \
-  --wait-until-finished > /tmp/p3-cargo-enriched.json
-
-# 4. For rows still missing email after cargo, escalate to FullEnrich
-jq -s '[.[0][], .[1].results[]] | group_by(.full_name) | map(reduce .[] as $r ({}; . * $r)) | map(select(.email == null or .email == ""))' \
-  /tmp/p3-missing-email.json /tmp/p3-cargo-enriched.json > /tmp/p3-still-missing.json
-
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"FullEnrich","actionSlug":"findEmail","config":{}}' \
-  --records "$(jq -c '[.[] | {firstName, lastName, domainName}]' /tmp/p3-still-missing.json)" \
-  --wait-until-finished > /tmp/p3-fullenrich.json
-
-# 5. For rows still missing after FullEnrich, escalate to peopleDataLabs (heavyweight)
-jq -s '[.[0][], .[1].results[]] | group_by(.firstName + .lastName) | map(reduce .[] as $r ({}; . * $r)) | map(select(.email == null or .email == ""))' \
-  /tmp/p3-still-missing.json /tmp/p3-fullenrich.json > /tmp/p3-final-missing.json
-
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"peopleDataLabs","actionSlug":"enrichPerson","config":{}}' \
-  --records "$(jq -c '[.[] | {parameters: {first_name: .firstName, last_name: .lastName, company: .companyName}}]' /tmp/p3-final-missing.json)" \
-  --wait-until-finished > /tmp/p3-pdl.json
-
-# 6. Verify all newly-found emails
-jq -s '[.[].results[] | select(.email)] | unique_by(.email)' /tmp/p3-fullenrich.json /tmp/p3-pdl.json > /tmp/p3-emails-to-verify.json
-
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"waterfall","actionSlug":"verifyEmail","config":{}}' \
-  --records "$(jq -c '[.[] | {email}]' /tmp/p3-emails-to-verify.json)" \
-  --wait-until-finished > /tmp/p3-verified.json
+# 3. The native Find email tool on every row missing an email. It takes a
+#    LinkedIn URL, or first name + last name + company domain; pass whichever
+#    the row has (camelCase keys, or the input is dropped).
+#    batch_rows: the helper defined in P1 (batch download CSV -> JSON).
+#    3a. SAMPLE: the first 20 rows only. This is a quote, not the job.
+jq -c '[.[] | if (.linkedin // "") != "" then {linkedinUrl: .linkedin, id}
+              else {firstName, lastName, companyDomain: .domainName, id} end]' \
+  /tmp/p3-missing-email.json > /tmp/p3-records.json
+B=$(cargo-ai orchestration action execute-batch \
+  --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+  --records "$(cat /tmp/p3-records.json)" --limit 20 \
+  --wait-until-finished | jq -r '.batch.uuid')
+batch_rows "$B" > /tmp/p3-sample.json   # address in cargo_email, already verified
 ```
 
-**Credit budget** (200 contacts missing email; assumes 60% hit on cargo, 25% on FullEnrich, 10% on PDL, 5% unresolvable):
-- cargo.matchProspect × 200: 100
-- cargo.enrichProspectDetails × 200: 400
-- FullEnrich.findEmail × 80: 80
-- peopleDataLabs.enrichPerson × 30: 90
-- waterfall.verifyEmail × 190: 19
-- **Total: ~689 credits for 190 verified emails** (~3.6 cred/email).
+**Stop here.** report the sample's hit rate and the credits it spent, quote the remaining rows at that rate, and **stop until the user approves**. Then run the rest: `--limit` takes the first N rows, so the rest is `.[20:]` and no row is billed twice.
 
-The waterfall pattern saves ~50% vs running peopleDataLabs on everyone (which would be 600 credits just for enrich).
+```bash
+# 3b. After approval only. A list of 20 rows or fewer was finished by 3a.
+if [ "$(jq 'length' /tmp/p3-records.json)" -gt 20 ]; then
+  B=$(cargo-ai orchestration action execute-batch \
+    --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+    --records "$(jq -c '.[20:]' /tmp/p3-records.json)" \
+    --wait-until-finished | jq -r '.batch.uuid')
+  batch_rows "$B" > /tmp/p3-rest.json
+else
+  echo '[]' > /tmp/p3-rest.json
+fi
+jq -s 'add' /tmp/p3-sample.json /tmp/p3-rest.json > /tmp/p3-found.json
+
+# 4. Rows still empty are rows no provider in the waterfall covers. Leave them
+#    empty: walking single providers behind the tool mostly re-asks the same sources.
+jq '[.[] | select((.cargo_email // "") == "")] | length' /tmp/p3-found.json
+```
+
+**Credit budget** (200 contacts missing email): Find email × 200, 1.1 to 4 per address found and little or nothing per miss, so roughly 200 to 700 credits depending on how far the waterfall walks. Run 20 first and quote that receipt. No verify step: every returned address already passed zeroBounce.
+
+**Exception, the user asked for the cheapest path or named providers:** run `aiArk.enrichPerson` (0.1) on rows with a LinkedIn URL, `FullEnrich.findEmail` (1) on the residue, `peopleDataLabs.enrichPerson` (3) last, then verify every single-provider address with the Verify email tool (`email_validator`, 0.2; read `cargo_status` and `cargo_is_safe`). Say which exception you are acting on.
 
 ---
 
 ## Output retrieval
 
-After any batch finishes, retrieve enriched data with **`cargo-ai orchestration run download-outputs`** (not `run download`). See [`../references/output-retrieval.md`](../references/output-retrieval.md).
+After an ad-hoc `execute-batch` finishes, retrieve the rows with **`cargo-ai orchestration batch download --uuid <batch-uuid>`**: it returns `{"url": ...}`, a signed CSV of the input columns plus the output as `cargo_<key>` columns (the `batch_rows` helper in P1). `run download-outputs` needs a `--workflow-uuid`, which an ad-hoc batch does not have; it is the path for saved tools and plays. See [`../references/output-retrieval.md`](../references/output-retrieval.md).
 
 ## Polling
 
@@ -330,7 +349,7 @@ When the priority stack misses the user's criteria, see [`../references/alternat
 
 ## Action shape rules
 
-`{"kind":"connector","integrationSlug":"<slug>","actionSlug":"<slug>","config":{}}`. **No `connectorUuid` in `config`** — see [`../../cargo-orchestration/references/examples/actions.md`](../../cargo-orchestration/references/examples/actions.md). Cross-node interpolation: `{{nodes.<slug>.<field>}}`.
+`{"kind":"connector","integrationSlug":"<slug>","actionSlug":"<slug>"}`. **No `connectorUuid` in `config`** — see [`../../cargo-orchestration/references/examples/actions.md`](../../cargo-orchestration/references/examples/actions.md). Cross-node interpolation: `{{nodes.<slug>.<field>}}`.
 
 ## When stuck — file a workspace report
 

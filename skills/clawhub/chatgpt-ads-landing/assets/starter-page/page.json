@@ -1,0 +1,54 @@
+{
+  "_comment": "TODO[One-line campaign summary]. Backfill url after first deploy; paste client UTM destination URLs into routing.sites; set pixelId from OpenAI Ads Manager. See references/page-config.md.",
+  "url": "https://REPLACE_WITH_YOUR_SITE.example.com/",
+  "title": "TODO[Brand · Campaign Name (used for page_viewed contents.name)]",
+  "pixelId": "",
+  "contentId": "TODO[lowercase_slug_id_e_g_brand_campaign_2026]",
+  "routing": {
+    "sites": {
+      "US": "https://TODO[us-destination-url-with-utm]"
+    },
+    "fallback": "https://TODO[global-fallback-destination-url]",
+    "forwardKeys": [
+      "oppref",
+      "utm_source",
+      "utm_medium",
+      "utm_campaign",
+      "utm_term",
+      "utm_content"
+    ],
+    "version": "v1",
+    "ipLookup": true
+  },
+  "ctas": {
+    "hero": {
+      "dest": "geo"
+    }
+  },
+  "links": {
+    "_comment": "Footer legal links rewrite by visitor country without UTM or Pixel events; fallback works when JS is off.",
+    "privacy": {
+      "US": "https://TODO[us-privacy-policy-url]",
+      "fallback": "https://TODO[default-privacy-policy-url]"
+    }
+  },
+  "pixelEvents": {
+    "_comment": "Map 1-to-1 with OpenAI Ads Manager data source events; page_viewed fires automatically in <head>.",
+    "click": "click_cta",
+    "engagement": [
+      {
+        "event": "contents_viewed",
+        "standard": true,
+        "visible": "#details"
+      },
+      {
+        "event": "page_view_action",
+        "scrollPercent": 50
+      },
+      {
+        "event": "time_spent_on_page",
+        "seconds": 30
+      }
+    ]
+  }
+}

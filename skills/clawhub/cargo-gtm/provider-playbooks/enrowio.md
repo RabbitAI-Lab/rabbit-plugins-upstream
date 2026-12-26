@@ -6,7 +6,9 @@ last-reviewed: 2026-07-09
 
 # enrowio (Enrowio)
 
-Email finder + verifier pair. `findEmail` (1) is an **alt mid-tier finder at the top price tier** — same cost as the priority default `FullEnrich.findEmail` (1), so it earns a call only as an extra escalation rung on stack misses or via an existing Enrow subscription. `verifyEmail` (0.1) matches the priority default `waterfall.verifyEmail` (0.1), making it another equal-cost second-opinion verifier. Input quirk to remember: the finder takes a single **`fullName`** — there is no first/last split.
+Email finder + verifier pair. `findEmail` (1) is an **alt mid-tier finder at the top price tier** — same cost as the single-provider default `FullEnrich.findEmail` (1), so it earns a call only as an extra escalation rung on stack misses or via an existing Enrow subscription. `verifyEmail` (0.1) matches the priority default `waterfall.verifyEmail` (0.1), making it another equal-cost second-opinion verifier. Input quirk to remember: the finder takes a single **`fullName`** — there is no first/last split.
+
+> **Email, phone and LinkedIn-from-email default to Cargo's native tools, not to this provider.** Find email (`email_waterfall`), Find phone (`phone_waterfall`), Find LinkedIn URL from email (`find_linkedin_url_from_personal_email`) and Verify email (`email_validator`) are Cargo-maintained waterfalls with far higher coverage than any single provider ([`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default)). The chains and "default" rungs on this page rank the single-provider tier, which runs only when the user names a provider, explicitly asks for the cheapest path, or the tool is missing from the workspace. Say which.
 
 ## Credits-based actions
 
@@ -32,7 +34,7 @@ The connector also accepts your own Enrow API key (`apiKey`) — same actions, b
 ```bash
 # Run ONLY on rows the earlier rungs missed
 cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"enrowio","actionSlug":"findEmail","config":{}}' \
+  --action '{"kind":"connector","integrationSlug":"enrowio","actionSlug":"findEmail"}' \
   --records '[
     {"fullName":"Alice Martin","companyDomain":"acme.com"},
     {"fullName":"Bob Durand","companyName":"Globex","countryCode":"FR"}
@@ -46,12 +48,12 @@ cargo-ai orchestration action execute-batch \
 
 ```bash
 cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"enrowio","actionSlug":"verifyEmail","config":{}}' \
+  --action '{"kind":"connector","integrationSlug":"enrowio","actionSlug":"verifyEmail"}' \
   --records '[{"email":"alice@acme.com"}]' \
   --wait-until-finished
 ```
 
-The catalog dump documents no output schema for either action — inspect the first run's output (resolve the output schema via `cargo-orchestration`, or read the run's `runContext`) before filtering on field names.
+Outputs are minimal: `findEmail` returns `{ email }` only when Enrow qualifies the address `valid` (otherwise no data), and `verifyEmail` returns `{ email, qualification }`, where anything other than `qualification: "valid"` counts as not valid.
 
 ## Common pitfalls
 
@@ -69,9 +71,17 @@ The catalog dump documents no output schema for either action — inspect the fi
 - `findEmail` — **late escalation rung** of the CONTACT-stage find-email chain, outside the default order (see [`../references/stage-action-map.md`](../references/stage-action-map.md), Find email — "Alt mid-tier").
 - `verifyEmail` — **VERIFY stage, alternative rung** at the default 0.1 price, alongside `zeroBounce.verifyEmail` and `enrichley.verify`.
 
+## Recurring use
+
+No scheduled fit — both actions are per-record; their recurring shape is a gated play node, not a timer.
+
+- **`findEmail` gate:** run only where `email` is still empty *and* the earlier chain rungs already missed — an ungated 1-credit escalation rung re-billing on every segment re-evaluation defeats its reason for existing (see the anti-pattern above).
+- **`verifyEmail` gate:** verification decays, but a timed re-verify re-bills the list — gate the node to rows entering a send wave with a missing or stale `*_verified_at` timestamp (verify-before-send).
+- **Rate limit:** the 60 calls/minute cap (see pitfalls) suits trickle-through segment-change triggers better than scheduled bulk re-pulls.
+
 ## Action shape
 
-`{"kind":"connector","integrationSlug":"enrowio","actionSlug":"<slug>","config":{}}`. **No `connectorUuid` in `config`.**
+`{"kind":"connector","integrationSlug":"enrowio","actionSlug":"<slug>"}`. **No `connectorUuid` in `config`.**
 
 ## Pairs with
 

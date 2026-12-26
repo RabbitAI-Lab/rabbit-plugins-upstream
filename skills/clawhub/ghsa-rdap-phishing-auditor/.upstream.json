@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/ghsa-rdap-phishing-auditor",
+  "slug": "ghsa-rdap-phishing-auditor",
+  "ownerHandle": null,
+  "version": "1.0.0",
+  "updatedAt": 1797063628229,
+  "contentHash": "a16e9eee469eccdf40aedb45b2e6cf78cbc02ca790542676959211a2f8070783",
+  "fetchedAt": "2026-12-12T23:12:20.197Z"
+}
