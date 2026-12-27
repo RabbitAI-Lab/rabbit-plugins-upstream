@@ -125,6 +125,16 @@ describe('buildReplayPayload runtime', () => {
     expect(payload).not.toContain('\x1b[?1049h');
   });
 
+  test('turns bracketed paste back on after the frame that enabled it was evicted', () => {
+    const s = fresh();
+    appendToRingBuffer(s, Buffer.from('\x1b[?2004h'));
+    for (let i = 0; i < 3; i++) appendToRingBuffer(s, Buffer.alloc(512 * 1024, 'x'));
+    expect(s.ringBuffer[0].toString('latin1')).not.toContain('2004');
+    expect(buildReplayPayload(s).toString('latin1')).toContain('\x1b[?2004h');
+    appendToRingBuffer(s, Buffer.from('\x1b[?2004l'));
+    expect(buildReplayPayload(s).toString('latin1')).not.toContain('\x1b[?2004h');
+  });
+
   test('replay buffer length = soft-reset + (optional alt-screen) + ring bytes', () => {
     const s = fresh();
     appendToRingBuffer(s, Buffer.from('abc'));
@@ -148,7 +158,10 @@ describe('lease lifecycle interplay (via pty-session-lease)', () => {
     const vb = validateLease(b.sessionId);
     expect(va.ok && vb.ok).toBe(true);
     if (va.ok && vb.ok) {
-      expect(va.expiresAt).toBe(vb.expiresAt);
+      // Same TTL window, not same millisecond: each mint stamps
+      // Date.now() + TTL, and back-to-back calls can straddle a ms boundary
+      // (observed in CI: ...525 vs ...526). Exact equality is a timing flake.
+      expect(Math.abs(va.expiresAt - vb.expiresAt)).toBeLessThanOrEqual(50);
     }
   });
 });
