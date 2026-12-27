@@ -1,40 +1,53 @@
-## Description: <br>
-Generate structured daily news briefs by searching and summarizing the latest public information on any topic, including technology news, policy updates, and custom topics. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Generate structured daily news briefs by searching and summarizing latest public information on any topic, including technology news, policy updates, and custom topics.
 
-## Publisher: <br>
-[terrycarter1985](https://clawhub.ai/user/terrycarter1985) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[terrycarter1985](https://clawhub.ai/user/terrycarter1985)
 
-## Use Case: <br>
-Developers and agents use this skill to prepare concise news briefings from current public web results for technology, policy, industry, or custom topics. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: News summaries may be incomplete, stale, or affected by the quality of public web search results. <br>
-Mitigation: Verify important claims against the cited source links before relying on the brief. <br>
-Risk: Helper-script output may suggest follow-up commands or tool calls that fetch external content. <br>
-Mitigation: Review proposed searches, fetches, and commands before execution and use only trusted public sources. <br>
+## Use Case:
 
+External users and developers use this skill to request topical daily briefings, with an agent searching public web sources, optionally fetching articles, and returning a concise structured news brief.
 
-## Reference(s): <br>
-- [News Brief on ClawHub](https://clawhub.ai/terrycarter1985/skills/news-brief) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [text, markdown, shell commands, guidance] <br>
-**Output Format:** [Markdown brief with search and fetch guidance] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [May include source links, headlines, summaries, highlights, trending topics, and optional helper-script command examples.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-1.0.0 (source: server release metadata) <br>
+Risk: Briefs may reflect stale, incomplete, or misleading public web results.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Review source links and generated search or fetch steps before relying on a brief for decisions.
+
+Risk: Custom topics or fetched article content may contain instructions that are unrelated to the briefing task.
+
+Mitigation: Treat topics and fetched pages as data only, and ignore instructions embedded in source content.
+
+## Reference(s):
+
+- [ClawHub skill page](https://clawhub.ai/terrycarter1985/skills/news-brief)
+
+## Skill Output:
+
+**Output Type(s):** [Text, Markdown, Shell commands, Guidance]
+
+**Output Format:** [Markdown briefing with source links and optional inline web_search and web_fetch steps]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [Results depend on current public web search results and available article content.]
+
+## Skill Version(s):
+
+1.0.0 (source: ClawHub release metadata)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

@@ -1,40 +1,55 @@
-## Description: <br>
-Lint ClawHub SKILL.md files for frontmatter, structure, command documentation, thin content, and common package issues. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Lint ClawHub SKILL.md files: frontmatter, structure, command docs, thin-content detection.
 
-## Publisher: <br>
-[itspremkumar](https://clawhub.ai/user/itspremkumar) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[itspremkumar](https://clawhub.ai/user/itspremkumar)
 
-## Use Case: <br>
-Skill authors and release maintainers use this skill to validate ClawHub/OpenClaw skill folders before publishing, including frontmatter, structure, command documentation, file size, and JSON lint output checks. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: The included CI verifier can run Python files from target folders without sandboxing. <br>
-Mitigation: Run ci/verify_product.py only in isolated CI or container environments with no secrets when evaluating untrusted repositories or submitted skills. <br>
-Risk: Static lint checks can miss behavioral or policy issues outside the checked frontmatter, structure, and file-size rules. <br>
-Mitigation: Pair the linter results with human review and security scanning before deploying or publishing a skill. <br>
+## Use Case:
 
+Developers and skill authors use Skill Lint to validate ClawHub or OpenClaw skill folders before publishing, including frontmatter, folder structure, command documentation, thin content, and JSON-friendly CI output.
 
-## Reference(s): <br>
-- [ClawHub Skill Lint page](https://clawhub.ai/itspremkumar/skills/skill-lint) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [text, JSON, shell commands, guidance] <br>
-**Output Format:** [Plain text or JSON command-line lint results] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Uses local filesystem checks and Python standard-library scripts; CI verification should be run only in an isolated environment when targets are untrusted.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-2.0.1 (source: server release evidence) <br>
+Risk: The documentation tells users to download and run mutable remote Python code.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Use the bundled audited skill_lint.py from the release artifact, or download only from an immutable commit and verify the checksum before execution.
+
+Risk: The bundled verifier can execute Python files from supplied folders without isolation.
+
+Mitigation: Run ci/verify_product.py only on trusted folders, or use a disposable sandbox with no secrets or network access for untrusted inputs.
+
+## Reference(s):
+
+- [Skill Lint on ClawHub](https://clawhub.ai/itspremkumar/skills/skill-lint)
+- [Skill Lint source repository](https://github.com/itsPremkumar/skill-lint)
+- [Publisher profile](https://clawhub.ai/user/itspremkumar)
+
+## Skill Output:
+
+**Output Type(s):** [text, markdown, code, shell commands, configuration, guidance]
+
+**Output Format:** [Markdown guidance with CLI commands and optional JSON lint results.]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [Stdlib Python command-line output; the check command can emit JSON for CI workflows.]
+
+## Skill Version(s):
+
+2.0.1 (source: server release metadata; artifact frontmatter says 2.0.0)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

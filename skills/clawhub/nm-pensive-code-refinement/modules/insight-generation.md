@@ -27,7 +27,7 @@ Improvement.
 3. Post via the insight engine:
 
 ```bash
-cd /home/alext/claude-night-market
+# Run from the claude-night-market repository root.
 python3 -c "
 import sys, json
 sys.path.insert(0, 'plugins/abstract/scripts')
@@ -60,4 +60,4 @@ Only post findings that meet these criteria:
 - Severity is "high" or "medium"
 - The finding is specific (not generic advice)
 - Evidence references concrete code locations
-- Recommendation is actionable within one PR
+- Recommendation is specific enough to complete within one PR

@@ -2,7 +2,7 @@
 name: vow-enforcement
 description: |
   Classifies and enforces constraints via soft vows, hard vows, and Nen Court layers
-version: 1.9.8
+version: 1.11.0
 triggers:
   - enforcement
   - constraints
@@ -10,12 +10,12 @@ triggers:
   - compliance
   - governance
   - designing or auditing enforcement mechanisms for project rules
-metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/imbue", "emoji": "\ud83e\udd9e", "requires": {"config": ["night-market.imbue:proof-of-work", "night-market.imbue:scope-guard", "night-market.imbue:justify"]}}}
+metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/imbue", "emoji": "\ud83e\udd9e", "requires": {"config": ["night-market.imbue:proof-of-work", "night-market.imbue:scope-guard", "night-market.imbue:justify-playbook"]}}}
 source: claude-night-market
 source_plugin: imbue
 ---
 
-> **Night Market Skill** — ported from [claude-night-market/imbue](https://github.com/athola/claude-night-market/tree/master/plugins/imbue). For the full experience with agents, hooks, and commands, install the Claude Code plugin.
+> **Night Market Skill**: ported from [claude-night-market/imbue](https://github.com/athola/claude-night-market/tree/master/plugins/imbue). For the full experience with agents, hooks, and commands, install the Claude Code plugin.
 
 
 > Rules that depend on willpower fail under pressure.
@@ -24,24 +24,12 @@ source_plugin: imbue
 
 # Vow Enforcement
 
-## Table of Contents
-
-- [The Problem](#the-problem)
-- [Three Enforcement Layers](#three-enforcement-layers)
-- [Vow Classification Protocol](#vow-classification-protocol)
-- [Night Market Vow Inventory](#night-market-vow-inventory)
-- [Vow Graduation Criteria](#vow-graduation-criteria)
-- [Nen Court Protocol](#nen-court-protocol)
-- [Integration Points](#integration-points)
-- [When to Use](#when-to-use)
-- [When NOT to Use](#when-not-to-use)
-
 ## The Problem
 
 ODCV-Bench found that agents break self-imposed
 constraints 30-50% of the time when goals conflict.
 Practitioner consensus confirms: past 150 soft rules,
-compliance drops for ALL rules, not just the new ones.
+compliance drops for ALL rules, old ones included.
 
 The core insight: "settings.json is a firewall;
 CLAUDE.md is an employee handbook." Handbooks work for
@@ -116,30 +104,27 @@ Current classification of existing constraints:
 
 ### Validator Invocation
 
-The three Nen Court validators are standalone scripts under
-`plugins/imbue/validators/`.  Each reads JSON on stdin and writes a
-verdict JSON on stdout, using exit codes 0 (pass), 1 (violation), and
-2 (inconclusive).  Examples:
+The three Nen Court validators are standalone scripts under the plugin's
+`validators/` directory. Each writes a verdict JSON on stdout and exits 0
+(pass), 1 (violation), or 2 (inconclusive). `iron_law.py --git-log`
+reads piped `git log` output. The others read JSON on stdin:
 
 ```bash
-# Markdown wrap audit on a list of files
-echo '{"files": ["README.md", "docs/guide.md"]}' \
-  | python plugins/imbue/validators/markdown_wrap.py
+# Iron Law audit on the current branch
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/iron_law_audit.sh"  # base: merge-base with master, then main
 
-# Iron Law audit on an explicit commit log
-echo '{"commits": [
-  {"sha": "abc", "ts": 100, "files": ["tests/test_x.py"]},
-  {"sha": "def", "ts": 200, "files": ["src/x.py"]}
-]}' | python plugins/imbue/validators/iron_law.py
+# Markdown wrap audit on a list of files
+echo '{"files": ["README.md"]}' \
+  | python3 "${CLAUDE_PLUGIN_ROOT}/validators/markdown_wrap.py"
 
 # Proof-of-work audit on agent output
 echo '{"text": "Tested foo [E1] [E2] [E3]. Status: PASS.", "min_evidence": 3}' \
-  | python plugins/imbue/validators/proof_of_work.py
+  | python3 "${CLAUDE_PLUGIN_ROOT}/validators/proof_of_work.py"
 ```
 
-Mission orchestrator integration: dispatch the appropriate validator
-at each phase boundary (see Nen Court Protocol below) and treat exit
-code 1 as a blocking gate, exit code 2 as advisory.
+`/justify` runs the Iron Law audit in its compliance step. No hook or
+orchestrator calls the other two: run them at a phase boundary and treat
+exit code 1 as blocking and exit code 2 as advisory.
 
 ## Vow Graduation Criteria
 
@@ -171,8 +156,9 @@ Hard Vows can be demoted back to Soft if:
 
 ## Nen Court Protocol
 
-Nen Court runs at phase boundaries in the mission
-orchestrator lifecycle:
+Nen Court belongs at these phase boundaries of a mission. The attune
+mission orchestrator does not dispatch it, so the session running the
+mission calls the validators above at each one:
 
 - After `specify`: validate spec completeness
 - After `plan`: validate plan feasibility
@@ -218,15 +204,15 @@ The user can override any Nen Court verdict:
 
 ## Integration Points
 
-- **`imbue:scope-guard`** -- Soft vow layer. Worthiness
+- **`imbue:scope-guard`**: Soft vow layer. Worthiness
   scoring is a judgment call that belongs in skills.
-- **`imbue:proof-of-work`** -- Mixed enforcement.
-  Evidence rules are soft; evidence content can be
+- **`imbue:proof-of-work`**: Mixed enforcement.
+  Evidence rules are soft. Evidence content can be
   verified by a Nen Court validator.
-- **`imbue:justify`** -- Post-hoc Nen Court audit.
+- **`imbue:justify`**: Post-hoc Nen Court audit.
   Already functions as a validator agent for additive
   bias, Iron Law, and test mutations.
-- **Mission Orchestrator** -- Phase-routing with Nen
+- **Mission Orchestrator**: Phase-routing with Nen
   Court checkpoints between phases as gates:
 
 ```
@@ -238,7 +224,7 @@ execute -> [Nen Court: justify]     -> pr-prep
 Phase advances only when Nen Court returns `pass` or
 the user provides an explicit override.
 
-## When to Use
+## When To Use
 
 - Designing new constraints for the codebase
 - Auditing existing constraints for enforcement gaps
@@ -264,3 +250,19 @@ the user provides an explicit override.
   that vow-enforcement classifies and may promote
 - See `docs/quality-gates.md#skill-level-quality-gate-composition`
   for the federation this skill governs
+
+## Exit Criteria
+
+- [ ] Every constraint under review is assigned to exactly one
+  enforcement layer (Soft Vow, Hard Vow, or Nen Court) with the
+  classification rationale recorded
+- [ ] Graduation criteria evaluated for any soft vow with 3+
+  violations in 30 days: binary constraints graduate to Hard Vow,
+  judgment constraints graduate to Nen Court
+- [ ] Nen Court validators called at phase boundaries return one
+  of three verdicts (`pass`, `violation`, `inconclusive`) via
+  exit codes 0, 1, 2. Exit code 1 blocks phase advancement
+  unless the user provides an explicit override
+- [ ] Any demotion of a Hard Vow back to Soft is documented with
+  the false positive rate (>10%) or the specific concern that
+  no longer applies

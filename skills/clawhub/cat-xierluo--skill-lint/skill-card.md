@@ -1,47 +1,59 @@
-## Description: <br>
-Skill Lint is a skill quality acceptance and format review tool for checking Claude Code Skill structure, frontmatter, reference consistency, release versioning, business-flow depth, evaluability, and security risk. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Skill Lint helps agents preflight, review, and validate Skill quality by checking structure, metadata, publish readiness, harness evidence, instruction stability, business-flow depth, and security risk.
 
-## Publisher: <br>
-[cat-xierluo](https://clawhub.ai/user/cat-xierluo) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT <br>
+## Publisher:
 
+[cat-xierluo](https://clawhub.ai/user/cat-xierluo)
 
-## Use Case: <br>
-Developers and skill maintainers use Skill Lint after drafting or changing a Claude Code Skill to review publishing readiness, structural compliance, business-flow depth, evaluability, and security posture. It is intended for release checks, third-party skill reviews, migration assessments, and regression reviews rather than creating new skills or performing general code review. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT
 
-## Known Risks and Mitigations: <br>
-Risk: Generated review reports or archived assessments can summarize private project structure, quality findings, or local review context. <br>
-Mitigation: Review generated reports before sharing or committing them, and keep local review profiles or private context out of public artifacts unless explicitly intended. <br>
+## Use Case:
 
+Developers and skill maintainers use this skill when creating, refactoring, publishing, or reviewing agent skills to identify quality, evidence, and security gaps before release.
 
-## Reference(s): <br>
-- [Project homepage](https://github.com/cat-xierluo/legal-skills) <br>
-- [Skill standards](references/skill-standards.md) <br>
-- [Repository skill discovery standards](references/repository-skill-discovery-standards.md) <br>
-- [Structure standards](references/structure-standards.md) <br>
-- [Frontmatter metadata policy](references/frontmatter-metadata-policy.md) <br>
-- [Security assessment standards](references/security-assessment-standards.md) <br>
-- [Business flow rubric](references/business-flow-rubric.md) <br>
-- [Workflow output standards](references/workflow-output-standards.md) <br>
-- [Reporting standards](references/reporting-standards.md) <br>
-- [Skill quality opinion report template](templates/skill-quality-opinion-report.md) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [text, markdown, configuration, guidance] <br>
-**Output Format:** [Markdown review reports with findings, severity tables, security assessment, business-flow assessment, and recommended fixes] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [May create local review reports or archives when requested; review these artifacts before sharing or committing them because they can summarize private project structure or findings.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-2.1.0 (source: frontmatter, changelog released 2026-06-19, server release metadata) <br>
+Risk: Formal verification can execute checker scripts from a candidate skill.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Run dynamic verification only for owned or already trusted candidates, or use an isolated environment for third-party code.
+
+Risk: Archived review reports can contain customer, case, credential, or private repository details.
+
+Mitigation: Sanitize reports before archiving or sharing them.
+
+## Reference(s):
+
+- [ClawHub Skill Page](https://clawhub.ai/cat-xierluo/skills/skill-lint)
+- [Project Homepage](https://github.com/cat-xierluo/legal-skills)
+- [Skill Instructions](artifact/SKILL.md)
+- [Skill Standards](artifact/references/skill-standards.md)
+- [Security Assessment Standards](artifact/references/security-assessment-standards.md)
+- [Harness Reliability Standards](artifact/references/harness-reliability-standards.md)
+- [Instruction Stability Standards](artifact/references/instruction-stability-standards.md)
+
+## Skill Output:
+
+**Output Type(s):** [Text, Markdown, Code, Shell commands, Configuration, Guidance]
+
+**Output Format:** [Markdown guidance with optional JSON, code, and shell command blocks]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [May produce review findings, quality reports, verification guidance, scanner commands, and configuration examples.]
+
+## Skill Version(s):
+
+2.8.0 (source: frontmatter and server release evidence)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.

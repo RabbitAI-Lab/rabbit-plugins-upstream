@@ -1,63 +1,49 @@
-# Generation Brief Contract
+# 生图套装写法
 
-## Purpose
+## 默认交付
 
-Make each slot executable by an image model or another agent without hidden context.
+一整组逐图生图内容, 每张都有“参考图上传顺序 + 完整提示词”。策划和素材分析用于准备这组内容, 不替代最终交付。
 
-## Required brief sections
+最终按图片组织, 不默认输出大型 JSON、内部字段表或状态码。名称和尺寸写在图片标题, 下面列参考图, 再给一份可直接复制的完整提示词。用户另指定格式时采用其格式。
 
-Write every slot brief in this order:
+## 参考图顺序
 
-1. **Slot objective** — state the customer question and narrative role.
-2. **Canvas** — state delivery size, generation size, and target device.
-3. **Product identity** — repeat exact variant, quantity, silhouette, color, finish, and structural landmarks.
-4. **Product state** — state orientation, operating state, included accessories, and interaction.
-5. **Composition** — define focal point, product occupancy, viewpoint, hierarchy, and safe areas.
-6. **Environment** — define background, scene, props, people, and spatial context.
-7. **Lighting and finish** — define the intended visible result rather than camera-brand jargon.
-8. **Copy** — provide exact approved text or state `NO_TEXT`.
-9. **Consistency anchors** — identify approved product and paired-story references when available.
-10. **Exclusions** — list prohibited changes, unsupported claims, artifacts, and unwanted content.
+- 每张图单独列出上传清单, 顺序就是该次生图请求的附图顺序; 每张都从“图 1”开始编号。
+- 每项对应实际附件、文件路径或可访问的图片链接。可以附易读标签, 但不能只写“P1”“风格参考”而不指明具体图片。
+- 简短说明本品外观、构图风格、细节或已选版本等用途。风格图不自动提供本品结构、参数和品牌事实。
+- 提示词中使用相同编号说明用途。例如本张上传顺序为“图 1 = 商品正面图; 图 2 = 构图参考”, 提示词就应写明从图 1 还原商品, 从图 2 借鉴布局。
+- 更换、删减或重新排序图片时, 同时更新提示词里的编号。不把用户全部素材中的第几张与本次请求中的第几张混用。
+- 默认选用当前已有图片。尚未生成的图片不能列成现成附件; 若用户明确要求先生成再引用, 说明前后顺序, 后续项在取得参考图前不标为已就绪。
+- 无参考图时写“无, 按文生图执行”, 并把需要的外观描述写进提示词。素材缺失或超出工具容量时, 按 [降级办法](degradation-and-delivery.md) 调整清单与提示词。
 
-## Brief rules
+## 完整提示词
 
-- Use complete sentences or a structured table; do not rely on another slot’s brief.
-- Refer to evidence-backed features only.
-- State exact copy rather than asking the image model to write persuasive text.
-- If precise typography matters, prefer generating a clean image and adding text in a deterministic design step when available.
-- Keep negative constraints specific to the slot; avoid a generic copied block that hides important exclusions.
-- Describe people only when they clarify scale or usage, and prevent them from obscuring the product.
-- Use reference images as identity evidence, not permission to copy a competitor’s protected creative expression.
+每张使用一份自包含提示词, 写出本图实际需要的内容:
 
-## Pair brief rule
-
-For paired A+ slots, repeat the shared semantic brief in both records, then add device-specific composition instructions.
-
-Bad:
-
-> Same as A2, cropped for mobile.
-
-Good:
-
-> Present the same confirmed adjustable-height benefit, product variant, warm neutral room, and two approved claims as A2. Recompose for the mobile canvas with the product centered and larger, headline above, two claims below, and no desktop crop.
-
-## Output template
-
-| Field | Value |
+| 内容 | 写清什么 |
 |---|---|
-| Slot | |
-| Objective | |
-| Device | |
-| Delivery size | |
-| Generation size | |
-| Product identity | |
-| Product state | |
-| Composition | |
-| Environment | |
-| Lighting and finish | |
-| Exact copy | |
-| References | |
-| Exclusions | |
-| Missing evidence | |
-| Status | READY / NEEDS_REVIEW / BLOCKED |
+| 图片任务 | 主图、副图或具体 A+ 内容, 本图主要表达什么 |
+| 商品 | 本次采用的外观、颜色、结构、状态和数量表达 |
+| 参考图 | 对应本张编号, 各图参考什么、保留什么、允许改变什么 |
+| 画面 | 构图、视角、主体位置、背景、场景、光线和配色 |
+| 文字 | 本次准确文案与语言; 无字图明确不加文字 |
+| 尺寸 | 宽高、横竖或目标比例, 必要的文字留白和安全空间 |
+| 特别要求 | 本图易错点、近似还原或创意设定等必要条件 |
 
+不要只给关键词, 也不要写“同上”“沿用上一张”“参考整套方案”让执行者补上下文。整套共用的商品特征和视觉要求, 仍需写进每张对应的提示词。
+
+推定参数或创意设定保留简短说明, 不伪装为已验证事实。必要说明可以放在本图外, 不自动变成画面水印。没有依据的承诺和数据可以改为定性表达或示意。
+
+中文提示词与画面文案语言分别确定。比如提示词用中文描述构图, 图片中的英文标题仍逐字写出, 不只要求“加一个合适的英文标题”。
+
+## 整套一致与双端
+
+整套沿用本次采用的商品依据、配色、光线和文字层级, 每张回答不同问题。同一卖点在副图与 A+ 再出现时换展示角度或解释方式。
+
+A+ 电脑端与手机端分别给完整的上传清单和提示词。两端主题和商品状态对应, 布局分别安排, 不只给“将 PC 图改为手机尺寸”。只有一端有条件完成时可先交该端, 另一端说明缺口。
+
+## 交付前检查
+
+把每张单独拿出来看: 能否按清单找到并上传参考图, 再直接使用提示词? 核对图数、编号、素材用途、商品、文案、尺寸和双端关系。发现缺项先补齐或说明降级。
+
+用户只要生图套装时, 交齐这些内容就完成。若另要求直接出图, 再按同一顺序传图并执行提示词; 执行中换图或改词, 同步更新实际使用版本。

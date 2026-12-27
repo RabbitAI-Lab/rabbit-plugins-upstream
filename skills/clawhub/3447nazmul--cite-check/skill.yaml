@@ -1,0 +1,20 @@
+name: cite-check
+version: 0.1.0
+description: Score a draft's claims against real sources (OpenAlex, Crossref, CourtListener) — per-claim VERIFIED / UNVERIFIED / CONTRADICTED. Never rewrites the draft.
+license: MIT
+author: Naz Neural Labs
+tags:
+  - fact-check
+  - citation
+  - verification
+  - research
+  - writing
+entry: scripts/cite_check.py
+commands:
+  - score
+  - check
+  - claims
+requires:
+  python: ">=3.10"
+  network: optional
+  api_key: none

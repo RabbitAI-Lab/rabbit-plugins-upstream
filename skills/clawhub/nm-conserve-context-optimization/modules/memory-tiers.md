@@ -28,7 +28,7 @@ memory hierarchy to keep context lean and prioritized.
 ## Hot Tier: memory.md
 
 - **Always loaded** at session start
-- **200-line hard limit** -- forces prioritization
+- **200-line hard limit**: forces prioritization
 - Contains: current priorities, active warnings,
   recent decisions, next actions
 - Updated every session
@@ -58,22 +58,25 @@ At the end of every significant session:
 2. Demote stale hot-tier content to warm topics
 3. Promote urgent warm-tier findings to hot tier
 4. Archive old warm-tier content to cold tier
-5. Verify hot tier is under 200-line limit
+5. Verify hot tier is under 200-line limit:
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/agent_memory.py" hot-status DIR`
+   prints the count and exits 1 when the tier is over
 
 ## Why This Works
 
 - The 200-line constraint forces agents to decide
-  what matters -- no unbounded accumulation
+  what matters: no unbounded accumulation
 - Agents control what they remember, not a retrieval
   algorithm
 - Warm tier provides depth without context pollution
 - Cold tier preserves history without cost
-- The file system IS the database -- zero infrastructure
+- The file system IS the database: zero infrastructure
 
 ## Integration
 
-- `MemoryManager` class in `scripts/agent_memory.py`
-  provides Python API for managing tiers
+- `scripts/agent_memory.py init DIR` creates the tier layout, and
+  `hot-status DIR` checks the limit. Moving content between the warm
+  and cold tiers is a plain file move
 - Egregore orchestrator can use hot tier for cross-item
   context preservation
 - Continuation agents should save state to warm tier

@@ -2,157 +2,148 @@
 
 ## The Iron Law
 
-```
-NO SKILL WITHOUT A FAILING TEST FIRST
-NO IMPLEMENTATION WITHOUT A FAILING TEST FIRST
-NO COMPLETION CLAIM WITHOUT EVIDENCE FIRST
-NO CODE WITHOUT UNDERSTANDING FIRST
-```
+The Iron Law is four ordering rules:
 
-This is the fundamental principle that unites **TDD (Test-Driven Development)** and **BDD (Behavior-Driven Development)** with proof-of-work and skill authoring. It prevents the **Cargo Cult TDD** anti-pattern where tests are written to validate pre-conceived implementations rather than to discover the right implementation.
+1. No skill without a failing test first.
+2. No implementation without a failing test first.
+3. No completion claim without evidence first.
+4. No code without understanding first.
+
+It joins TDD (Test-Driven Development) and BDD (Behavior-Driven
+Development) with proof-of-work and skill authoring. The failure it
+prevents is Cargo Cult TDD: tests written to confirm an implementation
+that was already planned, instead of tests that find the implementation.
 
 ### TDD and BDD: Complementary Practices
 
-| Practice | Focus | Format | Enforcement |
-|----------|-------|--------|-------------|
+| Practice | Focus | Format | How it is checked |
+|----------|-------|--------|-------------------|
 | **TDD** | Test drives design | RED-GREEN-REFACTOR | Git history shows test commits before implementation |
 | **BDD** | Behavior describes intent | Given-When-Then scenarios | Tests have Feature/Scenario docstrings |
 
-**Both are required.** TDD ensures tests come first; BDD ensures tests describe behavior, not implementation details.
+TDD fixes the order, and BDD makes the test describe behavior. A change
+that needs a test needs both.
 
-### The Fourth Law: Understanding Before Code
+### The Fourth Rule: Understanding Before Code
 
-The fourth principle addresses **cargo cult programming** - the ritual inclusion of code that "looks right" but nobody can explain. Studies show up to 48% of AI-generated code contains vulnerabilities from unexamined adoption.
+The fourth rule addresses cargo cult programming: code included because
+it looks right, which nobody can explain. Before keeping a line, answer:
 
-**Understanding Verification Questions:**
-- Can I explain WHY this code exists, not just WHAT it does?
-- What would break if I removed this line?
-- Why this approach over simpler alternatives?
+- Why does this code exist, as well as what does it do?
+- What would break if this line were removed?
+- Why this approach over a simpler one?
 - When would this fail?
 
 See [anti-cargo-cult.md](anti-cargo-cult.md) for the full protocol.
 
-## Why This Matters (The Reddit Insight)
+## Why the Order Matters
 
-Classic TDD works because humans "feel their way through uncertainty":
+Classic TDD works because a person feels their way through uncertainty:
 
 > "I think I want this behaviour... let me code just that & see if it goes green"
 > "Oh, that test is awkward to write... maybe my API is wrong"
 > "This failure is telling me something about my design choices"
 
-When AI pre-plans implementation before writing tests, the RED phase becomes theater. The Iron Law prevents this by requiring **documented evidence of failure before any intervention**.
+When the implementation is planned before the test is written, the RED
+phase has nothing left to decide. The failing test, captured before the
+change, is the evidence that it did decide something.
 
-## Enforcement Levels
+## What the Failing Test Has to Protect
 
-### Level 1: Self-Enforcement (Default)
+The Iron Law asks for a failing test before the change. It does not
+ask for one test per changed line, and a suite grown that way is worse
+than a smaller one. Every test is a claim about what must stay true.
+A test pinning something nobody required reports failure when nothing
+broke, and the cost lands on whoever changes that code next, who has
+to decide whether the assertion meant anything.
 
-Claude recognizes Iron Law violations in its own thought process.
+Before writing the RED test, name the constraint it defends:
 
-**Red Flags That Trigger Self-Enforcement:**
+| The test protects | Looks like |
+|-------------------|-----------|
+| A business rule | An order below the minimum quantity is rejected |
+| An invariant | A result's two halves cannot disagree about the verdict |
+| A contract at a boundary | The hook exits 2 on a denied command, and 0 otherwise |
+| A recorded defect | The exact input that produced the reported failure |
 
-| Thought Pattern | Iron Law Violation | Required Action |
-|-----------------|-------------------|-----------------|
-| "Let me plan the implementation first" | Skipping RED phase | Write failing test FIRST |
-| "I know what tests we need" | Pre-conceived implementation | Document failure, THEN design tests |
-| "The test should check for X" | Implementation-driven test | Describe BEHAVIOR, not implementation |
-| "This will work because..." | Assumption without evidence | TEST IT, capture evidence |
-| "The design is straightforward" | Skipping uncertainty exploration | Write test, let design EMERGE |
-| "It's just documentation/config" | Documentation Exception fallacy | Markdown/YAML/shell have testable structure |
-| "It's just a module update" | Execution markdown exception | Apply content assertion levels (L1/L2/L3) per leyline:testing-quality-standards |
-| "The user wants this quickly" | Speed rationalization | Quality gates are non-negotiable |
-| "Files exist, so it works" | Existence ≠ functionality | Test BEHAVIOR, not just existence |
+If none of the four fits, the honest answer is that this change does
+not need a test first. Say which and say why. That answer is a
+finding about the change.
 
-**Self-Check Protocol:**
+### The test that enforces the wrong constraint
 
-```markdown
-## Iron Law Self-Check
+Two failure modes, and only the first one is loud:
 
-Before writing ANY code:
-1. [ ] Do I have documented evidence of a failure/need?
-2. [ ] Am I about to write a test that validates a pre-conceived implementation?
-3. [ ] Am I feeling uncertainty about the design? (Good - that's what tests are for)
-4. [ ] Have I let the test drive the implementation, or vice versa?
-5. [ ] Can I explain WHY this approach, not just WHAT it does?
+- **Pins an implementation detail.** It asserts the call order, the
+  private helper, the intermediate data shape. The behavior is
+  unchanged and the test is red, so the next author edits the test to
+  match the code. From then on the test asserts whatever the code
+  does, which is nothing.
+- **Freezes a decision that was never a requirement.** A default
+  value, a log string, a field order that happened to be convenient.
+  Nobody remembers whether it was chosen or defaulted into, so it
+  survives every review as though it were load-bearing.
 
-If I answered "no" to #1, #3, or #5, or "yes" to #2 or #4: STOP AND RESET.
-```
+The check that separates them: state the constraint in the language of
+the domain, without naming a function or a file. If that sentence
+cannot be written, the test is pinning a decision rather than a rule.
 
-### Execution Markdown = Code
+### BDD earns its ceremony the same way
 
-> **Note:** L1/L2/L3 below refer to content assertion depth per `leyline:testing-quality-standards`, distinct from this document's Enforcement Levels 1-5.
+Given-When-Then is worth its verbosity when the Then clause is a
+business outcome somebody outside the code would recognize. Written
+against an internal call sequence it is the same implementation-detail
+test with three more lines of scaffolding.
 
-Markdown files under `skills/`, `agents/`, `modules/`, and `commands/` directories are execution markdown. Claude interprets them as behavioral instructions. They require content assertions following the L1/L2/L3 taxonomy defined in `leyline:testing-quality-standards/modules/content-assertion-levels.md`.
+## Five Ways to Check It Held
 
-**Iron Law applied to execution markdown:**
+These run from cheapest and least reliable to most mechanical. The
+later ones are machine contracts rather than advice, and the guidance
+to write intent and constraints instead of steps does not reach them:
+a pre-commit hook and a coverage gate cannot be reasoned with, which
+is the point of them. The line is a strength budget: firm wording for
+what is unrecoverable if wrong, a default where a reader may deviate
+with a stated reason, and local facts for everything else.
 
-- **L1 assertions** (keyword presence) are the minimum for any skill or module change
-- **L2 assertions** (code example validity) are required when the file contains JSON, YAML, or code blocks that Claude will copy as templates
-- **L3 assertions** (behavioral contracts) are required when the file defines decision frameworks, version gates, or behavioral guidance that affects user outcomes
+### Level 1: Reading Your Own Work (Default)
 
-The Documentation Exception case study demonstrated that 37 BDD tests were needed for a single skill's content. Content assertion levels provide the framework for knowing WHICH tests to write, not just that tests are needed.
+Notice when the test was written to match code that already existed.
+The constraints below say what the RED phase protects and why:
 
-## BDD Test Structure Requirement
+- The failing test comes before the implementation plan, because a
+  plan written first decides the design the test was meant to find.
+- Tests describe behavior, not the implementation, since a test that
+  pins an internal call sequence reports failure when nothing broke.
+- "This will work because..." is a claim, so run it and capture the
+  output as evidence.
+- Documentation, config, shell and execution markdown have testable
+  structure. Apply the content assertion levels (L1/L2/L3) from
+  `leyline:testing-quality-standards` rather than exempting them.
+  [red-flags.md](red-flags.md) says which level each change needs.
+- Time pressure does not waive the gate: a skipped test moves the
+  cost to whoever changes the code next.
+- A file existing is not evidence that it works. Test what it does.
 
-All tests MUST follow BDD structure:
+**Questions Worth Asking First:**
 
-```python
-class TestFeatureName:
-    """
-    Feature: [Clear feature description]
+These are diagnostic questions, and none of them blocks the work. A
+confident "no" to any of them is useful information about the change,
+and sometimes the honest answer is that this change does not need a
+test first. Say which and why.
 
-    As a [stakeholder]
-    I want [feature capability]
-    So that [benefit/value]
-    """
-
-    @pytest.mark.unit
-    def test_scenario_with_clear_outcome(self):
-        """
-        Scenario: [Clear scenario description]
-        Given [initial context]
-        When [action occurs]
-        Then [expected outcome]
-        """
-        # Arrange (Given)
-        # Act (When)
-        # Assert (Then)
-```
-
-**BDD Enforcement Checklist:**
-- [ ] Test class has Feature docstring (As a/I want/So that)
-- [ ] Test method has Scenario docstring (Given/When/Then)
-- [ ] Test describes BEHAVIOR not implementation
-- [ ] Test name reflects the scenario, not the method being tested
-
----
-
-## Cargo Cult TDD Anti-Patterns
-
-**Testing theater** - tests that look right but don't actually verify behavior:
-
-| Anti-Pattern | Description | Detection |
-|--------------|-------------|-----------|
-| **Assert True** | Tests that always pass | `assert True`, `expect(true).toBe(true)` |
-| **Implementation Testing** | Tests HOW not WHAT | Mocking every internal |
-| **Copy-Paste Tests** | Tests copied from examples | No understanding of what's being tested |
-| **Coverage Gaming** | 100% coverage with trivial tests | High coverage, low mutation score |
-| **Behavior Blindness** | Tests that don't catch real bugs | Mutation testing fails |
-
-**The "AI Wrote My Tests" Problem:**
-
-AI-generated tests are particularly prone to cargo cult patterns:
-- Tests validate the AI's implementation, not desired behavior
-- Tests pass but don't catch intentional mutations
-- Tests look thorough but miss edge cases
-- Tests mock so much they test mocks, not code
-
-**Prevention:** Apply mutation testing. If tests don't fail when code is intentionally broken, they're cargo cult tests.
-
----
+1. Is there documented evidence of the failure or the need?
+2. Would this test validate a pre-conceived implementation rather
+   than drive one?
+3. Is there real uncertainty about the design? Uncertainty is what
+   tests are for, and its absence often means the design is already
+   decided.
+4. Did the test drive the implementation, or the reverse?
+5. Can the choice of approach be explained as well as its behavior?
 
 ### Level 2: Adversarial Verification (Subagent Pattern)
 
-Based on successful community patterns, use adversarial agents to verify Iron Law compliance.
+Separate agents for each phase keep the test author from seeing the
+implementation plan.
 
 **The RED-GREEN-REFACTOR Subagent Pattern:**
 
@@ -185,9 +176,7 @@ input: Passing implementation + tests
 output: Refactored code + green tests
 ```
 
-**Adversarial Verification Rule:**
-
-> "For every automated thing you ask an LLM to do, create an equal and opposite agent to verify that it did it."
+Pair each automated step with a separate agent that checks it was done.
 
 ---
 
@@ -212,7 +201,17 @@ commit 3: REFACTOR - Clean up [feature] implementation
 | Test commit after implementation commit | Retrofitted tests | Timestamps inverted |
 | Multiple features in one commit | Scope creep | Large diff with unrelated changes |
 
-**Git History Audit Command:**
+**Git History Audit:**
+
+The validator pairs each Python implementation file with its test and
+reports one committed before it. Exit 0 is pass, 1 is a violation, 2 is
+inconclusive (no matching test in the range):
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/iron_law_audit.sh"  # base: merge-base with master, then main
+```
+
+For other languages, or a quick look at recent commits:
 
 ```bash
 # Check if TDD was followed for recent commits
@@ -244,7 +243,7 @@ impl_files=$(git diff --cached --name-only | grep -vE "test_|_test\.|\.spec\." |
 test_files=$(git diff --cached --name-only | grep -E "test_|_test\.|\.spec\.")
 
 if [ -n "$impl_files" ] && [ -z "$test_files" ]; then
-    echo "IRON LAW VIOLATION: Implementation changes without test changes"
+    echo "Iron Law: implementation changes without test changes"
     echo ""
     echo "Implementation files:"
     echo "$impl_files"
@@ -252,7 +251,7 @@ if [ -n "$impl_files" ] && [ -z "$test_files" ]; then
     echo "Options:"
     echo "1. Add tests for these changes"
     echo "2. Use 'git commit --allow-empty -m \"RED: failing test for...\"' first"
-    echo "3. Set IRON_LAW_SKIP=1 to bypass (NOT RECOMMENDED)"
+    echo "3. Set IRON_LAW_SKIP=1 to skip, and say why in the commit message"
 
     if [ "${IRON_LAW_SKIP:-0}" != "1" ]; then
         exit 1
@@ -278,10 +277,9 @@ exit 0
 
 ### Pillar 3 Implementation: Automated Mutation Testing
 
-> **Status: IMPLEMENTED** via `.github/workflows/mutation-testing.yml`
-
-Mutation testing (Pillar 3 of the Iron Law) is now enforced through a GitHub Actions
-workflow that runs weekly and on-demand via `workflow_dispatch`. It uses `mutmut` to
+Mutation testing (Pillar 3 of the Iron Law) runs in
+`.github/workflows/mutation-testing.yml`, weekly and on demand through
+`workflow_dispatch`. It uses `mutmut` to
 mutate Python source files in each plugin's `scripts/` directory and reports mutation
 scores in the GitHub Actions step summary. To run manually, trigger the
 "Mutation Testing (Iron Law Pillar 3)" workflow from the Actions tab and select a
@@ -291,11 +289,11 @@ plugin (or "all").
 
 ### Level 5: Coverage Gate Enforcement
 
-Require evidence of test quality, not just test existence.
+Require evidence of test quality as well as test existence.
 
 **Three-Pillar Coverage:**
 
-```markdown
+````markdown
 ## Coverage Requirements (Iron Law Compliant)
 
 ### 1. Line Coverage
@@ -311,12 +309,12 @@ Require evidence of test quality, not just test existence.
 ### 3. Mutation Coverage
 - Minimum: 60%
 - Measures: Whether tests catch deliberate bugs
-- This is the TRUE test of test quality
+- The only pillar that checks the tests catch a wrong answer
 
 **Why Mutation Testing Matters:**
 
-A test that passes when the code is WRONG is worthless.
-Mutation testing introduces bugs and checks if tests fail.
+A test that passes when the code is wrong reports nothing. Mutation
+testing introduces bugs and checks that tests fail.
 
 Example:
 ```python
@@ -328,7 +326,7 @@ def is_adult(age): return age > 18
 
 # If tests still pass, they don't actually test boundary!
 ```
-```
+````
 
 **Coverage Verification Protocol:**
 
@@ -350,6 +348,46 @@ mutmut results
 
 ---
 
+## BDD Test Structure
+
+Tests in this repository use this shape, so a reader can find the
+behavior under test without reading the body:
+
+```python
+class TestFeatureName:
+    """
+    Feature: [Clear feature description]
+
+    As a [stakeholder]
+    I want [feature capability]
+    So that [benefit/value]
+    """
+
+    @pytest.mark.unit
+    def test_scenario_with_clear_outcome(self):
+        """
+        Scenario: [Clear scenario description]
+        Given [initial context]
+        When [action occurs]
+        Then [expected outcome]
+        """
+        # Arrange (Given)
+        # Act (When)
+        # Assert (Then)
+```
+
+**BDD Checklist:**
+- [ ] Test class has Feature docstring (As a/I want/So that)
+- [ ] Test method has Scenario docstring (Given/When/Then)
+- [ ] Test describes BEHAVIOR not implementation
+- [ ] Test name reflects the scenario, not the method being tested
+
+Tests that look right but do not verify behavior, and the ones a
+model writes for its own implementation, are catalogued in
+[anti-cargo-cult.md](anti-cargo-cult.md#with-iron-law-enforcement).
+
+---
+
 ## Integration with Proof-of-Work
 
 The Iron Law enforcement extends proof-of-work with TDD-specific validation:
@@ -359,7 +397,7 @@ The Iron Law enforcement extends proof-of-work with TDD-specific validation:
 ```markdown
 ## Iron Law TodoWrite Items
 
-- `proof:iron-law-red` - Failing test written BEFORE implementation
+- `proof:iron-law-red` - Failing test written before implementation
 - `proof:iron-law-green` - Minimal implementation passes test
 - `proof:iron-law-refactor` - Code improved without behavior change
 - `proof:iron-law-coverage` - Coverage gates passed (line/branch/mutation)
@@ -407,111 +445,50 @@ git reset --soft HEAD~1
 # Then write implementation, commit
 ```
 
-### Option 2: Retrofit with Acknowledgment
+### Option 2: Retrofit and Record
 
-```markdown
-## Iron Law Violation Acknowledgment
+When the implementation has to stay, add the tests and record what
+happened in the commit message or PR description, where a reviewer
+will see it:
 
-I violated the Iron Law by writing implementation before tests.
-
-### Evidence of Violation
-- Implementation commit: <sha>
-- Test commit: <sha> (AFTER implementation)
-
-### Why This Happened
-[Explain the rationalization that led to violation]
-
-### Mitigation
-- Added the missing tests after the fact (positive, negative, and edge cases)
-- Coverage gates still passed: [evidence]
-- Tests are behavior-driven, not implementation-driven: [evidence]
-
-### Prevention
-[What configuration change prevents this in future?]
-```
-
----
-
-### Case Study: The "Documentation Exception" Violation (2025-01-15)
-
-**Context:** Creating a new skill (`rigorous-reasoning`) for anti-sycophancy reasoning.
-
-**Violation:** Created 8 markdown files (SKILL.md and 7 modules) and updated README/hook without writing any tests first.
-
-**Rationalization Chain:**
-1. "Skills are documentation, not code" → FALSE (skills have testable structure)
-2. "The hook test proves it works" → FALSE (only tested JSON serialization)
-3. "The user wanted it fast" → RATIONALIZATION (speed ≠ quality waiver)
-
-**Detection:** User invoked `/fix-workflow` asking about Iron Law compliance.
-
-**Remediation:**
-1. Wrote 37 BDD-style tests covering:
-   - Skill existence and structure (6 tests)
-   - Module existence and content (14 parametrized tests)
-   - Hook integration (3 tests)
-   - Required sections and patterns (14 tests)
-2. Found and fixed one test (spec mismatch: "polite" vs "politeness")
-3. All 37 tests passed
-
-**Lessons Learned:**
-- Markdown files have testable structure (existence, sections, patterns)
-- "ls -la shows files exist" is NOT functional verification
-- Tests for skills should verify: existence, required content, module links, hook integration
-
-**Prevention Added:**
-- New red flags in self-enforcement table: "It's just documentation/config"
-- New section in red-flags.md: "The Documentation Exception Family"
-- This case study as documentation
+- The implementation commit and the later test commit, by sha.
+- Proof the new tests guard the change: they fail with the
+  implementation reverted (paste the failing output).
+- Positive, negative, and edge cases covered, with the test names.
+- Coverage gate output after the retrofit.
+- The hook, rule, or check that would have caught the order, if one
+  is missing.
 
 ---
 
 ## Self-Improvement Protocol
 
-Based on community best practices:
+When coverage requirements were missed on work that was meant to follow
+TDD, find out how, and turn the answer into a check:
 
-> "Any time it gets done and it hasn't met the coverage requirements, I ask it how that was possible if it was following TDD? It'll give me a reason... then I'll ask it to adjust its configurations to prevent that from happening in the future."
+1. **Identify**: which commit or step broke the order?
+2. **Understand**: which step was skipped, and what made skipping it
+   possible?
+3. **Configure**: which rule, hook, or gate catches it next time?
+4. **Test**: show the new check fails on the case that slipped through.
 
-**After Iron Law Violation:**
-
-1. **Identify**: How did the violation happen?
-2. **Understand**: What rationalization allowed it?
-3. **Configure**: What rule/hook prevents it next time?
-4. **Test**: Verify the new rule catches future violations
-
-**Configuration Evolution Example:**
-
-```markdown
-## Iron Law Configuration History
-
-### v1: Basic self-enforcement
-- Relied on Claude checking itself
-- FAILURE: Claude rationalized "quick fix" exceptions
-
-### v2: Added pre-commit hook
-- Blocks implementation-only commits
-- FAILURE: Claude committed test+impl together
-
-### v3: Added git history audit
-- Verifies test commits precede implementation
-- FAILURE: Claude wrote trivial tests
-
-### v4: Added mutation testing
-- Verifies tests actually catch bugs
-- CURRENT: Working well, 95% compliance
-```
+Each layer below was added after the one before it let a case through:
+self-checks missed "quick fix" exceptions, a pre-commit hook missed test
+and implementation committed together, the git history audit missed
+trivial tests, and mutation testing catches those.
 
 ---
 
 ## Summary
 
-The Iron Law is not just a principle - it's a system of enforcement:
+The Iron Law is a system of enforcement, not only a principle:
 
-1. **Self-Enforcement**: Red flags table, self-check protocol
+1. **Self-Check**: the questions and red flags read before writing
 2. **Adversarial Verification**: RED/GREEN/REFACTOR subagents
 3. **Git History Analysis**: Post-hoc verification of TDD compliance
 4. **Pre-Commit Hooks**: Prevent violations at commit time
-5. **Coverage Gates**: Ensure test quality, not just existence
+5. **Coverage Gates**: Ensure test quality beyond mere existence
 6. **Self-Improvement**: Learn from violations, strengthen rules
 
-**The goal**: Make it easier to follow the Iron Law than to violate it.
+The goal is that following the Iron Law is the easiest path, because the
+checks run without anyone having to remember them.

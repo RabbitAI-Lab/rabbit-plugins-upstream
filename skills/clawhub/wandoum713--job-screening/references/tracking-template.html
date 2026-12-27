@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>投中啦 · 岗位追踪</title>
+<style>*{box-sizing:border-box}body{font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:linear-gradient(160deg,#eef4fb,#f7f9fc 55%,#fdf6ec);color:#16222e;min-height:100vh}
+.wrap{max-width:980px;margin:0 auto;padding:36px 20px 48px}
+.hero{background:linear-gradient(120deg,#16222e,#274b63);color:#fff;border-radius:22px;padding:30px 32px;margin-bottom:18px;box-shadow:0 14px 34px rgba(22,34,46,.22)}
+h2{font-size:32px;margin:0 0 8px;letter-spacing:1px}
+.sub{color:#c7d6e2;margin:0;font-size:15px}
+.bar{background:rgba(255,255,255,.9);border-radius:16px;padding:14px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;box-shadow:0 4px 16px rgba(20,40,60,.08);margin-bottom:16px}
+button{background:#e8a33d;color:#fff;border:0;border-radius:999px;padding:9px 18px;font-size:14px;font-weight:600;cursor:pointer}
+button:hover{background:#d18f2a}
+select{border:1px solid #d7e0e8;border-radius:999px;padding:8px 12px;font-size:14px;background:#fff}
+table{border-collapse:separate;border-spacing:0;width:100%;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 8px 26px rgba(20,40,60,.09);font-size:14px}
+th{background:#f2f6fa;color:#5b7186;text-align:left;padding:14px 16px;font-weight:600;letter-spacing:.5px}
+td{padding:16px;border-top:1px solid #eef2f6;vertical-align:top;line-height:1.65}
+tr:hover td{background:#fbfdff}
+.pill{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:700;font-size:13px}
+.pill-go{background:#e3f6ea;color:#137a3f}.pill-watch{background:#fdf0d8;color:#9a6a12}.pill-no{background:#fde7e7;color:#b03a3a}
+a{color:#1d6fb8;text-decoration:none;font-weight:600}
+footer{margin-top:22px;color:#8a99a8;font-size:13px;text-align:center}
+@media(max-width:640px){table,tbody,tr,td{display:block;width:100%}thead{display:none}h2{font-size:24px}.hero{padding:22px}}</style>
+</head><body><div class="wrap"><div class="hero"><h2>投中啦 · 岗位追踪</h2>
+<p class="sub">Search, screen, apply, track — every application at a glance</p></div>
+<div class="bar">
+<label>筛选 <select id="f"><option value="">全部</option><option>可投递</option><option>观望</option><option>不要</option></select></label>
+<button id="exp">导出状态备份</button><button id="share">Share card</button>
+<label>导入备份 <input type="file" id="imp" accept=".json"></label>
+</div>
+<table><thead><tr><th>公司 / 岗位</th><th>城市 / 薪资 / 休假</th><th>结论</th><th>命中 / 缺口 / 风险</th><th>状态</th><th>链接</th></tr></thead><tbody id="tb"></tbody></table>
+<footer style="margin-top:16px;color:#888;font-size:13px">JobSniper · Search, screen, apply, track｜公众号一豌豆呐回复「筛岗」领取</footer>
+<script>
+// Agent 只改这一行数据；id 用「公司+岗位名」，增量更新时同 id 不重复加行。
+// 状态只用社招词：待投 / 已投 / 面试中 / 已拒 / 冷却中；存量非法状态回落「待投」。
+const JOBS=[{"id":"示例公司+品牌经理","company":"示例公司","title":"品牌经理","city":"上海","salary":"20-25K","rest":"双休","verdict":"可投递","hit":"命中：…","gap":"缺口：…","risk":"风险：…","url":"https://example.com/job/1"},{"id":"示例科技+项目经理","company":"示例科技","title":"项目经理","city":"苏州","salary":"18-22K","rest":"未注明","verdict":"观望","hit":"命中：…","gap":"缺口：…","risk":"风险：…","url":"https://example.com/job/2"}];
+//PURE-BEGIN
+const STATUS=["待投","已投","面试中","已拒","冷却中"];
+const DEFAULT_STATUS="待投";
+function statusOptions(){return STATUS.slice()}
+function resolveStatus(savedValue){return STATUS.includes(savedValue)?savedValue:DEFAULT_STATUS}
+function sortJobs(rows){return rows.slice()}
+function shareCardLines(){return ["JobSniper", "Search, screen, apply, track", "公众号一豌豆呐回复「筛岗」领取"]}
+//PURE-END
+const KEY="touzhongla-status-v1";
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const tb=document.getElementById("tb"),f=document.getElementById("f");
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){tb.innerHTML="";sortJobs(JOBS.filter(j=>!f.value||j.verdict===f.value)).forEach(j=>{
+ const tr=document.createElement("tr");
+ tr.innerHTML=`<td><b>${esc(j.company)}</b><br>${esc(j.title)}</td><td>${esc(j.city)}<br>${esc(j.salary)}<br>${esc(j.rest||"未注明")}</td><td><span class="pill ${j.verdict==="可投递"||j.verdict==="Apply"?"pill-go":j.verdict==="观望"||j.verdict==="Watch"?"pill-watch":"pill-no"}">${esc(j.verdict)}</span></td><td>${esc(j.hit)}<br>${esc(j.gap)}<br>${esc(j.risk)}</td><td></td><td>${/^https?:\/\//.test(j.url||"")?`<a href="${esc(j.url)}" target="_blank" rel="noopener">详情</a>`:"—"}</td>`;
+ const cell=tr.children[4];
+ const sel=document.createElement("select");
+ statusOptions().forEach(s=>{const o=document.createElement("option");o.textContent=s;sel.appendChild(o)});
+ sel.value=resolveStatus(saved[j.id]);
+ sel.onchange=()=>{saved[j.id]=sel.value;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){alert("此浏览器不能保存状态，请用「导出状态备份」")}};
+ cell.appendChild(sel);
+ tb.appendChild(tr);});}
+f.onchange=render;render();
+document.getElementById("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(saved,null,2)],{type:"application/json"}));a.download="投中啦-状态备份.json";a.click()};
+document.getElementById("imp").onchange=e=>{const file=e.target.files[0];if(!file)return;file.text().then(t=>{saved=JSON.parse(t);try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(err){}render()})};
+
+document.getElementById("share").onclick=()=>{const c=document.createElement("canvas");c.width=900;c.height=540;const x=c.getContext("2d");x.fillStyle="#f2f5f9";x.fillRect(0,0,900,540);x.fillStyle="#222";x.textAlign="center";const L=shareCardLines();x.font="bold 64px system-ui,sans-serif";x.fillText(L[0],450,180);x.font="36px system-ui,sans-serif";x.fillText(L[1],450,290);x.font="bold 40px system-ui,sans-serif";x.fillText(L[2],450,400);const url=c.toDataURL("image/png");const img=document.createElement("img");img.src=url;img.style.cssText="max-width:100%;display:block;margin:12px 0";document.body.appendChild(img);const a=document.createElement("a");a.href=url;a.download="touzhongla-share.png";a.textContent="保存分享图（点这里下载，或长按图片保存）";a.style.cssText="display:block;margin:8px 0;font-size:16px";document.body.appendChild(a);a.click()};
+</script></div></body></html>
