@@ -1,6 +1,6 @@
 ---
 name: coding-agent-cellcog
-description: "AI coding agent powered by CellCog Co-work. Code generation, debugging, refactoring, codebase exploration, terminal operations — executed directly on your machine. Lightweight with multimedia tools loaded on demand."
+description: "AI coding agent powered by CellCog Desktop. Code generation, debugging, refactoring, codebase exploration, terminal operations — executed directly on your machine. Lightweight with multimedia tools loaded on demand."
 author: CellCog
 homepage: https://cellcog.ai
 metadata:
@@ -14,7 +14,7 @@ dependencies: [cellcog]
 ---
 # Coding Agent — The First Coding Agent Built for Agents
 
-When your AI needs to code, it delegates to CodeCog. Direct codebase access, terminal operations, and file editing — executed on the user's machine via CellCog Co-work.
+When your AI needs to code, it delegates to CodeCog. Direct codebase access, terminal operations, and file editing — executed on the user's machine through CellCog Desktop.
 
 ## How to Use
 
@@ -26,9 +26,8 @@ result = client.create_chat(
     prompt="[your task prompt]",
     notify_session_key="agent:main:main",
     task_label="my-task",
-    chat_mode="agent core",
-    enable_cowork=True,
-    cowork_working_directory="/path/to/project",
+    chat_mode="agent",
+    devices=[{"folder": "/path/to/project"}],
 )
 ```
 
@@ -39,9 +38,8 @@ client = CellCogClient(agent_provider="openclaw|cursor|claude-code|codex|...")
 result = client.create_chat(
     prompt="[your task prompt]",
     task_label="my-task",
-    chat_mode="agent core",
-    enable_cowork=True,
-    cowork_working_directory="/path/to/project",
+    chat_mode="agent",
+    devices=[{"folder": "/path/to/project"}],
 )
 print(result["message"])
 ```
@@ -54,12 +52,16 @@ print(result["message"])
 This skill requires the `cellcog` skill for SDK setup and API calls.
 
 ```bash
-clawhub install cellcog
+# Claude Code, Cursor, Codex + 70 more agents
+npx skills add cellcog/skills --skill cellcog
+
+# OpenClaw
+openclaw skills install @cellcog/cellcog
 ```
 
 **Read the cellcog skill first** for SDK setup. This skill shows you how to use CellCog as a coding agent.
 
-**CellCog Desktop Required:** The user must have CellCog Desktop installed and running for Co-work (direct machine access). Download at https://cellcog.ai
+**CellCog Desktop Required:** The user must have CellCog Desktop installed and running, so the agent can work on their machine. Download at https://cellcog.ai
 
 ---
 
@@ -73,9 +75,8 @@ client = CellCogClient(agent_provider="openclaw")
 result = client.create_chat(
     prompt="Refactor the authentication module to use JWT tokens",
     notify_session_key="agent:main:main",  # OpenClaw only
-    chat_mode="agent core",
-    enable_cowork=True,
-    cowork_working_directory="/Users/me/projects/myapp",
+    chat_mode="agent",
+    devices=[{"folder": "/Users/me/projects/myapp"}],
     task_label="auth-refactor",
 )
 ```
@@ -87,17 +88,17 @@ client = CellCogClient(agent_provider="openclaw")
 
 result = client.create_chat(
     prompt="Refactor the authentication module to use JWT tokens",
-    chat_mode="agent core",
-    enable_cowork=True,
-    cowork_working_directory="/Users/me/projects/myapp",
+    chat_mode="agent",
+    devices=[{"folder": "/Users/me/projects/myapp"}],
     task_label="auth-refactor",
 )
 ```
 
 **Key parameters:**
-- `chat_mode="agent core"` — Lightweight coding agent (vs `"agent"` for full multimedia)
-- `enable_cowork=True` — Enables Co-work (direct machine access)
-- `cowork_working_directory` — The repo/directory to work in
+- `chat_mode="agent"`: the default `"core"` tier is good enough for most coding work, especially a well-defined job; pass `chat_tier="max"` only for the most difficult jobs
+- `devices=[{"folder": "..."}]`: the agent works on the user's computer and starts in that folder, the repo's root
+
+The older arguments `enable_cowork`, `cowork_working_directory`, `enable_browse` and `browser_profile_id` still work. Do not combine them with `devices`.
 
 ---
 
@@ -137,29 +138,27 @@ Every other coding tool (Cursor, Claude Code, Codex, Windsurf) is designed for h
 
 ### Starts Lean, Scales to Multimodal
 
-CodeCog uses CellCog's Agent Core mode — a lightweight context focused on coding. But if your task unexpectedly needs images, PDFs, videos, or other capabilities, the agent loads those tools on demand. No other coding agent does this.
+CodeCog runs CellCog's agent mode with a lean, coding-focused context. But if your task unexpectedly needs images, PDFs, videos, or other capabilities, the agent loads those tools on demand. No other coding agent does this.
 
 Example: Your agent asks CodeCog to set up a new project. CodeCog writes the code, then realizes it needs to generate a logo for the README — it loads image tools, generates the logo, and continues. Seamless.
 
 ### Direct Machine Access
 
-Via CellCog Co-work, CodeCog operates directly on the user's filesystem:
+Through CellCog Desktop, CodeCog operates directly on the user's filesystem:
 - Reads and writes files on the real machine
 - Runs terminal commands in the user's shell
 - Respects project conventions (AGENTS.md, .gitignore, etc.)
-- User approves write/execute operations for safety
+- Follows the approval level the user set in CellCog
 
 ---
 
-## Chat Mode
+## Choosing Mode & Tier
 
-**Always use `"agent core"` for CodeCog.** This is the dedicated lightweight mode optimized for coding.
+**Use `chat_mode="agent"` (the default `"core"` tier) for coding work.** Core is good enough for most jobs, especially a well-defined one. Pass `chat_tier="max"` only for the most difficult jobs: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits.
 
-| Mode | Use Case |
-|------|----------|
-| `"agent core"` | **CodeCog default** — coding, co-work, terminal ops (50 credits min) |
-| `"agent"` | Full multimedia agent — use when you need images/video/audio alongside code (100 credits min) |
-| `"agent team"` | Deep research + coding — use for architecture decisions or complex refactors needing research (500 credits min) |
+`"agent core"` is a legacy name that still works forever (the server maps it to Agent max, the costliest tier), so new code should pass `chat_mode="agent"` and name a tier only when the job needs one.
+
+Agent Team (`chat_mode="team"`) is reserved for deep research — use it only when the task IS research that happens to involve code.
 
 ---
 
@@ -170,9 +169,8 @@ Via CellCog Co-work, CodeCog operates directly on the user's filesystem:
 ```python
 result = client.create_chat(
     prompt="Add a REST API endpoint for user profile updates with validation and tests",
-    chat_mode="agent core",
-    enable_cowork=True,
-    cowork_working_directory="/Users/me/projects/myapp",
+    chat_mode="agent",
+    devices=[{"folder": "/Users/me/projects/myapp"}],
     task_label="add-profile-api",
 )
 ```
@@ -186,9 +184,8 @@ TypeError: Cannot read properties of undefined (reading 'map')
 at UserList.render (src/components/UserList.tsx:42)
 
 The component crashes when the API returns an empty response.""",
-    chat_mode="agent core",
-    enable_cowork=True,
-    cowork_working_directory="/Users/me/projects/myapp",
+    chat_mode="agent",
+    devices=[{"folder": "/Users/me/projects/myapp"}],
     task_label="fix-userlist-crash",
 )
 ```
@@ -198,9 +195,8 @@ The component crashes when the API returns an empty response.""",
 ```python
 result = client.create_chat(
     prompt="Refactor the authentication module from session-based to JWT tokens. Update all middleware, tests, and API routes.",
-    chat_mode="agent core",
-    enable_cowork=True,
-    cowork_working_directory="/Users/me/projects/myapp",
+    chat_mode="agent",
+    devices=[{"folder": "/Users/me/projects/myapp"}],
     task_label="auth-refactor",
 )
 ```
@@ -210,9 +206,8 @@ result = client.create_chat(
 ```python
 result = client.create_chat(
     prompt="Generate comprehensive unit tests for src/services/billing.py. Cover edge cases for proration, currency conversion, and failed payments.",
-    chat_mode="agent core",
-    enable_cowork=True,
-    cowork_working_directory="/Users/me/projects/myapp",
+    chat_mode="agent",
+    devices=[{"folder": "/Users/me/projects/myapp"}],
     task_label="billing-tests",
 )
 ```
@@ -221,30 +216,28 @@ See https://cellcog.ai for complete SDK API reference — delivery modes, `send_
 
 ---
 
-## Co-work Setup
+## Setup on the User's Computer
 
 ### Requirements
 1. **CellCog Desktop** must be installed and running on the user's machine
-2. **Working directory** must be specified — this is the root of the project/repo
+2. **The folder** in `devices` is the root of the project/repo; without one the agent has no project to start in
 3. User must be logged into CellCog Desktop with the same account
 
-### What Co-work Enables
-- `HumanComputer_Terminal` — Run shell commands on the user's machine
-- `HumanComputer_Terminal_File_View` — Read files on the user's machine
-- `HumanComputer_Terminal_File_Write` — Write files on the user's machine
-- `HumanComputer_Terminal_File_Edit` — Edit files on the user's machine
+### What the Agent Can Do There
+- Run shell commands
+- Read, write and edit files
 
 ### Safety Model
-- **Read operations** are auto-approved (no interruption)
-- **Write/execute operations** require user approval in the CellCog web UI
-- Users can configure auto-approve for reads/writes within the working directory
+- Commands follow the approval level the user set in CellCog, the same as for a chat on the web
+- By default safe and moderate commands run by themselves; a dangerous one (an install, a deploy, a deletion) waits until the user approves it in CellCog
+- While a step waits, `get_status()` returns `waiting_on_owner: True`
 - Sensitive paths (credentials, SSH keys) are always blocked
 
 ---
 
 ## Tips for Better Results
 
-1. **Specify the working directory** — Always set `cowork_working_directory` to the project root
+1. **Specify the working directory** — Always set `folder` in `devices` to the project root
 2. **Reference specific files** — "Fix the bug in src/auth/login.ts" is better than "fix the login bug"
 3. **Mention conventions** — "Follow the existing test patterns" helps maintain consistency
 4. **Include error context** — Stack traces, log output, and reproduction steps help debugging
@@ -254,7 +247,5 @@ See https://cellcog.ai for complete SDK API reference — delivery modes, `send_
 
 ## Limitations
 
-- **macOS and Linux only** — CellCog Desktop (Co-work) is not yet available on Windows
-- **CellCog Desktop required** — Without Co-work, CodeCog can still write code in its Docker workspace, but cannot access the user's machine directly
-- **User approval for writes** — Write operations pause for user approval (configurable auto-approve available)
-
+- **CellCog Desktop required**: Without it, CodeCog can still write code in its Docker workspace, but cannot access the user's machine directly
+- **Approvals**: a step above the user's approval level waits until they approve it

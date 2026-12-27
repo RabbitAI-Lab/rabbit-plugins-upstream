@@ -1,7 +1,7 @@
 ---
 name: escalation-governance
 description: Assess whether to escalate models
-version: 1.9.8
+version: 1.11.0
 triggers:
   - escalation
   - model-selection
@@ -14,45 +14,24 @@ source: claude-night-market
 source_plugin: abstract
 ---
 
-> **Night Market Skill** — ported from [claude-night-market/abstract](https://github.com/athola/claude-night-market/tree/master/plugins/abstract). For the full experience with agents, hooks, and commands, install the Claude Code plugin.
-
-
-## Table of Contents
-
-- [Overview](#overview)
-- [The Iron Law](#the-iron-law)
-- [When to Escalate](#when-to-escalate)
-- [When NOT to Escalate](#when-not-to-escalate)
-- [Decision Framework](#decision-framework)
-- [1. Have I understood the problem?](#1-have-i-understood-the-problem)
-- [2. Have I investigated systematically?](#2-have-i-investigated-systematically)
-- [3. Is escalation the right solution?](#3-is-escalation-the-right-solution)
-- [4. Can I justify the trade-off?](#4-can-i-justify-the-trade-off)
-- [Escalation Protocol](#escalation-protocol)
-- [Common Rationalizations](#common-rationalizations)
-- [Agent Schema](#agent-schema)
-- [Orchestrator Authority](#orchestrator-authority)
-- [Red Flags - STOP and Investigate](#red-flags-stop-and-investigate)
-- [Integration with Agent Workflow](#integration-with-agent-workflow)
-- [Quick Reference](#quick-reference)
+> **Night Market Skill**: ported from [claude-night-market/abstract](https://github.com/athola/claude-night-market/tree/master/plugins/abstract). For the full experience with agents, hooks, and commands, install the Claude Code plugin.
 
 
 # Escalation Governance
 
 ## Overview
 
-Model escalation (haiku→sonnet→opus) trades speed/cost for reasoning capability. This trade-off must be justified.
+Model escalation (haiku to sonnet to opus) trades speed/cost for
+reasoning capability. This trade-off must be justified.
 
 **Core principle:** Escalation is for tasks that genuinely require deeper reasoning, not for "maybe a smarter model will figure it out."
 
-## The Iron Law
+## Investigate Before Escalating
 
-```
-NO ESCALATION WITHOUT INVESTIGATION FIRST
-```
-**Verification:** Run the command with `--help` flag to verify availability.
-
-Escalation is never a shortcut. If you haven't understood why the current model is insufficient, escalation is premature.
+Escalate only after you can say why the current model is insufficient.
+A stronger model given the same unexamined failure tends to repeat it at
+a higher price, and the investigation usually finds a missing fact, not
+a missing capability.
 
 ## When to Escalate
 
@@ -60,7 +39,7 @@ Escalation is never a shortcut. If you haven't understood why the current model 
 
 | Trigger | Description | Example |
 |---------|-------------|---------|
-| Genuine complexity | Task inherently requires nuanced judgment | Security policy trade-offs |
+| Genuine complexity | Task inherently requires judgment across trade-offs | Security policy trade-offs |
 | Reasoning depth | Multiple inference steps with uncertainty | Architecture decisions |
 | Novel patterns | No existing patterns apply | First-of-kind implementation |
 | High stakes | Error cost justifies capability investment | Production deployment |
@@ -95,6 +74,13 @@ Before escalating, answer these questions:
 - [ ] Did I read error messages/outputs carefully?
 - [ ] Did I check for similar solved problems?
 - [ ] Did I form and test a hypothesis?
+- [ ] How many ways does this codebase already implement the concern,
+  and which one is current?
+
+Two coexisting implementations of one concern make a task look harder
+than it is. That is a knowledge gap: count them with a reference search
+and read both before escalating (`docs/knowledge-corpus/decoherence.md`,
+which calls them models of a concern).
 
 **If not investigated:** Complete investigation first.
 
@@ -123,16 +109,24 @@ When escalation IS justified:
 3. **Define success** - How will you know the escalated task succeeded?
 4. **Return promptly** - Drop back to efficient model after reasoning task
 
-## Common Rationalizations
+## Reasons That Do Not Justify Escalation
 
-| Excuse | Reality |
-|--------|---------|
-| "This is complex" | Complex for whom? Have you tried? |
-| "Better safe than sorry" | Safety theater wastes resources |
-| "I tried and failed" | How many times? Did you investigate why? |
-| "The user expects quality" | Quality comes from process, not model size |
-| "Just this once" | Exceptions become habits |
-| "Time is money" | Systematic approach is faster than thrashing |
+Escalation needs a reason tied to the task. These common ones fail
+the four steps above, and the constraint behind each says why:
+
+- "This is complex" needs the attempt that showed the current model
+  falls short. Complexity alone does not predict model failure.
+- "Better safe than sorry" names no risk. A larger model spends more
+  without reducing a risk nobody identified.
+- "I tried and failed" needs the attempt count and why it failed. A
+  failure not yet investigated is often a context problem that a
+  larger model would repeat.
+- "The user expects quality" is met by process: tests, review and
+  evidence. Model size does not supply them.
+- "Just this once" still needs the documented reason, since an
+  exception repeated without one becomes the default.
+- "Time is money" favors investigation. Thrashing on a larger model
+  is slower than a systematic pass on the current one.
 
 ## Agent Schema
 
@@ -148,7 +142,6 @@ escalation:
     - novel_pattern          # No existing patterns apply
     - high_stakes            # Error would be costly
 ```
-**Verification:** Run the command with `--help` flag to verify availability.
 
 **Key points:**
 - Hints are advisory, not mandatory
@@ -158,7 +151,7 @@ escalation:
 
 ## Orchestrator Authority
 
-The orchestrator (typically Opus) makes final escalation decisions:
+The orchestrator (usually Opus) makes final escalation decisions:
 
 **Can follow hints:** When hint matches observed conditions
 **Can override to escalate:** When context demands it (even without hints)
@@ -167,21 +160,20 @@ The orchestrator (typically Opus) makes final escalation decisions:
 
 The orchestrator's judgment, informed by conversation context, supersedes static hints.
 
-## Red Flags - STOP and Investigate
+## Signs the Gap Is Knowledge, Not Capability
 
-If you catch yourself thinking:
+These thoughts usually mean the cause is still unknown:
 - "Let me try with a better model"
 - "This should be simple but isn't working"
 - "I've tried everything" (but haven't investigated why)
 - "The smarter model will know what to do"
 - "I don't understand why this isn't working"
 
-**ALL of these mean: STOP. Investigate first.**
+Each one is a reason to investigate the failure before escalating.
 
 ## Integration with Agent Workflow
 
 ```
-**Verification:** Run the command with `--help` flag to verify availability.
 Agent starts task at assigned model
 ├── Task succeeds → Complete
 └── Task struggles →
@@ -191,13 +183,12 @@ Agent starts task at assigned model
     └── Don't investigate → WRONG PATH
         └── "Maybe escalate?" → NO. Investigate first.
 ```
-**Verification:** Run the command with `--help` flag to verify availability.
 
 ## Quick Reference
 
 | Situation | Action |
 |-----------|--------|
-| Task inherently requires nuanced reasoning | Escalate |
+| Task inherently requires multi-step reasoning | Escalate |
 | Agent uncertain but hasn't investigated | Investigate first |
 | Multiple attempts failed | Question approach, not model |
 | Security/high-stakes decision | Escalate |
@@ -211,7 +202,7 @@ Agent starts task at assigned model
 
 **Claude.ai MCP Connectors (Claude Code 2.1.46+)**: Users with claude.ai connectors configured may have additional MCP tools auto-loaded, increasing the total tool description footprint. This makes it more likely that haiku agents will exceed the 10% tool search threshold. When escalation decisions involve MCP-heavy workflows, factor in claude.ai connector tool count via `/mcp`.
 
-**Effort Controls as Escalation Alternative (Opus 4.6 / Claude Code 2.1.32+)**: Opus 4.6 introduces adaptive thinking with effort levels (`low`, `medium`, `high`). The `max` level was removed in 2.1.72 for Opus 4.6, and `high` became the ceiling on that model. Claude Code 2.1.111 reintroduced `max` and added `xhigh` (between `high` and `max`) for Opus 4.7 only; on other models `xhigh` falls back to `high`. Symbols: ○ (low) ◐ (medium) ● (high) ◉ (xhigh) ★ (max). Use `/effort` (interactive slider since 2.1.111) or `/effort auto` to reset. Before escalating between models, consider whether adjusting effort on the current model would suffice:
+**Effort Controls as Escalation Alternative (Opus 4.6 / Claude Code 2.1.32+)**: Opus 4.6 introduces adaptive thinking with effort levels (`low`, `medium`, `high`). The `max` level was removed in 2.1.72 for Opus 4.6, and `high` became the ceiling on that model. Claude Code 2.1.111 reintroduced `max` and added `xhigh` (between `high` and `max`) for Opus 4.7 only. On other models `xhigh` falls back to `high`. Symbols: ○ (low) ◐ (medium) ● (high) ◉ (xhigh) ★ (max). Use `/effort` (interactive slider since 2.1.111) or `/effort auto` to reset. Before escalating between models, consider whether adjusting effort on the current model would suffice:
 
 | Instead of... | Consider... | When |
 |--------------|-------------|------|
@@ -232,7 +223,7 @@ these models pinned are automatically migrated to
 Opus 4.6. No action needed for agents using `model`
 frontmatter, as the migration is transparent.
 
-**Sonnet 4.5 → 4.6 migration (2.1.69+)**: Sonnet 4.5
+**Sonnet 4.5 to 4.6 migration (2.1.69+)**: Sonnet 4.5
 users on Pro/Max/Team Premium are automatically migrated
 to Sonnet 4.6. Agent model frontmatter referencing
 Sonnet resolves transparently. The `--model` flags for
@@ -249,7 +240,7 @@ reliably across all deployment configurations.
 Vertex, and Microsoft Foundry now default to Opus 4.6
 (was Opus 4.1). Subagent `model: opus`/`sonnet`/`haiku`
 aliases now resolve to the current version on all
-providers; previously they were silently downgraded to
+providers. Previously they were silently downgraded to
 older versions (e.g., Opus 4.1 instead of 4.6). This
 fix means agent dispatch workflows on third-party
 providers now match first-party API behavior.
@@ -272,6 +263,16 @@ better prompt caching.
 ignored. Agents now accept the same values as `--model`.
 
 Effort controls do NOT replace the escalation governance
-framework: they provide an additional axis. The Iron Law
-still applies: investigate before changing either model
-or effort level.
+framework: they provide an additional axis. Investigate
+before changing either the model or the effort level.
+
+## Exit Criteria
+
+- [ ] A decision (escalate / stay) is stated with a named trigger from the "When to Escalate" or
+  "When NOT to Escalate" tables, not a vague claim of complexity.
+- [ ] If escalation is recommended, the specific target model and the subtask scope are documented
+  before the escalation occurs.
+- [ ] Any escalation whose only reason is "maybe a smarter model will figure it out" is flagged
+  and not carried out.
+- [ ] If the task is decomposable into smaller pieces that each fit the current model, that
+  decomposition is proposed instead of escalation.

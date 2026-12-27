@@ -1,9 +1,11 @@
 ---
 name: mcp-best-practices
-description: Build, secure, and optimize production MCP servers with the TypeScript SDK (spec 2025-11-25, SDK v1.29 / v2 beta). Use when building or reviewing MCP servers or tools - covering transports, tool and schema design, error handling, security and OAuth, performance, known SDK bugs, content vs structuredContent delivery, v2 migration, MCP Apps, extensions, and the Registry.
+description: Build, harden, and debug production MCP servers with the TypeScript SDK. Use when writing or reviewing an MCP server - transports, tool schemas, errors, OAuth, token bloat, SDK migrations, MCP Apps, Registry. Assumes a server already exists.
 metadata:
-  version: "0.8.2"
-  upstream: "@modelcontextprotocol/sdk@1.29.0, @modelcontextprotocol/server@2.0.0-beta.3, @modelcontextprotocol/ext-apps@1.7.4"
+  version: "1.4.0"
+  categories: "development, integrations"
+  topics: "mcp, typescript-sdk, tool-design, transports, server-hardening"
+  upstream: "@modelcontextprotocol/sdk@1.32.3, @modelcontextprotocol/server@2.6.0, @modelcontextprotocol/ext-apps@2.2.0, modelcontextprotocol-spec@2026-07-28"
   openclaw:
     homepage: https://github.com/tenequm/skills/tree/main/skills/mcp-best-practices
     emoji: "🔌"
@@ -15,34 +17,50 @@ metadata:
 
 # MCP Best Practices
 
-Decision reference for building production MCP servers with the TypeScript SDK. Not a tutorial - assumes you already have a working server and need to make it correct, fast, and secure.
+Decision reference for building production MCP servers with the TypeScript SDK. Assumes you already have a working server and need to make it correct, fast, and secure.
 
 ## Quick Reference
 
-| Component | Current | Next |
-|-----------|---------|------|
-| Spec | **2025-11-25** ([specification](https://modelcontextprotocol.io/specification/latest)) | [2026-07-28 Release Candidate](https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/), locked 2026-05-21: stateless/sessionless overhaul (see "Spec 2026-07-28 RC Direction") |
-| TS SDK (stable) | **v1.29.0** (`@modelcontextprotocol/sdk`) | v2 beta published |
-| TS SDK (v2) | **Beta** (`2.0.0-beta.3` on npm, 2026-07-09; the `latest` dist-tag points at the beta, so a plain `npm install` resolves to the prerelease): `/server`, `/client`, `/core`, `/hono`, `/express`, `/node`, `/fastify`, `/codemod` (+ `/server-legacy`, deprecated, frozen at beta.2) | Stable ships with the final spec on 2026-07-28 |
-| JSON Schema | **2020-12** default (explicit `$schema` supported) | - |
+| Component | Current | Notes |
+|-----------|---------|-------|
+| Spec (released) | **2026-07-28** ([specification](https://modelcontextprotocol.io/specification/latest)) | Stateless/sessionless overhaul - see `references/spec-2026-07-28.md`. Only a draft is newer; the next release is [targeted for 2027-03-30](https://modelcontextprotocol.io/development/roadmap) |
+| Spec (still deployed) | **2025-11-25** | Still the TS client default - but Claude Code negotiates 2026-07-28 with most servers that offer it |
+| TS SDK (current) | **v2.6.0** (2026-12-17): `/server`, `/client`, `/core` 2.6.0; `/node` 2.1.3, `/express` 2.0.3, `/hono` 2.0.2, `/fastify` 2.0.1 | `createMcpHandler` serves both eras by default; the client speaks 2025-era unless told otherwise |
+| TS SDK (legacy) | **v1.32.3** (`@modelcontextprotocol/sdk`) | Bug + security fixes for >=6 months after v2 GA, never a revision past 2025-11-25 |
+| JSON Schema | **2020-12** default (2019-09 / draft-07 accepted since v2.0.0) | - |
 | Transport | **Streamable HTTP** (remote), **stdio** (local) | SSE + WebSocket removed in v2 |
-| Extensions | **MCP Apps** (Stable, SEP-1865), **Auth Extensions** (official) | Domain-specific WGs |
-| Registry | **Preview** with v0.1 API freeze since 2025-10-24 ([registry](https://modelcontextprotocol.io/registry/about)) | GA pending |
+| Extensions | **MCP Apps**, **Auth Extensions** (Stable); **Tasks**, **Skills**, **Events** (Beta) | See "Extensions" |
+| Registry | **Preview** ([registry](https://modelcontextprotocol.io/registry/about)) | Breaking changes or data resets possible before GA |
 
-**v1 imports** (production today):
+**v2 imports** (current):
+```typescript
+import { createMcpHandler, McpServer, ProtocolError, ProtocolErrorCode } from "@modelcontextprotocol/server";
+import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio"; // not on the root
+// @modelcontextprotocol/core exports Zod schemas only - no error classes
+```
+
+**v1 imports** (legacy line, still widely deployed):
 ```typescript
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 ```
 
-**v2 imports** (v2 beta, installable now; stable pending 2026-07-28):
-```typescript
-import { McpServer } from "@modelcontextprotocol/server";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server";
-```
+### The Two Eras
 
-Canonical SDK docs: [ts.sdk.modelcontextprotocol.io](https://ts.sdk.modelcontextprotocol.io) (v1) and [/v2/](https://ts.sdk.modelcontextprotocol.io/v2/) (tutorial, troubleshooting, generated API reference). Test servers with the [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector); debugging guide at [docs/tools/debugging](https://modelcontextprotocol.io/docs/tools/debugging).
+The most decision-relevant fact after the 2026-07-28 release: **upgrading the TS SDK does not move your *client* to the new spec**, but other SDKs and clients do not share that default. `rmcp` (Rust) >= 3.0 advertises 2026-07-28 out of the box, so a dependency bump can silently put a server on the modern wire - re-check which revisions you advertise after every SDK upgrade.
+
+Every revision from `2024-10-07` through `2025-11-25` opens with `initialize` and shares one wire behavior - the SDK calls that family **legacy**. `2026-07-28` starts the **modern** era: no `initialize`, a `server/discover` advertisement instead, a `_meta` envelope on every request. Selection is explicit:
+
+| `versionNegotiation.mode` | Behavior |
+|---|---|
+| absent / `'legacy'` | The 2025 `initialize` handshake, byte for byte. No probe. **This is the default.** |
+| `'auto'` | Probe with `server/discover`; fall back to `initialize` against a 2025-only server |
+| `{ pin: '2026-07-28' }` | That revision or nothing - a pin never falls back |
+
+**Servers: serve both eras.** Claude Code [asks HTTP, stdio and claude.ai connector servers](https://code.claude.com/docs/en/mcp#mcp-client-runtimes) whether they support 2026-07-28 and uses it when they do, while Codex CLI still opens HTTP servers with a 2025-06-18 `initialize` by default. v2's `createMcpHandler` serves both by default (`legacy: 'stateless'`); test both eras.
+
+Tooling: [SDK docs](https://ts.sdk.modelcontextprotocol.io) ([v2](https://ts.sdk.modelcontextprotocol.io/v2/)); [MCP Inspector](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector), which **connects as `legacy` by default** - pass `--protocol-era modern` - and needs **>= 2.20.0** (older versions have [advisories](https://github.com/modelcontextprotocol/inspector/security/advisories), some letting a malicious server run code on your machine); the [conformance suite](https://github.com/modelcontextprotocol/conformance); and the [`mcp-server-dev` plugin](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/mcp-server-dev) for scaffolding.
 
 ## Server Setup
 
@@ -50,71 +68,55 @@ Canonical SDK docs: [ts.sdk.modelcontextprotocol.io](https://ts.sdk.modelcontext
 
 | Scenario | Transport | Key Config |
 |----------|-----------|------------|
-| Remote, stateless (K8s, CF Workers) | `WebStandardStreamableHTTPServerTransport` | `sessionIdGenerator: undefined`, `enableJsonResponse: true` |
-| Remote, stateful (long tasks, SSE) | `WebStandardStreamableHTTPServerTransport` | `sessionIdGenerator: () => randomUUID()` |
-| Local CLI / Claude Desktop | `StdioServerTransport` | Default |
+| Remote, v2 (K8s, CF Workers, Node) | `createMcpHandler(factory)` | Serves both eras; stateless per request |
+| Remote, v1 / stateless | `WebStandardStreamableHTTPServerTransport` | `sessionIdGenerator: undefined`, `enableJsonResponse: true` |
+| Remote, stateful (2025-era only) | `WebStandardStreamableHTTPServerTransport` | `sessionIdGenerator: () => randomUUID()` |
+| Local CLI / Claude Desktop | `StdioServerTransport` / v2 `serveStdio(factory)` | Default |
 | Legacy SSE clients | SSE removed in v2 - migrate to Streamable HTTP | - |
 
 ### Stateless Pattern (recommended for remote deployment)
 
-Per-request server+transport creation is the canonical pattern. Maintainer @ihrpr confirms: "each transport should have an instance of MCPServer" ([#343](https://github.com/modelcontextprotocol/typescript-sdk/issues/343)). Sharing instances leaks cross-client data (GHSA-345p-7cg4-v4c7).
+A fresh server per request is the canonical pattern - and since `server@2.3.0` it is enforced: reuse fails (see "Known SDK Bugs"). Sharing instances also leaked one client's messages to another (sdk < 1.26.0, server < 2.3.0). On v2, `createMcpHandler` takes a **factory** and calls it once per request:
 
 ```typescript
-app.post("/mcp", async (c) => {
+import { createMcpHandler, hostHeaderValidationResponse, McpServer, originValidationResponse } from "@modelcontextprotocol/server";
+
+const handler = createMcpHandler(() => {
   const server = new McpServer({ name: "my-server", version: "1.0.0" });
-  // Register tools, resources, prompts...
-  registerTools(server);
-
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,   // stateless - no session tracking
-    enableJsonResponse: true,        // JSON responses, no SSE streaming
-  });
-
-  // All tools/resources must be registered before connect() (#893)
-  try {
-    await server.connect(transport);
-    return transport.handleRequest(c.req.raw);
-  } finally {
-    await transport.close();
-    await server.close();
-  }
+  registerTools(server);   // register tools, resources, prompts inside the factory
+  return server;
 });
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    // createMcpHandler is deliberately validation-free: guard Host/Origin in front of it.
+    const rejected =
+      hostHeaderValidationResponse(request, ["mcp.example.com"]) ??
+      originValidationResponse(request, ["app.example.com"]);
+    return rejected ?? handler.fetch(request);
+  },
+};
 ```
 
-**What to hoist to module level** (don't recreate per request):
-- Zod schemas (they never change)
-- Annotation objects (`{ readOnlyHint: true, ... }`)
-- Tool description strings
-- Payment configs, upstream API clients
+On v1 the same shape is a new `McpServer` + `WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })` per request, `connect()`, `handleRequest()`, then `close()` both in a `finally` - see `references/transport-patterns.md`.
 
-The McpServer itself must be per-request, but its constant inputs should not be.
+The `McpServer` must be per-request, but its constant inputs must not be. **Hoist to module level**: Zod schemas, annotation objects (`{ readOnlyHint: true, ... }`), tool description strings, payment configs, upstream API clients.
 
-**If you only route POST** (the common stateless layout), answer `GET /mcp` with an explicit **405 Method Not Allowed** - the spec requires 405 when no SSE stream is offered, and the official TS client treats 405 as the benign no-stream signal, while an empty `200` sends it into a reconnect storm. See `references/transport-patterns.md`.
+**If you route POST to a raw transport yourself**, answer `GET /mcp` with an explicit **405** - the spec requires it when no SSE stream is offered, and the TS client reads 405 as the benign no-stream signal, while an empty `200` sends it into a reconnect storm. `createMcpHandler` does this for you.
 
-> For deep dive on transports, sessions, HTTP/2 gotchas, and K8s deployment: see `references/transport-patterns.md`
+> For transports, sessions, HTTP/2 gotchas, and K8s deployment: see `references/transport-patterns.md`
 
 ### Framework Integration
 
-**Hono** (web-standard):
-```typescript
-import { Hono } from "hono";
-const app = new Hono();
-app.post("/mcp", handleMcpRequest);  // WebStandardStreamableHTTPServerTransport
-app.get("/mcp", handleMcpSse);       // Optional: SSE for server notifications
-app.delete("/mcp", handleMcpDelete); // Optional: session termination
-```
-
-**Cloudflare Workers**: Same pattern - `WebStandardStreamableHTTPServerTransport` works natively in Workers runtime.
-
-**Express/Node** (v2): Use `@modelcontextprotocol/express` middleware with `NodeStreamableHTTPServerTransport` (wraps the Web Standard transport for `IncomingMessage`/`ServerResponse`).
+`handler.fetch` is web-standard, so Workers, Deno, Bun and Hono need no adapter. For Express, `createMcpExpressApp(options)` returns an `express()` app with DNS-rebinding protection and JSON parsing **capped at Express's 100 kB** (raise with `jsonLimit`); mount the handler with `toNodeHandler(handler)` from `@modelcontextprotocol/node`. `createMcpHonoApp(options)` is the Hono equivalent. On Cloudflare Workers the SDK's `workerd` build preloads its schemas for you. Examples: `references/transport-patterns.md`.
 
 ## Tool Design
 
 ### Registration API
 
-**v1 (current stable)** - `server.tool(name, description, zodShape, annotations, handler)`. Positional overloads are ambiguous; same fields as v2 below minus `outputSchema`.
+**v1 (legacy line)** also has `registerTool()`; its positional `server.tool(name, description, zodShape, annotations, handler)` is deprecated, ambiguous, and removed in v2 (as are `server.resource()` and `server.prompt()`).
 
-**v2 (migration target)** - `registerTool()` with config object:
+**v2 (current)** - `registerTool()` with config object:
 ```typescript
 server.registerTool("search_docs", {
   title: "Document Search",
@@ -131,8 +133,8 @@ server.registerTool("search_docs", {
 }, async ({ query, max_results }) => {
   const result = await fetchDocs(query, max_results);
   return {
-    // Both channels carry IDENTICAL bytes. Divergent payloads = the text block
-    // silently vanishes on Claude Code/Codex/Copilot. See "Tool Result Delivery" below.
+    // Both channels carry IDENTICAL data: clients forward one or the other (see "Tool Result
+    // Delivery"). Since server 2.5.0 you may omit `content` and the SDK writes this block.
     structuredContent: result,
     content: [{ type: "text", text: JSON.stringify(result) }],
   };
@@ -141,23 +143,15 @@ server.registerTool("search_docs", {
 
 ### Naming
 
-Spec (2025-11-25, SHOULD-level recommendations, not MUSTs): names SHOULD be 1-128 chars, case-sensitive. Allowed: `A-Za-z0-9_-.`
-
-**DO**: `search_docs`, `get_user_profile`, `admin.tools.list`
-**DON'T**: `search` (too generic, collides across servers), `Search Docs` (spaces not allowed)
-
-Service-prefix your tools (`github_*`, `jira_*`) when multiple servers are active - LLMs confuse generic names across servers.
+Spec 2025-11-25 (SHOULD, not MUST): 1-128 chars, case-sensitive, `A-Za-z0-9_-.` only. **DO**: `search_docs`, `get_user_profile`, `admin.tools.list`. **DON'T**: `search` (generic names collide across servers), `Search Docs` (spaces disallowed). Service-prefix (`github_*`, `jira_*`) when multiple servers are active - LLMs confuse generic names. Bake the prefix into the tool name itself: the spec is explicit that *"The server `name` (from `serverInfo`) is not guaranteed to be unique across servers and **SHOULD NOT** be relied upon for disambiguation"*, so an aggregator cannot derive a safe prefix for you.
 
 ### Schema Rules
 
-`.describe()` on every field - this is what LLMs use for argument generation.
+`.describe()` on every field - this is what LLMs use for argument generation. On v1 a *top-level* `z.union()`, `z.discriminatedUnion()` or `.transform()` silently publishes an empty schema (inside a field they are fine). Claude Code drops a tool whose top-level property names are not 1-64 characters of `A-Za-z0-9_.-`, or whose 2020-12 schema is invalid.
 
-> For complete Zod-to-JSON-Schema conversion rules, what breaks silently, outputSchema/structuredContent patterns: see `references/tool-schema-guide.md`
+**Pagination** is the primitive most servers hit first: a `tools/list` or `resources/list` with 50+ entries should paginate. The protocol `cursor` is **opaque** - never parse or synthesize it; loop until `nextCursor` is absent.
 
-**Critical bugs** (detail + status in the Known SDK Bugs table below; conversion deep-dive in the reference):
-- `z.union()`/`z.discriminatedUnion()` silently produce empty schemas on all released v1 ([#1643](https://github.com/modelcontextprotocol/typescript-sdk/issues/1643)) - use flat `z.object()` + `z.enum()` discriminator.
-- Raw JSON Schema objects throw at registration since v1.28 ([#1596](https://github.com/modelcontextprotocol/typescript-sdk/issues/1596)); `z.transform()` is silently stripped ([#702](https://github.com/modelcontextprotocol/typescript-sdk/issues/702)).
-- Client AJV rejects unstripped `structuredContent` extras (Zod v4 emits `additionalProperties: false`): `.parse()` upstream data before assigning, or `.passthrough()` for intentional extras.
+> Zod-to-JSON-Schema conversion rules, outputSchema/structuredContent patterns, non-text content types, the other tool-definition fields (`icons`, `listChanged`, `execution.taskSupport`), and the remaining primitives (prompts, resources, resource templates, completions, cancellation): see `references/tool-schema-guide.md`
 
 ### Annotations
 
@@ -172,63 +166,54 @@ All are optional hints (untrusted from untrusted servers per spec):
 
 Set them accurately - clients use them for consent prompts and auto-approval decisions.
 
-**The "Lethal Trifecta"**: combining (1) access to private data + (2) exposure to untrusted content + (3) external communication ability creates data-theft conditions (demonstrated via a malicious calendar event + MCP calendar server + code-execution tool). Design tool sets so no single agent holds all three.
+**The "Lethal Trifecta"**: private-data access + exposure to untrusted content + external communication in one agent creates data-theft conditions (demonstrated with a malicious calendar event, an MCP calendar server, and a code-execution tool). Design tool sets so no single agent holds all three.
 
-### Other Tool-Definition Fields (2025-11-25)
+### Stateful Tools
 
-- **`icons`** ([SEP-973](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)): tools, resources, prompts, and implementations can carry `icons: [{ src, mimeType, sizes }]` for client UI display.
-- **`execution.taskSupport`**: per-tool negotiation of task-augmented execution - `"forbidden"` (default), `"optional"`, or `"required"`. Pairs with the Tasks extension (see Extensions below).
-- **`listChanged` capability + `notifications/tools/list_changed`**: declare `tools: { listChanged: true }` and emit the notification when the tool set changes at runtime - required plumbing if you adopt the dynamic tool loading strategy from "Token Bloat Mitigation".
+With no protocol-level session on 2026-07-28, cross-call state uses **server-minted handles passed as ordinary tool arguments**: a creation tool returns `{ basket_id: "bsk_a1b2c3" }`, later tools take `basket_id` as an argument, and the model carries it forward. A handle is a name, not a capability - validate the caller against it on *every* call, keep it opaque with real entropy, and state its retention policy in the *creation tool's description*. Expired or unknown handles return a tool execution error so the model can recover by creating new state. Full rules: `references/spec-2026-07-28.md`.
 
 ## Tool Result Delivery: `content` vs `structuredContent`
 
-**The footgun:** when a tool returns BOTH a text `content` block and `structuredContent`, several major clients (Claude Code, Codex CLI, VS Code Copilot, Goose) silently drop the text block and forward only `structuredContent` to the model. If the two payloads differ, the human-readable one vanishes. This is **client behavior the spec does not constrain** - not an SDK transform. Don't return both channels expecting both to reach the model.
+**The footgun:** when a tool returns BOTH a text `content` block and `structuredContent`, some clients (Claude Code, Codex CLI) drop the text block and forward only `structuredContent` to the model; others (Goose, Gemini CLI) forward only `content`. If the two payloads differ, one of them vanishes. This is **client behavior the spec does not constrain** - not an SDK transform.
 
-### Empirically tested - Claude Code 2.1.165 (MCP 2025-11-25)
+### Empirically tested - Claude Code 2.1.357 (MCP 2026-07-28, HTTP and stdio)
 
-Measured with `claude -p --output-format=stream-json`, reading the exact `tool_result` the model received:
+Measured with `claude -p --output-format=stream-json`: the exact `tool_result` the model received (same as on 2.1.165):
 
 | Tool returns | What the model receives |
 |--------------|-------------------------|
 | One text block, no `structuredContent` | text verbatim |
-| `content: []` + `structuredContent` | `JSON.stringify(structuredContent)` as a string in the content slot - works |
+| `content: []` + `structuredContent` | `JSON.stringify(structuredContent)` as a string in the content slot - works here, **empty on content-only clients** |
 | text block + `structuredContent` | **text block silently dropped**; `structuredContent` wins |
 | text + `structuredContent` + `outputSchema` | same - **`outputSchema` makes zero difference** |
 | two text blocks, no `structuredContent` | both preserved verbatim |
 
-`structuredContent` is **not a separate typed channel to the model** on Claude Code - it is stringified into the standard `tool_result` content slot, so it costs the **same tokens** as the equivalent JSON-as-text. It does not buy cheaper or out-of-band structured data.
+`structuredContent` is **not a separate typed channel to the model** here - it is stringified into the `tool_result` content slot, at the **same token cost** as JSON-as-text.
 
-Intentional, per Anthropic maintainer ([anthropics/claude-code#9962](https://github.com/anthropics/claude-code/issues/9962)): structuredContent support landed in Claude Code v2.0.21 and "we made `structuredContent` the default when both formats are present... optimizing for agent performance." Reproduced across unrelated servers (Laravel, Roblox Studio, YouTube) - host-side precedence, not a server bug.
+Intentional: *"Claude receives the JSON plus the image and resource blocks in `content`, and the text blocks in `content` don't reach Claude"* ([Agent SDK docs](https://code.claude.com/docs/en/agent-sdk/custom-tools#return-structured-data); history in [claude-code#9962](https://github.com/anthropics/claude-code/issues/9962)).
 
-### What the spec actually says (2025-11-25)
+### What the spec actually says
 
-- `content` is **required** on `CallToolResult` (`content: ContentBlock[]`); `structuredContent?` and `isError?` are optional. An empty `content: []` is schema-valid.
-- Backwards-compat **SHOULD** (the only relevant normative line): *"a tool that returns structured content SHOULD also return the serialized JSON in a TextContent block."*
-- **No precedence rule.** The spec never says which field a client should prefer when both are present ([Discussion #1563](https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/1563); clarification in flight via SEP-1624 -> SEP-2200). That gap is the documented root cause of client divergence.
-- `outputSchema`: servers **MUST** produce conforming `structuredContent`; clients **SHOULD** (not MUST) validate it.
+**There is no precedence rule** ([Discussion #1563](https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/1563)), on 2025-11-25 or 2026-07-28. The only relevant normative line is a backwards-compat SHOULD: *"a tool that returns structured content SHOULD also return the serialized JSON in a TextContent block."*
 
-The official TypeScript SDK passes both fields through **verbatim** on server and client (the only mutation is optional outputSchema validation, which can throw). Any stringify-into-content you observe is the host harness, not the SDK.
-
-### Cross-client behavior (the matrix above is Claude Code only)
+### Cross-client behavior
 
 | Client | When both `content` + `structuredContent` present |
 |--------|---------------------------------------------------|
-| Claude Code CLI, OpenAI Codex CLI, VS Code Copilot, Goose | **shadow** - only `structuredContent` reaches the model (text dropped) |
-| Cursor, Claude.ai web, ChatGPT MCP connector | prefer `content` / surface both to the model |
-| Google ADK (framework) | forwards both by default; content-only is opt-in |
+| Claude Code, Codex CLI, VS Code (workbench MCP path, 1.151.1) | **shadow** - text dropped. Image blocks survive on Claude Code, not on Codex |
+| Goose, Gemini CLI | **content only** - `structuredContent` never reaches the model |
+| ChatGPT, Google ADK | both reach the model |
 
-VS Code maintainer's framing ([microsoft/vscode#290063](https://github.com/microsoft/vscode/issues/290063)): *"structuredContent actually should not be presented to the model, its use case is PTC [programmatic tool calling]."* Clients disagree on enforcing that, so portable servers can't rely on it either way. (Non-Claude-Code rows come from issue trackers/maintainer statements, not the stream-json harness - treat exact delivery as client-version-dependent.)
+(Claude Code measured, ChatGPT from its docs, the rest from client source on 2026-12-24. Cursor documents nothing here; Claude.ai only for tools an MCP App registers, where it reads `structuredContent` only if `content` has no text or images. Delivery changes between client versions.)
 
 ### The rule for server authors
 
-- **DON'T** return divergent `content` and `structuredContent` (e.g. a rendered ASCII table as text + different JSON as structured). On shadowing clients the text silently disappears and only the JSON reaches the model.
-- **DO**, if you emit `structuredContent`, mirror the **same bytes** into a text block: `content: [{ type: "text", text: JSON.stringify(payload) }]`. This is the spec's backwards-compat SHOULD. Shadowing clients use the structured copy; others fall back to the identical text - either way the model gets the data. Mirroring does not double tokens on shadowing clients (they drop the text).
-- **PREFER one channel per tool / per mode.** For a human-readable rendering (table, summary) to reach the model, return it as **text only, no `structuredContent`** - or expose a `format: "table" | "json"` arg (`table` -> text-only; `json` -> JSON mirrored into both channels). Both are empirically valid on Claude Code and keep one channel per call.
-- `outputSchema` gates client-side validation only; it does **not** make the text block survive on shadowing clients.
+- **DON'T** return divergent `content` and `structuredContent` (e.g. a rendered ASCII table as text + different JSON as structured), nor `content: []` beside `structuredContent` - most clients show the model only one of them.
+- **DO**, if you emit `structuredContent`, mirror the **same bytes** into a text block: `content: [{ type: "text", text: JSON.stringify(payload) }]`. This is the spec's backwards-compat SHOULD and the only shape that works on every client above. It does not double tokens on clients that forward one channel.
+- **For a human-readable rendering** (table, summary) to reach the model, return it as **text only, no `structuredContent`** - or expose a `format: "table" | "json"` arg (`table` -> text-only; `json` -> JSON mirrored into both channels).
+- `outputSchema` gates validation only; it does **not** make the text block survive on shadowing clients.
 
-### Beyond Text: Content Types
-
-`content` blocks are not text-only: the spec defines `image`, `audio`, `resource_link`, and embedded `resource` blocks, all supporting optional annotations (`audience`, `priority`, `lastModified`). Resource links returned by tools are not guaranteed to appear in `resources/list`. For image-returning tools, don't inline full-resolution base64 - see `references/tool-schema-guide.md` for content types and the preview + URL pattern.
+`content` blocks are not text-only - `image`, `audio`, `resource_link`, and embedded `resource` blocks all exist, with annotations (`audience`, `priority`, `lastModified`); for those and the image preview + URL pattern see `references/tool-schema-guide.md`.
 
 ## Error Handling
 
@@ -239,7 +224,7 @@ Two distinct mechanisms with different LLM visibility:
 | **Tool error** (`isError: true` in CallToolResult) | Yes - enables self-correction | Input validation, API failures, business logic errors |
 | **Protocol error** (JSON-RPC error response) | Maybe - clients MAY expose | Unknown tool, malformed request, server crash |
 
-Per SEP-1303 (merged into spec 2025-11-25): input validation errors MUST be tool execution errors, not protocol errors. The LLM needs to see "date must be in the future" to self-correct.
+Input validation errors belong in tool execution errors, not protocol errors (SEP-1303, in the spec since 2025-11-25). The LLM needs to see "date must be in the future" to self-correct.
 
 ```typescript
 // DO: Tool execution error - LLM can self-correct
@@ -248,91 +233,43 @@ return {
   content: [{ type: "text", text: "Date must be in the future. Current date: 2026-03-25" }],
 };
 
-// DON'T: Protocol error for validation - LLM can't see this
-throw new McpError(ErrorCode.InvalidParams, "Invalid date");
+// DON'T: throw for validation - you lose control of what the LLM sees
+throw new ProtocolError(ProtocolErrorCode.InvalidParams, "Invalid date");
 ```
 
-**Known SDK behavior**: When the SDK converts an `McpError` thrown from a tool handler into a `CallToolResult`, the `error.data` field is dropped. If you embed structured data in McpError's `data` field, it may not reach the client. The x402/MPP MCP ecosystem standardized on `isError: true` tool results with `structuredContent` for this reason. (One exception: code `-32042` "Payment Required" survives McpServer end-to-end with `error.data` intact - see `references/error-handling.md`.)
+**What a throw actually does**: inside a tool handler the SDK converts every exception - including a thrown `ProtocolError`/`McpError` - into an `isError: true` result (exceptions, both JSON-RPC errors: `UrlElicitationRequiredError`, and since server 2.6.0 `MissingRequiredClientCapabilityError` on 2026-07-28). The message survives; the error **code and `error.data` are dropped**, so structured data embedded there never reaches the client. Return the `isError` result yourself. The x402/MPP ecosystem standardized on `isError: true` results with `structuredContent` for this reason.
 
-> For full error taxonomy, code examples, and payment error patterns: see `references/error-handling.md`
+> For full error taxonomy, code examples, payment error patterns, and why `-32042` is not available as a "Payment Required" code: see `references/error-handling.md`
 
 ## Resources and Instructions
 
-### Server Instructions
-
-Set in the initialization response - acts as a system-level hint to the LLM about how to use your server:
+Set `instructions` in the constructor's **second** argument - in the first it is dropped without an error:
 
 ```typescript
-const server = new McpServer({
-  name: "docs-api",
-  version: "1.0.0",
+const server = new McpServer({ name: "docs-api", version: "1.0.0" }, {
   instructions: "Knowledge base API. Use search_docs for full-text search, get_doc for retrieval by ID. All tools are read-only.",
 });
 ```
 
-### Resource Registration
+With Claude Code's tool search on by default, only tool names and server `instructions` load at session start - `instructions` is the main thing the model reads before it decides to load your tools. Claude Code cuts instructions at **4,096 characters** and a description loaded through tool search at 16,384, but the search itself matches only on the first 4,096: put the critical part first. `_meta["anthropic/alwaysLoad"]: true` keeps one tool out of tool search.
 
-Expose documentation or structured data via `docs://` URI scheme:
-
-```typescript
-server.resource("search-operators", "docs://search-operators", {
-  title: "Search Operators Guide",
-  description: "Supported search operators and syntax",
-  mimeType: "text/markdown",
-}, async () => ({
-  contents: [{ uri: "docs://search-operators", text: operatorsMarkdown }],
-}));
-```
-
-## Other Server Primitives
-
-Beyond tools, the spec (2025-11-25) defines primitives a production server often needs. All are optional capabilities negotiated at initialization; a server that omits them still conforms.
-
-| Primitive | Methods | When you need it |
-|-----------|---------|------------------|
-| **Prompts** | `prompts/list`, `prompts/get` (`registerPrompt`) | Reusable, parameterized prompt templates users invoke by name (slash-commands, canned workflows). Args are completable. |
-| **Resource Templates** | `resources/templates/list` (RFC 6570 URI templates) | Parameterized resources - `docs://{id}` instead of enumerating every static URI. Template variables are completable. |
-| **Pagination** | opaque `cursor` param + `nextCursor` in result, on every `*/list` | Large tool/resource/prompt catalogs. The cursor is opaque - never parse or synthesize it; loop until `nextCursor` is absent. Distinct from in-tool `offset`/`limit` args. |
-| **Completions** | `completion/complete` | Argument autocomplete for prompt args and resource-template variables. Return ranked candidates with `hasMore`/`total` hints. |
-| **Cancellation** | `notifications/cancelled` | Client aborts an in-flight long request by id. Honor it via the handler's abort signal (`extra.signal` v1 / `ctx.mcpReq.signal` v2) - stop work, release resources. |
-
-Pagination is the one most servers actually hit first: a `tools/list` (or `resources/list`) with 50+ entries should paginate rather than dump everything in one response.
+Ship guides and structured data as resources under a `docs://` URI scheme (`registerResource(...)`) - see "Other Server Primitives" in `references/tool-schema-guide.md`.
 
 ## Performance
-
-### Module-Level Caching
-
-The McpServer must be per-request, but everything else can be shared:
-
-```typescript
-// Module-level (created once)
-const SCHEMAS = {
-  search: z.object({ query: z.string().describe("Search query") }),
-  fetch: z.object({ id: z.string().describe("Resource ID") }),
-};
-const READ_ONLY_ANNOTATIONS = {
-  readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true,
-} as const;
-
-// Per-request (created each time)
-function createMcpServer(ctx: Context) {
-  const server = new McpServer({ name: "my-server", version: "1.0.0" });
-  server.tool("search", "Search", SCHEMAS.search, READ_ONLY_ANNOTATIONS, handler);
-  return server;
-}
-```
 
 ### Token Bloat Mitigation
 
 Tool definitions consume context window before any conversation starts. GitHub MCP: 20,444 tokens for 80 tools (SEP-1576).
 
 **Strategies**:
-1. **5-15 tools per server** - community sweet spot. Split beyond that.
+1. **At most 5-15 tools per server** - a ceiling, not a target: start from the questions the agent asks, not from your REST resources.
 2. **Outcome-oriented tools** - bundle multi-step operations into single tools (e.g., `track_order(email)` not `get_user` + `list_orders` + `get_status`).
 3. **Response granularity** - return curated results, not raw API dumps. 800-token user object vs 20-token summary.
-4. **`outputSchema` + `structuredContent`** - typed output for programmatic/PTC clients. Caveat: on shadowing clients (Claude Code et al.) `structuredContent` is stringified into the model's context at the **same token cost as text** - it is not a free out-of-band channel. See "Tool Result Delivery: content vs structuredContent".
-5. **Dynamic tool loading** - register only relevant tool subsets based on request context (e.g., `?tools=search,fetch` query parameter). Pair with the `listChanged` capability if the set changes mid-session.
-6. **Progressive tool discovery / code mode** - clients with large catalogs increasingly use a `search_tools` meta-tool and programmatic tool calling (code mode), where `structuredContent` is consumed outside the model context. Both are documented in [client best practices](https://modelcontextprotocol.io/docs/develop/clients/client-best-practices) - design curated, well-described tools so these flows work.
+4. **`outputSchema` + `structuredContent`** - typed output for programmatic/PTC clients. Not a free out-of-band channel - see "Tool Result Delivery".
+5. **Dynamic tool loading** - register only relevant tool subsets per request context (e.g. a `?tools=search,fetch` query param). If the set changes mid-session, publish it: `handler.notify.toolsChanged()` behind `createMcpHandler`, whose per-request instance cannot. **Vary the set per connection, not mid-conversation**: tool definitions sit in the prompt prefix, and *"Adding or removing tool definitions mid-conversation invalidates that cache, and the resulting miss can cost more tokens than the definitions you removed."* A client must also treat a cached list as stale the moment `list_changed` arrives, even before the `ttlMs` you advertised.
+6. **Progressive tool discovery / code mode** - large-catalog clients increasingly use a `search_tools` meta-tool and programmatic tool calling, where `structuredContent` is consumed outside the model context ([client best practices](https://modelcontextprotocol.io/docs/develop/clients/client-best-practices)). Curated, well-described tools make these flows work.
+
+**Schema changes do not reach resumed Claude Code sessions**: a session resumed after a server update still showed the model the old definition and sent the old argument name (measured on 2.1.357). Accept old argument names for a while, and test a changed schema in a new session.
 
 ### Result-Size Budgets (per-client caps)
 
@@ -340,17 +277,32 @@ Clients silently truncate large tool results. Budget for the strictest client yo
 
 | Client | Default cap | Configurable |
 |--------|------------|--------------|
-| Claude Code | 25,000 tokens (warning at 10k) | `MAX_MCP_OUTPUT_TOKENS` env; per-tool `_meta["anthropic/maxResultSizeChars"]` up to 500,000 chars |
-| OpenAI Codex CLI | 10,000 bytes on byte-policy models (includes the JSON envelope) | `tool_output_token_limit` config |
-| Gemini CLI | 40,000 chars (head 20% / tail 80% trim; full output saved to a file) | settings; 0 or negative disables |
+| Claude Code | 25,000 tokens (warning at 10k), 16 MiB per HTTP response; text results over **50,000 chars** are saved to a file and replaced by its path, whatever the token count | `MAX_MCP_OUTPUT_TOKENS` env; per-tool `_meta["anthropic/maxResultSizeChars"]` raises the 50k persist threshold up to 500,000 chars and **replaces** the token cap for text rather than being bounded by it |
+| Claude.ai / Desktop | [~150,000 characters; 240 s per call](https://claude.com/docs/connectors/building) | - |
+| OpenAI Codex CLI | **10,000 tokens** on every catalog model (~40KB); 10,000 bytes for unknown models | `tool_output_token_limit` config |
+| Gemini CLI | 40,000 chars (head 20% / tail 80% trim; full output saved to a file) | `tools.truncateToolOutputThreshold`; 0 or negative disables |
 
-Enforce your own cap server-side - see "Result-Size Budgets and Truncation" in `references/tool-schema-guide.md`. Two rules worth stating here: **never truncate `isError` results** (payment/auth challenges must survive intact), and treat client budgets as **per-connection properties** - accept them as URL query params (`?max_chars=`, alongside `?tools=`) rather than growing every tool schema with override args.
+Enforce your own cap server-side - see "Result-Size Budgets and Truncation" in `references/tool-schema-guide.md`. Two rules worth stating here: **never truncate `isError` results** (payment/auth challenges must survive intact) - and keep them small, because Claude Code itself cuts error text longer than ~11,000 chars to its first and last 5,000 - and treat client budgets as **per-connection properties** - accept them as URL query params (`?max_chars=`, alongside `?tools=`) rather than growing every tool schema with override args.
+
+### Long-Running Tools
+
+Claude Code runs three separate clocks, and only one of them responds to progress:
+
+| Clock | Default | Progress resets it? |
+|---|---|---|
+| Per-server `timeout` | *"caps the whole call, even while the server reports progress"* (~28h if unset) | **No** |
+| Idle timeout | 5 min HTTP, 30 min stdio (`CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) | **Yes** - a call with no response *and* no progress for the window aborts |
+| First-byte timer (HTTP only) | 60 s; raised by a longer `timeout`, `MCP_TOOL_TIMEOUT` or `MCP_TIMEOUT` | n/a - covers each request up to its first response byte |
+
+So emit `notifications/progress` on slow calls (it keeps the idle timer alive), but don't expect it to buy time past the wall clock. The first-byte timer bites `enableJsonResponse: true` **and `createMcpHandler`'s default on 2026-07-28**: neither sends a byte until the tool finishes, unless the handler emits progress first. Send progress early or set `responseMode: 'sse'`. An interactive main-conversation call still running after two minutes moves to a background task.
+
+Design past the cap: return quickly with a server-minted handle and let the caller poll (see "Stateful Tools"), or adopt the `io.modelcontextprotocol/tasks` extension, which is built for exactly this and returns a `CreateTaskResult` the client polls via `tasks/get` (Claude Code supports it since 2.1.304; server side: `TasksExtension`, see `references/extensions-registry.md`). Tasks is per-request opt-in - a server that cannot service a call synchronously for a client that did **not** declare the tasks capability **MUST** return `-32021` (Missing Required Client Capability) naming the extension, not silently block.
 
 ### No-Parameter Tools
 
-For tools with no inputs, use explicit empty schema:
+For tools with no inputs, publish an explicit closed schema. A raw JSON Schema object throws in `registerTool`:
 ```typescript
-inputSchema: { type: "object" as const, additionalProperties: false }
+inputSchema: z.object({}).strict()   // publishes { type: "object", properties: {}, additionalProperties: false }
 ```
 
 ## Security
@@ -361,50 +313,56 @@ inputSchema: { type: "object" as const, additionalProperties: false }
 |--------|---------|------------|
 | **Tool poisoning** | Hidden instructions in descriptions (WhatsApp MCP, Apr 2025) | Review tool descriptions; clients should display them |
 | **Supply chain** | Malicious npm packages (Smithery breach, Oct 2025) | Pin versions, audit dependencies |
-| **Command injection** | `child_process.exec` with unsanitized input (CVE-2025-53967) | Never interpolate user input into shell commands |
-| **Stdio config injection** | User-controlled input reaches `StdioServerParameters` without sanitization (OX Security disclosure, 2026-04-15) | Sanitize stdio config inputs in client code; prefer first-party servers; treat by Anthropic as "by design" - not patched in SDK |
+| **Stdio config injection** | User-controlled input reaches `StdioServerParameters` unsanitized (OX Security, 2026-04-15) | Sanitize stdio config in client code; prefer first-party servers. Treated as "by design" - not patched in the SDK |
 | **Cross-server shadowing** | Malicious server overrides legitimate tool names | Service-prefix tool names; validate tool sources |
 | **Token theft** | Over-privileged PATs with broad scopes | Minimal scopes; OAuth 2.1 Resource Indicators (RFC 8707) |
 | **Token passthrough** | Server accepts/forwards tokens not issued for it | Validate audience claim; never transit client tokens to upstream APIs |
-| **SSRF** | Malicious OAuth metadata URLs targeting internal services | HTTPS enforcement, block private IPs, validate redirect targets |
 | **Confused deputy** | Proxy server consent cookies exploited via DCR | Per-client consent before forwarding to third-party auth |
 | **Session hijacking** | Stolen/guessed session IDs for impersonation | Cryptographically random IDs, bind to user identity, never use for auth |
-| **Cross-client response leak** | Shared `McpServer`/transport reused across clients ([CVE-2026-25536](https://nvd.nist.gov/vuln/detail/cve-2026-25536), affects v1.10.0-1.25.3) | **Require SDK ≥ v1.26.0**; per-request server+transport |
-| **UriTemplate ReDoS** | Malicious URI patterns ([CVE-2026-0621](https://github.com/modelcontextprotocol/typescript-sdk/pull/1365)) | Upgrade to v1.25.2+ / v2.0.0-alpha.1+ |
+| **Cross-client response leak** | Shared `McpServer`/transport reused across clients ([CVE-2026-25536](https://nvd.nist.gov/vuln/detail/cve-2026-25536), sdk 1.10.0-1.25.3; [GHSA-jm63-cq47-j5jp](https://github.com/modelcontextprotocol/typescript-sdk/security/advisories/GHSA-jm63-cq47-j5jp), server 2.0.0-2.2.0) | Upgrade **and** build server+transport per request |
+| **Memory exhaustion** | One request under 4 MiB can exhaust the heap ([GHSA-46jr-4wx8-v453](https://github.com/modelcontextprotocol/typescript-sdk/security/advisories/GHSA-46jr-4wx8-v453), sdk 1.3.0-1.31.0, server 2.0.0-2.2.0) | *"Upgrading alone changes nothing"*: set `maxToolInputElements` **and** lower `maxRequestBodySize` |
+| **Wrong-audience tokens** | SDK bearer auth accepted tokens issued for another service ([GHSA-rvq5-wwqv-78pq](https://github.com/modelcontextprotocol/typescript-sdk/security/advisories/GHSA-rvq5-wwqv-78pq), sdk <= 1.31.0, server <= 2.2.0) | Upgrade **and** set `expectedResource` - it is off by default |
+| **Cross-session task access** | v1 experimental tasks not bound to their session ([GHSA-22jm-h49p-29qw](https://github.com/modelcontextprotocol/typescript-sdk/security/advisories/GHSA-22jm-h49p-29qw), sdk 1.24.0-1.31.0 with a `taskStore`) | sdk >= 1.32.0; tasks stay shared on stateless servers - authorize every task request |
+| **UriTemplate ReDoS** | Exploded template patterns such as `{/id*}` ([CVE-2026-0621](https://github.com/modelcontextprotocol/typescript-sdk/security/advisories/GHSA-cqwc-fm46-7fff)) | sdk >= 1.25.2 |
+
+**Version floor: `@modelcontextprotocol/sdk` >= 1.32.0, `@modelcontextprotocol/server` >= 2.3.0** (plus `/express` >= 2.0.2, `/node` >= 2.1.0, `/hono` >= 2.0.1 where used). All ten published advisories, two of them client-side: `references/security-auth.md`.
+
+Generic hygiene still applies: validate inputs at tool boundaries, enforce per-user access control, rate limit, sanitize tool outputs, never interpolate tool input into shell commands, block private IPs on outbound fetches, bind local servers to `127.0.0.1`. `new McpServer(info, { maxToolInputElements: 10_000 })` is **off by default**; an oversized call gets an `isError` result before schema validation runs.
 
 ### Server-Side Requirements (spec normative)
 
-- **Validate all inputs** at tool boundaries
-- **Implement access controls** per user/session
-- **Rate limit** tool invocations
-- **Sanitize outputs** before returning to client
-- **Validate `Origin` header** - respond 403 for invalid origins (2025-11-25 requirement)
-- **Require `MCP-Protocol-Version` header** on all requests after initialization (spec 2025-06-18+)
-- **Bind local servers to localhost** (127.0.0.1) only
+- **Validate the `Origin` header** - but only reject when it is **present and invalid**: *"If the `Origin` header is present and invalid, servers MUST respond"* with 403. Shipping clients exist that send no `Origin` at all; a blanket 403-on-missing locks them out.
+- **Turn the checks on.** Nothing validates `Host`/`Origin` unless you put it there:
+  - `createMcpHandler` is validation-free by design. A bare `export default handler` on Workers/Deno/Bun is unguarded. Front it with `hostHeaderValidationResponse` / `originValidationResponse`.
+  - The raw transport's `enableDnsRebindingProtection` defaults to `false`, and the option, along with `allowedOrigins`/`allowedHosts`, is `@deprecated` in favor of external middleware.
+  - `createMcpExpressApp`/`createMcpHonoApp` validate Host **and** Origin by default only for loopback binds. Bound to any other specific host (`192.168.1.10`, `mcp.internal`), they silently skip both checks ([#2843](https://github.com/modelcontextprotocol/typescript-sdk/issues/2843), closed without a fix). Pass `allowedHosts` explicitly.
+  - `allowedOrigins` accepts `<scheme>://*` (e.g. `moz-extension://*`) for browser-extension clients since 2.3.0.
+- **`MCP-Protocol-Version` is not optional on a modern wire.** The header survived the sessionless overhaul: *"Every POST request to the MCP endpoint **MUST** include an `MCP-Protocol-Version` header"*, and its value **MUST** match `io.modelcontextprotocol/protocolVersion` in the body's `_meta` or the server **MUST** answer `400 Bad Request` with a `HeaderMismatch` error.
+- **Be lenient about *which* version, not about whether it is declared.** On 2025-era wires accept a range of declared versions rather than enforcing one - clients advertising `2024-11-05` are still in the wild, and a server supporting pre-`2025-06-18` clients **MAY** treat a header-less request as `2025-03-26`. A server that does not support those clients **MUST** reject a header-less request.
 
 ### Auth (OAuth 2.1)
 
-MCP normatively requires **OAuth 2.1** ([draft-ietf-oauth-v2-1-13](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-13); "Authorization servers MUST implement OAuth 2.1"), not 2.0 - PKCE mandatory, implicit flow removed. Servers are OAuth 2.1 Resource Servers; clients MUST send Resource Indicators (RFC 8707) binding tokens to your server.
+MCP normatively requires **OAuth 2.1** ([draft-ietf-oauth-v2-1-13](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-13)), not 2.0 - PKCE mandatory, implicit flow removed. Servers are Resource Servers; clients MUST send Resource Indicators (RFC 8707) binding tokens to your server.
 
-- **Validate audience** - reject tokens not issued for your server (passthrough is forbidden)
-- **PKCE `S256`**, **short-lived tokens**, **minimal scopes** (elevate via `WWW-Authenticate` challenges)
-- Use a tested validation library (Keycloak, Auth0, ...) - don't roll your own; never log Authorization headers/tokens/secrets
-- **RFC 9207 `iss` interop footgun**: advertising `authorization_response_iss_parameter_supported: true` (Better-Auth's oauth-provider does by default) makes strict clients (rmcp >= 1.8.0, e.g. Codex 0.143-0.145) MUST-validate the callback `iss` - and a client that drops `iss` ([openai/codex#33354](https://github.com/openai/codex/issues/33354)) then hard-fails login on a spec-correct server. Absorb it server-side: advertise the flag as `false` while still sending `iss`. See `references/security-auth.md`.
+- **Validate audience** - reject tokens not issued for your server (passthrough is forbidden). With the SDK's `requireBearerAuth` this means `expectedResource: new URL("https://mcp.example.com/mcp")` **and** a verifier that fills `AuthInfo.resource` from the token's `aud` - set only the first and every request gets 401; set neither and audience is never checked. **PKCE `S256`**, **short-lived tokens**, **minimal scopes** (elevate per tool with `scopeChallenge: requireScopes(...)`, server >= 2.1.0 - it **lets unauthenticated calls through**, so on an optional-auth endpoint check `ctx.http?.authInfo` in the handler too).
+- **Optional auth splits clients.** If one endpoint serves both anonymous and signed-in users, some clients only start OAuth after a `401`, so a server that answers credential-less `tools/list` with `200` leaves them connected anonymously - "connected, N tools" is not evidence of authentication. A blanket 401 gate in turn breaks payment clients that expect a `200` + `isError` challenge. Pick deliberately, per endpoint.
+- Use a tested validation library (Keycloak, Auth0, ...) - don't roll your own; never log Authorization headers/tokens/secrets. When token checking itself fails (JWKS or introspection down), answer `5xx`, not `401`.
+- **Send RFC 9207 `iss` on every authorization response and advertise it.** Claude Code, ChatGPT and Codex reject a sign-in whose metadata promises `iss` when none arrives.
 
 > For full security attack/mitigation patterns and auth implementation details: see `references/security-auth.md`
 
 ## Known SDK Bugs
 
-| Issue | Severity | Status | Workaround |
-|-------|----------|--------|------------|
-| [#1643](https://github.com/modelcontextprotocol/typescript-sdk/issues/1643) - `z.union()`/`z.discriminatedUnion()` silently dropped | High | Fixed in v2 line ([PR #1796](https://github.com/modelcontextprotocol/typescript-sdk/pull/1796)); v1.x backport [PR #2017](https://github.com/modelcontextprotocol/typescript-sdk/pull/2017) still open | Use flat `z.object()` + `z.enum()` - bug present on all released v1 |
-| [#1699](https://github.com/modelcontextprotocol/typescript-sdk/issues/1699) - Transport closure stack overflow (15-25+ concurrent) | High | Fixed in PR #1788 (closed 2026-04-02) | Upgrade to ≥ v1.29.0 / v2 beta |
-| [#1619](https://github.com/modelcontextprotocol/typescript-sdk/issues/1619) - HTTP/2 + SSE Content-Length error | Medium | Closed (reclassified to upstream `@hono/node-server#266`) | Use `enableJsonResponse: true` or avoid HTTP/2 upstream |
-| [#893](https://github.com/modelcontextprotocol/typescript-sdk/issues/893) - Dynamic registration after connect blocked | Medium | Open | Register all tools/resources before `connect()` |
-| [#1596](https://github.com/modelcontextprotocol/typescript-sdk/issues/1596) - Plain JSON Schema silently dropped | Fixed | v1.28.0 | Upgrade to v1.28+ |
-| Client AJV strict rejects unstripped `structuredContent` extras | High | Behavior, not bug | Server `.parse()` upstream data before returning, or use `.passthrough()` |
-| GHSA-345p-7cg4-v4c7 / [CVE-2026-25536](https://nvd.nist.gov/vuln/detail/cve-2026-25536) - Shared instances leak cross-client data | Critical | Fixed v1.26.0 | **Require ≥ v1.26.0** (or v2.0.0-alpha.1+); per-request server+transport |
-| [CVE-2026-0621](https://github.com/modelcontextprotocol/typescript-sdk/pull/1365) - UriTemplate ReDoS | Medium | Fixed v1.25.2 / v2.0.0-alpha.1 | Upgrade |
+Must-know as of `sdk@1.32.3` / `server@2.6.0`:
+
+- **A top-level `z.union()`/`z.discriminatedUnion()` silently publishes an empty schema on every released v1** ([#1643](https://github.com/modelcontextprotocol/typescript-sdk/issues/1643); the backport, [PR #2017](https://github.com/modelcontextprotocol/typescript-sdk/pull/2017), was closed unmerged) - use flat `z.object()` + `z.enum()`.
+- **Registering after `connect()` needs the capability declared** in the constructor (`capabilities: { tools: {} }`), or it throws. Works on v2 and on v1 >= 1.32.2 ([#893](https://github.com/modelcontextprotocol/typescript-sdk/issues/893)); on older v1, register first.
+- **Client AJV strict rejects unstripped `structuredContent` extras** - `.parse()` upstream data first, or `.passthrough()` for intentional extras.
+- **v1 stamps every tool schema `"$schema": "http://json-schema.org/draft-07/schema#"`** (still true on 1.32.3), and a strict 2020-12 client rejects the whole tool, or the whole `tools/list`. v2 emits 2020-12. The v1 fix is merged but unreleased ([#2084](https://github.com/modelcontextprotocol/typescript-sdk/issues/2084)).
+- **Reusing a server or stateless transport is a hard error since `server@2.3.0`**. `createMcpHandler(() => sharedServer)` answers overlapping requests with `500` / `-32603`; a reused stateless transport throws on the second request. Through the Node wrapper it is a bare, empty `500` with nothing in your logs ([#1994](https://github.com/modelcontextprotocol/typescript-sdk/issues/1994)). Pass a factory that builds the server.
+- **A result `JSON.stringify` cannot serialize (BigInt, circular) is never answered** - the client waits for its timeout ([#3300](https://github.com/modelcontextprotocol/typescript-sdk/issues/3300)). Convert BigInt columns first.
+
+> Full table with statuses and workarounds: see `references/sdk-bugs.md`
 
 ## V2 Migration
 
@@ -412,68 +370,43 @@ MCP normatively requires **OAuth 2.1** ([draft-ietf-oauth-v2-1-13](https://datat
 
 **Key breaking changes**:
 1. Package split: `@modelcontextprotocol/sdk` -> `@modelcontextprotocol/server` + `/client` + `/core`
-2. ESM-first (CJS builds restored in beta.2), Node.js 20+ (Bun/Deno supported)
-3. Zod v4 required (or any Standard Schema library)
-4. `McpError` -> `ProtocolError` (from `@modelcontextprotocol/core`)
+2. ESM-first with CJS builds, Node.js 20+ (Bun/Deno supported)
+3. Zod >= 4.2 (or any Standard Schema library); Zod 3 throws
+4. `McpError` -> `ProtocolError` (from `@modelcontextprotocol/server`)
 5. `extra` parameter -> structured `ctx` with `ctx.mcpReq`
 6. `server.tool()` -> `registerTool()` (config object, not positional args)
-7. SSE server transport removed (clients can still connect to legacy SSE servers)
-8. `@modelcontextprotocol/hono` and `@modelcontextprotocol/express` middleware packages
-9. DNS rebinding protection enabled by default for localhost servers
+7. SSE server transport removed
+8. `createMcpHandler(factory)` replaces per-request transport + `connect()` wiring; `@modelcontextprotocol/hono`/`express`/`node` adapt it
 
-v1.x gets 6 more months of support after v2 stable ships. No rush, but write new code with v2 patterns in mind.
+v1.x gets fixes until at least 2027-01-27 but will never implement 2026-07-28 - write new code on v2.
 
-## Spec 2026-07-28 RC Direction (post-2025-11-25)
+## Spec 2026-07-28 (released)
 
-2025-11-25 is the latest **released** revision (everything above targets it). The next revision is a locked **Release Candidate**: "The release candidate is locked as of May 21, 2026. The final specification will be published on July 28, 2026" ([RC announcement](https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/)); the [changelog](https://modelcontextprotocol.io/specification/draft/changelog) still renders under "draft". The TS SDK v2 beta implements the 2026-07-28 wire contract - multi-round-trip requests, `subscriptions/listen`, `server/discover`, header routing ([#2286](https://github.com/modelcontextprotocol/typescript-sdk/pull/2286)). Stable v2 ships alongside the final spec on 2026-07-28.
+The latest revision ([release announcement](https://blog.modelcontextprotocol.io/posts/2026-07-28/), [changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)), **opt-in on the SDK's client** (see "The Two Eras").
 
-Decision-relevant shifts:
+Four shifts that change a decision you make today:
 
-- **MCP becomes stateless and sessionless.** The draft removes the `initialize`/`notifications/initialized` handshake and the `Mcp-Session-Id` header entirely ([SEP-2575](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2575), [SEP-2567](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2567)). Every request carries its protocol version, client identity, and capabilities in `_meta`. Servers needing cross-call state return a **server-minted handle from a creation tool and accept it as an ordinary tool argument** - not protocol sessions. This validates the skill's existing "prefer stateless" stance; do not build new servers on session affinity.
-- **`server/discover` RPC** replaces initialize-time negotiation for advertising versions/capabilities/identity (SEP-2575).
-- **`subscriptions/listen` replaces the HTTP GET stream and `resources/subscribe`/`resources/unsubscribe`** - one long-lived POST-response stream with opt-in notification types (SEP-2575). Servers SHOULD emit an SSE comment keep-alive (`:\r\n`); clients MUST ignore SSE comment lines ([#2954](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2954)). The same SEP-2575 pass **removes `ping`, `logging/setLevel`, and `notifications/roots/list_changed`** (log level moves per-request into `_meta`).
-- **SSE resumability is removed** - the `Last-Event-ID` header and SSE event IDs leave Streamable HTTP (SEP-2575); clients MUST re-issue an interrupted request as a new request with a new ID. Don't build new replay/event-store infrastructure.
-- **Server-initiated requests are only allowed while the server is actively processing a client request** (SEP-2260) - earlier revisions recommended this; the RC makes it required.
-- **Elicitation cleanup**: `notifications/elicitation/complete` and URL-mode `elicitationId` (both introduced in 2025-11-25) are removed; sampling's `includeContext` values `"thisServer"`/`"allServers"` are reclassified Deprecated (SEP-2596).
-- **Multi Round-Trip Requests (MRTR)** replace server-initiated requests (`roots/list`, `sampling/createMessage`, `elicitation/create`): a tool returns `inputRequests`; the client answers with `inputResponses` on the next call ([SEP-2322](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2322)). All results now carry a required `resultType` (`complete` | `input_required`); an `input_required` result is an `InputRequiredResult` carrying `inputRequests`.
-- **Error-code allocation policy + renumbering** ([PR #2907](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2907)): `-32000..-32019` implementation-defined, `-32020..-32099` reserved for the spec. `HeaderMismatch` -32001->-32020, `MissingRequiredClientCapability` -32003->-32021, `UnsupportedProtocolVersion` -32004->-32022; resource-not-found settles on `-32602`.
-- **OpenTelemetry trace-context propagation** via `_meta` (`traceparent`, `tracestate`, `baggage`) for cross-service tracing ([SEP-414](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/414)).
-- **Formal feature lifecycle** (Active/Deprecated/Removed, 12-month minimum window, [deprecated registry](https://modelcontextprotocol.io/specification/draft/deprecated), [SEP-2596](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2596)). Under it, **Roots, Sampling, and Logging are now formally Deprecated** (SEP-2577, the advisory deprecation above made formal) and the **HTTP+SSE transport is reclassified Deprecated** (SEP-2596).
-- **Auth**: OAuth 2.0 Dynamic Client Registration is **deprecated in favor of Client ID Metadata Documents (CIMD)** ([PR #2858](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2858)); clients MUST validate a present `iss` (RFC 9207, [SEP-2468](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2468)) and key persisted credentials by issuer ([SEP-2352](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2352)). Further hardening: clients declare their OIDC `application_type` at registration (SEP-837), OIDC-flavored refresh-token guidance (SEP-2207), scope accumulation during step-up (SEP-2350), and `.well-known` discovery-suffix clarification (SEP-2351) - see `references/security-auth.md`.
-- **Caching**: list/read results gain required `ttlMs` + `cacheScope` (`public`/`private`) via a `CacheableResult` interface ([SEP-2549](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2549)); tools SHOULD be returned in deterministic order for prompt-cache hits.
-- **HTTP**: Streamable HTTP POSTs require `Mcp-Method`/`Mcp-Name` headers, with optional `x-mcp-header` to mirror tool params into headers ([SEP-2243](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2243)).
-- **Schemas loosen**: `inputSchema`/`outputSchema` accept any JSON Schema 2020-12 keywords (with `$ref` resolution), and `structuredContent` may be any JSON value ([SEP-2106](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2106)).
+- **MCP is stateless and sessionless.** The `initialize` handshake and `Mcp-Session-Id` are gone ([SEP-2575](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2575), [SEP-2567](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2567)); every request carries its protocol version, client identity, and capabilities in `_meta`, and cross-call state uses handles (see "Stateful Tools"). Do not build new servers on session affinity.
+- **`server/discover` is a server MUST** - it advertises versions/capabilities/identity; clients MAY skip it and handle `UnsupportedProtocolVersionError` inline.
+- **Roots, Sampling, Logging, and the HTTP+SSE transport are Deprecated** under a formal feature lifecycle (SEP-2577/SEP-2596). They still work; design new servers without them. The first three can be removed from the first revision on or after 2027-07-28; HTTP+SSE has been eligible since around 2026-09-03.
+- **Allocate application-defined error codes outside `-32768..-32000`** - `-32020..-32099` is reserved for the spec and `-32000..-32019` is legacy that new implementations SHOULD NOT use at all ([PR #2907](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2907)).
 
-The `content` vs `structuredContent` dual-delivery footgun is **unchanged** in the RC - the backwards-compat SHOULD persists and no precedence rule landed, so the guidance above still holds.
-
-Ecosystem gates around the RC: a Standards-Track SEP can no longer reach Final without a matching scenario in the [conformance suite](https://github.com/modelcontextprotocol/conformance) (SEP-2484), which also scores official SDKs for the [SDK tier system](https://modelcontextprotocol.io/community/sdk-tiers); a Server Card working group is standardizing `.well-known/mcp.json` server self-description.
+> Everything else - MRTR, `subscriptions/listen`, `_meta` identity keys, `requestState`, `Mcp-Method`/`Mcp-Name`, cacheable results, per-request log level, auth changes, the removals (SSE resumability, `ping`, `execution.taskSupport`), era testing, working groups: see `references/spec-2026-07-28.md`
 
 ## Extensions
 
-MCP extensions are optional, strictly additive capabilities on top of the core protocol. Both sides negotiate support during initialization via `extensions` in capabilities.
+Optional, strictly additive capabilities named `{vendor-prefix}/{extension-name}` (official: `io.modelcontextprotocol/*`; third-party: reversed domain). Negotiated in `initialize` capabilities on 2025-era wires; on 2026-07-28 clients advertise support **per request** in `_meta["io.modelcontextprotocol/clientCapabilities"]`. Official ones by [lifecycle stage](https://modelcontextprotocol.io/extensions/overview): **Stable** - MCP Apps (`/ui`, interactive HTML UIs, `ext-apps` 2.2.0), OAuth Client Credentials, Enterprise-Managed Authorization. **Beta** (breaking changes possible but rare) - Tasks, Skills (skills served as resources), Events (subscribe to upstream events by poll, push or webhook), Server Cards. The TS SDK serves Tasks, Skills and Events through `new McpServer(info, { extensions: [...] })`, still experimental there. Support varies: [client matrix](https://modelcontextprotocol.io/extensions/client-matrix).
 
-**Identifiers**: `{vendor-prefix}/{extension-name}`. Official: `io.modelcontextprotocol/*`. Third-party: reversed domain (e.g., `com.example/my-ext`).
-
-### Official Extensions
-
-| Extension | Identifier | Purpose |
-|-----------|-----------|---------|
-| **MCP Apps** | `io.modelcontextprotocol/ui` | Interactive HTML UIs in chat (charts, forms, dashboards) |
-| **OAuth Client Credentials** | `io.modelcontextprotocol/oauth-client-credentials` | Machine-to-machine auth (CI/CD, daemons, server-to-server) |
-| **Enterprise-Managed Auth** | `io.modelcontextprotocol/enterprise-managed-authorization` | Centralized access control via enterprise IdP |
-
-**Client support**: Claude (web + Desktop), ChatGPT, VS Code Copilot, Goose, Postman, MCPJam, Microsoft 365 Copilot, Cursor, Archestra.AI, and PostHog Code all support MCP Apps ([client matrix](https://modelcontextprotocol.io/extensions/client-matrix)). Among auth extensions, **Enterprise-Managed Authorization reached Stable** (2026-06-18) with Archestra.AI as the first client shipping it; OAuth Client Credentials is still Draft with no client adoption yet.
-
-> For MCP Apps architecture, ext-apps SDK, and build patterns: see `references/mcp-apps.md`
-> For extensions system, auth extensions, and MCP Registry: see `references/extensions-registry.md`
-
-### Server Capabilities Beyond Tools
+Server capabilities beyond tools (2025-era call style unless noted):
 
 | Capability | Purpose | v2 API |
 |-----------|---------|--------|
-| **Elicitation** | Request structured user input mid-tool | `ctx.mcpReq.elicitInput()` |
+| **Elicitation** | Request structured user input mid-tool | Return `inputRequired({ inputRequests: { k: inputRequired.elicit(...) } })`. `ctx.mcpReq.elicitInput()` **throws on a 2026-07-28 connection** |
 | **Sampling** | Request LLM completion from client | `ctx.mcpReq.requestSampling()` |
 | **Tasks** | Long-running ops with lifecycle management | Official extension (SEP-2663) |
-| **Progress** | Incremental progress on requests | `ctx.mcpReq.sendProgress()` |
+| **Progress** | Incremental progress on requests | `ctx.mcpReq.notify({ method: "notifications/progress", params: { progressToken, progress, total } })`, only if `ctx.mcpReq._meta?.progressToken` is set |
 
-**Deprecation / status notice**: [SEP-2577](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2577) (final, 2026-05-15) advisory-deprecates **Roots, Sampling, and Logging** - no wire changes, features stay functional for 1+ year, but design new servers without them. **Tasks** moved out of the core `2025-11-25` spec (the experimental `tasks` feature there is removed) into the official `io.modelcontextprotocol/tasks` extension ([SEP-2663](https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2663), final, 2026-05-15; redesigned in the draft): a server may answer `tools/call` with an async task handle the client **polls** via `tasks/get` + `tasks/update` (`tasks/cancel` to abort). The draft redesign drops the blocking `tasks/result` and `tasks/list` methods and allows servers to return task handles unsolicited.
+On 2026-07-28 servers cannot send requests to clients at all: elicitation and sampling go through MRTR (return an `InputRequiredResult`, read `inputResponses` on the retry). Write handlers in the `inputRequired` style: over stdio or a sessionful transport, the SDK's legacy shim turns the returned request into a real `elicitation/create` for 2025-era clients. **Behind `createMcpHandler`'s stateless legacy serving it cannot** - those clients get an `isError` result, so give the tool another way to confirm (e.g. a `confirm` argument).
+
+> For MCP Apps architecture, ext-apps SDK, and build patterns: see `references/mcp-apps.md`
+> For the extensions system, auth extensions, elicitation/sampling/tasks detail, and the MCP Registry: see `references/extensions-registry.md`

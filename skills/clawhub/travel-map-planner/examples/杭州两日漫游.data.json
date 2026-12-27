@@ -1,0 +1,1978 @@
+{
+  "title": "杭州两日漫游",
+  "city": {
+    "adcode": "330100",
+    "name": "浙江省杭州市",
+    "lng": "120.209903",
+    "lat": "30.246566",
+    "isCity": true,
+    "level": "GL_CITY"
+  },
+  "selectionNote": "点位由你指定，坐标与地址取自高德 POI 数据。",
+  "days": 2,
+  "perDay": 4,
+  "transferMode": "bus",
+  "depart": "2026-12-24 09:00:00",
+  "ladder": [
+    {
+      "mode": "walk",
+      "max": 3000
+    },
+    {
+      "mode": "ride",
+      "max": 8000
+    },
+    {
+      "mode": "bus",
+      "max": 30000
+    },
+    {
+      "mode": "car",
+      "max": null
+    }
+  ],
+  "legRecommendations": 4,
+  "recommendDays": 2,
+  "planCost": 10617,
+  "caps": [
+    3,
+    3
+  ],
+  "heatGate": {
+    "ratio": 0.05,
+    "floor": 20
+  },
+  "dayPlans": [
+    {
+      "day": 1,
+      "points": [
+        {
+          "id": "B023B05MJE",
+          "name": "飞来峰",
+          "lng": "120.101101",
+          "lat": "30.239119",
+          "address": "灵隐街道灵隐路法云弄1号",
+          "cityname": "杭州市",
+          "adcode": "330106",
+          "rating": 4.2,
+          "reviews": 3961,
+          "typecode": "110200",
+          "businessArea": "西湖区",
+          "shape_region": "120.094643,30.244218,120.109441,30.234695",
+          "entrances": [
+            {
+              "lng": 120.10878,
+              "lat": 30.239667
+            }
+          ],
+          "exits": [],
+          "photo": "https://store.is.autonavi.com/showpic/439cd2ebb79899f4b2cc53e60e061515?operate=merge&w=1600&h=900&position=5",
+          "label": "飞来峰",
+          "intro": "灵隐寺前的石灰岩山峰，相传慧理称其为「中天竺国灵鹫山之小岭，不知何代飞来」，故名飞来峰。山崖与青林洞、玉乳洞、龙泓洞等洞壑间保存着五代至元代的摩崖造像 345 尊、题刻 260 方，始凿于后周广顺元年（951 年），是我国东南地区规模最大的石窟造像群，1982 年列为全国重点文物保护单位。",
+          "why": "它与灵隐寺只隔两百余米，却值得单独留时间：我国东南地区规模最大的石窟造像群就在这里，345 尊造像与 260 方题刻是可以逐龛细看的实物，而不是远观的山景。",
+          "officialTags": [
+            "地质奇观",
+            "千年古刹",
+            "登山",
+            "非遗传承"
+          ],
+          "tags": [
+            "东南最大石窟造像群",
+            "造像 345 尊 / 题刻 260 方",
+            "1982 年全国重点文物保护单位"
+          ],
+          "sources": [
+            {
+              "title": "飞来峰造像 · 杭州网宋韵迹忆",
+              "url": "https://z.hangzhou.com.cn/2021/syjy/content/content_8114462.html",
+              "tier": "地方媒体专题"
+            },
+            {
+              "title": "北宋杭州的信仰、美术与资助 · 厦大石窟论坛",
+              "url": "https://crlhd.xmu.edu.cn/info/1037/5104.htm",
+              "tier": "高校学术"
+            },
+            {
+              "title": "列入世界遗产的中国十大石窟寺",
+              "url": "https://www.sinowh.org.cn/Mobile/Article?ArticleId=489bb168-3831-4636-89b9-75bd008b6a07",
+              "tier": "行业机构"
+            }
+          ],
+          "stayMinutes": 60,
+          "insideMeters": 1200,
+          "constraints": [
+            {
+              "kind": "booking",
+              "days": 1,
+              "text": "须实名预约：支付宝/微信搜「杭州灵隐飞来峰」小程序，每日 8:00 放号，可约未来 7 日（不含当日），至少提前 1 天；同一证件当日仅进出 1 次",
+              "source": {
+                "title": "杭州发布·灵隐飞来峰预约攻略",
+                "url": "https://hwyst.hangzhou.com.cn/xwfb/content/2025-11/25/content_9130913.htm"
+              },
+              "checkedAt": "2026-12-17"
+            },
+            {
+              "kind": "cutoff",
+              "time": "17:00",
+              "text": "开放 7:30–17:30，17:00 停止入园",
+              "source": {
+                "title": "杭州政协网·灵隐飞来峰免费开放问答",
+                "url": "https://www.hzzx.gov.cn/cshz/content/2025-11/20/content_9127903.htm"
+              },
+              "checkedAt": "2026-12-17"
+            },
+            {
+              "kind": "fee",
+              "amount": "免票",
+              "text": "2025-12-01 起灵隐飞来峰景区免票，灵隐寺香花券同步取消（第三方文章仍写 75 元双票制，与官方不符）",
+              "source": {
+                "title": "杭州政协网·灵隐飞来峰免费开放问答",
+                "url": "https://www.hzzx.gov.cn/cshz/content/2025-11/20/content_9127903.htm"
+              },
+              "checkedAt": "2026-12-17"
+            }
+          ],
+          "bestTime": null,
+          "badge": "起"
+        },
+        {
+          "id": "B023B02842",
+          "name": "灵隐寺",
+          "lng": "120.101406",
+          "lat": "30.240826",
+          "address": "法云弄1号",
+          "cityname": "杭州市",
+          "adcode": "330106",
+          "rating": 4.7,
+          "reviews": 13664,
+          "typecode": "110202",
+          "businessArea": "西湖区",
+          "shape_region": "120.099879,30.242461,120.103052,30.239368",
+          "entrances": [
+            {
+              "lng": 120.108203,
+              "lat": 30.241031
+            }
+          ],
+          "exits": [],
+          "photo": "https://store.is.autonavi.com/showpic/4aa0a6a1b6ee72c9833441f363cbb43a?operate=merge&w=1600&h=900&position=5",
+          "label": "灵隐寺",
+          "intro": "杭州现存最早的佛教寺院，始建于东晋咸和元年（326 年），由西印度僧人慧理开山。慧理见此处山峰奇秀，以为是「仙灵所隐」，遂面山建寺，取名灵隐。寺背靠北高峰、面朝飞来峰，五代吴越王钱镠曾重兴开拓。民间流传济公和尚曾在此修行。",
+          "why": "近 1700 年的建寺史让它成为杭州人文厚度最高的一站，与湖岸各站的风景属性完全不同。它面朝飞来峰，看完寺院可就近接着看石刻，两者是一组而非两个独立景点。",
+          "officialTags": [
+            "寺庙"
+          ],
+          "tags": [
+            "杭州现存最早佛教寺院",
+            "326 年慧理开山",
+            "面朝飞来峰"
+          ],
+          "sources": [
+            {
+              "title": "灵隐寺 · 维基百科",
+              "url": "https://zh.wikipedia.org/zh-cn/%E7%81%B5%E9%9A%90%E5%AF%BA",
+              "tier": "百科"
+            },
+            {
+              "title": "灵隐寺 · 韵味杭州（杭州网）",
+              "url": "https://ywhz.hangzhou.com.cn/zjwh/content/content_6220379.htm",
+              "tier": "地方媒体"
+            },
+            {
+              "title": "灵隐新志 · 灵隐寺官网",
+              "url": "https://lingyinsi.org/detail_783.html",
+              "tier": "寺院官方"
+            }
+          ],
+          "stayMinutes": 90,
+          "insideMeters": 1500,
+          "constraints": [
+            {
+              "kind": "booking",
+              "days": 1,
+              "text": "须实名预约：支付宝/微信搜「杭州灵隐飞来峰」小程序，每日 8:00 放号，可约未来 7 日（不含当日），至少提前 1 天；同一证件当日仅进出 1 次",
+              "source": {
+                "title": "杭州发布·灵隐飞来峰预约攻略",
+                "url": "https://hwyst.hangzhou.com.cn/xwfb/content/2025-11/25/content_9130913.htm"
+              },
+              "checkedAt": "2026-12-17"
+            },
+            {
+              "kind": "cutoff",
+              "time": "17:00",
+              "text": "开放 7:30–17:30，17:00 停止入园",
+              "source": {
+                "title": "杭州政协网·灵隐飞来峰免费开放问答",
+                "url": "https://www.hzzx.gov.cn/cshz/content/2025-11/20/content_9127903.htm"
+              },
+              "checkedAt": "2026-12-17"
+            },
+            {
+              "kind": "fee",
+              "amount": "免票",
+              "text": "2025-12-01 起灵隐飞来峰景区免票，灵隐寺香花券同步取消（第三方文章仍写 75 元双票制，与官方不符）",
+              "source": {
+                "title": "杭州政协网·灵隐飞来峰免费开放问答",
+                "url": "https://www.hzzx.gov.cn/cshz/content/2025-11/20/content_9127903.htm"
+              },
+              "checkedAt": "2026-12-17"
+            }
+          ],
+          "bestTime": null,
+          "closeToPrev": 192,
+          "badge": "经1"
+        },
+        {
+          "id": "B023B0253E",
+          "name": "杭州西湖风景名胜区-曲院风荷",
+          "lng": "120.133333",
+          "lat": "30.249287",
+          "address": "杭州西湖风景名胜区杨公堤38号",
+          "cityname": "杭州市",
+          "adcode": "330106",
+          "rating": 4.7,
+          "reviews": 2197,
+          "typecode": "110200",
+          "businessArea": "西湖区",
+          "shape_region": "120.130835,30.252284,120.136727,30.245271",
+          "entrances": [
+            {
+              "lng": 120.131052,
+              "lat": 30.24869
+            }
+          ],
+          "exits": [],
+          "photo": "https://store.is.autonavi.com/showpic/93e5dfc496dbaf4e4982b83aaf75c3c2?operate=merge&w=1600&h=900&position=5",
+          "label": "曲院风荷",
+          "intro": "在西湖北岸、苏堤北端西侧，以夏日观荷为主题。南宋时「曲院」原是一家酿制官酒的作坊，酒工在此取金沙涧水制曲，「曲院风荷」之名由此而来。",
+          "why": "夏天来它是赏荷主场，其他季节当幽静园林看——「映日荷花别样红」「江南园林布局」「亭台楼阁」三个官方标签正好点出这层季节差。它位于苏堤北端西侧，与西线的灵隐片区同在湖西，不必为它单独横跨湖区。",
+          "officialTags": [
+            "映日荷花别样红",
+            "江南园林布局",
+            "亭台楼阁",
+            "桂花寻香"
+          ],
+          "tags": [
+            "南宋官酒作坊遗址得名",
+            "夏日赏荷主场"
+          ],
+          "sources": [
+            {
+              "title": "西湖十景 · 维基百科",
+              "url": "https://zh.wikipedia.org/zh-cn/%E8%A5%BF%E6%B9%96%E5%8D%81%E6%99%AF",
+              "tier": "百科"
+            },
+            {
+              "title": "杭州西湖十景介绍（知乎专栏）",
+              "url": "https://zhuanlan.zhihu.com/p/1896524058658574395",
+              "tier": "自媒体，仅用于「曲院」得名细节，建议以官方志书复核"
+            }
+          ],
+          "stayMinutes": 45,
+          "insideMeters": 1500,
+          "constraints": [
+            {
+              "kind": "schedule",
+              "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+              "source": {
+                "title": "高德 POI 详情页 · 曲院风荷（营业时间字段）",
+                "url": "https://www.amap.com/ssr/place/B023B0253E"
+              },
+              "checkedAt": "2026-12-17"
+            }
+          ],
+          "bestTime": "夏季荷花期最佳，冬季看亭台与残荷",
+          "closeToPrev": null,
+          "badge": "经2"
+        },
+        {
+          "id": "B023B01EE6",
+          "name": "杭州西湖风景名胜区-断桥残雪",
+          "lng": "120.151347",
+          "lat": "30.258151",
+          "address": "龙井路1号杭州西湖风景名胜区内(东北角)",
+          "cityname": "杭州市",
+          "adcode": "330106",
+          "rating": 4.5,
+          "reviews": 8296,
+          "typecode": "110202",
+          "businessArea": "西湖区",
+          "shape_region": "120.151305,30.259023,120.152125,30.258117",
+          "entrances": [
+            {
+              "lng": 120.152264,
+              "lat": 30.259343
+            }
+          ],
+          "exits": [],
+          "photo": "https://store.is.autonavi.com/showpic/478ddbbf592df9e88466a3e10c5d6b70?operate=merge&w=1600&h=900&position=5",
+          "label": "断桥残雪",
+          "intro": "南宋「西湖十景」之一，位于白堤东端。它是一座堤障式单孔石拱桥，桥长 8.80 米、净跨 6.10 米、桥宽 9.10 米。唐时已有其名，张祜《题杭州孤山寺》诗中即出现「断桥」二字。《白蛇传》里许仙与白娘子在此相会，使它成为西湖最有故事的一座桥。",
+          "why": "它既是南宋十景之一，又是白堤的入口——从东端进湖区最顺。官方标签把「找寻白蛇传的传说」与「雪景绝美」并列，说明它的看点是故事与雪景，而非建筑体量。",
+          "officialTags": [
+            "单孔石拱桥",
+            "找寻白蛇传的传说",
+            "雪景绝美",
+            "必游景点"
+          ],
+          "tags": [
+            "白堤东端入口",
+            "南宋西湖十景"
+          ],
+          "sources": [
+            {
+              "title": "断桥残雪 · 杭州网专题",
+              "url": "https://z.hangzhou.com.cn/011xhsy/content/2011-06/21/content_3773072.htm",
+              "tier": "地方媒体专题"
+            },
+            {
+              "title": "杭州西湖的爱情桥（一）· 杭州日报",
+              "url": "http://47.96.164.84/jtlydb/pc/content/202304/15/content_333744.html",
+              "tier": "党媒（裸 IP 镜像，建议以杭报官网复核）"
+            }
+          ],
+          "stayMinutes": 30,
+          "insideMeters": 800,
+          "constraints": [
+            {
+              "kind": "schedule",
+              "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+              "source": {
+                "title": "高德 POI 详情页（营业时间字段）",
+                "url": "https://www.amap.com/ssr/place/B023B01EE6"
+              },
+              "checkedAt": "2026-12-17"
+            }
+          ],
+          "bestTime": "清晨人最少；雪后才见「断桥残雪」本意",
+          "closeToPrev": null,
+          "badge": "终"
+        }
+      ],
+      "legs": [
+        {
+          "from": {
+            "id": "B023B05MJE",
+            "name": "飞来峰",
+            "lng": "120.101101",
+            "lat": "30.239119",
+            "address": "灵隐街道灵隐路法云弄1号",
+            "cityname": "杭州市",
+            "adcode": "330106",
+            "rating": 4.2,
+            "reviews": 3961,
+            "typecode": "110200",
+            "businessArea": "西湖区",
+            "shape_region": "120.094643,30.244218,120.109441,30.234695",
+            "entrances": [
+              {
+                "lng": 120.10878,
+                "lat": 30.239667
+              }
+            ],
+            "exits": [],
+            "photo": "https://store.is.autonavi.com/showpic/439cd2ebb79899f4b2cc53e60e061515?operate=merge&w=1600&h=900&position=5",
+            "label": "飞来峰",
+            "intro": "灵隐寺前的石灰岩山峰，相传慧理称其为「中天竺国灵鹫山之小岭，不知何代飞来」，故名飞来峰。山崖与青林洞、玉乳洞、龙泓洞等洞壑间保存着五代至元代的摩崖造像 345 尊、题刻 260 方，始凿于后周广顺元年（951 年），是我国东南地区规模最大的石窟造像群，1982 年列为全国重点文物保护单位。",
+            "why": "它与灵隐寺只隔两百余米，却值得单独留时间：我国东南地区规模最大的石窟造像群就在这里，345 尊造像与 260 方题刻是可以逐龛细看的实物，而不是远观的山景。",
+            "officialTags": [
+              "地质奇观",
+              "千年古刹",
+              "登山",
+              "非遗传承"
+            ],
+            "tags": [
+              "东南最大石窟造像群",
+              "造像 345 尊 / 题刻 260 方",
+              "1982 年全国重点文物保护单位"
+            ],
+            "sources": [
+              {
+                "title": "飞来峰造像 · 杭州网宋韵迹忆",
+                "url": "https://z.hangzhou.com.cn/2021/syjy/content/content_8114462.html",
+                "tier": "地方媒体专题"
+              },
+              {
+                "title": "北宋杭州的信仰、美术与资助 · 厦大石窟论坛",
+                "url": "https://crlhd.xmu.edu.cn/info/1037/5104.htm",
+                "tier": "高校学术"
+              },
+              {
+                "title": "列入世界遗产的中国十大石窟寺",
+                "url": "https://www.sinowh.org.cn/Mobile/Article?ArticleId=489bb168-3831-4636-89b9-75bd008b6a07",
+                "tier": "行业机构"
+              }
+            ],
+            "stayMinutes": 60,
+            "insideMeters": 1200,
+            "constraints": [
+              {
+                "kind": "booking",
+                "days": 1,
+                "text": "须实名预约：支付宝/微信搜「杭州灵隐飞来峰」小程序，每日 8:00 放号，可约未来 7 日（不含当日），至少提前 1 天；同一证件当日仅进出 1 次",
+                "source": {
+                  "title": "杭州发布·灵隐飞来峰预约攻略",
+                  "url": "https://hwyst.hangzhou.com.cn/xwfb/content/2025-11/25/content_9130913.htm"
+                },
+                "checkedAt": "2026-12-17"
+              },
+              {
+                "kind": "cutoff",
+                "time": "17:00",
+                "text": "开放 7:30–17:30，17:00 停止入园",
+                "source": {
+                  "title": "杭州政协网·灵隐飞来峰免费开放问答",
+                  "url": "https://www.hzzx.gov.cn/cshz/content/2025-11/20/content_9127903.htm"
+                },
+                "checkedAt": "2026-12-17"
+              },
+              {
+                "kind": "fee",
+                "amount": "免票",
+                "text": "2025-12-01 起灵隐飞来峰景区免票，灵隐寺香花券同步取消（第三方文章仍写 75 元双票制，与官方不符）",
+                "source": {
+                  "title": "杭州政协网·灵隐飞来峰免费开放问答",
+                  "url": "https://www.hzzx.gov.cn/cshz/content/2025-11/20/content_9127903.htm"
+                },
+                "checkedAt": "2026-12-17"
+              }
+            ],
+            "bestTime": null
+          },
+          "to": {
+            "id": "B023B02842",
+            "name": "灵隐寺",
+            "lng": "120.101406",
+            "lat": "30.240826",
+            "address": "法云弄1号",
+            "cityname": "杭州市",
+            "adcode": "330106",
+            "rating": 4.7,
+            "reviews": 13664,
+            "typecode": "110202",
+            "businessArea": "西湖区",
+            "shape_region": "120.099879,30.242461,120.103052,30.239368",
+            "entrances": [
+              {
+                "lng": 120.108203,
+                "lat": 30.241031
+              }
+            ],
+            "exits": [],
+            "photo": "https://store.is.autonavi.com/showpic/4aa0a6a1b6ee72c9833441f363cbb43a?operate=merge&w=1600&h=900&position=5",
+            "label": "灵隐寺",
+            "intro": "杭州现存最早的佛教寺院，始建于东晋咸和元年（326 年），由西印度僧人慧理开山。慧理见此处山峰奇秀，以为是「仙灵所隐」，遂面山建寺，取名灵隐。寺背靠北高峰、面朝飞来峰，五代吴越王钱镠曾重兴开拓。民间流传济公和尚曾在此修行。",
+            "why": "近 1700 年的建寺史让它成为杭州人文厚度最高的一站，与湖岸各站的风景属性完全不同。它面朝飞来峰，看完寺院可就近接着看石刻，两者是一组而非两个独立景点。",
+            "officialTags": [
+              "寺庙"
+            ],
+            "tags": [
+              "杭州现存最早佛教寺院",
+              "326 年慧理开山",
+              "面朝飞来峰"
+            ],
+            "sources": [
+              {
+                "title": "灵隐寺 · 维基百科",
+                "url": "https://zh.wikipedia.org/zh-cn/%E7%81%B5%E9%9A%90%E5%AF%BA",
+                "tier": "百科"
+              },
+              {
+                "title": "灵隐寺 · 韵味杭州（杭州网）",
+                "url": "https://ywhz.hangzhou.com.cn/zjwh/content/content_6220379.htm",
+                "tier": "地方媒体"
+              },
+              {
+                "title": "灵隐新志 · 灵隐寺官网",
+                "url": "https://lingyinsi.org/detail_783.html",
+                "tier": "寺院官方"
+              }
+            ],
+            "stayMinutes": 90,
+            "insideMeters": 1500,
+            "constraints": [
+              {
+                "kind": "booking",
+                "days": 1,
+                "text": "须实名预约：支付宝/微信搜「杭州灵隐飞来峰」小程序，每日 8:00 放号，可约未来 7 日（不含当日），至少提前 1 天；同一证件当日仅进出 1 次",
+                "source": {
+                  "title": "杭州发布·灵隐飞来峰预约攻略",
+                  "url": "https://hwyst.hangzhou.com.cn/xwfb/content/2025-11/25/content_9130913.htm"
+                },
+                "checkedAt": "2026-12-17"
+              },
+              {
+                "kind": "cutoff",
+                "time": "17:00",
+                "text": "开放 7:30–17:30，17:00 停止入园",
+                "source": {
+                  "title": "杭州政协网·灵隐飞来峰免费开放问答",
+                  "url": "https://www.hzzx.gov.cn/cshz/content/2025-11/20/content_9127903.htm"
+                },
+                "checkedAt": "2026-12-17"
+              },
+              {
+                "kind": "fee",
+                "amount": "免票",
+                "text": "2025-12-01 起灵隐飞来峰景区免票，灵隐寺香花券同步取消（第三方文章仍写 75 元双票制，与官方不符）",
+                "source": {
+                  "title": "杭州政协网·灵隐飞来峰免费开放问答",
+                  "url": "https://www.hzzx.gov.cn/cshz/content/2025-11/20/content_9127903.htm"
+                },
+                "checkedAt": "2026-12-17"
+              }
+            ],
+            "bestTime": null
+          },
+          "mode": "walk",
+          "meters": 156,
+          "minutes": 2,
+          "fare": null,
+          "walkMeters": null,
+          "intendedMode": "walk",
+          "straight": 161,
+          "alternatives": [
+            {
+              "mode": "walk",
+              "meters": 156,
+              "minutes": 2,
+              "fare": null,
+              "walkMeters": null
+            }
+          ]
+        },
+        {
+          "from": {
+            "id": "B023B02842",
+            "name": "灵隐寺",
+            "lng": "120.101406",
+            "lat": "30.240826",
+            "address": "法云弄1号",
+            "cityname": "杭州市",
+            "adcode": "330106",
+            "rating": 4.7,
+            "reviews": 13664,
+            "typecode": "110202",
+            "businessArea": "西湖区",
+            "shape_region": "120.099879,30.242461,120.103052,30.239368",
+            "entrances": [
+              {
+                "lng": 120.108203,
+                "lat": 30.241031
+              }
+            ],
+            "exits": [],
+            "photo": "https://store.is.autonavi.com/showpic/4aa0a6a1b6ee72c9833441f363cbb43a?operate=merge&w=1600&h=900&position=5",
+            "label": "灵隐寺",
+            "intro": "杭州现存最早的佛教寺院，始建于东晋咸和元年（326 年），由西印度僧人慧理开山。慧理见此处山峰奇秀，以为是「仙灵所隐」，遂面山建寺，取名灵隐。寺背靠北高峰、面朝飞来峰，五代吴越王钱镠曾重兴开拓。民间流传济公和尚曾在此修行。",
+            "why": "近 1700 年的建寺史让它成为杭州人文厚度最高的一站，与湖岸各站的风景属性完全不同。它面朝飞来峰，看完寺院可就近接着看石刻，两者是一组而非两个独立景点。",
+            "officialTags": [
+              "寺庙"
+            ],
+            "tags": [
+              "杭州现存最早佛教寺院",
+              "326 年慧理开山",
+              "面朝飞来峰"
+            ],
+            "sources": [
+              {
+                "title": "灵隐寺 · 维基百科",
+                "url": "https://zh.wikipedia.org/zh-cn/%E7%81%B5%E9%9A%90%E5%AF%BA",
+                "tier": "百科"
+              },
+              {
+                "title": "灵隐寺 · 韵味杭州（杭州网）",
+                "url": "https://ywhz.hangzhou.com.cn/zjwh/content/content_6220379.htm",
+                "tier": "地方媒体"
+              },
+              {
+                "title": "灵隐新志 · 灵隐寺官网",
+                "url": "https://lingyinsi.org/detail_783.html",
+                "tier": "寺院官方"
+              }
+            ],
+            "stayMinutes": 90,
+            "insideMeters": 1500,
+            "constraints": [
+              {
+                "kind": "booking",
+                "days": 1,
+                "text": "须实名预约：支付宝/微信搜「杭州灵隐飞来峰」小程序，每日 8:00 放号，可约未来 7 日（不含当日），至少提前 1 天；同一证件当日仅进出 1 次",
+                "source": {
+                  "title": "杭州发布·灵隐飞来峰预约攻略",
+                  "url": "https://hwyst.hangzhou.com.cn/xwfb/content/2025-11/25/content_9130913.htm"
+                },
+                "checkedAt": "2026-12-17"
+              },
+              {
+                "kind": "cutoff",
+                "time": "17:00",
+                "text": "开放 7:30–17:30，17:00 停止入园",
+                "source": {
+                  "title": "杭州政协网·灵隐飞来峰免费开放问答",
+                  "url": "https://www.hzzx.gov.cn/cshz/content/2025-11/20/content_9127903.htm"
+                },
+                "checkedAt": "2026-12-17"
+              },
+              {
+                "kind": "fee",
+                "amount": "免票",
+                "text": "2025-12-01 起灵隐飞来峰景区免票，灵隐寺香花券同步取消（第三方文章仍写 75 元双票制，与官方不符）",
+                "source": {
+                  "title": "杭州政协网·灵隐飞来峰免费开放问答",
+                  "url": "https://www.hzzx.gov.cn/cshz/content/2025-11/20/content_9127903.htm"
+                },
+                "checkedAt": "2026-12-17"
+              }
+            ],
+            "bestTime": null
+          },
+          "to": {
+            "id": "B023B0253E",
+            "name": "杭州西湖风景名胜区-曲院风荷",
+            "lng": "120.133333",
+            "lat": "30.249287",
+            "address": "杭州西湖风景名胜区杨公堤38号",
+            "cityname": "杭州市",
+            "adcode": "330106",
+            "rating": 4.7,
+            "reviews": 2197,
+            "typecode": "110200",
+            "businessArea": "西湖区",
+            "shape_region": "120.130835,30.252284,120.136727,30.245271",
+            "entrances": [
+              {
+                "lng": 120.131052,
+                "lat": 30.24869
+              }
+            ],
+            "exits": [],
+            "photo": "https://store.is.autonavi.com/showpic/93e5dfc496dbaf4e4982b83aaf75c3c2?operate=merge&w=1600&h=900&position=5",
+            "label": "曲院风荷",
+            "intro": "在西湖北岸、苏堤北端西侧，以夏日观荷为主题。南宋时「曲院」原是一家酿制官酒的作坊，酒工在此取金沙涧水制曲，「曲院风荷」之名由此而来。",
+            "why": "夏天来它是赏荷主场，其他季节当幽静园林看——「映日荷花别样红」「江南园林布局」「亭台楼阁」三个官方标签正好点出这层季节差。它位于苏堤北端西侧，与西线的灵隐片区同在湖西，不必为它单独横跨湖区。",
+            "officialTags": [
+              "映日荷花别样红",
+              "江南园林布局",
+              "亭台楼阁",
+              "桂花寻香"
+            ],
+            "tags": [
+              "南宋官酒作坊遗址得名",
+              "夏日赏荷主场"
+            ],
+            "sources": [
+              {
+                "title": "西湖十景 · 维基百科",
+                "url": "https://zh.wikipedia.org/zh-cn/%E8%A5%BF%E6%B9%96%E5%8D%81%E6%99%AF",
+                "tier": "百科"
+              },
+              {
+                "title": "杭州西湖十景介绍（知乎专栏）",
+                "url": "https://zhuanlan.zhihu.com/p/1896524058658574395",
+                "tier": "自媒体，仅用于「曲院」得名细节，建议以官方志书复核"
+              }
+            ],
+            "stayMinutes": 45,
+            "insideMeters": 1500,
+            "constraints": [
+              {
+                "kind": "schedule",
+                "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+                "source": {
+                  "title": "高德 POI 详情页 · 曲院风荷（营业时间字段）",
+                  "url": "https://www.amap.com/ssr/place/B023B0253E"
+                },
+                "checkedAt": "2026-12-17"
+              }
+            ],
+            "bestTime": "夏季荷花期最佳，冬季看亭台与残荷"
+          },
+          "mode": "walk",
+          "meters": 2567,
+          "minutes": 34,
+          "fare": null,
+          "walkMeters": null,
+          "intendedMode": "walk",
+          "straight": 2354,
+          "alternatives": [
+            {
+              "mode": "car",
+              "meters": 5861,
+              "minutes": 14,
+              "fare": null,
+              "walkMeters": null
+            },
+            {
+              "mode": "ride",
+              "meters": 3810,
+              "minutes": 23,
+              "fare": null,
+              "walkMeters": null
+            },
+            {
+              "mode": "walk",
+              "meters": 2567,
+              "minutes": 34,
+              "fare": null,
+              "walkMeters": null
+            },
+            {
+              "mode": "bus",
+              "meters": 4114,
+              "minutes": 34,
+              "fare": 2,
+              "walkMeters": 864
+            }
+          ],
+          "recommend": {
+            "mode": "bus",
+            "reason": "7 路公交在岳坟（曲院风荷）与灵隐之间直达，票价 2 元、车程约 30 分钟，是最省心的走法；景区「双限」下节假日自驾与摩托受限，骑行 4.6 公里还要爬曙光路一带的坡。官方攻略同样推荐公交接驳。",
+            "sources": [
+              {
+                "title": "灵隐寺交通攻略（7路葛岭/岳坟直达）· Trip.com",
+                "url": "https://tw.trip.com/moments/detail/hangzhou-14-149131403/"
+              },
+              {
+                "title": "游西湖交通攻略 · 杭州市政协",
+                "url": "https://www.hzzx.gov.cn/cshz/content/2023-04/27/content_8523108.htm"
+              },
+              {
+                "title": "明起西湖景区出行有变（双限）· 腾讯新闻转载",
+                "url": "https://news.qq.com/rain/a/20240209A05QBZ00"
+              }
+            ]
+          }
+        },
+        {
+          "from": {
+            "id": "B023B0253E",
+            "name": "杭州西湖风景名胜区-曲院风荷",
+            "lng": "120.133333",
+            "lat": "30.249287",
+            "address": "杭州西湖风景名胜区杨公堤38号",
+            "cityname": "杭州市",
+            "adcode": "330106",
+            "rating": 4.7,
+            "reviews": 2197,
+            "typecode": "110200",
+            "businessArea": "西湖区",
+            "shape_region": "120.130835,30.252284,120.136727,30.245271",
+            "entrances": [
+              {
+                "lng": 120.131052,
+                "lat": 30.24869
+              }
+            ],
+            "exits": [],
+            "photo": "https://store.is.autonavi.com/showpic/93e5dfc496dbaf4e4982b83aaf75c3c2?operate=merge&w=1600&h=900&position=5",
+            "label": "曲院风荷",
+            "intro": "在西湖北岸、苏堤北端西侧，以夏日观荷为主题。南宋时「曲院」原是一家酿制官酒的作坊，酒工在此取金沙涧水制曲，「曲院风荷」之名由此而来。",
+            "why": "夏天来它是赏荷主场，其他季节当幽静园林看——「映日荷花别样红」「江南园林布局」「亭台楼阁」三个官方标签正好点出这层季节差。它位于苏堤北端西侧，与西线的灵隐片区同在湖西，不必为它单独横跨湖区。",
+            "officialTags": [
+              "映日荷花别样红",
+              "江南园林布局",
+              "亭台楼阁",
+              "桂花寻香"
+            ],
+            "tags": [
+              "南宋官酒作坊遗址得名",
+              "夏日赏荷主场"
+            ],
+            "sources": [
+              {
+                "title": "西湖十景 · 维基百科",
+                "url": "https://zh.wikipedia.org/zh-cn/%E8%A5%BF%E6%B9%96%E5%8D%81%E6%99%AF",
+                "tier": "百科"
+              },
+              {
+                "title": "杭州西湖十景介绍（知乎专栏）",
+                "url": "https://zhuanlan.zhihu.com/p/1896524058658574395",
+                "tier": "自媒体，仅用于「曲院」得名细节，建议以官方志书复核"
+              }
+            ],
+            "stayMinutes": 45,
+            "insideMeters": 1500,
+            "constraints": [
+              {
+                "kind": "schedule",
+                "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+                "source": {
+                  "title": "高德 POI 详情页 · 曲院风荷（营业时间字段）",
+                  "url": "https://www.amap.com/ssr/place/B023B0253E"
+                },
+                "checkedAt": "2026-12-17"
+              }
+            ],
+            "bestTime": "夏季荷花期最佳，冬季看亭台与残荷"
+          },
+          "to": {
+            "id": "B023B01EE6",
+            "name": "杭州西湖风景名胜区-断桥残雪",
+            "lng": "120.151347",
+            "lat": "30.258151",
+            "address": "龙井路1号杭州西湖风景名胜区内(东北角)",
+            "cityname": "杭州市",
+            "adcode": "330106",
+            "rating": 4.5,
+            "reviews": 8296,
+            "typecode": "110202",
+            "businessArea": "西湖区",
+            "shape_region": "120.151305,30.259023,120.152125,30.258117",
+            "entrances": [
+              {
+                "lng": 120.152264,
+                "lat": 30.259343
+              }
+            ],
+            "exits": [],
+            "photo": "https://store.is.autonavi.com/showpic/478ddbbf592df9e88466a3e10c5d6b70?operate=merge&w=1600&h=900&position=5",
+            "label": "断桥残雪",
+            "intro": "南宋「西湖十景」之一，位于白堤东端。它是一座堤障式单孔石拱桥，桥长 8.80 米、净跨 6.10 米、桥宽 9.10 米。唐时已有其名，张祜《题杭州孤山寺》诗中即出现「断桥」二字。《白蛇传》里许仙与白娘子在此相会，使它成为西湖最有故事的一座桥。",
+            "why": "它既是南宋十景之一，又是白堤的入口——从东端进湖区最顺。官方标签把「找寻白蛇传的传说」与「雪景绝美」并列，说明它的看点是故事与雪景，而非建筑体量。",
+            "officialTags": [
+              "单孔石拱桥",
+              "找寻白蛇传的传说",
+              "雪景绝美",
+              "必游景点"
+            ],
+            "tags": [
+              "白堤东端入口",
+              "南宋西湖十景"
+            ],
+            "sources": [
+              {
+                "title": "断桥残雪 · 杭州网专题",
+                "url": "https://z.hangzhou.com.cn/011xhsy/content/2011-06/21/content_3773072.htm",
+                "tier": "地方媒体专题"
+              },
+              {
+                "title": "杭州西湖的爱情桥（一）· 杭州日报",
+                "url": "http://47.96.164.84/jtlydb/pc/content/202304/15/content_333744.html",
+                "tier": "党媒（裸 IP 镜像，建议以杭报官网复核）"
+              }
+            ],
+            "stayMinutes": 30,
+            "insideMeters": 800,
+            "constraints": [
+              {
+                "kind": "schedule",
+                "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+                "source": {
+                  "title": "高德 POI 详情页（营业时间字段）",
+                  "url": "https://www.amap.com/ssr/place/B023B01EE6"
+                },
+                "checkedAt": "2026-12-17"
+              }
+            ],
+            "bestTime": "清晨人最少；雪后才见「断桥残雪」本意"
+          },
+          "mode": "walk",
+          "meters": 2745,
+          "minutes": 37,
+          "fare": null,
+          "walkMeters": null,
+          "intendedMode": "walk",
+          "straight": 2357,
+          "alternatives": [
+            {
+              "mode": "car",
+              "meters": 2740,
+              "minutes": 10,
+              "fare": null,
+              "walkMeters": null
+            },
+            {
+              "mode": "ride",
+              "meters": 2747,
+              "minutes": 21,
+              "fare": null,
+              "walkMeters": null
+            },
+            {
+              "mode": "bus",
+              "meters": 2757,
+              "minutes": 30,
+              "fare": 2,
+              "walkMeters": 907
+            },
+            {
+              "mode": "walk",
+              "meters": 2745,
+              "minutes": 37,
+              "fare": null,
+              "walkMeters": null
+            }
+          ],
+          "recommend": {
+            "mode": "walk",
+            "reason": "沿北山街接白堤，属北里湖观景段。白堤 24 小时禁止非机动车，骑行需绕机动车道；步行 34 分钟把湖岸走完才不浪费这一段。",
+            "sources": [
+              {
+                "title": "西湖苏堤、白堤禁止一切非机动车进入 · 杭州新闻中心",
+                "url": "https://hznews.hangzhou.com.cn/chengshi/content/2018-05/03/content_6862267.htm"
+              },
+              {
+                "title": "杭州西湖白堤苏堤试行禁止非机动车通行 · 中新网",
+                "url": "https://www.chinanews.com/m/tp/hd/2018/0504/115036.shtml"
+              }
+            ]
+          }
+        }
+      ],
+      "totalMeters": 7015,
+      "totalMinutes": 73
+    },
+    {
+      "day": 2,
+      "points": [
+        {
+          "id": "B0M269GYFT",
+          "name": "南宋御街",
+          "lng": "120.171025",
+          "lat": "30.240775",
+          "address": "中山中路193号西湖大道与惠民路中间",
+          "cityname": "杭州市",
+          "adcode": "330102",
+          "rating": 4.5,
+          "reviews": 9,
+          "typecode": "110000",
+          "businessArea": "上城区",
+          "shape_region": "120.170546,30.246824,120.171190,30.240891",
+          "entrances": [],
+          "exits": [],
+          "photo": "https://store.is.autonavi.com/showpic/70d971f2d0a44b230000001537038897?type=pic&operate=merge&w=1600&h=900&position=5",
+          "label": "南宋御街",
+          "badge": "起"
+        },
+        {
+          "id": "B023B1E89A",
+          "name": "清河坊步行街",
+          "lng": "120.168923",
+          "lat": "30.240073",
+          "address": "河坊街步行街南入口",
+          "cityname": "杭州市",
+          "adcode": "330102",
+          "rating": 4.7,
+          "reviews": 2523,
+          "typecode": "061001",
+          "businessArea": "",
+          "shape_region": "",
+          "entrances": [
+            {
+              "lng": 120.1668,
+              "lat": 30.239999
+            }
+          ],
+          "exits": [],
+          "photo": "https://store.is.autonavi.com/showpic/6726f56b81871da6557190196f1ab04b?operate=merge&w=1600&h=900&position=5",
+          "label": "河坊街",
+          "intro": "位于南宋都城临安城遗址中心的历史街区，名字来自南宋清河郡王张俊——他的府第就在这一带，故称清河坊。河坊街与中山中路（南宋御街）十字交叉构成街区骨架，新宫桥以东是宋高宗寝宫德寿宫遗址。现存古建筑大多建于明末清初，2000 年前后修缮开街，聚集了胡庆余堂等老字号与手工艺铺面。",
+          "why": "它的功能是吃与逛，而不是看景：「地道杭帮菜」「民俗手信」「非遗铜雕」「怀旧店铺」四条官方标签都指向市井——它给这条以看景为主的线补上市井的一面。它与南宋御街十字相连，两条街可以连着走完。",
+          "officialTags": [
+            "民俗手信",
+            "怀旧店铺",
+            "地道杭帮菜",
+            "非遗铜雕"
+          ],
+          "tags": [
+            "清河郡王张俊府第得名",
+            "德寿宫遗址在侧",
+            "明末清初古建"
+          ],
+          "sources": [
+            {
+              "title": "清河坊 · 韵味杭州（杭州网）",
+              "url": "https://ywhz.hangzhou.com.cn/czjq/content/content_6220103.htm",
+              "tier": "地方媒体"
+            },
+            {
+              "title": "还原一个真实的南宋 · 城市怎么办",
+              "url": "http://www.urbanchina.org/content/content_7138183.html",
+              "tier": "研究机构"
+            }
+          ],
+          "stayMinutes": 60,
+          "insideMeters": 1500,
+          "constraints": [
+            {
+              "kind": "schedule",
+              "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+              "source": {
+                "title": "高德 POI 详情页 · 河坊街（营业时间字段）",
+                "url": "https://www.amap.com/ssr/place/B023B1E89A"
+              },
+              "checkedAt": "2026-12-17"
+            }
+          ],
+          "bestTime": "傍晚到夜间灯光与小吃最热闹",
+          "closeToPrev": 216,
+          "badge": "经1"
+        },
+        {
+          "id": "B023B09LKR",
+          "name": "雷峰塔景区",
+          "lng": "120.148849",
+          "lat": "30.230934",
+          "address": "南山路15号",
+          "cityname": "杭州市",
+          "adcode": "330106",
+          "rating": 4.6,
+          "reviews": 6786,
+          "typecode": "110202",
+          "businessArea": "西湖区",
+          "shape_region": "120.147012,30.232400,120.150697,30.229364",
+          "entrances": [
+            {
+              "lng": 120.150573,
+              "lat": 30.229977
+            }
+          ],
+          "exits": [],
+          "photo": "https://store.is.autonavi.com/showpic/58fbc3bf5460862ef2056ae1aa053754?operate=merge&w=1600&h=900&position=5",
+          "label": "雷峰塔",
+          "intro": "西湖十景之一，南宋称「雷峰落照」，今称「雷峰夕照」。现塔于 2002 年 10 月 25 日重建落成，建在旧雷峰塔的原址之上，旧塔座保留下来供人观看。",
+          "why": "这是这一带唯一能把整片湖面收进一眼的登高视角，与其余各站的平面视角互补（官方标签「登高望远」「地标观景」）。旧塔座在原址保留，新塔看景、旧基看史在同一处完成。",
+          "officialTags": [
+            "登高望远",
+            "地标观景",
+            "4A景区",
+            "宋韵文化"
+          ],
+          "tags": [
+            "2002 年原址重建",
+            "旧塔座保留展示"
+          ],
+          "sources": [
+            {
+              "title": "西湖十景 · 维基百科",
+              "url": "https://zh.wikipedia.org/zh-cn/%E8%A5%BF%E6%B9%96%E5%8D%81%E6%99%AF",
+              "tier": "百科"
+            },
+            {
+              "title": "杭州西湖：欲把西湖比西子",
+              "url": "http://m.news.xixik.com/content/c64dee16ba21ebf1/",
+              "tier": "低可信聚合站，仅用于 2002-10-25 落成日期，建议以官方或党媒复核"
+            }
+          ],
+          "stayMinutes": 60,
+          "insideMeters": 1200,
+          "constraints": [
+            {
+              "kind": "fee",
+              "amount": "40 元",
+              "text": "成人票 40 元",
+              "source": {
+                "title": "雷峰塔官网·门票政策",
+                "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+              },
+              "checkedAt": "2026-12-17"
+            },
+            {
+              "kind": "cutoff",
+              "time": "17:00",
+              "text": "11/1–3/15 08:00–17:30，17:00 停止售票及入园，17:15 清场，17:30 闭园",
+              "source": {
+                "title": "雷峰塔官网·门票政策",
+                "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+              },
+              "checkedAt": "2026-12-17"
+            }
+          ],
+          "bestTime": "傍晚登塔看夕照，入夜看亮灯",
+          "closeToPrev": null,
+          "badge": "经2"
+        },
+        {
+          "id": "B023B023B2",
+          "name": "杭州西湖风景名胜区-花港观鱼",
+          "lng": "120.139095",
+          "lat": "30.230233",
+          "address": "西湖街道西山路5-1号",
+          "cityname": "杭州市",
+          "adcode": "330106",
+          "rating": 4.6,
+          "reviews": 1945,
+          "typecode": "110200",
+          "businessArea": "西湖区",
+          "shape_region": "120.134160,30.233314,120.143570,30.226523",
+          "entrances": [
+            {
+              "lng": 120.13703,
+              "lat": 30.230056
+            }
+          ],
+          "exits": [],
+          "photo": "https://store.is.autonavi.com/showpic/36081114b697fba22f47ac146f8fa948?operate=merge&w=1600&h=900&position=5",
+          "label": "花港观鱼",
+          "intro": "南宋内侍官卢允升在花家山麓建别墅「卢园」，引水入池蓄养五色鱼，后被宫廷画师列入「西湖十景」。清康熙三十八年（1699 年）御题「花港观鱼」立碑于红鱼池畔，碑阴还保留着乾隆的咏景诗文。全园分红鱼池、牡丹园、花港、雪松大草坪、密林地五个景区，与雷峰塔、净慈寺隔苏堤相望。",
+          "why": "这一带最适合坐下歇脚、也最适合带老人小孩的一站：官方标签里「适合亲子」「无障碍」「毗邻雷峰塔」三条同时成立。康熙御碑与碑阴乾隆诗是它区别于普通公园的实物看点。",
+          "officialTags": [
+            "毗邻雷峰塔",
+            "适合亲子",
+            "无障碍",
+            "赏花赏叶"
+          ],
+          "tags": [
+            "康熙御碑与乾隆碑阴诗",
+            "南宋卢园旧址",
+            "五景区分区"
+          ],
+          "sources": [
+            {
+              "title": "花港观鱼（组图）· 杭网原创",
+              "url": "https://ori.hangzhou.com.cn/ornews/content/2011-04/27/content_3707020.htm",
+              "tier": "地方媒体"
+            },
+            {
+              "title": "康熙为何写三点的「魚」· 人民日报",
+              "url": "http://paper.people.com.cn/rmrbhwb/html/2016-05/24/content_1681879.htm",
+              "tier": "中央党媒"
+            }
+          ],
+          "stayMinutes": 45,
+          "insideMeters": 1800,
+          "constraints": [
+            {
+              "kind": "schedule",
+              "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+              "source": {
+                "title": "高德 POI 详情页 · 花港观鱼（营业时间字段）",
+                "url": "https://www.amap.com/ssr/place/B023B023B2"
+              },
+              "checkedAt": "2026-12-17"
+            }
+          ],
+          "bestTime": null,
+          "closeToPrev": null,
+          "badge": "终"
+        }
+      ],
+      "legs": [
+        {
+          "from": {
+            "id": "B0M269GYFT",
+            "name": "南宋御街",
+            "lng": "120.171025",
+            "lat": "30.240775",
+            "address": "中山中路193号西湖大道与惠民路中间",
+            "cityname": "杭州市",
+            "adcode": "330102",
+            "rating": 4.5,
+            "reviews": 9,
+            "typecode": "110000",
+            "businessArea": "上城区",
+            "shape_region": "120.170546,30.246824,120.171190,30.240891",
+            "entrances": [],
+            "exits": [],
+            "photo": "https://store.is.autonavi.com/showpic/70d971f2d0a44b230000001537038897?type=pic&operate=merge&w=1600&h=900&position=5",
+            "label": "南宋御街"
+          },
+          "to": {
+            "id": "B023B1E89A",
+            "name": "清河坊步行街",
+            "lng": "120.168923",
+            "lat": "30.240073",
+            "address": "河坊街步行街南入口",
+            "cityname": "杭州市",
+            "adcode": "330102",
+            "rating": 4.7,
+            "reviews": 2523,
+            "typecode": "061001",
+            "businessArea": "",
+            "shape_region": "",
+            "entrances": [
+              {
+                "lng": 120.1668,
+                "lat": 30.239999
+              }
+            ],
+            "exits": [],
+            "photo": "https://store.is.autonavi.com/showpic/6726f56b81871da6557190196f1ab04b?operate=merge&w=1600&h=900&position=5",
+            "label": "河坊街",
+            "intro": "位于南宋都城临安城遗址中心的历史街区，名字来自南宋清河郡王张俊——他的府第就在这一带，故称清河坊。河坊街与中山中路（南宋御街）十字交叉构成街区骨架，新宫桥以东是宋高宗寝宫德寿宫遗址。现存古建筑大多建于明末清初，2000 年前后修缮开街，聚集了胡庆余堂等老字号与手工艺铺面。",
+            "why": "它的功能是吃与逛，而不是看景：「地道杭帮菜」「民俗手信」「非遗铜雕」「怀旧店铺」四条官方标签都指向市井——它给这条以看景为主的线补上市井的一面。它与南宋御街十字相连，两条街可以连着走完。",
+            "officialTags": [
+              "民俗手信",
+              "怀旧店铺",
+              "地道杭帮菜",
+              "非遗铜雕"
+            ],
+            "tags": [
+              "清河郡王张俊府第得名",
+              "德寿宫遗址在侧",
+              "明末清初古建"
+            ],
+            "sources": [
+              {
+                "title": "清河坊 · 韵味杭州（杭州网）",
+                "url": "https://ywhz.hangzhou.com.cn/czjq/content/content_6220103.htm",
+                "tier": "地方媒体"
+              },
+              {
+                "title": "还原一个真实的南宋 · 城市怎么办",
+                "url": "http://www.urbanchina.org/content/content_7138183.html",
+                "tier": "研究机构"
+              }
+            ],
+            "stayMinutes": 60,
+            "insideMeters": 1500,
+            "constraints": [
+              {
+                "kind": "schedule",
+                "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+                "source": {
+                  "title": "高德 POI 详情页 · 河坊街（营业时间字段）",
+                  "url": "https://www.amap.com/ssr/place/B023B1E89A"
+                },
+                "checkedAt": "2026-12-17"
+              }
+            ],
+            "bestTime": "傍晚到夜间灯光与小吃最热闹"
+          },
+          "mode": "walk",
+          "meters": 455,
+          "minutes": 6,
+          "fare": null,
+          "walkMeters": null,
+          "intendedMode": "walk",
+          "straight": 415,
+          "alternatives": [
+            {
+              "mode": "ride",
+              "meters": 484,
+              "minutes": 4,
+              "fare": null,
+              "walkMeters": null
+            },
+            {
+              "mode": "walk",
+              "meters": 455,
+              "minutes": 6,
+              "fare": null,
+              "walkMeters": null
+            }
+          ]
+        },
+        {
+          "from": {
+            "id": "B023B1E89A",
+            "name": "清河坊步行街",
+            "lng": "120.168923",
+            "lat": "30.240073",
+            "address": "河坊街步行街南入口",
+            "cityname": "杭州市",
+            "adcode": "330102",
+            "rating": 4.7,
+            "reviews": 2523,
+            "typecode": "061001",
+            "businessArea": "",
+            "shape_region": "",
+            "entrances": [
+              {
+                "lng": 120.1668,
+                "lat": 30.239999
+              }
+            ],
+            "exits": [],
+            "photo": "https://store.is.autonavi.com/showpic/6726f56b81871da6557190196f1ab04b?operate=merge&w=1600&h=900&position=5",
+            "label": "河坊街",
+            "intro": "位于南宋都城临安城遗址中心的历史街区，名字来自南宋清河郡王张俊——他的府第就在这一带，故称清河坊。河坊街与中山中路（南宋御街）十字交叉构成街区骨架，新宫桥以东是宋高宗寝宫德寿宫遗址。现存古建筑大多建于明末清初，2000 年前后修缮开街，聚集了胡庆余堂等老字号与手工艺铺面。",
+            "why": "它的功能是吃与逛，而不是看景：「地道杭帮菜」「民俗手信」「非遗铜雕」「怀旧店铺」四条官方标签都指向市井——它给这条以看景为主的线补上市井的一面。它与南宋御街十字相连，两条街可以连着走完。",
+            "officialTags": [
+              "民俗手信",
+              "怀旧店铺",
+              "地道杭帮菜",
+              "非遗铜雕"
+            ],
+            "tags": [
+              "清河郡王张俊府第得名",
+              "德寿宫遗址在侧",
+              "明末清初古建"
+            ],
+            "sources": [
+              {
+                "title": "清河坊 · 韵味杭州（杭州网）",
+                "url": "https://ywhz.hangzhou.com.cn/czjq/content/content_6220103.htm",
+                "tier": "地方媒体"
+              },
+              {
+                "title": "还原一个真实的南宋 · 城市怎么办",
+                "url": "http://www.urbanchina.org/content/content_7138183.html",
+                "tier": "研究机构"
+              }
+            ],
+            "stayMinutes": 60,
+            "insideMeters": 1500,
+            "constraints": [
+              {
+                "kind": "schedule",
+                "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+                "source": {
+                  "title": "高德 POI 详情页 · 河坊街（营业时间字段）",
+                  "url": "https://www.amap.com/ssr/place/B023B1E89A"
+                },
+                "checkedAt": "2026-12-17"
+              }
+            ],
+            "bestTime": "傍晚到夜间灯光与小吃最热闹"
+          },
+          "to": {
+            "id": "B023B09LKR",
+            "name": "雷峰塔景区",
+            "lng": "120.148849",
+            "lat": "30.230934",
+            "address": "南山路15号",
+            "cityname": "杭州市",
+            "adcode": "330106",
+            "rating": 4.6,
+            "reviews": 6786,
+            "typecode": "110202",
+            "businessArea": "西湖区",
+            "shape_region": "120.147012,30.232400,120.150697,30.229364",
+            "entrances": [
+              {
+                "lng": 120.150573,
+                "lat": 30.229977
+              }
+            ],
+            "exits": [],
+            "photo": "https://store.is.autonavi.com/showpic/58fbc3bf5460862ef2056ae1aa053754?operate=merge&w=1600&h=900&position=5",
+            "label": "雷峰塔",
+            "intro": "西湖十景之一，南宋称「雷峰落照」，今称「雷峰夕照」。现塔于 2002 年 10 月 25 日重建落成，建在旧雷峰塔的原址之上，旧塔座保留下来供人观看。",
+            "why": "这是这一带唯一能把整片湖面收进一眼的登高视角，与其余各站的平面视角互补（官方标签「登高望远」「地标观景」）。旧塔座在原址保留，新塔看景、旧基看史在同一处完成。",
+            "officialTags": [
+              "登高望远",
+              "地标观景",
+              "4A景区",
+              "宋韵文化"
+            ],
+            "tags": [
+              "2002 年原址重建",
+              "旧塔座保留展示"
+            ],
+            "sources": [
+              {
+                "title": "西湖十景 · 维基百科",
+                "url": "https://zh.wikipedia.org/zh-cn/%E8%A5%BF%E6%B9%96%E5%8D%81%E6%99%AF",
+                "tier": "百科"
+              },
+              {
+                "title": "杭州西湖：欲把西湖比西子",
+                "url": "http://m.news.xixik.com/content/c64dee16ba21ebf1/",
+                "tier": "低可信聚合站，仅用于 2002-10-25 落成日期，建议以官方或党媒复核"
+              }
+            ],
+            "stayMinutes": 60,
+            "insideMeters": 1200,
+            "constraints": [
+              {
+                "kind": "fee",
+                "amount": "40 元",
+                "text": "成人票 40 元",
+                "source": {
+                  "title": "雷峰塔官网·门票政策",
+                  "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+                },
+                "checkedAt": "2026-12-17"
+              },
+              {
+                "kind": "cutoff",
+                "time": "17:00",
+                "text": "11/1–3/15 08:00–17:30，17:00 停止售票及入园，17:15 清场，17:30 闭园",
+                "source": {
+                  "title": "雷峰塔官网·门票政策",
+                  "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+                },
+                "checkedAt": "2026-12-17"
+              }
+            ],
+            "bestTime": "傍晚登塔看夕照，入夜看亮灯"
+          },
+          "mode": "walk",
+          "meters": 2372,
+          "minutes": 32,
+          "fare": null,
+          "walkMeters": null,
+          "intendedMode": "walk",
+          "straight": 1916,
+          "alternatives": [
+            {
+              "mode": "ride",
+              "meters": 2587,
+              "minutes": 20,
+              "fare": null,
+              "walkMeters": null
+            },
+            {
+              "mode": "bus",
+              "meters": 2663,
+              "minutes": 27,
+              "fare": 2,
+              "walkMeters": 553
+            },
+            {
+              "mode": "walk",
+              "meters": 2372,
+              "minutes": 32,
+              "fare": null,
+              "walkMeters": null
+            }
+          ],
+          "recommend": {
+            "mode": "ride",
+            "reason": "市区到南山路这段不在苏堤白堤禁非范围内，共享单车约 27 分钟、门到门，比公交 40 分钟快；景区节假日「双限」使打车不确定，骑行更可控。进景区核心段后需按告示停车换乘步行。",
+            "sources": [
+              {
+                "title": "西湖苏堤、白堤禁止一切非机动车进入 · 杭州新闻中心",
+                "url": "https://hznews.hangzhou.com.cn/chengshi/content/2018-05/03/content_6862267.htm"
+              },
+              {
+                "title": "杭州西湖白堤苏堤试行禁止非机动车通行 · 中新网",
+                "url": "https://www.chinanews.com/m/tp/hd/2018/0504/115036.shtml"
+              },
+              {
+                "title": "明起西湖景区出行有变（双限）· 腾讯新闻转载",
+                "url": "https://news.qq.com/rain/a/20240209A05QBZ00"
+              }
+            ]
+          }
+        },
+        {
+          "from": {
+            "id": "B023B09LKR",
+            "name": "雷峰塔景区",
+            "lng": "120.148849",
+            "lat": "30.230934",
+            "address": "南山路15号",
+            "cityname": "杭州市",
+            "adcode": "330106",
+            "rating": 4.6,
+            "reviews": 6786,
+            "typecode": "110202",
+            "businessArea": "西湖区",
+            "shape_region": "120.147012,30.232400,120.150697,30.229364",
+            "entrances": [
+              {
+                "lng": 120.150573,
+                "lat": 30.229977
+              }
+            ],
+            "exits": [],
+            "photo": "https://store.is.autonavi.com/showpic/58fbc3bf5460862ef2056ae1aa053754?operate=merge&w=1600&h=900&position=5",
+            "label": "雷峰塔",
+            "intro": "西湖十景之一，南宋称「雷峰落照」，今称「雷峰夕照」。现塔于 2002 年 10 月 25 日重建落成，建在旧雷峰塔的原址之上，旧塔座保留下来供人观看。",
+            "why": "这是这一带唯一能把整片湖面收进一眼的登高视角，与其余各站的平面视角互补（官方标签「登高望远」「地标观景」）。旧塔座在原址保留，新塔看景、旧基看史在同一处完成。",
+            "officialTags": [
+              "登高望远",
+              "地标观景",
+              "4A景区",
+              "宋韵文化"
+            ],
+            "tags": [
+              "2002 年原址重建",
+              "旧塔座保留展示"
+            ],
+            "sources": [
+              {
+                "title": "西湖十景 · 维基百科",
+                "url": "https://zh.wikipedia.org/zh-cn/%E8%A5%BF%E6%B9%96%E5%8D%81%E6%99%AF",
+                "tier": "百科"
+              },
+              {
+                "title": "杭州西湖：欲把西湖比西子",
+                "url": "http://m.news.xixik.com/content/c64dee16ba21ebf1/",
+                "tier": "低可信聚合站，仅用于 2002-10-25 落成日期，建议以官方或党媒复核"
+              }
+            ],
+            "stayMinutes": 60,
+            "insideMeters": 1200,
+            "constraints": [
+              {
+                "kind": "fee",
+                "amount": "40 元",
+                "text": "成人票 40 元",
+                "source": {
+                  "title": "雷峰塔官网·门票政策",
+                  "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+                },
+                "checkedAt": "2026-12-17"
+              },
+              {
+                "kind": "cutoff",
+                "time": "17:00",
+                "text": "11/1–3/15 08:00–17:30，17:00 停止售票及入园，17:15 清场，17:30 闭园",
+                "source": {
+                  "title": "雷峰塔官网·门票政策",
+                  "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+                },
+                "checkedAt": "2026-12-17"
+              }
+            ],
+            "bestTime": "傍晚登塔看夕照，入夜看亮灯"
+          },
+          "to": {
+            "id": "B023B023B2",
+            "name": "杭州西湖风景名胜区-花港观鱼",
+            "lng": "120.139095",
+            "lat": "30.230233",
+            "address": "西湖街道西山路5-1号",
+            "cityname": "杭州市",
+            "adcode": "330106",
+            "rating": 4.6,
+            "reviews": 1945,
+            "typecode": "110200",
+            "businessArea": "西湖区",
+            "shape_region": "120.134160,30.233314,120.143570,30.226523",
+            "entrances": [
+              {
+                "lng": 120.13703,
+                "lat": 30.230056
+              }
+            ],
+            "exits": [],
+            "photo": "https://store.is.autonavi.com/showpic/36081114b697fba22f47ac146f8fa948?operate=merge&w=1600&h=900&position=5",
+            "label": "花港观鱼",
+            "intro": "南宋内侍官卢允升在花家山麓建别墅「卢园」，引水入池蓄养五色鱼，后被宫廷画师列入「西湖十景」。清康熙三十八年（1699 年）御题「花港观鱼」立碑于红鱼池畔，碑阴还保留着乾隆的咏景诗文。全园分红鱼池、牡丹园、花港、雪松大草坪、密林地五个景区，与雷峰塔、净慈寺隔苏堤相望。",
+            "why": "这一带最适合坐下歇脚、也最适合带老人小孩的一站：官方标签里「适合亲子」「无障碍」「毗邻雷峰塔」三条同时成立。康熙御碑与碑阴乾隆诗是它区别于普通公园的实物看点。",
+            "officialTags": [
+              "毗邻雷峰塔",
+              "适合亲子",
+              "无障碍",
+              "赏花赏叶"
+            ],
+            "tags": [
+              "康熙御碑与乾隆碑阴诗",
+              "南宋卢园旧址",
+              "五景区分区"
+            ],
+            "sources": [
+              {
+                "title": "花港观鱼（组图）· 杭网原创",
+                "url": "https://ori.hangzhou.com.cn/ornews/content/2011-04/27/content_3707020.htm",
+                "tier": "地方媒体"
+              },
+              {
+                "title": "康熙为何写三点的「魚」· 人民日报",
+                "url": "http://paper.people.com.cn/rmrbhwb/html/2016-05/24/content_1681879.htm",
+                "tier": "中央党媒"
+              }
+            ],
+            "stayMinutes": 45,
+            "insideMeters": 1800,
+            "constraints": [
+              {
+                "kind": "schedule",
+                "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+                "source": {
+                  "title": "高德 POI 详情页 · 花港观鱼（营业时间字段）",
+                  "url": "https://www.amap.com/ssr/place/B023B023B2"
+                },
+                "checkedAt": "2026-12-17"
+              }
+            ],
+            "bestTime": null
+          },
+          "mode": "walk",
+          "meters": 1651,
+          "minutes": 22,
+          "fare": null,
+          "walkMeters": null,
+          "intendedMode": "walk",
+          "straight": 1301,
+          "alternatives": [
+            {
+              "mode": "ride",
+              "meters": 1658,
+              "minutes": 12,
+              "fare": null,
+              "walkMeters": null
+            },
+            {
+              "mode": "walk",
+              "meters": 1651,
+              "minutes": 22,
+              "fare": null,
+              "walkMeters": null
+            }
+          ],
+          "recommend": {
+            "mode": "walk",
+            "reason": "雷峰塔到花港观鱼 1.5 公里，是景区核心步行段，顺路净慈寺与苏堤南口；骑行仅快 8 分钟却要绕机动车道，不值得。",
+            "sources": [
+              {
+                "title": "西湖苏堤、白堤禁止一切非机动车进入 · 杭州新闻中心",
+                "url": "https://hznews.hangzhou.com.cn/chengshi/content/2018-05/03/content_6862267.htm"
+              },
+              {
+                "title": "杭州西湖白堤苏堤试行禁止非机动车通行 · 中新网",
+                "url": "https://www.chinanews.com/m/tp/hd/2018/0504/115036.shtml"
+              }
+            ]
+          }
+        }
+      ],
+      "totalMeters": 4693,
+      "totalMinutes": 48
+    }
+  ],
+  "transfers": [
+    {
+      "day": 1,
+      "from": {
+        "id": "BV10180770",
+        "name": "龙翔桥(地铁站)",
+        "lng": "120.164052",
+        "lat": "30.254642",
+        "address": "1号线",
+        "cityname": "杭州市",
+        "adcode": "330102",
+        "rating": null,
+        "reviews": 3366,
+        "typecode": "150500",
+        "businessArea": "",
+        "shape_region": "",
+        "entrances": [],
+        "exits": [],
+        "photo": "https://aos-comment.amap.com/BV10180770/comment/20260320-8fe0616f821a04c07b69cf8b-220T3jj32ek72QcSg95lmt.jpg?operate=merge&w=1600&h=900&position=5"
+      },
+      "to": {
+        "id": "B0M269GYFT",
+        "name": "南宋御街",
+        "lng": "120.171025",
+        "lat": "30.240775",
+        "address": "中山中路193号西湖大道与惠民路中间",
+        "cityname": "杭州市",
+        "adcode": "330102",
+        "rating": 4.5,
+        "reviews": 9,
+        "typecode": "110000",
+        "businessArea": "上城区",
+        "shape_region": "120.170546,30.246824,120.171190,30.240891",
+        "entrances": [],
+        "exits": [],
+        "photo": "https://store.is.autonavi.com/showpic/70d971f2d0a44b230000001537038897?type=pic&operate=merge&w=1600&h=900&position=5",
+        "label": "南宋御街"
+      },
+      "mode": "bus",
+      "fallbackFrom": null,
+      "anchorUsed": true,
+      "sameCity": true,
+      "cityGap": 3607,
+      "meters": 2041,
+      "seconds": 1188,
+      "minutes": 20,
+      "fare": 2,
+      "walkMeters": 891,
+      "dateTime": "2026-12-24 09:00:00"
+    }
+  ],
+  "dropped": [],
+  "totalMeters": 11708,
+  "totalMinutes": 121,
+  "dayMaps": [
+    {
+      "day": 1,
+      "url": "https://www.amap.com/ssr/embed/dir?from=120.10878%2C30.239667%2C%E9%A3%9E%E6%9D%A5%E5%B3%B0&to=120.152264%2C30.259343%2C%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%96%AD%E6%A1%A5%E6%AE%8B%E9%9B%AA&type=walk&via=120.108203%2C30.241031%2C%E7%81%B5%E9%9A%90%E5%AF%BA%3B120.131052%2C30.24869%2C%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&zoom=14&platform=pc&src=skill_travel-map-planner_qoder",
+      "kind": "route",
+      "mode": "walk",
+      "schematic": true,
+      "dominantMode": "bus"
+    },
+    {
+      "day": 2,
+      "url": "https://www.amap.com/ssr/embed/dir?from=120.171025%2C30.240775%2C%E5%8D%97%E5%AE%8B%E5%BE%A1%E8%A1%97&to=120.13703%2C30.230056%2C%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&type=ride&via=120.1668%2C30.239999%2C%E6%B8%85%E6%B2%B3%E5%9D%8A%E6%AD%A5%E8%A1%8C%E8%A1%97%3B120.150573%2C30.229977%2C%E9%9B%B7%E5%B3%B0%E5%A1%94%E6%99%AF%E5%8C%BA&zoom=14&platform=pc&src=skill_travel-map-planner_qoder",
+      "kind": "route",
+      "mode": "ride",
+      "schematic": false,
+      "dominantMode": "ride"
+    }
+  ],
+  "tagMax": 4,
+  "timing": [
+    {
+      "day": 1,
+      "rows": [
+        {
+          "kind": "stop",
+          "label": "飞来峰",
+          "id": "B023B05MJE",
+          "arrive": "09:00",
+          "leave": "10:00",
+          "stayMinutes": 60,
+          "insideMeters": 1200,
+          "conflicts": []
+        },
+        {
+          "kind": "stop",
+          "label": "灵隐寺",
+          "id": "B023B02842",
+          "arrive": "10:02",
+          "leave": "11:32",
+          "stayMinutes": 90,
+          "insideMeters": 1500,
+          "conflicts": []
+        },
+        {
+          "kind": "meal",
+          "label": "午餐 · 灵隐 / 龙井路一带",
+          "arrive": "11:32",
+          "leave": "12:32",
+          "stayMinutes": 60,
+          "conflicts": []
+        },
+        {
+          "kind": "stop",
+          "label": "曲院风荷",
+          "id": "B023B0253E",
+          "arrive": "13:06",
+          "leave": "13:51",
+          "stayMinutes": 45,
+          "insideMeters": 1500,
+          "conflicts": []
+        },
+        {
+          "kind": "stop",
+          "label": "断桥残雪",
+          "id": "B023B01EE6",
+          "arrive": "14:28",
+          "leave": "14:58",
+          "stayMinutes": 30,
+          "insideMeters": 800,
+          "conflicts": []
+        }
+      ],
+      "conflicts": [],
+      "weekdayName": "周四",
+      "endClock": "14:58",
+      "load": {
+        "legMeters": 7015,
+        "legMinutes": 73,
+        "byMode": {
+          "walk": 2901,
+          "ride": 0,
+          "bus": 4114,
+          "car": 0,
+          "motor": 0
+        },
+        "walkLegMeters": 3765,
+        "insideMeters": 5000,
+        "walkTotal": 8765,
+        "steps": 12174,
+        "rideMeters": 0,
+        "transitMeters": 4114,
+        "driveMeters": 0,
+        "stayMinutes": 225,
+        "mealMinutes": 60,
+        "totalMinutes": 358,
+        "insideEstimated": true
+      },
+      "overloaded": null
+    },
+    {
+      "day": 2,
+      "rows": [
+        {
+          "kind": "stop",
+          "label": "南宋御街",
+          "id": "B0M269GYFT",
+          "arrive": "09:00",
+          "leave": "10:00",
+          "stayMinutes": 60,
+          "insideMeters": 0,
+          "conflicts": []
+        },
+        {
+          "kind": "stop",
+          "label": "河坊街",
+          "id": "B023B1E89A",
+          "arrive": "10:06",
+          "leave": "11:06",
+          "stayMinutes": 60,
+          "insideMeters": 1500,
+          "conflicts": []
+        },
+        {
+          "kind": "stop",
+          "label": "雷峰塔",
+          "id": "B023B09LKR",
+          "arrive": "11:26",
+          "leave": "12:26",
+          "stayMinutes": 60,
+          "insideMeters": 1200,
+          "conflicts": []
+        },
+        {
+          "kind": "meal",
+          "label": "午餐 · 就近用餐",
+          "arrive": "12:26",
+          "leave": "13:26",
+          "stayMinutes": 60,
+          "conflicts": []
+        },
+        {
+          "kind": "stop",
+          "label": "花港观鱼",
+          "id": "B023B023B2",
+          "arrive": "13:48",
+          "leave": "14:33",
+          "stayMinutes": 45,
+          "insideMeters": 1800,
+          "conflicts": []
+        }
+      ],
+      "conflicts": [],
+      "weekdayName": "周五",
+      "endClock": "14:33",
+      "load": {
+        "legMeters": 4693,
+        "legMinutes": 48,
+        "byMode": {
+          "walk": 2106,
+          "ride": 2587,
+          "bus": 0,
+          "car": 0,
+          "motor": 0
+        },
+        "walkLegMeters": 2106,
+        "insideMeters": 4500,
+        "walkTotal": 6606,
+        "steps": 9175,
+        "rideMeters": 2587,
+        "transitMeters": 0,
+        "driveMeters": 0,
+        "stayMinutes": 225,
+        "mealMinutes": 60,
+        "totalMinutes": 333,
+        "insideEstimated": true
+      },
+      "overloaded": null
+    }
+  ],
+  "conflicts": [],
+  "orphanLegKeys": [],
+  "extras": {
+    "meals": [
+      {
+        "slot": "午餐",
+        "area": "灵隐 / 龙井路一带",
+        "text": "下山后在龙井路一带吃杭帮菜；景区内可选素面斋饭。具体门店当日营业状态请现场或线上复核（撰写者建议，未逐店核验）"
+      },
+      {
+        "slot": "晚餐",
+        "area": "河坊街 · 南宋御街",
+        "text": "片儿川、葱包桧、定胜糕、酥鱼等杭州小吃集中在这两条街，边逛边吃；想坐下吃正餐可挑杭帮菜馆（西湖醋鱼、龙井虾仁）"
+      }
+    ],
+    "lodging": [
+      {
+        "area": "湖滨 / 龙翔桥片区",
+        "why": "地铁 1 号线直达，步行十分钟内到西湖东岸；去河坊街与灵隐两个方向都顺，跨天不必横穿全城",
+        "anchorPoi": "龙翔桥地铁站"
+      }
+    ],
+    "returnTrip": [
+      {
+        "to": "杭州东站",
+        "mode": "公交/地铁",
+        "minutes": 35,
+        "note": "自河坊街出发实测 10.2 公里、票价约 4 元；赶高铁请再留 40 分钟进站安检",
+        "checkedAt": "2026-12-17"
+      },
+      {
+        "to": "萧山国际机场",
+        "mode": "驾车",
+        "minutes": 40,
+        "note": "自雷峰塔出发实测 33.1 公里；国内航班建议起飞前 2 小时到，倒推至少提前 3 小时离塔",
+        "checkedAt": "2026-12-17"
+      }
+    ],
+    "checklist": [
+      {
+        "text": "提前 1 天以上在「杭州灵隐飞来峰」小程序实名预约（每日 8:00 放号，可约未来 7 日）",
+        "source": {
+          "title": "杭州发布·灵隐飞来峰预约攻略",
+          "url": "https://hwyst.hangzhou.com.cn/xwfb/content/2025-11/25/content_9130913.htm"
+        },
+        "checkedAt": "2026-12-17"
+      },
+      {
+        "text": "带预约所用的身份证原件，刷证入园",
+        "source": {
+          "title": "杭州政协网·灵隐飞来峰免费开放问答",
+          "url": "https://www.hzzx.gov.cn/cshz/content/2025-11/20/content_9127903.htm"
+        },
+        "checkedAt": "2026-12-17"
+      },
+      {
+        "text": "雷峰塔安排在 17:00 之前入园（淡季 17:00 停止售票，17:15 清场）",
+        "source": {
+          "title": "雷峰塔官网·门票政策",
+          "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+        },
+        "checkedAt": "2026-12-17"
+      },
+      {
+        "text": "冬季湖边风大，带防风外套；当日步行量大，穿好走的鞋"
+      }
+    ],
+    "planB": [
+      {
+        "when": "下雨",
+        "swap": "把断桥—曲院风荷的湖岸段换成室内展馆",
+        "why": "湖岸无遮蔽；出发前确认所选展馆当日开放"
+      },
+      {
+        "when": "没约到灵隐飞来峰",
+        "swap": "改约次日，或先走北山街—宝石山一线",
+        "why": "预约是唯一入口条件，现场无法补票"
+      },
+      {
+        "when": "带老人小孩走不动",
+        "swap": "雷峰塔→花港观鱼改公交，雷峰塔登塔用电梯",
+        "why": "该段步行 1.5 公里，可省一段体力"
+      }
+    ],
+    "budget": [
+      {
+        "item": "门票",
+        "low": 0,
+        "high": 40,
+        "unit": "元",
+        "note": "灵隐飞来峰免票、雷峰塔 40 元；西湖湖岸免费",
+        "source": {
+          "title": "雷峰塔官网·门票政策",
+          "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+        },
+        "checkedAt": "2026-12-17"
+      },
+      {
+        "item": "市内交通",
+        "low": 10,
+        "high": 30,
+        "unit": "元",
+        "note": "地铁公交为主，含跨天转移；撰写者估算区间"
+      },
+      {
+        "item": "餐饮",
+        "low": 60,
+        "high": 150,
+        "unit": "元",
+        "note": "小吃到正餐的跨度；撰写者估算区间"
+      }
+    ],
+    "cityTransit": {
+      "lines": [
+        {
+          "line": "地铁 1 号线 · 龙翔桥站",
+          "use": "湖滨与西湖东岸最近的一站，往返住宿片区与湖岸都靠它"
+        },
+        {
+          "line": "地铁 1 号线 · 定安路站",
+          "use": "河坊街、南宋御街一带下车，步行进街区"
+        }
+      ],
+      "note": "具体出站口以现场指示为准；灵隐方向无地铁直达，需公交或打车接驳。"
+    }
+  }
+}

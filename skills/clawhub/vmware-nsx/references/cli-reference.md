@@ -31,7 +31,9 @@ a remediation hint and exit with code 1 — no Python traceback.
 
 ### `inventory list-segments`
 
-List all network segments with type, subnet, admin state, and port count.
+List all network segments with type/VLAN, subnet, admin state, and port count.
+List-valued API fields are joined for the `Type / VLAN` and `Subnet` columns
+(for example `DISCONNECTED (VLAN 339)` and `10.10.11.254/24 (10.10.11.0/24)`).
 
 ```bash
 vmware-nsx inventory list-segments
@@ -52,7 +54,7 @@ vmware-nsx inventory get-segment app-web-seg
 
 ### `inventory list-tier0s`
 
-List all Tier-0 gateways with HA mode and transit subnets.
+List all Tier-0 gateways with HA mode and transit subnets (list values are comma-joined for the table).
 
 ```bash
 vmware-nsx inventory list-tier0s
@@ -92,7 +94,9 @@ vmware-nsx inventory list-transport-zones
 
 ### `inventory list-transport-nodes`
 
-List all transport nodes with node type and status.
+List all transport nodes with node type. The NSX list API normally omits runtime status (API-supplied status is retained),
+so the `Status` column shows `n/a` when a row carries none; use
+`health transport-node-status <node-id>` for a node's actual status, tunnels and pNICs.
 
 ```bash
 vmware-nsx inventory list-transport-nodes
@@ -137,10 +141,11 @@ vmware-nsx networking bgp-neighbors tier0-gw
 
 ### `networking list-static-routes`
 
-List static routes on a Tier-1 gateway.
+List static routes on a Tier-0 or Tier-1 gateway.
 
 ```bash
 vmware-nsx networking list-static-routes app-t1
+vmware-nsx networking list-static-routes tier0-gw --gateway-type tier0
 ```
 
 ### `networking list-ip-pools`
@@ -169,7 +174,10 @@ vmware-nsx networking ip-pool-usage pool-01
 
 ### `health alarms`
 
-Show active NSX alarms at one severity (exact match, not "and above").
+Show active NSX alarms at one severity (exact match, not "and above"). Alarm
+times are epoch milliseconds in the API payload; the CLI renders them as local
+`YYYY-MM-DD HH:MM:SS` (MCP/ops keep the raw value) and escapes free text for the
+table.
 
 ```bash
 vmware-nsx health alarms
@@ -190,7 +198,7 @@ vmware-nsx health transport-node-status <node-id>
 
 ### `health edge-cluster-status`
 
-Check status of an edge cluster.
+Check status of an edge cluster (requests `source=realtime`, required by NSX 9.1.2).
 
 ```bash
 vmware-nsx health edge-cluster-status <cluster-id>
@@ -274,7 +282,9 @@ vmware-nsx segment update app-web-seg --subnet 10.10.2.1/24 --dry-run
 
 ### `segment delete`
 
-Delete a segment (destructive). Warns when the segment has active ports.
+Delete a segment (destructive). Refuses — exit code 1, nothing deleted,
+attached port ids printed — while any port is attached. `--dry-run` runs the
+same read-only port check and shows whether a real run would be refused.
 
 ```bash
 vmware-nsx segment delete app-web-seg --dry-run
@@ -317,8 +327,12 @@ vmware-nsx gateway update-tier1 app-t1 --advertise TIER1_CONNECTED,TIER1_NAT
 
 ### `gateway delete-tier1`
 
-Delete a Tier-1 gateway (destructive). Removes the default locale-service
-first when present.
+Delete a Tier-1 gateway (destructive). Checks first and refuses — exit code 1,
+nothing deleted, blocking ids printed — while segments, NAT rules, static
+routes, service interfaces, extra locale-services, or VPN / DNS forwarder / LB
+services still depend on it. `--dry-run` runs the same read-only check and
+shows what blocks. When clear, removes the default locale-service, then the
+gateway.
 
 ```bash
 vmware-nsx gateway delete-tier1 app-t1 --dry-run
@@ -379,25 +393,28 @@ vmware-nsx nat delete-rule --tier1 app-t1 --rule-id snat-1
 
 ### `route create-static`
 
-Create a static route on a Tier-1 gateway.
+Create a static route on a Tier-0 or Tier-1 gateway.
 
 ```bash
 vmware-nsx route create-static --tier1 app-t1 --route-id r1 --network 10.0.0.0/8 --next-hop 10.10.1.254
+vmware-nsx route create-static --tier1 tier0-gw --gateway-type tier0 --route-id r1 --network 10.0.0.0/8 --next-hop 10.10.1.254
 ```
 
 | Option | Required | Description |
 |--------|:--------:|-------------|
-| `--tier1` | Yes | Tier-1 gateway ID |
+| `--tier1` | Yes | Gateway ID (Tier-0 or Tier-1, per `--gateway-type`) |
 | `--route-id` | Yes | Static route ID |
 | `--network` | Yes | Destination CIDR |
 | `--next-hop` | Yes | Next hop IP address |
+| `--gateway-type` | No | `tier0` or `tier1` (default: `tier1`) |
 
 ### `route delete-static`
 
-Delete a static route (destructive).
+Delete a static route (destructive). `--gateway-type` selects `tier0` or `tier1` (default: `tier1`).
 
 ```bash
 vmware-nsx route delete-static --tier1 app-t1 --route-id r1
+vmware-nsx route delete-static --tier1 tier0-gw --gateway-type tier0 --route-id r1
 ```
 
 ---
@@ -406,7 +423,9 @@ vmware-nsx route delete-static --tier1 app-t1 --route-id r1
 
 ### `ip-pool create`
 
-Create a new IP address pool with one allocation range.
+Create a new IP address pool with one allocation range. If NSX rejects the
+subnet, the pool is left without it: the command prints why and how to clean up
+(`vmware-nsx ip-pool delete <pool_id>`, then create again) and exits 1.
 
 ```bash
 vmware-nsx ip-pool create pool-01 --name "App Pool" --start 192.168.1.10 --end 192.168.1.100 --cidr 192.168.1.0/24 --gateway 192.168.1.1

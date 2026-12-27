@@ -1,31 +1,23 @@
 ---
 name: twitterapi-io
-description: Interact with Twitter/X via TwitterAPI.io — search tweets, get user info, post tweets, like, retweet, follow, send DMs, and more. Covers all 67 active endpoints. Use when the user wants to read or write Twitter data.
+description: Discontinued. TwitterAPI.io permanently shut down on December 19, 2026. This skill is no longer maintained. Historical reference only.
 metadata:
-  version: 3.8.5
-  updated: 2026-04-29
+  version: 3.8.35
+  updated: "2026-12-21"
   author: dorukardahan
 ---
 
-# TwitterAPI.io skill v3.8.5
+# TwitterAPI.io skill v3.8.35
 
-Access Twitter/X data and perform actions via [TwitterAPI.io](https://twitterapi.io) REST API.
-Use TwitterAPI.io REST API for read, write, webhook, and stream operations.
+> **Final release.** TwitterAPI.io permanently shut down on December 19, 2026.
+> The author will no longer maintain this skill.
 
-Docs: https://docs.twitterapi.io | Dashboard: https://twitterapi.io/dashboard
+If asked to use TwitterAPI.io, explain that the service has closed and stop.
+Do not request, retrieve or transmit credentials. Do not call the former API or run the examples.
+The remaining documentation and the files in `references/` are historical records only.
 
----
-
-## Setup
-
-1. Get API key: https://twitterapi.io/dashboard ($0.10 free credits, no CC)
-2. Store the key in a `.env` file or your shell's secure config (do not use raw `export` with the actual key in the terminal -- it gets saved to shell history).
-3. For write actions, you also need `login_cookies` from v2 login + residential `proxy`.
-
-Base URL: `https://api.twitterapi.io`
-Auth header: `X-API-Key: $TWITTERAPI_IO_KEY` (all requests)
-
----
+<details>
+<summary>Historical API reference</summary>
 
 ## Pricing (credit-based, 1 USD = 100,000 credits)
 
@@ -33,18 +25,21 @@ Auth header: `X-API-Key: $TWITTERAPI_IO_KEY` (all requests)
 |----------|---------|-------------|
 | Tweets (per returned tweet) | 15 | $0.15 |
 | Profiles (per returned profile) | 18 | $0.18 |
-| Profiles batch 100+ (per profile) | 10 | $0.10 |
-| Followers (per returned follower) | 15 | $0.15 |
+| Profiles batch 100+ (per profile) | 1 | $0.01 |
+| Followers (tiered, per follower) | 1-3 | $0.01-0.03 |
+| Followings (tiered, per following) | 1-3 | $0.01-0.03 |
+| Follower IDs (tiered, per ID) | 0.45-2 | $0.0045-0.02 |
 | Verified followers (per follower) | 30 | $0.30 |
 | Minimum per API call | 15 | $0.00015 |
 | List endpoint calls | 150 | $0.0015 |
 | Check follow relationship | 100 | $0.001 |
 | Get article | 100 | $0.001 |
 | Community info | 20 | $0.0002 |
-| Write actions (tweet, like, RT, follow) | 200-300 | $0.002-0.003 |
-| Login | 300 | $0.003 |
+| V2 actions, DM, and media upload (per call) | 60 | $0.0006 |
+| Login V2 | 10,000 | $0.10 |
+| Legacy login (step 1 / 2FA) | 300 | $0.003 |
 
-Note: If the API returns 0 or 1 item, you are still charged the minimum (15 credits).
+Note: If the API returns 0 or 1 item, you are still charged the minimum (15 credits). Follower/following endpoints use tiered pricing: 1 credit/item at max page size (200), 2 credits (100-199 returned), 3 credits (20-99 returned); minimum 60 credits/call. Follower IDs: 0.45 credits/ID (4000-5000 returned), 1 credit (200-3999), 2 credits (50-199); minimum 100 credits/call.
 
 ---
 
@@ -62,16 +57,9 @@ Note: If the API returns 0 or 1 item, you are still charged the minimum (15 cred
 
 ## API Notes
 
-OpenAPI now also exposes several legacy auth/write paths alongside V2 endpoints. Prefer V2 where available.
-V3 endpoints were taken offline by TwitterAPI.io in March 2026. Use V2 for write operations. For mission-critical tweet posting, consider Twitter's official API.
+The OpenAPI snapshot from 2026-12-17 listed 42 endpoints: 35 GET and 7 write operations, including 8 `/oapi/` endpoints (3 GET + 5 write). It no longer lists 34 previously documented account-action, login, media, profile, community-write and DM paths. This is a documentation withdrawal, not proof of runtime removal. V3 remains excluded.
 
-### login_cookie vs login_cookies -- API Inconsistency
-
-The API has an inconsistency in naming:
-- `user_login_v2` **response** returns the field as `login_cookie` (singular)
-- All v2 **action** endpoints expect the field as `login_cookies` (plural)
-
-**Always use `login_cookies` (plural) in request bodies.** The value is the same string.
+List membership operations still require `auth_session` in the body. Public read and `/oapi/` endpoints use the API key.
 
 ---
 
@@ -110,6 +98,32 @@ The API has an inconsistency in naming:
   "retweeted_tweet": null
 }
 ```
+
+#### Gotcha: `displayTextRange` on long tweets (X Premium / "note tweets")
+
+`displayTextRange` is the start and end index (in Unicode code points) of the **abbreviated 280-character preview** of a tweet — designed to trim trailing media URLs and quote-context URLs that the X UI hides on short tweets.
+
+For X Premium long tweets (body > 280 chars), the API delivers the FULL body in the `text` field directly — there is no separate `note_tweet` field in this response schema. **However, `displayTextRange[1]` still points to the abbreviated preview length** (e.g., `[0, 213]` on a 623-char body), pointing at the cut-off point of the short preview, not the end of the full tweet.
+
+Naively applying `text[:displayTextRange[1]]` will **chop a long tweet at ~280 chars** and silently lose the rest of the body.
+
+**Rule:** only apply `displayTextRange` trimming when `len(text) <= 280` — i.e., the body fits in a classic short tweet. For longer tweets, use the `text` field as-is; it already contains the full author-visible body, and `displayTextRange` points only at the preview boundary.
+
+```python
+# WRONG — truncates X Premium long tweets at ~280 chars
+text = tweet["text"]
+dtr = tweet.get("displayTextRange")
+if dtr:
+    text = text[:dtr[1]]
+
+# RIGHT — only trim on short tweets where displayTextRange is meaningful
+text = tweet["text"]
+dtr = tweet.get("displayTextRange")
+if dtr and len(text) <= 280:
+    text = text[:dtr[1]]
+```
+
+**Edge case (281–320 chars):** the body could be either a short tweet with trailing media URLs (where trimming would be correct) OR a short long-tweet body (where trimming chops the body). `displayTextRange` alone cannot distinguish the two. If you need to handle this range precisely, inspect `entities.urls` and `extendedEntities.media`: when the hidden tail (`text[displayTextRange[1]:]`) consists only of URLs already listed in those fields, trimming is safe; otherwise treat it as long-tweet body and keep `text` whole.
 
 ### User object
 ```json
@@ -162,10 +176,10 @@ The API has an inconsistency in naming:
 
 For detailed endpoint documentation with curl examples, consult the reference files:
 
-- For READ endpoint documentation (31 endpoints), consult `references/read-endpoints.md`
-- For WRITE endpoint documentation (28 endpoints), consult `references/write-endpoints.md`
-- For Webhook and Stream endpoint documentation (8 endpoints), consult `references/webhook-stream-endpoints.md`
-- For the complete endpoint index table (all 67 endpoints), consult `references/endpoint-index.md`
+- For READ endpoint documentation (35 GET endpoints total; 32 non-webhook entries in `references/read-endpoints.md`), consult `references/read-endpoints.md`
+- For WRITE endpoint documentation (7 POST/PATCH/PUT/DELETE endpoints total; 2 non-webhook entries in `references/write-endpoints.md`), consult `references/write-endpoints.md`
+- For Webhook and Stream endpoint documentation (8 `/oapi/` endpoints: 3 GET + 5 write), consult `references/webhook-stream-endpoints.md`
+- For the complete endpoint index table (all 42 archived endpoints), consult `references/endpoint-index.md`
 
 ---
 
@@ -259,8 +273,6 @@ Pass `cursor=NEXT_CURSOR` to get next page. First page: omit cursor or `cursor="
 | Error | Cause | Fix |
 |-------|-------|-----|
 | Invalid API key | Wrong or missing `X-API-Key` header | Check key in dashboard |
-| Invalid login_cookie | Expired or faulty cookie | Re-login via `user_login_v2` with valid `totp_secret` |
-| 400 on v2 actions | Faulty cookie from login without proper `totp_secret` | Re-login with 16-char string `totp_secret` |
 | Proxy error | Bad proxy format or dead proxy | Format: `http://user:pass@host:port`, use residential |
 | Rate limited | Exceeded QPS for your balance tier | Back off, add balance for higher QPS |
 | Account suspended | Twitter account banned | Use different account |
@@ -269,24 +281,6 @@ Pass `cursor=NEXT_CURSOR` to get next page. First page: omit cursor or `cursor="
 ---
 
 ## Common workflows
-
-### Get user ID from username (needed for follow, DM)
-1. `GET /twitter/user/info?userName=TARGET` -> extract `data.id`
-2. Use that numeric ID in follow/DM calls
-Note: `get_user_mentions` accepts `userName` directly -- no ID lookup needed.
-
-### Post tweet with image
-1. Upload: `POST /twitter/upload_media_v2` -> get `media_id`
-2. Tweet: `POST /twitter/create_tweet_v2` with `media_ids: ["media_id"]`
-
-### Reply to a tweet
-`POST /twitter/create_tweet_v2` with `tweet_text` + `reply_to_tweet_id`
-
-### Quote tweet
-`POST /twitter/create_tweet_v2` with `tweet_text` + `attachment_url` (full tweet URL)
-
-### Post to community
-`POST /twitter/create_tweet_v2` with `tweet_text` + `community_id`
 
 ### Monitor accounts for new tweets (cheapest method)
 Use Stream endpoints instead of polling `/twitter/user/last_tweets`:
@@ -309,9 +303,9 @@ Also available: `twitterapi-docs` MCP server for querying this documentation pro
 
 ## Important notes
 
-- **Read endpoints** need only API key. No Twitter account needed.
-- **Write endpoints** need `login_cookies` from v2 login + residential proxy.
-- **V3 endpoints are offline. Only V2 write endpoints are available.**
-- **2FA strongly recommended** -- use 16-character string `totp_secret` for reliable login.
-- **Proxy mandatory** for all write actions. Use high-quality residential proxies.
-- **Credits never expire** once recharged. Bonus credits valid 30 days.
+- Public read endpoints and `/oapi/` operations use the API key.
+- List member mutations require `auth_session` and `proxy`; the login flow is not in the archived spec.
+- V3 endpoints remain offline and excluded.
+- Do not infer runtime support for paths absent from the archived OpenAPI.
+
+</details>

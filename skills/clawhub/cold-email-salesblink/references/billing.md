@@ -1,10 +1,17 @@
 # Billing & Payment Methods
 
-> **Payment Safety**: These endpoints generate magic login links to manage saved payment methods. Do not request these links unless the user explicitly asks to add or remove a payment card.
+## Endpoints
+
+| Endpoint | Method | Scope | Description |
+|----------|--------|-------|-------------|
+| `/billing/add-card-link` | GET | `login_link` | Get a magic login link to add a payment card |
+| `/billing/remove-card-link` | GET | `login_link` | Get a magic login link to remove the saved payment card |
+
+Cards are managed in the SalesBlink web UI only. Both endpoints return a link that signs the key's user in and opens the billing page (`/account/billing?tab=card`). The link works once and expires after 5 minutes. On a free or expired plan the routes return `403` with `Your plan has expired. Please upgrade to continue.` In that case send the person to `https://run.salesblink.io/account/billing`.
 
 ## Add Card Login Link
 
-**POST** `/billing/add-card`
+**GET** `/billing/add-card-link`
 
 Headers:
 - `Authorization`: `SALESBLINK_API_KEY`
@@ -17,7 +24,7 @@ Response:
   "success": true,
   "message": "Add card login link generated successfully",
   "data": {
-    "login_link": "https://run.salesblink.io/magic?token=...&redirect=%2Faccount%2Fbilling%3Ftab%3Dcard",
+    "login_link": "https://run.salesblink.io/magic?code=sc_...&redirect=%2Faccount%2Fbilling%3Ftab%3Dcard",
     "destination": "/account/billing?tab=card",
     "purpose": "add_card"
   }
@@ -26,7 +33,7 @@ Response:
 
 ## Remove Card Login Link
 
-**POST** `/billing/remove-card`
+**GET** `/billing/remove-card-link`
 
 Headers:
 - `Authorization`: `SALESBLINK_API_KEY`
@@ -39,7 +46,7 @@ Response:
   "success": true,
   "message": "Remove card login link generated successfully",
   "data": {
-    "login_link": "https://run.salesblink.io/magic?token=...&redirect=%2Faccount%2Fbilling%3Ftab%3Dcard",
+    "login_link": "https://run.salesblink.io/magic?code=sc_...&redirect=%2Faccount%2Fbilling%3Ftab%3Dcard",
     "destination": "/account/billing?tab=card",
     "purpose": "remove_card"
   }

@@ -1,0 +1,67 @@
+# news-brief: робочий конфіг. Скопіюй у $NEWS_DIGEST_HOME/config.yaml і прав під себе.
+# Відсутній ключ → дефолт нижче. Невідомий ключ → warning у stderr, не помилка.
+# Семантика й валідація ключів — references/setup-config.md §5 (валідатор: scripts/news_config.py validate()).
+# Арифметика відбору (слоти, квоти, стелі, концесії, футер) — scripts/slots.py,
+# контракт — scripts/news_sim_check.py.
+
+version: 1
+language: uk
+
+cap: 15                   # максимум пунктів у ВСІХ секціях разом
+freshness_hours: 12       # вхід, старший за це, не архівується і не позначається прочитаним
+security_ceiling: 3       # тверда стеля безпекових кластерів (мусить = quotas.security.max_slots)
+
+sections:                 # порядок і назви секцій; перша секція → laws_empty_streak
+  - "Закони та рішення влади"
+  - "Політика"
+  - "Технології та AI"
+  - "Українське ІТ"
+  - "Світ"
+
+sources:
+  adapter: blogwatcher    # blogwatcher | none (прямі RSS/Atom — скіл rss-feeds, режими topic/urls)
+  bw_bin: ""              # "" = blogwatcher-cli з PATH
+  bw_db: ~/.blogwatcher-cli/blogwatcher-cli.db
+
+quotas:                   # кандидатні квоти; поведінка → scripts/slots.py
+  fx:
+    pattern: ["курс", "євро", "долар", "тариф", "податок", "зарплат", "грн"]
+    min_slots: 1
+    max_slots: 2
+  security:
+    pattern: ["обстріл", "удар", "безпека", "війна", "енерг"]
+    min_slots: 1
+    max_slots: 3          # = security_ceiling (prep.py exit 2 при розбіжності)
+  arbiter: fx_over_security
+  # niche:                # ОПЦІЙНА квота рівня 🟡+ (без неї рівень не існує)
+  #   pattern: ["release", "реліз", "major"]
+  #   min_slots: 0        # 0 = без гарантії | 1 = гарантований слот над 🟡
+  #   max_slots: 1        # 1 issue → 1 item
+  #   seen_key: seen_issue_ids
+
+delivery:
+  target: local           # local | origin | bot-chat | telegram:<id>  (id може бути від'ємним)
+
+# Усі видимі рядки; читає агент (і slots.py для футера/концесії).
+# language лише вибирає набір (uk тут, en — references/setup-config.md §5); інша мова → впиши свої рядки.
+labels:
+  no_items: "немає"
+  fact: "Факт:"
+  so_what: "І що тепер?"
+  source: "Джерело"
+  unverified: "⚠️ не верифіковано"
+  sections:
+    out_of_profile: "🧪 Поза профілем"
+    recheck: "🔁 Ре-перевірка"
+    proposals: "📌 Пропозиції по профілю"
+  footer:
+    formula: "відібрано {X} з {K} кластерів (зі {Y} статей; релевантних кластерів {Z}; відсіяно {Z_minus_X})"
+    cap_all_red: "квота FX/безпеки поступилася: cap повністю 🔴"
+    fx_took_last_slot: "квота безпеки поступилася: останній слот пішов FX"
+    quota_cluster_cut: "квота FX/безпеки поступилася: 🔴-кластер квоти вирізано ({reason})"
+    ceiling_reason: "стеля безпеки ≤{security_ceiling}"
+
+# Фіди читача: лише https URL, які користувач надав і підтвердив дослівно (агент сам фіди не добирає).
+feeds:
+  auto_sync: true
+  feeds: []

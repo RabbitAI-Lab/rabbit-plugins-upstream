@@ -1,0 +1,6 @@
+name: "yaml-lint-sample"
+title: "YAML Lint (sample)"
+description: "Check a YAML file for duplicate keys and bad indentation. Local only, no network, no credentials."
+category: "Tools"
+include_in_prompt: true
+version: "0.1.0"

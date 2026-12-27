@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/mysql-aiops",
   "slug": "mysql-aiops",
   "ownerHandle": null,
-  "version": "0.4.0",
-  "updatedAt": 1784635200545,
-  "contentHash": "a64009aca5a6788cbdda122788e997c0f895b7bf7a13d4f28326f0db256d252c",
-  "fetchedAt": "2026-07-26T18:09:05.767Z"
+  "version": "0.13.1",
+  "updatedAt": 1798355939947,
+  "contentHash": "9188bf9652a75797ec4e0a6bce918b23efa6d66ee1381fe1d50eeb22a8cabc20",
+  "fetchedAt": "2026-12-27T14:40:23.665Z"
 }

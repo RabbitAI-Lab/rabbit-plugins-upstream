@@ -7,7 +7,7 @@ test you can apply to your own diff. Naming the rail
 helps recall.
 
 Adapted from observations distilled by Forrest Chang
-from Karpathy's notes; see
+from Karpathy's notes. See
 `references/source-attribution.md` for the citation
 chain. Examples are rewritten in our own prose to
 illustrate the failure shape, not lifted verbatim.
@@ -23,10 +23,10 @@ The agent picks one silently and ships.
 **Bad shape**
 
 ```python
-def export_users(format='json'):
+def export_users(format="json"):
     users = User.query.all()
-    if format == 'json':
-        with open('users.json', 'w') as f:
+    if format == "json":
+        with open("users.json", "w") as f:
             json.dump([u.to_dict() for u in users], f)
 ```
 
@@ -98,9 +98,14 @@ class DiscountStrategy(ABC):
     @abstractmethod
     def calculate(self, amount: float) -> float: ...
 
+
 class PercentageDiscount(DiscountStrategy):
-    def __init__(self, p): self.p = p
-    def calculate(self, a): return a * (self.p / 100)
+    def __init__(self, p):
+        self.p = p
+
+    def calculate(self, a):
+        return a * (self.p / 100)
+
 
 # Plus FixedDiscount, DiscountConfig, DiscountCalculator
 # for what should be one function
@@ -208,7 +213,9 @@ and a flattened control flow.
 
 **Test**: the diff should not change quote style,
 type hint presence, docstring presence, or whitespace
-patterns unless the request named them.
+patterns unless the request named them. It also adds
+no second helper, client or idiom for a concern the
+module already handles.
 
 ## AP-7: Vague Success Criteria
 
@@ -216,8 +223,8 @@ patterns unless the request named them.
 
 **Trigger**: "Fix the authentication system." The
 agent responds "I will review the code, identify
-issues, make improvements, and test." That is a plan
-shape, not a verification plan.
+issues, make improvements, and test." That has the
+shape of a plan with no verification in it.
 
 **Bad shape**: a four-step list of verbs (review,
 identify, improve, test) with no checkable signal per
@@ -263,10 +270,10 @@ revertible.
 > 1. In-memory limit on one endpoint. Verify: 11
 >    requests, the 11th gets 429.
 > 2. Extract to middleware, apply broadly. Verify:
->    /users and /posts both rate-limit; existing tests
->    pass.
+>    /users and /posts both rate-limit, and existing
+>    tests pass.
 > 3. Redis backend. Verify: limits persist across
->    restarts; two instances share counters.
+>    restarts, and two instances share counters.
 > 4. Per-endpoint config. Verify: /search 10/min,
 >    /users 100/min, parsed config tested.
 >
@@ -288,7 +295,7 @@ Cross-references for the rails:
 
 - AP-3, AP-4 connect to `Skill(imbue:scope-guard)` and
   `Skill(leyline:additive-bias-defense)`
-- AP-5, AP-6 connect to `Skill(imbue:justify)` and
+- AP-5, AP-6 connect to `Skill(imbue:justify-playbook)` and
   the `bounded-discovery.md` rule
 - AP-7, AP-8 connect to `Skill(imbue:proof-of-work)`
   and `Skill(superpowers:test-driven-development)`

@@ -3,7 +3,6 @@ name: mcp-subagents
 description: Create focused, single-purpose subagents for complex workflow
   decomposition with MECW compliance.
 location: plugin
-token_budget: 80  # Optimized with modules
 progressive_loading: true
 dependencies:
   hub: [mcp-code-execution]
@@ -54,7 +53,7 @@ Before ANY Task invocation:
 
 ## SDK MCP Tool Access Fix (Claude Code 2.1.30+)
 
-**Critical fix**: Prior to 2.1.30, subagents could not access SDK-provided MCP tools because they were not synced to the shared application state. This meant any workflow delegating MCP tool usage to subagents was **silently broken** — the subagent would simply not have the MCP tools available.
+**Critical fix**: Prior to 2.1.30, subagents could not access SDK-provided MCP tools because they were not synced to the shared application state. This meant any workflow delegating MCP tool usage to subagents was **silently broken**: the subagent would simply not have the MCP tools available.
 
 **Now fixed**: MCP tools are properly synced across subagent boundaries. No workarounds needed.
 
@@ -100,7 +99,7 @@ Use for orchestrator agents that should only delegate to specific workers. Combi
 - **Task Specialization**: Different phases require different expertise
 - **NOT for simple tasks**: Parent should execute directly if reasoning < 2k tokens
 
-## Required TodoWrite Items
+## Required Progress Items
 1. `mcp-subagents:analyze-complexity`
 2. `mcp-subagents:create-subagents`
 3. `mcp-subagents:coordinate-execution`

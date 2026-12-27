@@ -1,0 +1,6 @@
+name: "cross-session-memory"
+title: "Cross-Session Memory"
+description: "Remember facts, decisions, preferences, tasks and outcomes across agent sessions with plain files: recall them later, resume with a short brief, supersede without losing history, forget on request, expire stale records. No server, no vector database, no API key."
+category: "Work and knowledge"
+include_in_prompt: true
+version: "0.1.0"

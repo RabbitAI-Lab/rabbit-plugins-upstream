@@ -195,14 +195,14 @@ description: Analyzes Python code quality using type hints, async patterns, and 
 
 ### Optimization Strategy
 
-**Under 200 chars**: Too brief, missing context
-→ Add specific use cases or key features
+**Under 200 chars**: Too brief, missing context. Add specific
+use cases or key features.
 
-**200-400 chars**: Ideal range
-→ Balance specificity with readability
+**200-400 chars**: Ideal range. Balance specificity with
+readability.
 
-**Over 600 chars**: Too verbose
-→ Move details to SKILL.md body, keep description focused
+**Over 600 chars**: Too verbose. Move details to SKILL.md body,
+keep description focused.
 
 ### Example Progression
 
@@ -395,12 +395,11 @@ echo "Your description here" | wc -c
 def extract_discovery_terms(description: str) -> list[str]:
     """Extract potential discovery keywords from description."""
     # Common stop words to exclude
-    stop_words = {'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for'}
+    stop_words = {"the", "a", "an", "and", "or", "but", "in", "on", "at", "to", "for"}
 
     # Split and filter
     words = description.lower().split()
-    terms = [w.strip('.,!?;:') for w in words
-             if w not in stop_words and len(w) > 3]
+    terms = [w.strip(".,!?;:") for w in words if w not in stop_words and len(w) > 3]
 
     return sorted(set(terms))
 ```

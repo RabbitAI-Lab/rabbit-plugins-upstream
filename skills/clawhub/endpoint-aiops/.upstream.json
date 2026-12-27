@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/endpoint-aiops",
   "slug": "endpoint-aiops",
   "ownerHandle": null,
-  "version": "0.6.0",
-  "updatedAt": 1784635134776,
-  "contentHash": "646fff04289c0596b3bb1e00bd3d432da99c9a69c5865ca5303d0edf0b1b606e",
-  "fetchedAt": "2026-07-26T18:09:07.057Z"
+  "version": "0.13.2",
+  "updatedAt": 1798357166282,
+  "contentHash": "c59e7acd10ab7e4d8714c73ca5f1312eea5cca484231432cf916bc836445a80a",
+  "fetchedAt": "2026-12-27T14:40:19.668Z"
 }

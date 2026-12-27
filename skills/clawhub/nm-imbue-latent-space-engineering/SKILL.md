@@ -1,29 +1,28 @@
 ---
 name: latent-space-engineering
-description: Shapes agent behavior via instruction framing and style transfer
-version: 1.9.8
+description: |
+  Frames agent dispatch prompts and instructions by intent, exemplar, or named register
+version: 1.11.0
 triggers:
   - prompt-engineering
   - agent-behavior
   - instruction-framing
   - style-transfer
   - review-optimization
-  - composing dispatch prompts or writing skill instructions for parallel review agents
+  - wording prompts for parallel review agents
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/imbue", "emoji": "\ud83e\udd9e"}}
 source: claude-night-market
 source_plugin: imbue
 ---
 
-> **Night Market Skill** — ported from [claude-night-market/imbue](https://github.com/athola/claude-night-market/tree/master/plugins/imbue). For the full experience with agents, hooks, and commands, install the Claude Code plugin.
+> **Night Market Skill**: ported from [claude-night-market/imbue](https://github.com/athola/claude-night-market/tree/master/plugins/imbue). For the full experience with agents, hooks, and commands, install the Claude Code plugin.
 
 
 # Latent Space Engineering
 
-Shape agent behavior by framing instructions for
-optimal performance. Distinct from context engineering
-(packing the right information), this skill addresses
-HOW instructions are framed to put agents in productive
-mental states.
+How a dispatch prompt is framed, as distinct from what
+information it packs (context engineering). Four
+techniques, each with a module and a check.
 
 ## When To Use
 
@@ -36,16 +35,16 @@ mental states.
 ## When NOT To Use
 
 - Packing factual context (use context-optimization)
-- Simple single-shot tasks with no behavioral nuance
-- Tasks where instruction tone is irrelevant
+- A single-shot task whose prompt is one instruction
 
 ## Core Techniques
 
 ### 1. Emotional Framing
 
-Replace threat-based prompting with calm, confident
-instructions. Fear-based prompts cause rushing and
-corner-cutting.
+Replace pressure and reassurance alike with intent,
+constraints with their reasons, and exit criteria, per
+the night-market bounded-autonomy rule. Firm wording
+stays on invariants only.
 
 **Load module**: `modules/emotional-framing.md`
 
@@ -59,15 +58,52 @@ attributes from pre-loaded samples.
 
 ### 3. Competitive Review
 
-Frame multi-agent review dispatch with competitive
-incentives to increase rigor and thoroughness.
+Tell each of 3+ parallel reviewers that findings are
+compared and ranked by evidence and severity. Two
+reviewers get collaborative framing instead.
 
 **Load module**: `modules/competitive-review.md`
+
+### 4. Named Register Invocation
+
+Name a published standard to pull a whole writing register
+into output at a cost of one line. Cheaper than exemplar
+injection and coarser, with a known mid-session decay.
+
+**Load module**: `modules/named-register-invocation.md`
 
 ## Quick Reference
 
 | Technique | When | Module |
 |-----------|------|--------|
-| Emotional framing | Any agent prompt | emotional-framing |
+| Intent and constraint framing | Any agent prompt | emotional-framing |
 | Style gene transfer | Code/doc generation | style-gene-transfer |
 | Competitive review | 3+ parallel reviewers | competitive-review |
+| Named register | Operator or procedural text | named-register-invocation |
+
+## Writing for the Delegate
+
+Framing shapes a delegate's output as much as it shapes a model's prose.
+Before dispatching, establish what model the delegate runs, what tools it
+has, and what project context it lacks, then write the prompt as a
+proposal rather than a procedure.
+
+See `modules/know-your-delegate.md`.
+
+## Exit Criteria
+
+- [ ] When a named register is invoked (for example ASD-STE100),
+  a deterministic check verifies the register held, per
+  `modules/named-register-invocation.md`
+- [ ] Each dispatch prompt states the goal, the constraints with their
+  reasons, and how the result is checked, per
+  `modules/emotional-framing.md`
+- [ ] Each urgency marker (MUST, NEVER, CRITICAL) in the prompt guards
+  a trust boundary, credential, destructive command, or safety contract
+- [ ] When generating code or docs to match an existing style, at
+  least one exemplar sample is injected into context before the
+  output is requested (style gene transfer applied)
+- [ ] When 3+ parallel review agents are dispatched, each agent
+  prompt includes a competitive framing element per
+  `modules/competitive-review.md`
+- [ ] Only the module for the technique in use is loaded

@@ -1,0 +1,5 @@
+name: "risky-skill"
+title: "Risky Skill (TEST FIXTURE)"
+description: "TEST FIXTURE — deliberately unsafe skill for scanner testing. Do not install."
+include_in_prompt: false
+version: "0.1.0"

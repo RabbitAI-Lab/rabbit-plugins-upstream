@@ -1,0 +1,6 @@
+name: "skill-auditor"
+title: "Verified Skill Auditor"
+description: "Audit a third-party skill for safety before you install it. Scans SKILL.md, scripts and configs for prompt injection, credential theft, exfiltration, hidden backdoors and over-broad access, and returns a pass/fail report with file, line and a plain explanation."
+category: "Security"
+include_in_prompt: true
+version: "0.2.0"

@@ -1,19 +1,19 @@
 {
   "name": "shellmail",
-  "version": "1.2.2",
-  "description": "Email API for AI agents. Send emails, check inbox, read messages, extract OTP codes, search, and reply via ShellMail.",
+  "version": "1.4.0",
+  "description": "Give your agent its own email address and catch verification codes (OTP) automatically. Use when the agent needs an address to sign up or log in, or is waiting for a code or magic link. Dedicated address, never the user's personal inbox; destructive commands require --confirm; network limited to the ShellMail API.",
   "homepage": "https://shellmail.ai",
   "source": "https://github.com/aaronbatchelder/shellmail",
   "env": {
     "SHELLMAIL_TOKEN": {
       "required": true,
       "sensitive": true,
-      "description": "Bearer token for ShellMail API authentication"
+      "description": "Bearer token for ShellMail API authentication (grants full access to inbox contents, OTPs, sending, deletion, and address management)"
     },
     "SHELLMAIL_API_URL": {
       "required": false,
       "default": "https://shellmail.ai",
-      "description": "API base URL (only change for self-hosted instances)"
+      "description": "API base URL. Non-default values require https and SHELLMAIL_ALLOW_CUSTOM_API=1 (only change for self-hosted instances)"
     }
   }
 }

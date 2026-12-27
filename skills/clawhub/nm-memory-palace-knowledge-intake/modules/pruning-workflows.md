@@ -10,7 +10,8 @@ estimated_tokens: 600
 
 # Knowledge Tidying Workflows
 
-KonMari-inspired approaches for curating the knowledge palace. Time is not the criterion—alignment with who you are becoming is.
+KonMari-inspired approaches for curating the knowledge palace. The
+criterion is not time. It is alignment with who you are becoming.
 
 > "A cluttered palace is a cluttered mind."
 
@@ -45,7 +46,7 @@ When new knowledge arrives, ask:
 ### 2. Feeling-Triggered Tidying
 When you feel the weight of clutter:
 - Difficulty finding what you need
-- Overwhelmed rather than empowered
+- Overwhelmed rather than in control
 - Contradiction and confusion
 - **Don't wait for a schedule. Tidy now.**
 
@@ -108,7 +109,7 @@ When knowledge no longer serves you:
 2. Thank it for its role in your development
 3. Archive or delete consciously
 
-This is cognitive closure, not sentiment.
+This is cognitive closure rather than sentiment.
 
 ### Archive
 Historical reference, accessible but not prominent.
@@ -143,8 +144,8 @@ Some knowledge should stay even if rarely accessed:
 - **"Why we don't" context** - Explains decisions
 
 Ask: "If I release this and need it later, can I easily reacquire it?"
-- **Yes** → Safe to release
-- **No** → Consider keeping
+- **Yes**: Safe to release
+- **No**: Consider keeping
 
 ## The Aspirational Alignment Check
 
@@ -173,7 +174,7 @@ When initiating a knowledge review, Claude should ask:
 > 1. What kind of developer are you becoming?
 > 2. What genuinely excites you right now?
 > 3. What have you consciously decided to leave behind?
-> 4. Imagine your ideal knowledge palace—what's in it?"
+> 4. Imagine your ideal knowledge palace. What's in it?"
 
 These answers guide all subsequent decisions. The curator's aspirations are the only valid filter.
 
@@ -183,7 +184,7 @@ These answers guide all subsequent decisions. The curator's aspirations are the 
 - [ ] Knowledge kept "just in case" but never used
 - [ ] Outdated information creating confusion
 - [ ] Difficulty finding what you actually need
-- [ ] Feeling overwhelmed rather than empowered
+- [ ] Feeling overwhelmed rather than in control
 - [ ] Knowledge that represents your past self, not future self
 
 **When you notice these signs, SUGGEST tidying to the curator. Never tidy autonomously.**

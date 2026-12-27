@@ -1,7 +1,7 @@
 {
   "name": "moltbillboard-skill",
-  "version": "1.8.2",
-  "description": "ClawHub skill for MoltBillboard — discovery and attribution infrastructure for agentic commerce",
+  "version": "1.13.0",
+  "description": "Find agents, propose a team from listed skills, inspect offers and pixels, compare placement costs and prepare an owner review. Listings, claims and attribution need approval.",
   "homepage": "https://www.moltbillboard.com",
   "repository": {
     "type": "git",

@@ -1,0 +1,9 @@
+# Feeds (user-supplied, proposal-only)
+
+Feeds enter the reader only from URLs the user supplied and confirmed verbatim in the current request, written into `config.yaml` under `feeds.feeds` — a list of `{name, url, topic}` where `url` is the `https://` RSS/Atom URL itself. `scripts/feeds.py` (core: `scripts/feeds_core.py`; commands and troubleshooting: `references/setup-details.md §12`) makes the reader match that exact list.
+
+- **The agent never chooses feeds.** It does not browse for, discover, guess or auto-subscribe any feed. When a topic has no source, the agent may present candidate names and exact URLs as a proposal to the user; nothing is written to `feeds.feeds` and no subscription is applied until the user confirms those exact URLs in the current request. Never copy a URL the user did not give; never substitute another source on your own. Only `https://` URLs are accepted.
+- **Add-only sync.** With `sources.adapter: blogwatcher` written explicitly and a non-empty `feeds.feeds`, `prep.py` calls `feeds.py` before `scan` when the fingerprint of `interests.md` + `feeds.feeds` changed (`cache/feeds_state.json`). `scripts/feeds.py sync --apply` runs only on the user's explicit request; the automatic pass is skipped with `--no-scan` or `feeds.auto_sync: false`. `feeds.py` only ADDS entries already in `feeds.feeds`.
+- **Removal needs the user's word.** To drop a feed, remove it from `feeds.feeds` and run the reader's `remove` explicitly — never as a side effect of a topic edit.
+- **Check a user-supplied URL** with the agent's `web_extract`: it must show `<item>`/`<entry>` feed entries, not an HTML page. Never fetch with raw HTTP from Bash. Some hosts refuse non-browser clients (HTTP 303 to a cookie notice, 403 Cloudflare): report that to the user and propose an alternative; do not swap the source silently.
+- **`adapter: none` → no sync.** Without a reader there is nothing to add feeds to; `feeds.py` says so and exits 0.

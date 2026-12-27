@@ -1,49 +1,62 @@
-## Description: <br>
-Web Research turns a specific research question into a reviewable plan, parallel findings files, and a cited synthesis report saved on disk. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+Web Research turns a distilled research question into on-disk, citation-backed web research artifacts: a reviewable plan, per-subtopic findings, and a synthesized report.
 
-## Publisher: <br>
-[anderskev](https://clawhub.ai/user/anderskev) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[anderskev](https://clawhub.ai/user/anderskev)
 
-## Use Case: <br>
-External users, developers, and agent workflows use this skill to gather auditable public web evidence for a focused research question and produce a plan, subtopic findings, and cited synthesis report. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: Research questions may be sent to web search providers. <br>
-Mitigation: Use the skill only for public web research and avoid sensitive or confidential queries. <br>
-Risk: The skill saves research plans, findings, and reports locally. <br>
-Mitigation: Choose an appropriate output directory and review saved artifacts before sharing or committing them. <br>
-Risk: Automatically proceeding can skip user review of the research plan. <br>
-Mitigation: Keep auto_proceed disabled unless an upstream workflow has already reviewed the research framing. <br>
-Risk: Web research can contain incomplete or unsupported claims. <br>
-Mitigation: Use the required citation schema, review Gaps & Limitations, and verify the plan and final report before relying on results. <br>
+## Use Case:
 
+Developers and agent workflows use this skill to run auditable web research for a distilled question, with plan review, parallel subtopic findings, and a cited synthesis saved to disk.
 
-## Reference(s): <br>
-- [ClawHub Web Research Skill](https://clawhub.ai/anderskev/skills/web-research) <br>
-- [Citation Schema](references/citation-schema.md) <br>
-- [Companion Invocation Contract](references/companion-contract.md) <br>
-- [Failure Modes](references/failure-modes.md) <br>
-- [Synthesis Skeleton](references/report-template.md) <br>
-- [Subagent Brief Template](references/subagent-brief.md) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [text, markdown, shell commands, configuration, guidance] <br>
-**Output Format:** [Markdown files with numbered citations and structured status output for failures.] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Writes a plan, one findings file per subtopic, and a synthesized report to disk; returns paths or structured error status.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-3.0.3 (source: release evidence) <br>
+Risk: Custom output directories or refresh runs can affect unrelated work if pointed at a broad or shared folder.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Use a dedicated .beagle research folder and avoid refresh on directories that contain unrelated work.
+
+Risk: Research questions may include secrets or private data that would be sent to web search.
+
+Mitigation: Do not include secrets or private data in research questions; keep inputs distilled to public research needs.
+
+Risk: The skill depends on untrusted web content and cited excerpts, so source claims can still be wrong or incomplete.
+
+Mitigation: Review cited sources and preserve gaps and limitations for claims that cannot be verified.
+
+## Reference(s):
+
+- [ClawHub skill page](https://clawhub.ai/anderskev/skills/web-research)
+- [Citation schema](references/citation-schema.md)
+- [Companion invocation contract](references/companion-contract.md)
+- [Failure modes](references/failure-modes.md)
+- [Report template](references/report-template.md)
+- [Subagent brief template](references/subagent-brief.md)
+
+## Skill Output:
+
+**Output Type(s):** [markdown, text, configuration, guidance]
+
+**Output Format:** [Markdown files on disk with numbered citations, plus structured JSON error returns for fail-fast cases.]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [Creates plan.md, one findings file per subtopic, and report.md; findings and reports require cited claims and explicit gaps or limitations.]
+
+## Skill Version(s):
+
+3.0.3 (source: server release evidence)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.
