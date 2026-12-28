@@ -1,0 +1,15 @@
+# Editorial Photo
+
+Use a long-form photo essay when scale, light or physical context carries the argument. Sequence a wide opening, a detail, an evidence page and a quieter return. Choose the subject's natural direction before selecting the side. Never mirror a site or a piece of equipment.
+
+Use ivory paper and espresso ink for the reading pages. Reserve gold for the dark statement and orange for evidence. The saffron template uses editable print shapes behind the picture slots. Let the horizon continue across a pair or triptych while each picture remains independent. Choose indigo for a cooler reading with flat guides. Put the ink plate on the quieter side of a full cover. Use short caption sentences that can stand alone as observations. Keep chart values and log rows native.
+
+Use hero-right when the action is on the left. If both sides carry meaning, try hero-wide with the title below the scene and verify the top and bottom crop. Reserve portrait-left for an upright subject with room to look toward the copy. The two feature layouts preserve a wide photograph and leave a narrower column for a brief observation. Return to an editorial split for longer explanations. Verify hands, tools and signs separately from the principal subject.
+
+Open with hero-fade when light or texture can dissolve into the title on the left. Try scene-fade for a return with the subject on the left. Keep faces, hands and signs clear of the entire fade. For a silhouette on cutout-stage, inspect the alpha edge across both colors. Compare a whole object with a magnified detail in paired-contrast when the original can support the extra crop.
+
+Use inset-left or inset-right to keep both ends of a landscape scene inside the page margins. A process can lose its meaning when the destination falls outside a crop, even if the principal object is intact. Compare the edges of the original with the slide. Check any change of emphasis at thumbnail size, then inspect the caption, a long heading and the nearest line of body text at reading size.
+
+Choose one palette for the essay. Give a dark opening room to breathe with a centered interlude. Use the left-aligned statement for a change of emphasis. Preserve deliberate echoes with explicit layouts.
+
+Bind all ordered photo slots on a spread together. Without assets the captions become independent pull quotes by default. Use `meta.photoMode: "placeholder"` only for an unbound template to show the picture frames and their proportions. Replan a partial set as a pair, a single story or an entirely typographic spread. Use the right split cover or a scene to close. Inspect the full deck at reading size, including transparent edges, repeated viewpoints and the separation of text and subject.
