@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/ceph-aiops",
   "slug": "ceph-aiops",
   "ownerHandle": null,
-  "version": "0.7.0",
-  "updatedAt": 1784668557461,
-  "contentHash": "2b66a087509c8569cfd46565c9c7c037c5e296ae54d6d4fc6c8dd39f5875bd8e",
-  "fetchedAt": "2026-07-26T18:08:53.845Z"
+  "version": "0.14.1",
+  "updatedAt": 1798355624017,
+  "contentHash": "9b706140bb53484fb35e9c648ab6105f95eef1e5ee584812550575bb2c0ff33d",
+  "fetchedAt": "2026-12-28T18:14:11.107Z"
 }

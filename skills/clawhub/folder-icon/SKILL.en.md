@@ -104,7 +104,7 @@ pip install Pillow cairosvg
 
 - **desktop.ini encoding**: Must be `encoding='ansi'`, otherwise Windows Explorer cannot read it
 - **IconResource path**: Option A uses relative paths (e.g., `..\.folder-icons\book-outline.ico`); Option B uses `folder.ico,0`
-- **attrib command**: Paths with spaces must be quoted (e.g., `attrib +R "D:\My Games"`)
+- **attrib command**: Paths with spaces must be quoted (e.g., `attrib +R "D:\My Folder"`)
 
 ### Folder Attribute Setup
 

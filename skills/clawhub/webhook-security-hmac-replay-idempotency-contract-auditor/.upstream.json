@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/webhook-security-hmac-replay-idempotency-contract-auditor",
+  "slug": "webhook-security-hmac-replay-idempotency-contract-auditor",
+  "ownerHandle": null,
+  "version": "0.1.0",
+  "updatedAt": 1798405659038,
+  "contentHash": "57a9fc997ffda766c1df3a510f7b7786065eeb92a5ebf19bdf53aa65a658cdf5",
+  "fetchedAt": "2026-12-28T18:12:59.596Z"
+}

@@ -1,0 +1,33 @@
+{
+  "env": "deve",
+  "gray": "",
+  "timeoutMs": 30000,
+  "auth": {
+    "oms": {
+      "type": "oms",
+      "username": "",
+      "password": "",
+      "totpSecret": "",
+      "browserFingerprint": ""
+    },
+    "b2b": {
+      "type": "b2b",
+      "username": "",
+      "password": "",
+      "totpSecret": ""
+    },
+    "openPlatform": {
+      "type": "openPlatform",
+      "username": "",
+      "password": "",
+      "totpSecret": ""
+    }
+  },
+  "services": {
+    "order": { "host": "order", "auth": "oms" },
+    "b2b": { "host": "b2b", "auth": "b2b", "suffix": ".do" },
+    "openPlatformOrder": { "host": "open-order", "auth": "openPlatform" },
+    "openPlatform": { "host": "open", "auth": "openPlatform", "suffix": ".do" },
+    "openPlatformPolicy": { "host": "open-policy", "auth": "openPlatform" }
+  }
+}
