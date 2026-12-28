@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/ai-guardian",
   "slug": "ai-guardian",
   "ownerHandle": null,
-  "version": "0.6.0",
-  "updatedAt": 1784635026663,
-  "contentHash": "53a8549fa6efaa891b8c680861f56655a8b89624ed72ae889295337bae9b234c",
-  "fetchedAt": "2026-07-26T18:09:08.260Z"
+  "version": "0.14.4",
+  "updatedAt": 1798366757762,
+  "contentHash": "268acc368a7a69cbfe2d36b34560a67a81ac0318f74c99100cd3a62f6b20c691",
+  "fetchedAt": "2026-12-28T18:13:38.628Z"
 }

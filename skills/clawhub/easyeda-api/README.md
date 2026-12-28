@@ -1,123 +1,94 @@
+[English](#) | [简体中文](./README.zh-Hans.md)
+
 # EasyEDA API Skill
 
-供 AI 编程工具（Claude Code、OpenCode、QwenCode 等所有支持 [Agent Skills](https://agentskills.io/) 标准的工具）使用的 EasyEDA Pro API 技能包（Skill）。
+An EasyEDA Pro extension-development skill package for AI coding tools such as Claude Code, OpenCode, QwenCode, and any other tool that supports the [Agent Skills](https://agentskills.io/) standard.
 
-这个 SKILL 不仅支持 AI 在线调试嘉立创EDA，也支持辅助开发嘉立创EDA扩展。
-在开发嘉立创EDA扩展时，AI 可以使用本 SKILL 提供的扩展开发相关文档、API 参考、类型信息、调用示例以及桥接调试能力，帮助完成接口查询、代码编写与联调验证。
-如果用户准备自行分析或修改嘉立创EDA文档源码，而不是通过 API 操作，也可以使用本项目提供的文档源码格式说明。
+Built for **extension developers**: let AI help you write and check EasyEDA Pro extension code, look up the API reference quickly, and browse the same reference online. This skill provides the API reference, type information and extension-development documentation; AI agents use it to look up APIs, write extension code, and check statements against the real signatures.
+If you want to analyze or modify EasyEDA document source files directly instead of operating through the API, the source file format specifications live in a separate repository: https://github.com/easyeda/easyeda-format-skill (this package only ships a pointer at `format/README.md`).
 
-- 📚 **结构化 API 文档** — 自动从参考文档生成分层索引，便于 AI 快速查阅
-- 🧾 **文档源码格式规范** — 说明工程、原理图、PCB 文档源码格式，适合直接分析和修改源码的场景
-- 🔌 **WebSocket Bridge** — Node.js 服务端，桥接 AI 和 EasyEDA 客户端
-- 🤖 **SKILL.md** — 完整的技能指导文件
+> **Run API Gateway is self-contained now.** The latest `run-api-gateway` extension ships its own MCP/HTTP server, startup script and SKILL. This package no longer contains a bridge server and does not need to work together with the extension — to operate EasyEDA, just install the latest version of the extension from the extension marketplace.
 
-## 快速开始
+- 📚 **Structured API documentation** — Automatically builds hierarchical indexes from reference docs for fast AI lookup
+- 🛠️ **Extension-development guides** — Extension structure, runtime constraints, i18n and packaging
+- 🌐 **Online API docs** — Browse the full API reference in the browser: https://easyeda.github.io/easyeda-api-skill/
+- 🧾 **Document source format pointer** — Points to the separate format specifications repository; the format documents themselves are no longer bundled
+- 🤖 **SKILL.md** — A complete skill instruction file
 
-### 1. 安装依赖
+## Install (recommended)
+
+Every version is published as a ready-to-use package on GitHub Releases — **download it instead of cloning this repository**. The archive already contains the built API documentation, so there is nothing to build.
+
+1. Download the latest package (this link always points to the newest release):
+   https://github.com/easyeda/easyeda-api-skill/releases/latest/download/easyeda-api-skill.zip
+2. Unzip it and put the `easyeda-api/` folder into your AI coding tool's skills directory — for Claude Code that is `~/.claude/skills/easyeda-api/`.
+
+**Version note:** `v2.x` is the developer-focused release line — it no longer includes a bridge server; live operation is handled by the `run-api-gateway` extension itself. `v1.x` is the legacy line that still bundled the bridge server and the old startup flow — use it only if you need that old setup.
+
+**Need an older version?** Open the [Releases page](https://github.com/easyeda/easyeda-api-skill/releases), pick the version you need (tags are `v<version>`; `v1.x` tags are the legacy bridge-included packages), and download `easyeda-api-skill.zip` from its Assets.
+
+That's all — the package has no runtime dependencies, so there is no `npm install` step.
+
+## Quick Start (build from source)
+
+Only needed when you want to modify the skill itself — if you installed the release package above, skip this section.
+
+### 1. Install dependencies
 
 ```bash
 npm install
 ```
 
-### 2. 构建 API 文档
+### 2. Build API documentation
 
 ```bash
 npm run build:docs
 ```
 
-这会从 `reference/` 目录读取原始 API 文档，生成结构化文档到 `docs/` 目录。
+This reads the raw API documentation from the `reference/` directory and generates structured docs into the `docs/` directory.
 
-### 3. 启动 WebSocket Bridge 服务器
-
-```bash
-npm run server
-```
-
-服务器自动在端口范围 `49620-49629` 中选择可用端口启动，等待 EasyEDA 客户端连接。
-
-### 4. EasyEDA 端连接
-
-在嘉立创EDA中安装 `run-api-gateway.eext` 扩展，下载地址：
-
-- https://ext.lceda.cn/item/oshwhub/run-api-gateway
-
-扩展加载后会自动连接到 Bridge 服务器（自动扫描端口范围，验证握手后连接）。
-
-### 5. 使用 AI 编程工具
-
-AI 编程工具（Claude Code、OpenCode、QwenCode 等）会自动读取 `SKILL.md` 获取技能指导，通过 HTTP API 向 EDA 发送代码：
-
-```bash
-# 检查 EDA 连接状态（端口自动发现，此处假设服务在 49620）
-curl http://localhost:49620/health
-
-# 执行 EDA 代码
-curl -X POST http://localhost:49620/execute \
-  -H "Content-Type: application/json" \
-  -d '{"code": "return await eda.dmt_Project.getCurrentProjectInfo();"}'
-```
-
-## 一键打包
+## One-Command Packaging
 
 ```bash
 npm run pack
 ```
 
-这会执行以下步骤：
-1. 构建 API 文档（`docs/`）
-2. 将 SKILL.md、文档、服务器打包到 `dist/easyeda-api/`
-3. 生成 `dist/easyeda-api.zip` 用于上传
+This performs the following steps:
+1. Build API documentation (`docs/`)
+2. Package `SKILL.md`, documentation, and the guides into `dist/easyeda-api/`
+3. Generate `dist/easyeda-api-skill.zip` for upload
 
-如果文档已构建好，可跳过构建步骤：
+If the documentation has already been built, you can skip that step:
 
 ```bash
 npm run pack:fast
 ```
 
-### 发布到 ClawHub
+### Publish to ClawHub
 
 ```bash
 npx clawhub@latest publish dist/easyeda-api/
 ```
 
-或上传 zip 文件到 https://clawhub.ai/upload
+Or upload the zip file at https://clawhub.ai/upload
 
-## 架构
+## Directory Structure
 
-```
-┌──────────────┐   HTTP/WS     ┌────────────────┐   WebSocket    ┌──────────┐
-│   AI Agent    │ ◄───────────► │  Bridge Server  │ ◄───────────► │  EasyEDA  │
-│  (Skill Tool) │  Port Range   │  (Node.js)      │  Port Range   │  (Client) │
-└──────────────┘  49620-49629   └────────────────┘  49620-49629   └──────────┘
-```
-
-## 通信协议
-
-| 消息类型 | 方向 | 说明 |
-|----------|------|------|
-| `execute` | AI → EDA | 执行 JS 代码 |
-| `result` | EDA → AI | 返回执行结果 |
-| `error` | EDA → AI | 返回执行错误 |
-| `handshake` | Server → Client | 连接验证（含 `service: "easyeda-bridge"`） |
-| `ping/pong` | 双向 | 心跳检测 |
-
-## 目录结构
-
-```
+```text
 easyeda-api-skill/
-  SKILL.md              # AgentSkills 标准技能定义
-  AGENTS.md              # Agent 提示指南
-  package.json          # 项目配置
-  reference/            # 原始 API 参考文档（gitignore）
-  docs/                 # 构建后的结构化文档（gitignore）
-  format/               # 嘉立创EDA文档源码格式规范（project/schematic/pcb）
-  guide/                # API 开发指南（人工撰写）
-  user-guide/           # 用户指南（人工撰写）
-  server/index.mjs      # WebSocket Bridge 服务器
+  SKILL.md              # AgentSkills standard skill definition
+  AGENTS.md             # Agent prompt guide
+  package.json          # Project configuration
+  reference/            # Raw API reference docs, English (gitignored)
+  docs/                 # Built structured docs, English (gitignored)
+  format/               # Pointer to the external source format specs (README.md only)
+  guide/                # API development guides
+  user-guide/           # User guides
   scripts/
-    build-docs.mjs      # 文档构建脚本
-    pack.mjs            # 打包脚本
-  dist/                 # 打包输出（gitignore）
-    easyeda-api/        # 可发布的 skill 目录
-    easyeda-api.zip     # 用于 ClawHub 上传的 zip 文件
+    build-docs.mjs      # Documentation build script
+    pack.mjs            # Packaging script
+    github-release.mjs  # GitHub Release script
+  dist/                 # Packaging output (gitignored)
+    easyeda-api/        # Publishable skill directory
+    easyeda-api-skill.zip  # Zip archive (GitHub Release asset)
 ```

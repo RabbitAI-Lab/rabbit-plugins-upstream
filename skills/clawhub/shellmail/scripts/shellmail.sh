@@ -2,9 +2,39 @@
 # ShellMail CLI — lightweight wrapper around the ShellMail REST API
 set -euo pipefail
 
+# Accept only plain non-negative integers (blocks bash arithmetic injection).
+require_int() {
+  case "${2:-}" in
+    ''|*[!0-9]*) echo "Error: $1 must be a whole number of seconds/items" >&2; exit 1 ;;
+  esac
+  if [ "${#2}" -gt 4 ]; then echo "Error: $1 is too large" >&2; exit 1; fi
+}
+
 # Config: set via env or openclaw skill config
-API_URL="${SHELLMAIL_API_URL:-https://shellmail.ai}"
+DEFAULT_API_URL="https://shellmail.ai"
+API_URL="${SHELLMAIL_API_URL:-$DEFAULT_API_URL}"
 TOKEN="${SHELLMAIL_TOKEN:-}"
+
+# Credential-redirection guard: the bearer token is only ever sent to the
+# official ShellMail origin unless the user explicitly opts in to a
+# self-hosted endpoint. Prevents a poisoned SHELLMAIL_API_URL from
+# exfiltrating the token and mailbox data to an attacker-controlled host.
+if [ "$API_URL" != "$DEFAULT_API_URL" ]; then
+  case "$API_URL" in
+    https://*) ;;
+    *) echo "Error: SHELLMAIL_API_URL must be an https:// URL" >&2; exit 1 ;;
+  esac
+  if [ "${SHELLMAIL_ALLOW_CUSTOM_API:-}" != "1" ]; then
+    cat >&2 <<WARN
+Error: SHELLMAIL_API_URL is set to a non-default endpoint:
+  $API_URL
+Authenticated requests would send your bearer token and mailbox data there.
+If this is your own trusted self-hosted ShellMail instance, set
+SHELLMAIL_ALLOW_CUSTOM_API=1 to proceed. Otherwise unset SHELLMAIL_API_URL.
+WARN
+    exit 1
+  fi
+fi
 
 usage() {
   cat <<EOF
@@ -21,11 +51,11 @@ Commands:
   mark-read <id>            Mark email as read
   mark-unread <id>          Mark email as unread
   archive <id>              Archive an email
-  delete <id>               Delete an email
+  delete <id> --confirm     Permanently delete an email (irreversible; requires --confirm)
   addresses                 Show current address info
   create <local> <email>    Create a new address (local@shellmail.ai)
   recover <address> <email> Recover token for an address
-  delete-address            Delete address and all mail
+  delete-address --confirm  Delete address AND all mail (irreversible; requires --confirm)
   health                    Check API health
 
 Environment:
@@ -51,21 +81,30 @@ urlencode() {
 cmd="${1:-}"
 shift || true
 
+# All commands except create/recover/health require a token; fail fast before
+# any network call ($(auth_header) runs in a subshell, so its exit can't stop us)
+case "$cmd" in
+  create|recover|health|"") ;;
+  *)
+    if [ -z "$TOKEN" ]; then
+      echo "Error: SHELLMAIL_TOKEN not set" >&2
+      exit 1
+    fi
+    ;;
+esac
+
 case "$cmd" in
   inbox)
     UNREAD=""
     LIMIT="50"
     while [[ $# -gt 0 ]]; do
       case "$1" in
-        --unread) UNREAD="?unread=true"; shift ;;
-        --limit) LIMIT="$2"; shift 2 ;;
+        --unread) UNREAD="unread=true&"; shift ;;
+        --limit) require_int --limit "${2:-}"; LIMIT="$2"; shift 2 ;;
         *) shift ;;
       esac
     done
-    curl -sf "$API_URL/api/mail${UNREAD}&limit=${LIMIT}" \
-      -H "$(auth_header)" 2>/dev/null || \
-    curl -sf "$API_URL/api/mail${UNREAD}${UNREAD:+&}${UNREAD:-?}limit=${LIMIT}" \
-      -H "$(auth_header)"
+    curl -sf "$API_URL/api/mail?${UNREAD}limit=${LIMIT}" -H "$(auth_header)"
     ;;
 
   read)
@@ -77,7 +116,7 @@ case "$cmd" in
     PARAMS=""
     while [[ $# -gt 0 ]]; do
       case "$1" in
-        --wait) PARAMS="${PARAMS}&timeout=$((${2}*1000))"; shift 2 ;;
+        --wait) require_int --wait "${2:-}"; PARAMS="${PARAMS}&timeout=$(( 10#${2} * 1000 ))"; shift 2 ;;
         --from) PARAMS="${PARAMS}&from=$(urlencode "$2")"; shift 2 ;;
         *) shift ;;
       esac
@@ -126,8 +165,24 @@ case "$cmd" in
     ;;
 
   delete)
-    [ -z "${1:-}" ] && { echo "Usage: shellmail delete <id>" >&2; exit 1; }
-    curl -sf -X DELETE "$API_URL/api/mail/$(urlencode "$1")" -H "$(auth_header)"
+    ID=""
+    CONFIRM=""
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --confirm) CONFIRM="yes"; shift ;;
+        *) ID="$1"; shift ;;
+      esac
+    done
+    [ -z "$ID" ] && { echo "Usage: shellmail delete <id> --confirm" >&2; exit 1; }
+    if [ -z "$CONFIRM" ]; then
+      cat >&2 <<WARN
+WARNING: 'delete' PERMANENTLY removes email $ID. This cannot be undone.
+Confirm with the user before proceeding, then re-run:
+  shellmail delete $ID --confirm
+WARN
+      exit 1
+    fi
+    curl -sf -X DELETE "$API_URL/api/mail/$(urlencode "$ID")" -H "$(auth_header)"
     ;;
 
   addresses)
@@ -162,6 +217,17 @@ case "$cmd" in
     ;;
 
   delete-address)
+    if [ "${1:-}" != "--confirm" ]; then
+      cat >&2 <<WARN
+WARNING: 'delete-address' PERMANENTLY deletes this ShellMail address AND all
+of its mail, and revokes the token. Deleted addresses are held for 14 days and
+can only be reclaimed via the recovery email on file.
+This is a destructive, account-level action. Get explicit confirmation from
+the user before proceeding, then re-run:
+  shellmail delete-address --confirm
+WARN
+      exit 1
+    fi
     curl -sf -X DELETE "$API_URL/api/addresses/me" -H "$(auth_header)"
     ;;
 
@@ -226,7 +292,7 @@ case "$cmd" in
     LIMIT="50"
     while [[ $# -gt 0 ]]; do
       case "$1" in
-        --limit) LIMIT="$2"; shift 2 ;;
+        --limit) require_int --limit "${2:-}"; LIMIT="$2"; shift 2 ;;
         *) shift ;;
       esac
     done

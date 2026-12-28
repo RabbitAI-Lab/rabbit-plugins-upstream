@@ -1,42 +1,59 @@
-## Description: <br>
-DuckDuckGo and Wikipedia research CLI with URL fetching, readable text extraction, and citation-oriented output. <br>
+## Description:
 
-This skill is ready for commercial/non-commercial use. <br>
+DuckDuckGo + Wikipedia research CLI with URL fetching, content extraction, and citation export.
 
-## Publisher: <br>
-[itspremkumar](https://clawhub.ai/user/itspremkumar) <br>
+This skill is ready for commercial/non-commercial use.
 
-### License/Terms of Use: <br>
-MIT-0 <br>
+## Publisher:
 
+[itspremkumar](https://clawhub.ai/user/itspremkumar)
 
-## Use Case: <br>
-Developers, researchers, agents, and CI fact-checkers use this skill to run keyless web searches, Wikipedia lookups, and URL text extraction from a Python CLI. <br>
+### License/Terms of Use:
 
-### Deployment Geography for Use: <br>
-Global <br>
+MIT-0
 
-## Known Risks and Mitigations: <br>
-Risk: The skill performs external web requests for search, Wikipedia lookup, and user-specified URL fetches. <br>
-Mitigation: Use it only where outbound web access is acceptable, avoid sensitive internal URLs, and review retrieved content before relying on it. <br>
-Risk: Bundled CI verifier tooling can run local Python files when pointed at a folder. <br>
-Mitigation: Do not run the verifier on untrusted folders unless isolated with no secrets, restricted network access, and disposable filesystem permissions. <br>
+## Use Case:
 
+Researchers, developers, agents, and CI fact-checkers use this skill to run keyless web searches, Wikipedia lookups, URL text extraction, and citation capture from a self-contained Python CLI.
 
-## Reference(s): <br>
-- [ClawHub Web Research listing](https://clawhub.ai/itspremkumar/skills/web-research) <br>
-- [DuckDuckGo Lite search endpoint](https://lite.duckduckgo.com/lite/) <br>
-- [Wikipedia API endpoint](https://en.wikipedia.org/w/api.php) <br>
+### Deployment Geography for Use:
 
+Global
 
-## Skill Output: <br>
-**Output Type(s):** [text, shell commands, guidance] <br>
-**Output Format:** [Terminal text with optional saved text files] <br>
-**Output Parameters:** [1D] <br>
-**Other Properties Related to Output:** [Uses live web requests for search, Wikipedia, and URL fetches; fetch results can be written to a local text file.] <br>
+## Known Risks and Mitigations:
 
-## Skill Version(s): <br>
-2.0.1 (source: server release) <br>
+Risk: The CLI can fetch arbitrary URLs, which may expose internal endpoints or retrieve untrusted content.
 
-## Ethical Considerations: <br>
-Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment. <br>
+Mitigation: Restrict use to trusted http/https targets, avoid internal or secret-bearing URLs, and run the tool in a low-privilege environment.
+
+Risk: The documented curl-based install path downloads executable code from a remote URL.
+
+Mitigation: Review the packaged artifact before installing and prefer the bundled web_research.py included with the release.
+
+Risk: Search, Wikipedia, and fetched-page content can be incomplete, outdated, or misleading.
+
+Mitigation: Verify cited sources before using results in decisions, publications, or automated workflows.
+
+## Reference(s):
+
+- [ClawHub skill page](https://clawhub.ai/itspremkumar/skills/web-research)
+- [DuckDuckGo Lite search endpoint](https://lite.duckduckgo.com/lite/)
+- [Wikipedia Action API endpoint](https://en.wikipedia.org/w/api.php)
+
+## Skill Output:
+
+**Output Type(s):** [Text, Markdown, Shell commands, Files, Guidance]
+
+**Output Format:** [Plain text CLI output with URLs, optional extracted-text files, and citation-oriented research notes.]
+
+**Output Parameters:** [1D]
+
+**Other Properties Related to Output:** [Network-backed results depend on DuckDuckGo, Wikipedia, and target URL availability; fetch output is truncated in the console unless saved to a file.]
+
+## Skill Version(s):
+
+2.0.1 (source: server release metadata; artifact frontmatter reports 2.0.0)
+
+## Ethical Considerations:
+
+Users should evaluate whether this skill is appropriate for their environment, review any generated or modified files before relying on them, and apply their organization's safety, security, and compliance requirements before deployment.
