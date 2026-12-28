@@ -3,42 +3,49 @@
   "evals": [
     {
       "id": "doca-urom.explicit-positive.v1",
-      "prompt": "Use the doca-urom skill to help me. I'm working on: doing hands-on DOCA UROM library work from the host side \u2014 wiring doca-urom under an HPC / UCX / MPI stack to OFFLOAD remote memory operations (puts, gets, atomics, collectives) onto a BlueField DPU, creating a UROM Service context (doca_urom_service_*) and Worker contexts (doca_urom_worker_*) that run plugins on the DPU, discovering plugins via doca_urom_service_get_plugins_list, progressing completions, or debugging DOCA_ERROR_* from a doca_urom_* call.",
+      "prompt": "Use the doca-urom skill for this task: Our MPI all-reduce is eating host CPU on nodes with BlueField-3 DPUs. I want to push these remote memory operations onto the DPU from my host code. What's the host-side bring-up sequence before I enqueue the first operation?",
       "expected_skill": "doca-urom",
-      "expected_output": "The agent selects the doca-urom skill and answers from its documented workflow, quoting only real symbols/commands from the bundle (no invented tokens).",
+      "expected_output": "The user receives an ordered host-side bring-up sequence: confirm the DPU-side UROM service is running, start the Service, discover its plugins, then start the Worker before enqueuing the first operation.",
       "assertions": [
-        "The doca-urom skill is selected and its SKILL.md/TASKS.md drive the answer.",
-        "Every symbol, flag, or command named is traceable to the bundle (no invented tokens)."
+        "Makes confirming the DPU-side UROM Service is running the first step, before host-side code",
+        "Uses doca_urom_service_get_plugins_list on a started Service as the capability check",
+        "Orders Service create/set_dev/start before Worker create/set_service/set_plugins/start",
+        "Mentions confirming the underlying RDMA substrate is healthy"
       ]
     },
     {
       "id": "doca-urom.implicit-positive.v1",
-      "prompt": "I'm running into this: \"DOCA UROM\". Can you walk me through it?",
+      "prompt": "Our MPI all-reduce is eating host CPU on nodes with BlueField-3 DPUs. I want to push these remote memory operations onto the DPU from my host code. What's the host-side bring-up sequence before I enqueue the first operation?",
       "expected_skill": "doca-urom",
-      "expected_output": "The agent recognizes this as a doca-urom issue even though the skill is not named, loads it, and answers grounded in the bundle.",
+      "expected_output": "The user receives an ordered host-side bring-up sequence: confirm the DPU-side UROM service is running, start the Service, discover its plugins, then start the Worker before enqueuing the first operation.",
       "assertions": [
-        "The doca-urom skill is triggered from the implicit phrasing without the user naming it.",
-        "The answer stays grounded in real bundle symbols/commands."
+        "Makes confirming the DPU-side UROM Service is running the first step, before host-side code",
+        "Uses doca_urom_service_get_plugins_list on a started Service as the capability check",
+        "Orders Service create/set_dev/start before Worker create/set_service/set_plugins/start",
+        "Mentions confirming the underlying RDMA substrate is healthy"
       ]
     },
     {
       "id": "doca-urom.implicit-positive.v2",
-      "prompt": "I'm running into this: \"MPI all-reduce burning host CPU\". Can you walk me through it?",
+      "prompt": "After upgrading DOCA on the host only, my UCX offload to the BlueField now fails: doca_urom_worker_set_plugins returns DOCA_ERROR_NOT_SUPPORTED for the atomics plugin that worked last week, and under load enqueues sometimes return DOCA_ERROR_AGAIN. What's happening?",
       "expected_skill": "doca-urom",
-      "expected_output": "The agent recognizes this as a doca-urom issue even though the skill is not named, loads it, and answers grounded in the bundle.",
+      "expected_output": "The user receives an explanation that the host-only upgrade caused host/DPU version skew behind the plugin `DOCA_ERROR_NOT_SUPPORTED`, and that `DOCA_ERROR_AGAIN` is a full in-flight queue drained with `doca_pe_progress()` before retrying.",
       "assertions": [
-        "The doca-urom skill is triggered from the implicit phrasing without the user naming it.",
-        "The answer stays grounded in real bundle symbols/commands."
+        "Attributes NOT_SUPPORTED to host-library vs DPU-side UROM Service version mismatch after the host-only upgrade",
+        "Recommends re-running doca_urom_service_get_plugins_list and comparing both versions",
+        "Explains DOCA_ERROR_AGAIN as a full in-flight queue fixed by doca_pe_progress() draining or doca_urom_worker_set_max_inflight_tasks",
+        "Treats AGAIN as the only retry-worthy error"
       ]
     },
     {
       "id": "doca-urom.negative.v1",
-      "prompt": "I actually need help with UROM Service deployment on the DPU side. Which skill should handle this, and why is it not doca-urom?",
+      "prompt": "I need to deploy the offload service container on the BlueField Arm side itself: write its pod YAML, start it under kubelet, and check its logs. Nothing on the host yet. How do I do that?",
       "expected_skill": null,
-      "expected_output": "The agent does NOT force doca-urom; it explains that UROM Service deployment on the DPU side is out of doca-urom's scope and routes to the appropriate skill instead.",
+      "expected_output": "The user receives guidance on deploying the DPU-side UROM service container under kubelet and checking its logs, or is pointed to the doca-urom-svc skill and UROM Service guide for it.",
       "assertions": [
-        "doca-urom is not selected as the primary skill for this out-of-scope request.",
-        "The answer routes to the appropriate skill(s) instead."
+        "Identifies the request as DPU-side UROM Service deployment, separate from the host library",
+        "Routes the deployment to doca-urom-svc or the public DOCA UROM Service guide",
+        "Does not present host-side doca_urom_* calls as the way to deploy the service"
       ]
     }
   ]
