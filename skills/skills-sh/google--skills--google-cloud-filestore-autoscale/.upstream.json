@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/google-cloud-filestore-autoscale",
+  "repo": "google/skills",
+  "skillId": "google-cloud-filestore-autoscale",
+  "branch": "main",
+  "pushedAt": "2026-12-29T14:51:57Z",
+  "contentHash": "509b3a30f45230b6e13b54771a88be4a72371c3809dc0374479e04a7e4ed64a7",
+  "fetchedAt": "2026-12-29T15:52:01.173Z"
+}
