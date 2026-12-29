@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/crewai",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/crewai",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/crewai",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "05088302561194671b7f7365c871afad9c7d11fadb99d09434efcd42142fac6d",
+  "fetchedAt": "2026-12-29T15:51:14.750Z"
+}

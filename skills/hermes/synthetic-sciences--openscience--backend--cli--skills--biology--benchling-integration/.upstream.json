@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/benchling-integration",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/benchling-integration",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/benchling-integration",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "9073fbc785c5addedbd37a5d409d061d3eb68a4eb6790aa43703b52deb65208a",
+  "fetchedAt": "2026-12-29T15:51:14.733Z"
+}

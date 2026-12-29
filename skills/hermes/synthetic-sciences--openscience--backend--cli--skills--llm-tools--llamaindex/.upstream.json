@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/llamaindex",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/llamaindex",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/llamaindex",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "491493d416a99eaa473e460c6ab355b4dda261e378812f950c4631c27550f79c",
+  "fetchedAt": "2026-12-29T15:51:14.802Z"
+}

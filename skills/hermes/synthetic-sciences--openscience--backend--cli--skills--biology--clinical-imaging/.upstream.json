@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/clinical-imaging",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/clinical-imaging",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/clinical-imaging",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "25848533839cced11f88bcc4259dec3e4753e584c1a6f484ad680f6a8356596d",
+  "fetchedAt": "2026-12-29T15:51:14.745Z"
+}

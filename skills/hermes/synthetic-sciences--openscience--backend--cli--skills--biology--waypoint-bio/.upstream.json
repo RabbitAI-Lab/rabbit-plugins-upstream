@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/waypoint-bio",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/waypoint-bio",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/waypoint-bio",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "aa5ede9aba2fe43628d3eb0e1e9331b4cd72f4708b7012e66a7ae092d3cf3758",
+  "fetchedAt": "2026-12-29T15:51:14.891Z"
+}

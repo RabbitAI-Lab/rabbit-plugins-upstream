@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/document-parsing/liteparse",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/document-parsing/liteparse",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/document-parsing/liteparse",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "d6e6cfe4add6b84eabc889bbd3b2301b19e454ecdb77e7b06a6b686c75b793d6",
+  "fetchedAt": "2026-12-29T15:51:14.800Z"
+}

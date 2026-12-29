@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/dspy",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/dspy",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/dspy",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "2624eebd7d057893fcab500cf95a06d2853482f112d5c691b38cecf0cc15e630",
+  "fetchedAt": "2026-12-29T15:51:14.769Z"
+}

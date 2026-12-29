@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-inference/groq",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-inference/groq",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-inference/groq",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "a67942f5980620808abc5842712d691fc4ec87185f3c9335c9ecf002004fd41c",
+  "fetchedAt": "2026-12-29T15:51:14.782Z"
+}

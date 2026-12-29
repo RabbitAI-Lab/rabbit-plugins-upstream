@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/scvelo",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/scvelo",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/scvelo",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "1e83dbded1b0c7fc976238a504ec5788e8e61ae6ccf4a05443eb082046451b7c",
+  "fetchedAt": "2026-12-29T15:51:14.862Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/torchdrug",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/torchdrug",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/torchdrug",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "0f1b9bdbe465ba9c28312f5320d824e5046b31fe48d87508b24ae906f41a367a",
+  "fetchedAt": "2026-12-29T15:51:14.882Z"
+}

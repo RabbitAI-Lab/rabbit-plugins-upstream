@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/sentencepiece",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/sentencepiece",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/sentencepiece",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "a131b7ff2de40c0e32882c38c404e21c1ef2c6d14ecf969c18884d69e4b49608",
+  "fetchedAt": "2026-12-29T15:51:14.864Z"
+}

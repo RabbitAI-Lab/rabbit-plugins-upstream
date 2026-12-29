@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/physics/bayesian-inference",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/physics/bayesian-inference",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/physics/bayesian-inference",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "e3af9331d28264705f58a3822629998425740bfef0e4a1aa1fd2cbf422265dd3",
+  "fetchedAt": "2026-12-29T15:51:14.732Z"
+}

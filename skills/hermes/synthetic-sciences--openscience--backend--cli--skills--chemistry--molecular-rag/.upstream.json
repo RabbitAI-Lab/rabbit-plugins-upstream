@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/molecular-rag",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/molecular-rag",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/molecular-rag",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "01d55437a8505ebeea40aa3b8da52cdb5dafd527454d2ea899812227f48dfa77",
+  "fetchedAt": "2026-12-29T15:51:14.812Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/mlflow",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/mlflow",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/mlflow",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "d4fc6bee342934a17c5f796843203b498403a4e4d37a774c4d94c6fcbac76386",
+  "fetchedAt": "2026-12-29T15:51:14.809Z"
+}

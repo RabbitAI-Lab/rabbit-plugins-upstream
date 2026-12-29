@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/visualization/infographics",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/visualization/infographics",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/visualization/infographics",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "7c187d7f42f32d76ced976a7aa2e0f21d39b3bd9ae644f701ef9209f46170e77",
+  "fetchedAt": "2026-12-29T15:51:14.792Z"
+}

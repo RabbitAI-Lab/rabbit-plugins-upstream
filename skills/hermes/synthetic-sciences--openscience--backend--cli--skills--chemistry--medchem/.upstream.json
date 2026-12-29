@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/medchem",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/medchem",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/medchem",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "f6e94ed8b8b077ad4be5d57f761b67a58ecbc04524e928eda3773a187b23e3ea",
+  "fetchedAt": "2026-12-29T15:51:14.808Z"
+}
