@@ -2,7 +2,7 @@
 
 ## Intent
 
-`ia-receiving-code-review` is a `discipline`-class skill (an engineering practice not tied to one stack). Process code review feedback critically: check correctness before acting, push back on incorrect suggestions, no performative agreement. Use when responding to PR/MR review comments or implementing reviewer suggestions received from others.
+`ia-receiving-code-review` is a `discipline`-class skill (an engineering practice not tied to one stack). Check each review comment against the code before acting on it, and decline the wrong ones with evidence. Use when responding to PR or MR review comments, or implementing suggestions from a reviewer or review bot. To review a change yourself, use ia-code-review.
 
 ## Scope
 
@@ -32,11 +32,11 @@ Out of scope:
 
 Authoritative sources:
 
-- `SKILL.md` -- runtime instructions and reference routing.
-- `references/*.md` -- bundled supplementary content (1 file(s)).
-- `distillery/tests/fixtures/triggers/ia-receiving-code-review.jsonl` -- positive and negative trigger phrasings under regression test.
-- `plugins/whetstone/hooks/skill-patterns.sh` -- regex pattern that fires this skill.
-- `distillery/.eval-data/ia-receiving-code-review/` -- harvested session examples (when present).
+- `SKILL.md`: runtime instructions and reference routing.
+- `references/*.md`: bundled supplementary content (1 file(s)).
+- `distillery/tests/fixtures/triggers/ia-receiving-code-review.jsonl`: positive and negative trigger phrasings under regression test.
+- `plugins/whetstone/hooks/skill-patterns.sh`: regex pattern that fires this skill.
+- `distillery/.eval-data/ia-receiving-code-review/`: harvested session examples (when present).
 
 Data that must not be stored in this skill or its references:
 
@@ -65,14 +65,12 @@ python3 distillery/scripts/distiller.py test-triggers --skill ia-receiving-code-
 Deeper (when behavior risk warrants):
 
 ```bash
-python3 distillery/scripts/distiller.py dspy-eval ia-receiving-code-review
 python3 distillery/scripts/distiller.py diagnose-negatives ia-receiving-code-review
 ```
 
 Acceptance gates:
 - `validate-plugin --component ia-receiving-code-review` returns 0 HIGH findings.
 - `test-triggers --skill ia-receiving-code-review` returns F1 = 1.0 with floors of 5 should_trigger and 5 should_not_trigger.
-- For dspy-eval, the composite score does not regress against the most recent saved baseline (see `distillery/.eval-data/ia-receiving-code-review/history.json`).
 
 ## Known Limitations
 
@@ -86,4 +84,4 @@ Acceptance gates:
 - Update this `SPEC.md` when intent, scope, evidence model, evaluation gates, or maintenance expectations change.
 - Update the trigger fixture when adding new positive phrasings, removing stale ones, or expanding scope (the 5/5 floor is a hard validator gate).
 - Update the hook regex in `skill-patterns.sh` whenever fixture positives expose a missed phrasing; verify F1 = 1.0 with `eval-triggers` before committing.
-- Run the full release pipeline via `/release` -- never bump versions or update CHANGELOG.md from a per-skill edit.
+- Run the full release pipeline via `/release`; never bump versions or update CHANGELOG.md from a per-skill edit.
