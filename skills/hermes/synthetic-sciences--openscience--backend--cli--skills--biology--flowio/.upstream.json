@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/flowio",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/flowio",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/flowio",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "6f1c1d4e596169c4187f99d362681ad86c9d79261bebaea0e7897a2008574e61",
+  "fetchedAt": "2026-12-29T15:51:14.775Z"
+}

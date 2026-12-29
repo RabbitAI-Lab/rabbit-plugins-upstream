@@ -18,11 +18,12 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import * as os from 'os';
 import { mkdirSecure } from './file-permissions';
 import { isPathWithin } from './platform';
 import type { TierPaths } from './browser-skills';
-import { defaultTierPaths } from './browser-skills';
+import { defaultTierPaths, tierStateRoot } from './browser-skills';
+import { readSkillFolder, recordSkillGrant } from './browser-skill-grants';
+import { resolveStateRoot } from '../../lib/state-root';
 
 // ─── Naming validation ──────────────────────────────────────────
 
@@ -71,7 +72,7 @@ export function stageSkill(opts: StageSkillOptions): string {
   }
 
   const spawnId = opts.spawnId ?? generateSpawnId();
-  const tmpRoot = opts.tmpRoot ?? path.join(os.homedir(), '.gstack', '.tmp');
+  const tmpRoot = opts.tmpRoot ?? path.join(resolveStateRoot(), '.tmp');
   const wrapperDir = path.join(tmpRoot, `skillify-${spawnId}`);
   const stagedDir = path.join(wrapperDir, opts.name);
 
@@ -107,6 +108,9 @@ export interface CommitSkillOptions {
  * Atomically move the staged skill into its final tier path. Refuses to
  * clobber an existing skill at the same path — the agent's approval gate
  * MUST surface name collisions before calling this.
+ *
+ * A project skill committed here was approved by the user at that gate, so its
+ * contents are recorded as allowed on this machine (minimal environment).
  *
  * Returns the absolute path of the committed skill dir.
  *
@@ -167,6 +171,13 @@ export function commitSkill(opts: CommitSkillOptions): string {
     );
   }
 
+  let sha256: string | null = null;
+  if (opts.tier === 'project') {
+    // Hash the private staged copy, not what lands in the project.
+    try { sha256 = readSkillFolder(opts.name, opts.stagedDir).sha256; } catch { /* stays not allowed; `skill allow` says why */ }
+  }
+  // Before the move: if the yes can't be saved, nothing is installed and the caller can try again.
+  if (sha256) recordSkillGrant(tierStateRoot(tiers), { name: opts.name, sha256, fullEnv: false, from: dest });
   fs.renameSync(opts.stagedDir, dest);
   return dest;
 }

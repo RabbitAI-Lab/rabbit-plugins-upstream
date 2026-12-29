@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/research/experimental-design",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/research/experimental-design",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/research/experimental-design",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "4f4dc8f11b92fd602a3a76a33f74e36be95b86670b1a831d02cb71c3d54566f9",
+  "fetchedAt": "2026-12-29T15:51:14.772Z"
+}

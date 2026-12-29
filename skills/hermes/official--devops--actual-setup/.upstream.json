@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NousResearch/hermes-agent/tree/main/optional-skills/devops/actual-setup",
+  "identifier": "official/devops/actual-setup",
+  "repo": "NousResearch/hermes-agent",
+  "path": "optional-skills/devops/actual-setup",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:37:57Z",
+  "contentHash": "1de1f847776702f755d1a77bab6073db21b13eeba24e698ea188434aad82d526",
+  "fetchedAt": "2026-12-29T15:51:39.398Z"
+}

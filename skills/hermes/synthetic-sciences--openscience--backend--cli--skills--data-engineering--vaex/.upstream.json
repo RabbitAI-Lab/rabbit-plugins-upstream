@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/data-engineering/vaex",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/data-engineering/vaex",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/data-engineering/vaex",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "bc77ea479712768cc8a58032864660aa4fb53031f182416b1c1dd46875d27807",
+  "fetchedAt": "2026-12-29T15:51:14.891Z"
+}

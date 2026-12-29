@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/cloud-compute/runpod",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/cloud-compute/runpod",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/cloud-compute/runpod",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "5d550515a11540acde544008797154ddb8f37841a58689e3c90e95c5c53bd430",
+  "fetchedAt": "2026-12-29T15:51:14.859Z"
+}

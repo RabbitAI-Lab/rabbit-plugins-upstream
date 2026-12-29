@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/pocket-detection",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/pocket-detection",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/pocket-detection",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "97b8f513b7e42151059080bf83dada6227c3dcfb5c89517dec8346204372ec5c",
+  "fetchedAt": "2026-12-29T15:51:14.838Z"
+}

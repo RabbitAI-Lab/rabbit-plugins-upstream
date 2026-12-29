@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/admet-reasoning",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/admet-reasoning",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/admet-reasoning",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "e4c8d60e8ea45109b477d157ec2a4942655a7ac6a80b9256737fdfc91a68529d",
+  "fetchedAt": "2026-12-29T15:51:14.724Z"
+}

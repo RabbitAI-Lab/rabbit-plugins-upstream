@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/llamaguard",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/llamaguard",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/llamaguard",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "93d5f0e9a5973f34cbfb02e7c8ef97b376e93fd2c400fefe137260919d92e7c4",
+  "fetchedAt": "2026-12-29T15:51:14.801Z"
+}

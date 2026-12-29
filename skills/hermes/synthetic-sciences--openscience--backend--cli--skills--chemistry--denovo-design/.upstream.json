@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/denovo-design",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/denovo-design",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/denovo-design",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "dfd8136edf819aa8aa195355077f705096a0a5801647a2329b06bf408454bf27",
+  "fetchedAt": "2026-12-29T15:51:14.760Z"
+}

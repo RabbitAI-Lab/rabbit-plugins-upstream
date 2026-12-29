@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/data-engineering/datalad",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/data-engineering/datalad",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/data-engineering/datalad",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "82eb5ae82474a9d4cde763e9a989f1d4f8bd6934cde4a9c9136b4bed2e1dfcbf",
+  "fetchedAt": "2026-12-29T15:51:14.755Z"
+}

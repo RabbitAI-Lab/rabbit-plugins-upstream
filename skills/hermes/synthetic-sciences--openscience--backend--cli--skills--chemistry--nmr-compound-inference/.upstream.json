@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/nmr-compound-inference",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/nmr-compound-inference",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/nmr-compound-inference",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "b7777d895a55d0610b4f81a45ce6d2918d3ce8832d737ba7f6ddec158ff3d809",
+  "fetchedAt": "2026-12-29T15:51:14.818Z"
+}

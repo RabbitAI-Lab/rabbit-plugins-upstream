@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/drug-design",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/drug-design",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/drug-design",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "75eaf9a886e5d2cc949a041ddf416f415505dd7e6b97d8d3ef74dd030c455c67",
+  "fetchedAt": "2026-12-29T15:51:14.768Z"
+}

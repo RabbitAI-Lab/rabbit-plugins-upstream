@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/usfiscaldata",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/usfiscaldata",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/usfiscaldata",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "a843ab3d44ed87cb3470dfdffdd5213b75526c9be5bae08568d45ab0ecd3b025",
+  "fetchedAt": "2026-12-29T15:51:14.890Z"
+}

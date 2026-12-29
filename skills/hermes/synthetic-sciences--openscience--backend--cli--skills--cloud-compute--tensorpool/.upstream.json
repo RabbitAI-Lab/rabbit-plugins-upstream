@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/cloud-compute/tensorpool",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/cloud-compute/tensorpool",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/cloud-compute/tensorpool",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "c05e262dddacdf30f2c690c7072c26dff61aeced23560b917207c8d39abf5e7f",
+  "fetchedAt": "2026-12-29T15:51:14.873Z"
+}

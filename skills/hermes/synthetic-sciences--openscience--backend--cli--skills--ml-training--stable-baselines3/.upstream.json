@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/stable-baselines3",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/stable-baselines3",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/stable-baselines3",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "519767db6af5f68174c6684bf23e7dbb983b925545611e7df108fb867d8933ff",
+  "fetchedAt": "2026-12-29T15:51:14.868Z"
+}

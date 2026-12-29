@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/datacommons-client",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/datacommons-client",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/datacommons-client",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "05c815cd3b2ff43e91f357a5886c0f35cb27be55cacc57a037f35102188587ff",
+  "fetchedAt": "2026-12-29T15:51:14.755Z"
+}

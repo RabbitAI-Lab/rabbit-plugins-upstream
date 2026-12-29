@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/relsa-severity-assessment",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/relsa-severity-assessment",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/relsa-severity-assessment",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "7ed0c0a6d1ed9c0f5c1d1ce466ede9e9b98c1125a48c3c76b1e6a205103b036c",
+  "fetchedAt": "2026-12-29T15:51:14.857Z"
+}

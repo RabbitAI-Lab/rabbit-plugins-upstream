@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/cloud-compute/tinker",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/cloud-compute/tinker",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/cloud-compute/tinker",
+  "branch": "main",
+  "pushedAt": "2026-12-29T15:28:34Z",
+  "contentHash": "12581b1d7616a07970e2d5a0fcb0675633dc0c5738a4039bc2e52fba81164bf9",
+  "fetchedAt": "2026-12-29T15:51:14.880Z"
+}
