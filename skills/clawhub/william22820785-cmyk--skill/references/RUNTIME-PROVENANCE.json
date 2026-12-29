@@ -1,0 +1,588 @@
+{
+  "schemaVersion": "laoshifu-runtime-provenance.v1",
+  "snapshotDate": "2026-12-09",
+  "rootLabel": "domestic",
+  "excludedSubtrees": [],
+  "scope": "Distributed third-party executable dependencies and their required package metadata, license/source evidence; adapted Yiqi JS and whole bundles included. Distributor runtime script paths are coverage-only, without hashes. No resource pins, runtime_check.py, QA tools, SBOM self hash or documentation self hash.",
+  "assurance": {
+    "inventoryConsistencyOnly": true,
+    "supplyChainSecurityCertified": false,
+    "publisherAuthenticityVerified": false,
+    "reproducibleBuildVerified": false
+  },
+  "releasePolicy": {
+    "networkDuringThisWork": false,
+    "npmInstallExecuted": false,
+    "postinstallExecuted": false,
+    "runtimeCodeExecutedDuringInventory": false,
+    "extraScanPermissions": false,
+    "releaseUsesExistingVendoredFiles": true,
+    "developmentDependenciesInstalledAtRelease": false,
+    "existingScriptsField": "Historical metadata, not a release install instruction; no lifecycle hook executed."
+  },
+  "runtimeInterface": {
+    "kind": "bundled local calculation scripts",
+    "additionalLocalSkills": "Other installed local skills are separate capabilities, not bundled dependencies or APIs of this root."
+  },
+  "packageManifests": [
+    {
+      "path": "engine/calculator/node_modules/lunar-typescript/package.json",
+      "name": "lunar-typescript",
+      "version": "1.8.6",
+      "dependencies": {},
+      "developmentDependenciesNotInstalled": {
+        "@types/mocha": "^8.0.4",
+        "@types/node": "^14.14.9",
+        "mocha": "^10.2.0",
+        "mocha-typescript": "^1.1.14",
+        "typescript": "^4.1.2",
+        "unbuild": "^1.1.2",
+        "@typescript-eslint/eslint-plugin": "^8.21.0",
+        "@typescript-eslint/parser": "^8.21.0",
+        "typescript-eslint": "^8.21.0",
+        "eslint": "^9.19.0",
+        "globals": "^15.14.0"
+      },
+      "developmentPolicy": "Original specifications retained here; removed from release metadata. No install/build/lifecycle hook executed.",
+      "originalPackageJsonSha256": "109354496f534b4bba1b86b7f591f9e99529f2b4b47f47c4a1a078d5d0afcaf0",
+      "resolvedDependencies": [],
+      "unbundledOptionalPeerDependencies": {}
+    },
+    {
+      "path": "engine/calculator/package.json",
+      "name": "bazi-ziwei-calculator",
+      "version": "0.1.0",
+      "dependencies": {
+        "lunar-typescript": "1.8.6"
+      },
+      "developmentDependenciesNotInstalled": {
+        "typescript": "~5.6.2",
+        "@types/node": "^22.0.0"
+      },
+      "developmentPolicy": "Original specifications retained here; removed from release metadata. No install/build/lifecycle hook executed.",
+      "originalPackageJsonSha256": "e435234ceeb80e83c7370b7aa2307a8f25874daa602ee9b28aa6f794538c0f2c",
+      "resolvedDependencies": [
+        {
+          "field": "dependencies",
+          "name": "lunar-typescript",
+          "version": "1.8.6",
+          "packageJsonPath": "engine/calculator/node_modules/lunar-typescript/package.json",
+          "basis": "Actual same-root bundled package.json"
+        }
+      ],
+      "unbundledOptionalPeerDependencies": {}
+    },
+    {
+      "path": "scripts/node_modules/@aceworld/liuyao-algorithm/package.json",
+      "name": "@aceworld/liuyao-algorithm",
+      "version": "0.1.1",
+      "dependencies": {
+        "lunar-typescript": "1.8.6",
+        "mingyu-core": "0.1.22"
+      },
+      "developmentDependenciesNotInstalled": {
+        "@types/node": "^22.0.0",
+        "liuyao": "0.3.2",
+        "typescript": "~5.6.2"
+      },
+      "developmentPolicy": "Original specifications retained here; removed from release metadata. No install/build/lifecycle hook executed.",
+      "originalPackageJsonSha256": "6b274b236f3f60b3fcbac432d114d1fa53ce532f8e8cf338dd72cd40288d95d3",
+      "resolvedDependencies": [
+        {
+          "field": "dependencies",
+          "name": "lunar-typescript",
+          "version": "1.8.6",
+          "packageJsonPath": "scripts/node_modules/lunar-typescript/package.json",
+          "basis": "Actual same-root bundled package.json"
+        },
+        {
+          "field": "dependencies",
+          "name": "mingyu-core",
+          "version": "0.1.22",
+          "packageJsonPath": null,
+          "basis": "Existing exact declaration; may be inlined in wrapper. Not an install guarantee."
+        }
+      ],
+      "unbundledOptionalPeerDependencies": {}
+    },
+    {
+      "path": "scripts/node_modules/lunar-typescript/package.json",
+      "name": "lunar-typescript",
+      "version": "1.8.6",
+      "dependencies": {},
+      "developmentDependenciesNotInstalled": {
+        "@types/mocha": "^8.0.4",
+        "@types/node": "^14.14.9",
+        "mocha": "^10.2.0",
+        "mocha-typescript": "^1.1.14",
+        "typescript": "^4.1.2",
+        "unbuild": "^1.1.2",
+        "@typescript-eslint/eslint-plugin": "^8.21.0",
+        "@typescript-eslint/parser": "^8.21.0",
+        "typescript-eslint": "^8.21.0",
+        "eslint": "^9.19.0",
+        "globals": "^15.14.0"
+      },
+      "developmentPolicy": "Original specifications retained here; removed from release metadata. No install/build/lifecycle hook executed.",
+      "originalPackageJsonSha256": "109354496f534b4bba1b86b7f591f9e99529f2b4b47f47c4a1a078d5d0afcaf0",
+      "resolvedDependencies": [],
+      "unbundledOptionalPeerDependencies": {}
+    }
+  ],
+  "components": [
+    {
+      "id": "engine/calculator/node_modules/lunar-typescript",
+      "name": "lunar-typescript",
+      "version": "1.8.6",
+      "versionStatus": "bundled-package-json",
+      "versionEvidence": [
+        {
+          "path": "engine/calculator/node_modules/lunar-typescript/package.json"
+        }
+      ],
+      "sourceReferences": [
+        {
+          "url": "https://github.com/6tail/lunar-typescript",
+          "basis": "Bundled repository metadata; not fetched"
+        }
+      ],
+      "license": {
+        "expression": "MIT",
+        "fullTextVerified": true,
+        "evidence": [
+          {
+            "path": "engine/calculator/node_modules/lunar-typescript/LICENSE.txt"
+          }
+        ],
+        "basis": "Existing distributed component text; not contributor-rights certification."
+      },
+      "files": [
+        "engine/calculator/node_modules/lunar-typescript/LICENSE.txt",
+        "engine/calculator/node_modules/lunar-typescript/dist/index.cjs",
+        "engine/calculator/node_modules/lunar-typescript/package.json"
+      ]
+    },
+    {
+      "id": "scripts/node_modules/@aceworld/liuyao-algorithm",
+      "name": "@aceworld/liuyao-algorithm",
+      "version": "0.1.1",
+      "versionStatus": "bundled-package-json",
+      "versionEvidence": [
+        {
+          "path": "scripts/node_modules/@aceworld/liuyao-algorithm/package.json"
+        }
+      ],
+      "sourceReferences": [
+        {
+          "url": "https://github.com/william22820785-cmyk/laoshifu",
+          "basis": "Existing bundled metadata, attribution or source-path marker"
+        }
+      ],
+      "license": {
+        "expression": "MIT",
+        "fullTextVerified": true,
+        "evidence": [
+          {
+            "path": "THIRD-PARTY-LICENSES.txt",
+            "section": "Source: scripts/node_modules/@aceworld/liuyao-algorithm/LICENSE"
+          }
+        ],
+        "basis": "Retained full license section; Source path is historical and may no longer exist."
+      },
+      "files": [
+        "scripts/node_modules/@aceworld/liuyao-algorithm/dist/cli.js",
+        "scripts/node_modules/@aceworld/liuyao-algorithm/dist/index.js",
+        "scripts/node_modules/@aceworld/liuyao-algorithm/package.json"
+      ]
+    },
+    {
+      "id": "scripts/node_modules/lunar-typescript",
+      "name": "lunar-typescript",
+      "version": "1.8.6",
+      "versionStatus": "bundled-package-json",
+      "versionEvidence": [
+        {
+          "path": "scripts/node_modules/lunar-typescript/package.json"
+        }
+      ],
+      "sourceReferences": [
+        {
+          "url": "https://github.com/6tail/lunar-typescript",
+          "basis": "Bundled repository metadata; not fetched"
+        }
+      ],
+      "license": {
+        "expression": "MIT",
+        "fullTextVerified": true,
+        "evidence": [
+          {
+            "path": "scripts/node_modules/lunar-typescript/LICENSE.txt"
+          }
+        ],
+        "basis": "Existing distributed component text; not contributor-rights certification."
+      },
+      "files": [
+        "scripts/node_modules/lunar-typescript/LICENSE.txt",
+        "scripts/node_modules/lunar-typescript/dist/index.cjs",
+        "scripts/node_modules/lunar-typescript/package.json"
+      ]
+    },
+    {
+      "id": "scripts/node_modules/@aceworld/liuyao-algorithm/dist/index.js#embedded:mingyu-core",
+      "name": "mingyu-core",
+      "version": "0.1.22",
+      "versionStatus": "embedded-version-constant",
+      "versionEvidence": [
+        {
+          "path": "scripts/node_modules/@aceworld/liuyao-algorithm/dist/index.js"
+        }
+      ],
+      "sourceReferences": [
+        {
+          "url": "https://github.com/Brhiza/mingyu",
+          "basis": "Existing bundled metadata, attribution or source-path marker"
+        }
+      ],
+      "license": {
+        "expression": "MIT",
+        "fullTextVerified": true,
+        "evidence": [
+          {
+            "path": "THIRD-PARTY-LICENSES.txt",
+            "section": "Source: scripts/node_modules/mingyu-core/LICENSE"
+          }
+        ],
+        "basis": "Retained full license section; Source path is historical and may no longer exist."
+      },
+      "files": [
+        "scripts/node_modules/@aceworld/liuyao-algorithm/dist/index.js"
+      ],
+      "moduleMarkers": [
+        "scripts/node_modules/mingyu-core/dist/divination/hexagram-data.js",
+        "scripts/node_modules/mingyu-core/dist/calendar/lunar.js",
+        "scripts/node_modules/mingyu-core/dist/ganzhi/data.js",
+        "scripts/node_modules/mingyu-core/dist/divination/divination-data.js",
+        "scripts/node_modules/mingyu-core/dist/shared/version.js",
+        "scripts/node_modules/mingyu-core/dist/shared/result.js",
+        "scripts/node_modules/mingyu-core/dist/shared/random.js",
+        "scripts/node_modules/mingyu-core/dist/calendar/timeManager.js",
+        "scripts/node_modules/mingyu-core/dist/shared/validation.js",
+        "scripts/node_modules/mingyu-core/dist/ganzhi/relations.js",
+        "scripts/node_modules/mingyu-core/dist/ganzhi/index.js",
+        "scripts/node_modules/mingyu-core/dist/prompt-evidence/format.js",
+        "scripts/node_modules/mingyu-core/dist/divination/liuyao-evidence.js",
+        "scripts/node_modules/mingyu-core/dist/divination/algorithms/liuyao.js"
+      ],
+      "integration": "Embedded code; files/hash refer to the entire bundle, not a separately extracted library.",
+      "limitation": "No complete nested build map or reproducible rebuild proves all embedded source versions."
+    },
+    {
+      "id": "scripts/node_modules/@aceworld/liuyao-algorithm/dist/index.js#embedded:tyme4ts",
+      "name": "tyme4ts",
+      "version": null,
+      "versionStatus": "unconfirmed-embedded-version",
+      "versionEvidence": [
+        {
+          "path": "scripts/node_modules/@aceworld/liuyao-algorithm/dist/index.js"
+        }
+      ],
+      "sourceReferences": [
+        {
+          "url": "https://github.com/6tail/tyme4ts",
+          "basis": "Existing bundled metadata, attribution or source-path marker"
+        }
+      ],
+      "license": {
+        "expression": "MIT",
+        "fullTextVerified": true,
+        "evidence": [
+          {
+            "path": "THIRD-PARTY-LICENSES.txt",
+            "section": "Source: scripts/node_modules/tyme4ts/LICENSE"
+          }
+        ],
+        "basis": "Retained full license section; Source path is historical and may no longer exist."
+      },
+      "files": [
+        "scripts/node_modules/@aceworld/liuyao-algorithm/dist/index.js"
+      ],
+      "moduleMarkers": [
+        "scripts/node_modules/tyme4ts/dist/lib/index.mjs"
+      ],
+      "integration": "Embedded code; files/hash refer to the entire bundle, not a separately extracted library.",
+      "limitation": "No complete nested build map or reproducible rebuild proves all embedded source versions.",
+      "comparisonCandidateVersion": "1.5.2",
+      "candidateCaveat": "Comparison hint from same-family package metadata; not the authenticated embedded version."
+    },
+    {
+      "id": "scripts/node_modules/@aceworld/liuyao-algorithm/dist/index.js#embedded:lunar-typescript",
+      "name": "lunar-typescript",
+      "version": null,
+      "versionStatus": "unconfirmed-embedded-version",
+      "versionEvidence": [
+        {
+          "path": "scripts/node_modules/@aceworld/liuyao-algorithm/dist/index.js"
+        }
+      ],
+      "sourceReferences": [
+        {
+          "url": "https://github.com/6tail/lunar-typescript",
+          "basis": "Existing bundled metadata, attribution or source-path marker"
+        }
+      ],
+      "license": {
+        "expression": "MIT",
+        "fullTextVerified": true,
+        "evidence": [
+          {
+            "path": "THIRD-PARTY-LICENSES.txt",
+            "section": "Source: engine/calculator/node_modules/lunar-typescript/LICENSE"
+          }
+        ],
+        "basis": "Retained full license section; Source path is historical and may no longer exist."
+      },
+      "files": [
+        "scripts/node_modules/@aceworld/liuyao-algorithm/dist/index.js"
+      ],
+      "moduleMarkers": [
+        "scripts/node_modules/lunar-typescript/dist/index.mjs"
+      ],
+      "integration": "Embedded code; files/hash refer to the entire bundle, not a separately extracted library.",
+      "limitation": "No complete nested build map or reproducible rebuild proves all embedded source versions.",
+      "comparisonCandidateVersion": "1.8.6",
+      "candidateCaveat": "Comparison hint from same-family package metadata; not the authenticated embedded version."
+    },
+    {
+      "id": "yiqi-adapted-chart-core",
+      "name": "Yiqi-BaZi-ZiWei (adapted)",
+      "version": null,
+      "versionStatus": "adapted-source-no-release-version",
+      "versionEvidence": [
+        {
+          "path": "NOTICE.txt"
+        }
+      ],
+      "sourceReferences": [
+        {
+          "url": "https://github.com/fdxuyq/Yiqi-BaZi-ZiWei",
+          "basis": "Existing NOTICE and any preserved upstream evidence"
+        }
+      ],
+      "license": {
+        "expression": "MIT (existing declaration)",
+        "fullTextVerified": false,
+        "evidence": [
+          {
+            "path": "NOTICE.txt"
+          }
+        ],
+        "basis": "Existing NOTICE declares upstream README MIT. Complete upstream license/revision evidence is absent in this channel."
+      },
+      "files": [
+        "engine/calculator/dist/yiqi-core/bazi.js",
+        "engine/calculator/dist/yiqi-core/daxian.js",
+        "engine/calculator/dist/yiqi-core/ganzhi.js",
+        "engine/calculator/dist/yiqi-core/index.js",
+        "engine/calculator/dist/yiqi-core/jieqi.js",
+        "engine/calculator/dist/yiqi-core/nayin.js",
+        "engine/calculator/dist/yiqi-core/sihua.js",
+        "engine/calculator/dist/yiqi-core/types.js",
+        "engine/calculator/dist/yiqi-core/zhangsheng.js",
+        "engine/calculator/dist/yiqi-core/ziwei-standard.js"
+      ],
+      "upstreamRevisionRecorded": null
+    }
+  ],
+  "artifacts": {
+    "NOTICE.txt": {
+      "sha256": "06600e0639f600c949a982e5344f9159c224754cebd3aa0127f1c2d56663a63e",
+      "bytes": 3929,
+      "role": "license-or-provenance-evidence"
+    },
+    "THIRD-PARTY-LICENSES.txt": {
+      "sha256": "6e110395b8afc0004c3b63e71ee040fd466c5ccd74dcdc409ced79426123a3e7",
+      "bytes": 8427,
+      "role": "license-or-provenance-evidence"
+    },
+    "engine/calculator/dist/yiqi-core/bazi.js": {
+      "sha256": "45111110f4fe643a892cbe0eff5d65a5bf24a156d00f3517e7d7ff87f27a6c32",
+      "bytes": 14078,
+      "role": "component-file"
+    },
+    "engine/calculator/dist/yiqi-core/daxian.js": {
+      "sha256": "3d9a08fad9fb04ab3360c7c814a92daf99df8c8dab644fdbef1943af4d4efba8",
+      "bytes": 3533,
+      "role": "component-file"
+    },
+    "engine/calculator/dist/yiqi-core/ganzhi.js": {
+      "sha256": "db8d90a9b6a6f2a3001f805db5f2c23b90e91191453f67a044b7233f4de92dd6",
+      "bytes": 6257,
+      "role": "component-file"
+    },
+    "engine/calculator/dist/yiqi-core/index.js": {
+      "sha256": "4d5fa5504f1cb2635b25c63926b95913e5f6048bbcc3a2ea9c145f2df21e494f",
+      "bytes": 4896,
+      "role": "component-file"
+    },
+    "engine/calculator/dist/yiqi-core/jieqi.js": {
+      "sha256": "90ed120528c51a8ea886cb53798d8ddb868c041b7199f606bab3fd07d54585c3",
+      "bytes": 7084,
+      "role": "component-file"
+    },
+    "engine/calculator/dist/yiqi-core/nayin.js": {
+      "sha256": "14a05d3e065bba66074420a8b9934526c87ad09c4f2a8ae1f15e1888acd3248d",
+      "bytes": 4762,
+      "role": "component-file"
+    },
+    "engine/calculator/dist/yiqi-core/sihua.js": {
+      "sha256": "51bcd263f4cd51b02e18b8a978d3d4d0a1e13729d300ea94ae003d58701f22ed",
+      "bytes": 3980,
+      "role": "component-file"
+    },
+    "engine/calculator/dist/yiqi-core/types.js": {
+      "sha256": "da9c4e77e791c3a07319888e0547d2412051cef0c2b7f139630a46828651956b",
+      "bytes": 108,
+      "role": "component-file"
+    },
+    "engine/calculator/dist/yiqi-core/zhangsheng.js": {
+      "sha256": "b38d8fbb8710de727e22abd5e4b8c96c375b5c9a3898113b47ba15ce9a6d6d36",
+      "bytes": 4287,
+      "role": "component-file"
+    },
+    "engine/calculator/dist/yiqi-core/ziwei-standard.js": {
+      "sha256": "ba49f18364f4b0d3a3f4bafce91f609441bc23ed3c70f0338758a005157f4d66",
+      "bytes": 24659,
+      "role": "component-file"
+    },
+    "engine/calculator/node_modules/lunar-typescript/LICENSE.txt": {
+      "sha256": "a2cd97649cb54c6769089d65359e08d667d8f0ee4ebdcc549b09c06c6dd9b5f1",
+      "bytes": 1083,
+      "role": "component-file"
+    },
+    "engine/calculator/node_modules/lunar-typescript/dist/index.cjs": {
+      "sha256": "5f208430442313137694763614ec936b90d212dde3dcb19348c3489b9001634b",
+      "bytes": 436647,
+      "role": "component-file"
+    },
+    "engine/calculator/node_modules/lunar-typescript/package.json": {
+      "sha256": "40dcb704131dc771e3d38a0c0cd7222cd23653ca296b5ec44819f9dc674a19a2",
+      "bytes": 1805,
+      "role": "component-file"
+    },
+    "engine/calculator/package.json": {
+      "sha256": "f4b33782355a16f1eff05fc396471d4c058c1c793a2111148d9cd10c6ca99e03",
+      "bytes": 377,
+      "role": "release-package-metadata"
+    },
+    "scripts/diagram-assets/OFL.txt": {
+      "sha256": "39cf5e17d64fedba66e6511ff758f5f14c61ea5d73e510e3675eaf770dadb01f",
+      "bytes": 4514,
+      "role": "component-file"
+    },
+    "scripts/node_modules/@aceworld/liuyao-algorithm/dist/cli.js": {
+      "sha256": "5331018c25d989e53988a41c5292640b6800ed2ecb412b8e8513decac120a833",
+      "bytes": 2426,
+      "role": "component-file"
+    },
+    "scripts/node_modules/@aceworld/liuyao-algorithm/dist/index.js": {
+      "sha256": "2468af0e3efc18e0f24fb428e69cfe2686dfb57137855f6e290923ec0455ffe2",
+      "bytes": 863555,
+      "role": "component-file"
+    },
+    "scripts/node_modules/@aceworld/liuyao-algorithm/package.json": {
+      "sha256": "0a2b9bb47d25873280d9659f05ec5060d84f4555ce7195bd24d8ae54efd2fdeb",
+      "bytes": 515,
+      "role": "component-file"
+    },
+    "scripts/node_modules/lunar-typescript/LICENSE.txt": {
+      "sha256": "a2cd97649cb54c6769089d65359e08d667d8f0ee4ebdcc549b09c06c6dd9b5f1",
+      "bytes": 1083,
+      "role": "component-file"
+    },
+    "scripts/node_modules/lunar-typescript/dist/index.cjs": {
+      "sha256": "5f208430442313137694763614ec936b90d212dde3dcb19348c3489b9001634b",
+      "bytes": 436647,
+      "role": "component-file"
+    },
+    "scripts/node_modules/lunar-typescript/package.json": {
+      "sha256": "40dcb704131dc771e3d38a0c0cd7222cd23653ca296b5ec44819f9dc674a19a2",
+      "bytes": 1805,
+      "role": "component-file"
+    }
+  },
+  "distributorJavaScriptPaths": [
+    "engine/calculator/dist/bazi-enrich/enrich.js",
+    "engine/calculator/dist/bazi-enrich/gan-relations.js",
+    "engine/calculator/dist/bazi-enrich/ge-ju.js",
+    "engine/calculator/dist/bazi-enrich/tables.js",
+    "engine/calculator/dist/bazi-enrich/tiao-hou.js",
+    "engine/calculator/dist/bazi-enrich/wang-shuai.js",
+    "engine/calculator/dist/bazi-enrich/wu-xing.js",
+    "engine/calculator/dist/bazi-enrich/zhi-relations.js",
+    "engine/calculator/dist/dump-text.js",
+    "engine/calculator/dist/render.js",
+    "engine/calculator/dist/run-chart.js",
+    "scripts/chart.cjs",
+    "scripts/dual-review.cjs",
+    "scripts/liuyao.cjs",
+    "scripts/managed-output.cjs",
+    "scripts/presentation-policy.cjs",
+    "scripts/qimen.cjs",
+    "scripts/resolve-pillars.cjs",
+    "scripts/validate-consultation.cjs",
+    "scripts/validate-liuyao-qimen-consultation.cjs"
+  ],
+  "historicalEvidence": [],
+  "historicalOutputComparisons": [],
+  "existingLockfilesNotUpdated": [],
+  "nonRuntimeReferences": [
+    {
+      "name": "humanizer",
+      "url": "https://github.com/blader/humanizer",
+      "scope": "Writing-method reference, not bundled executable JS"
+    }
+  ],
+  "knownLimitations": [
+    "SHA-256 covers this local snapshot only; no registry download, vulnerability scan, signature verification or reproducible build was performed.",
+    "Host Node.js/Python/system executables and separately installed skills are not vendored packages; their versions/licenses are outside this bundle manifest.",
+    "Development dependency specs are historical metadata, not a resolved build lock; release must not install them or execute build/lifecycle hooks.",
+    "Embedded versions remain unconfirmed where evidence is incomplete; comparison candidate versions are not confirmed actual versions."
+  ],
+  "auxiliaryLicenseNotices": [
+    {
+      "id": "diagram-font-derived-assets",
+      "name": "Noto Sans CJK SC derived glyphs",
+      "version": null,
+      "versionStatus": "font-source-release-unrecorded",
+      "versionEvidence": [
+        {
+          "path": "scripts/diagram-assets/OFL.txt"
+        }
+      ],
+      "sourceReferences": [
+        {
+          "url": "https://github.com/notofonts/noto-cjk",
+          "basis": "Existing font attribution"
+        }
+      ],
+      "license": {
+        "expression": "OFL-1.1",
+        "fullTextVerified": true,
+        "evidence": [
+          {
+            "path": "scripts/diagram-assets/OFL.txt"
+          }
+        ],
+        "basis": "Separate retained font license and attribution."
+      },
+      "scope": "Auxiliary license notice only; non-executable glyph bytes are outside SBOM hash scope."
+    }
+  ],
+  "integrationSnapshot": {
+    "state": "final-frozen-runtime-inputs-2026-12-09",
+    "hashesDistributorRuntimeScripts": false,
+    "hashesResourcePinsOrQaTools": false,
+    "hashesManifestOrDocumentation": false,
+    "documentationHashDirection": "Documentation may display manifest SHA-256; manifest never hashes documentation."
+  }
+}

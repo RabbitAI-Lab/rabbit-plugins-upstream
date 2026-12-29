@@ -1,0 +1,243 @@
+{
+ "rules": {
+  "leftover-placeholder": {
+   "en": 0.988,
+   "id": 1.131
+  },
+  "en-title-case-headings": {
+   "en": 0.781
+  },
+  "bold-label-bullets": {
+   "en": 0.592,
+   "id": 1.6
+  },
+  "en-formula-ending": {
+   "en": 0.519
+  },
+  "en-by-doing": {
+   "en": 0.076
+  },
+  "en-connectors": {
+   "en": 0.816
+  },
+  "bold-title": {
+   "en": 0.375,
+   "id": 0.996
+  },
+  "en-post-lesson": {
+   "en": 1.325
+  },
+  "en-post-most-people": {
+   "en": 1.309
+  },
+  "en-report-words": {
+   "en": 0.985
+  },
+  "en-contrast-frame": {
+   "en": 1.331
+  },
+  "en-post-insight": {
+   "en": 0.935
+  },
+  "en-no-tradeoff": {
+   "en": 0.523
+  },
+  "en-chat-wrapper": {
+   "en": 0.772
+  },
+  "en-importance-claim": {
+   "en": 0.872
+  },
+  "en-contrast-tail": {
+   "en": 0.791
+  },
+  "en-plain-adjectives": {
+   "en": 1.304
+  },
+  "en-post-if-you": {
+   "en": 1.343
+  },
+  "en-noun-pile": {
+   "en": 0.996
+  },
+  "en-staged-reveal": {
+   "en": 0.705
+  },
+  "triads": {
+   "en": 0.777,
+   "id": 0.645
+  },
+  "en-inflated-business": {
+   "en": 0.532
+  },
+  "en-participle-tail": {
+   "en": 0.839
+  },
+  "en-honestly-beat": {
+   "en": 0.607
+  },
+  "even-rhythm": {
+   "en": 0.73,
+   "id": 1.553
+  },
+  "en-held-back": {
+   "en": 0.448
+  },
+  "en-inflated-words": {
+   "en": 0.366
+  },
+  "en-colon-turn": {
+   "en": 0.391
+  },
+  "en-product-cliche": {
+   "en": 0.623
+  },
+  "en-negation-list": {
+   "en": 0.431
+  },
+  "en-academic-cliche": {
+   "en": 0
+  },
+  "en-stock-opening": {
+   "en": 0
+  },
+  "en-mind-reading": {
+   "en": 0.125
+  },
+  "en-vague-authority": {
+   "en": 0.174
+  },
+  "bold-scatter": {
+   "en": 0,
+   "id": 1.241
+  },
+  "en-quick-question": {
+   "en": 0
+  },
+  "emoji-line-ends": {
+   "en": 0,
+   "id": 0.915
+  },
+  "en-generic-cta": {
+   "en": 0
+  },
+  "en-aphorism": {
+   "en": 0
+  },
+  "en-filler": {
+   "en": 0
+  },
+  "same-opening": {
+   "en": 0,
+   "id": 0.162
+  },
+  "id-leftover-chat": {
+   "id": 1.342
+  },
+  "emoji-bullets": {
+   "id": 0.376
+  },
+  "id-chat-wrapper": {
+   "id": 1.207
+  },
+  "id-report-words": {
+   "id": 1.379
+  },
+  "id-casual-lesson": {
+   "id": 0.27
+  },
+  "id-aphorism": {
+   "id": 0.668
+  },
+  "id-word-pairs": {
+   "id": 1.443
+  },
+  "id-hopeful-ending": {
+   "id": 1.657
+  },
+  "id-casual-cta": {
+   "id": 0.153
+  },
+  "id-false-balance": {
+   "id": 0.135
+  },
+  "id-lebih": {
+   "id": 0.647
+  },
+  "id-noun-pile": {
+   "id": 1.005
+  },
+  "hashtag-pile": {
+   "id": 0.583
+  },
+  "id-importance-claim": {
+   "id": 1.459
+  },
+  "id-not-only": {
+   "id": 0.397
+  },
+  "id-connectors": {
+   "id": 1.262
+  },
+  "id-contrast-frame": {
+   "id": 0.613
+  },
+  "id-inflated-business": {
+   "id": 0.394
+  },
+  "id-vague-amount": {
+   "id": 0.056
+  },
+  "id-anonymous-quote": {
+   "id": 0.729
+  },
+  "id-filler": {
+   "id": 0.762
+  },
+  "id-vague-authority": {
+   "id": 0.111
+  },
+  "id-jujur-opener": {
+   "id": 0.661
+  },
+  "id-inflated-words": {
+   "id": 0.475
+  },
+  "id-product-cliche": {
+   "id": 0.381
+  },
+  "id-stiff-translation": {
+   "id": 0.448
+  },
+  "id-stock-opening": {
+   "id": 0.367
+  },
+  "id-tail-clause": {
+   "id": 0.379
+  },
+  "id-generic-cta": {
+   "id": 0.208
+  },
+  "id-colon-turn": {
+   "id": 0.307
+  },
+  "id-quick-question": {
+   "id": 0.21
+  },
+  "id-staged-reveal": {
+   "id": 0.065
+  },
+  "id-self-answer": {
+   "id": 0
+  }
+ },
+ "bias": {
+  "en": -0.815,
+  "id": -1.56
+ },
+ "unmeasured": {
+  "1": 0.2,
+  "2": 0.6,
+  "3": 1.5
+ }
+}

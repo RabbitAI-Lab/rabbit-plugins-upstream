@@ -18,7 +18,8 @@
      ```bash
      "C:\Program Files\IBM\SPSS\Statistics\[version]\stats.exe" -production silent -nologo "job.spj"
      ```
-- **Built-in Python path**: `C:\Program Files\IBM\SPSS\Statistics\[version]\Python3\python.exe`
+  - **⚠️ Version-specific `silent` flag**: the `silent -nologo` tokens above are correct for **SPSS ≤ 26** only. On **SPSS 30** (`C:\Program Files\IBM\SPSS30\stats.exe`) passing `silent` throws `未知的文件类型: silent`; omit it and rely on `.spj` `print="false"` → `"C:\Program Files\IBM\SPSS30\stats.exe" --production "job.spj"`. Detect by version in the path (`SPSS30` → omit; else include). See `references/command-examples.md` "Version compatibility — the silent flag".
+- **Built-in Python path**: `C:\Program Files\IBM\SPSS\Statistics\[version]\Python3\python.exe` (SPSS 30: `C:\Program Files\IBM\SPSS30\Python3\python.exe`, v3.10.4, supports f-strings; SPSS 26: v3.4, no f-strings)
 - **.spj file XML structure template**:
   ```xml
   <?xml version="1.0" encoding="UTF-8"?>
@@ -111,7 +112,7 @@
 - **Rscript Path**: `[RSCRIPT_EXE_PATH]`
 - **Batch Command Format**:
   ```bash
-  Rscript --vanilla "script.R"
+  Rscript --vanilla "<R_SCRIPT_PATH>"
   ```
 ```
 
@@ -120,9 +121,18 @@
 ```markdown
 ### SAS Environment
 
-- **Version**: SAS [VERSION] (e.g., 9.4)
-- **Executable Path**: `[SAS_EXE_PATH]`
+- **Version**: SAS [VERSION] (e.g., 9.2 / 9.3 / 9.4 / 10.x)
+- **Executable Path**: `[SAS_EXE_PATH]` (file or install directory; both accepted)
+- **Discovery**: shared engine `scripts/_sas_discover.py` (read-only, no SAS execution)
+  - Priority: `config.SAS.path` → env (`SAS_HOME` / `SAS_ROOT` / `SASHOME` / `SASDIR` / `SAS_INSTALL_DIR`) → Windows registry → version-agnostic drive scan → PATH
+  - Version is extracted dynamically from the path; multiple side-by-side versions are supported and reported via `installations[]`
+  - If the configured path is stale, `statsoft-sas.ps1` auto-relocates SAS and reports the source
 ```
+
+Config field: `config.json > "SAS"` (see the Configuration File section below).
+For non-standard layouts (e.g. `C:\SASHome\SASFoundation\9.4`), either set `SAS.path`
+explicitly, set `SAS_HOME`, or let the drive scan locate it automatically —
+no script edits required.
 
 ## Minitab Memory Template
 
@@ -153,7 +163,7 @@
   "platform": "windows",
   "R": { "installed": true, "path": "C:\\Program Files\\R\\R-4.5.1\\bin\\Rscript.exe", "version": "4.5.1", "mode": "simple" },
   "Stata": { "installed": true, "path": "C:\\Program Files\\Stata17\\StataMP-64.exe", "edition": "MP", "version": "17", "mode": "simple" },
-  "SAS": { "installed": true, "path": "C:\\Program Files\\SASFoundation\\9.4\\sas.exe", "version": "9.4", "mode": "simple" },
+  "SAS": { "installed": true, "path": "C:\\Program Files\\SASFoundation\\9.4\\sas.exe", "version": "9.4", "platform": "windows", "mode": "simple" },
   "SPSS": { "installed": true, "version": "28", "path": "C:\\Program Files\\IBM\\SPSS\\Statistics\\28\\stats.exe", "mode": "simple" }
 }
 ```
@@ -214,7 +224,7 @@
   3. Use data.table/arrow for large memory data
 
 📋 Invocation:
-  "[Rpath]\Rscript.exe" --vanilla "script.R"
+  "[Rpath]\Rscript.exe" --vanilla "<R_SCRIPT_PATH>"
 ```
 
 ### SAS
@@ -256,7 +266,7 @@
 
 | Software | Windows Command |
 |----------|-----------------|
-| R | `statsoft-r run script.R` |
+| R | `statsoft-r run <R_SCRIPT_PATH>` |
 | SAS | `statsoft-sas run program.sas` |
 | SPSS | `statsoft-spss run syntax.sps` |
 | SPSS (batch) | `statsoft-spss run-batch s1.sps s2.sps s3.sps` |

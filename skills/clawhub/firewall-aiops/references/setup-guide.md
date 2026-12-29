@@ -40,13 +40,14 @@ targets:
     host: 192.0.2.1
     port: 443
     username: <opnsense-api-key>
-    verify_ssl: false
+    verify_ssl: true      # the default; set false ONLY for self-signed lab certs
   - name: edge
     platform: pfsense
     host: 192.0.2.2
     port: 443
-    verify_ssl: false
-    scheme: http          # https (default) | http, for a GUI behind a TLS-terminating proxy
+    verify_ssl: true
+    # scheme: http        # https is the default; set http ONLY when the GUI is
+    #                     # published over plain HTTP behind a proxy terminating TLS
 ```
 
 ## 4. Master password (for non-interactive / MCP use)
@@ -89,3 +90,14 @@ query on both platforms.
   never required.
 - No webhooks, no telemetry, no outbound calls beyond the configured OPNsense / pfSense
   REST API. No post-install scripts or background services.
+
+
+### Credential input without command-line values
+
+Use `firewall-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

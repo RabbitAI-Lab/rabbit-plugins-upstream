@@ -11,9 +11,13 @@ only.
 Invariants enforced (see --selftest for the exhaustive, self-proving list):
   1. layers[] covers at least E-L0..E-L4, each present with a verdict.
   2. evaluator_calibration[] each: golden_sample_count>0. If evaluator_kind==
-     "deterministic" (a byte/numeric comparator), the four judge-bias checks
+     "deterministic" (a SKELETON check whose verdict information is in the
+     string — existence/count/verbatim/structural isomorphism/hash, byte or
+     numeric compare; NOT any script exit code), the four judge-bias checks
      below are EXEMPT — those fields are vacuous for a deterministic
-     evaluator and may hold honest neutral values. Otherwise (evaluator_kind
+     evaluator and may hold honest neutral values. This script honours the
+     label; it does NOT confirm it. The conductor confirms or rejects the
+     label at the stage-3 gate (K3, SKILL.md §1). Otherwise (evaluator_kind
      =="llm_judge", or the field is absent/unknown — default to strict):
      has_unknown_exit==true; different_source_from_builder==true;
      model_baseline non-empty; audit_dimensions contains a style/verbosity
@@ -41,6 +45,10 @@ import tempfile
 
 REQUIRED_LAYERS = ["E-L0", "E-L1", "E-L2", "E-L3", "E-L4"]
 STYLE_KEYWORDS = ["style", "verbosity", "length bias", "verbose"]
+BARE_ALIASES = frozenset({
+    "opus", "fable", "mythos", "sonnet", "haiku", "claude", "gpt", "gpt-5", "gpt-6",
+    "gemini", "flash", "pro", "default", "latest", "n/a", "na", "none", "unknown",
+})
 
 
 def is_blank(value) -> bool:
@@ -104,18 +112,19 @@ def validate(data: dict, target_dir: str) -> list:
         if not (isinstance(c.get("golden_sample_count"), int) and c.get("golden_sample_count") > 0):
             v.append(f"evaluator_calibration[{i}] ({name}) golden_sample_count must be > 0")
 
-        # deterministic byte/numeric comparators are exempt from the
-        # judge-bias checks below — those fields are vacuous for them and
-        # may honestly hold neutral values (false / "" / empty). Anything
-        # else (llm_judge, or evaluator_kind absent/unknown) defaults to the
-        # strict path for safety.
-        if c.get("evaluator_kind") != "deterministic":
+        # deterministic (skeleton) comparators are exempt from judge-bias fields (K3);
+        # non-null off-enum evaluator_kind fails closed; absent defaults to strict llm_judge.
+        ek = c.get("evaluator_kind")
+        if ek is not None and ek not in ("deterministic", "llm_judge"):
+            v.append(f"evaluator_calibration[{i}] ({name}) evaluator_kind must be 'deterministic' or 'llm_judge', got {ek!r}")
+        if ek != "deterministic":
             if c.get("has_unknown_exit") is not True:
                 v.append(f"evaluator_calibration[{i}] ({name}) has_unknown_exit must be true")
             if c.get("different_source_from_builder") is not True:
                 v.append(f"evaluator_calibration[{i}] ({name}) different_source_from_builder must be true")
-            if is_blank(c.get("model_baseline")):
-                v.append(f"evaluator_calibration[{i}] ({name}) model_baseline must be non-empty")
+            mb = c.get("model_baseline")
+            if is_blank(mb) or (isinstance(mb, str) and mb.strip().lower() in BARE_ALIASES):
+                v.append(f"evaluator_calibration[{i}] ({name}) model_baseline must be a resolved model+effort+harness (bare alias {mb!r} illegal, A37)")
             dims = " ".join(str(x) for x in (c.get("audit_dimensions") or [])).lower()
             if not any(k in dims for k in STYLE_KEYWORDS):
                 v.append(f"evaluator_calibration[{i}] ({name}) audit_dimensions must include a style/verbosity entry")
@@ -196,7 +205,7 @@ def _green_fixture(tmpdir: str) -> dict:
             {
                 "evaluator": "judge-A", "evaluator_kind": "llm_judge",
                 "golden_sample_count": 20, "alignment_rate": 0.9,
-                "model_baseline": "claude-opus-4.8", "unknown_rate": 0.05,
+                "model_baseline": "claude-opus-5-5 · effort=high · claude-code 2.x", "unknown_rate": 0.05,
                 "has_unknown_exit": True, "different_source_from_builder": True,
                 "audit_dimensions": ["position bias", "style/verbosity bias"],
             }
@@ -204,7 +213,7 @@ def _green_fixture(tmpdir: str) -> dict:
         "red_light_history": {"red_artifact_path": red_path, "red_before_green": True, "kind": "failing_test_log"},
         "pressure_sentinels": [],
         "stop_conditions": {
-            "hypothesis": "harness is sufficient", "pass_when": "3 clean rounds",
+            "hypothesis": "harness is sufficient", "pass_when": "stop after 2 consecutive rounds no new P1/P2 within budget",
             "abandon_when": "budget exhausted", "budget": "5 rounds", "marginal_threshold": "2 rounds no new P1/P2",
         },
         "verification": {
@@ -306,6 +315,22 @@ def run_selftest() -> int:
                 {"evaluator_kind": "deterministic", "golden_sample_count": 0}
             ),
         )
+
+        # A37 bare-alias & closed evaluator_kind edge rows (kept outside run_trap so BASE_TRAPS stays 15)
+        for label, patch in [
+            ("off-enum evaluator_kind", {"evaluator_kind": "regex_script"}),
+            ("A37 bare alias 'opus' in model_baseline", {"model_baseline": "opus"}),
+            ("A37 bare 'n/a' in llm_judge model_baseline", {"model_baseline": "n/a"}),
+        ]:
+            sub2 = tempfile.mkdtemp(dir=tmpdir)
+            fx2 = _green_fixture(sub2)
+            fx2["evaluator_calibration"][0].update(patch)
+            if not validate(fx2, sub2):
+                ok = False
+                print(f"SELFTEST FAIL: edge '{label}' expected FAIL, was NOT caught")
+        if "clean rounds" in green["stop_conditions"]["pass_when"]:
+            ok = False
+            print("SELFTEST FAIL: green fixture pass_when still uses banned 'N clean rounds' anti-pattern (E9)")
 
     print(f"selftest: 1 green ok, {caught}/{total} traps caught")
     return 0 if ok and caught == total else 1

@@ -1,0 +1,36 @@
+{
+  "url": "https://nobosslab.com/quietbill/",
+  "origin": "https://nobosslab.com",
+  "page_status": 200,
+  "score": 3,
+  "max": 4,
+  "checks": {
+    "llms_txt": {
+      "pass": true,
+      "status": 200,
+      "found_at": "/llms.txt"
+    },
+    "openapi": {
+      "pass": false,
+      "found_at": null,
+      "statuses": {
+        "/openapi.json": 404,
+        "/api/openapi.json": 404,
+        "/docs/openapi.json": 404,
+        "/swagger.json": 404
+      }
+    },
+    "mcp": {
+      "pass": true,
+      "endpoint": null,
+      "mentioned_in_llms": true,
+      "mentioned_on_page": true
+    },
+    "x402": {
+      "pass": true,
+      "on_page": true,
+      "in_llms": true,
+      "in_openapi": false
+    }
+  }
+}
