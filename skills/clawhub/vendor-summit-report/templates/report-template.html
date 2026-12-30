@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<!-- 中性模板：替换全部【占位项】；没有证据的内容省略或注明缺口。不要把模板说明带入成稿。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>【大会名称】 · 深度专题报告</title>
+<style>
+  :root {
+    --bg:#f5f7fb; --card:#fff; --card-2:#f4f7fe; --stroke:#dce1eb; --stroke-2:#c5ccda;
+    --text:#151a2e; --text-2:#323a50; --muted:#5e667a; --accent:#1a5cdb;
+    --warm:#a54c08; --green:#047857; --violet:#6b3fa0;
+    --grad:linear-gradient(135deg,#1a5cdb,#6b3fa0);
+    --grad-soft:linear-gradient(135deg,rgba(26,92,219,.06),rgba(107,63,160,.06));
+    --radius:14px; --radius-sm:10px; --maxw:1100px; --nav-h:60px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:calc(var(--nav-h) + 14px)}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .nav{position:fixed;inset:0 0 auto;height:var(--nav-h);z-index:100;display:flex;align-items:center;gap:12px;
+    padding:0 20px;border-bottom:1px solid var(--stroke);background:rgba(255,255,255,.94);backdrop-filter:blur(14px)}
+  .brand{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+  .nav-links{display:flex;gap:2px;margin-left:auto;overflow-x:auto;padding:5px;min-width:0}
+  .nav-links a{padding:6px 10px;border-radius:8px;white-space:nowrap;color:var(--muted);font-size:12px;text-decoration:none}
+  .nav-links a:hover,.nav-links a[aria-current="location"]{color:var(--accent);background:var(--card-2)}
+  .container{max-width:var(--maxw);margin:0 auto;padding:0 20px}
+  .hero{padding:calc(var(--nav-h) + 28px) 0 24px;text-align:center;background:linear-gradient(#fff,var(--bg));border-bottom:1px solid var(--stroke)}
+  .hero h1{margin:0;font-size:clamp(24px,3.4vw,38px);line-height:1.2;color:var(--accent);overflow-wrap:anywhere}
+  @supports (background-clip:text){.hero h1{background:var(--grad);background-clip:text;color:transparent}}
+  .sub,.meta,.sec-desc,.note{color:var(--muted)}
+  .sub{margin:10px 0 0}.meta{margin:6px 0 0;font-size:13px}
+  section{padding:42px 0 28px}section+section{border-top:1px solid var(--stroke)}
+  .sec-head{margin-bottom:18px}.sec-no,.card-num,.tn,.brole,.qnum,.j-period,.spa-label,.label{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.05em}
+  .sec-title{margin:3px 0 0;font-size:clamp(20px,2.8vw,30px);line-height:1.25}
+  .sec-desc,.note{margin:8px 0 0;font-size:13px}.note strong{color:var(--text-2)}
+  .card,.verdict,.info-box,.comp-row,.summary-hero{padding:18px 22px;margin-bottom:12px;background:var(--card);border:1px solid var(--stroke);border-radius:var(--radius)}
+  .verdict,.summary-hero{background:var(--grad-soft)}.verdict{border-left:3px solid var(--accent)}
+  .verdict p,.summary-hero .big{margin:0 0 8px}.verdict p:last-child{margin-bottom:0}
+  .card-h,.judg{margin:6px 0 8px;padding-left:10px;border-left:3px solid var(--accent);font-weight:700}
+  .card-h{font-size:17px}.judg{margin-top:18px}.lead{margin:0 0 10px;color:var(--text-2)}
+  .pts{margin:8px 0 0;padding-left:18px;color:var(--text-2)}.pts li+li{margin-top:5px}
+  .num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+  .lim,.pull{margin:12px 0 0;padding:10px 14px;border:1px solid var(--stroke);border-left:3px solid var(--warm);border-radius:var(--radius-sm);background:var(--card-2);font-size:13px}
+  .lim-t{display:block;color:var(--warm);font-weight:700}.pull{border-left-color:var(--accent);background:var(--grad-soft);font-size:14px}.pull-lead{margin-top:0}
+  .badges{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.badge{padding:2px 8px;border:1px solid var(--stroke);border-radius:20px;font-size:12px;font-weight:700;color:var(--muted);background:var(--card-2)}
+  .b-ga{color:var(--green)}.b-prev{color:var(--warm)}.b-arch{color:var(--violet)}
+  .takeaway-grid,.fact-strip,.customer-grid,.buyer-grid,.judgment,.swot{display:grid;gap:10px;margin:12px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+  .customer-grid,.buyer-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+  .takeaway,.fact,.customer,.buyer,.j-item,.q-item,.spa,.swot-col,.layer{padding:12px 15px;background:var(--card);border:1px solid var(--stroke);border-radius:var(--radius-sm)}
+  .takeaway p,.q-item p,.spa p,.cdata,.cr-text,.bjudg{margin:5px 0 0}.fk,.fv{display:block}.fk,.cindustry,.lplayers{color:var(--muted);font-size:12px}
+  .buyer{border-left:3px solid var(--accent)}.cname,.cr-title,.qh,.lname,.swot-h{font-weight:700}
+  .cdata,.lbet{font-size:13px;color:var(--text-2)}.q-item,.spa{margin-top:10px}
+  .cmp-wrap{overflow-x:auto;margin:12px 0}.cmp-table{width:100%;min-width:430px;border-collapse:collapse;font-size:13px}
+  .cmp-table th,.cmp-table td{padding:8px 10px;border-bottom:1px solid var(--stroke);text-align:left;vertical-align:top}
+  .cmp-table thead{background:var(--card-2)}details>summary{cursor:pointer;color:var(--accent);font-weight:600}
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.flow-step{padding:4px 8px;background:var(--card-2);border:1px solid var(--stroke);border-radius:6px}
+  .flow-arrow{color:var(--muted)}.swot-col.pro{border-left:3px solid var(--green)}.swot-col.con{border-left:3px solid var(--warm)}
+  .layer-stack{display:grid;gap:5px;margin-top:12px}.layer{border-left:3px solid var(--stroke-2)}.layer.active{border-left-color:var(--accent);background:var(--card-2)}
+  footer{text-align:center;padding:24px 20px;margin-top:24px;border-top:1px solid var(--stroke);color:var(--muted);font-size:13px}
+  @media(max-width:640px){.brand{display:none}.nav{padding:0 10px}.nav-links{margin-left:0}.nav-links a{padding:6px 7px}.container{padding:0 14px}.card,.verdict,.summary-hero{padding:14px 16px}}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="nav">
+  <div class="brand">【大会名称】</div>
+  <nav class="nav-links" aria-label="报告章节">
+    <a href="#judgment">判断</a>
+    <a href="#observations">观察</a>
+    <a href="#products">产品</a>
+    <a href="#cases">案例</a>
+    <a href="#competition">竞争</a>
+    <a href="#buyers">买方</a>
+    <a href="#industry">行业</a>
+    <a href="#summary">总结</a>
+  </nav>
+</div>
+<header class="hero">
+  <div class="container">
+    <h1>【大会名称】：【一句话核心判断】</h1>
+    <p class="sub">【副标题】</p>
+    <p class="meta">【日期】</p>
+  </div>
+</header>
+<main class="container">
+  <section id="judgment">
+    <header class="sec-head"><div class="sec-no">01</div><h2 class="sec-title">核心判断</h2></header>
+    <div class="verdict">
+      <p>【本次交付改变了什么；尚未交付什么；这一差异为何重要。】</p>
+      <p><strong>战略前提：</strong>【成立条件或关键依赖】</p>
+    </div>
+    <div class="takeaway-grid">
+      <div class="takeaway"><div class="tn">01</div><p>【要点一】</p></div>
+      <div class="takeaway"><div class="tn">02</div><p>【要点二】</p></div>
+      <div class="takeaway"><div class="tn">03</div><p>【要点三】</p></div>
+      <div class="takeaway"><div class="tn">04</div><p>【要点四】</p></div>
+    </div>
+    <div class="fact-strip">
+      <div class="fact"><span class="fk">大会</span><span class="fv">【日期／地区／官方出处】</span></div>
+      <div class="fact"><span class="fk">重点交付</span><span class="fv">【能力／状态／适用范围／出处】</span></div>
+    </div>
+    <p class="note"><strong>证据说明：</strong>【厂商或客户披露的指标、统计口径及独立验证情况】</p>
+  </section>
+
+  <section id="observations">
+    <header class="sec-head"><div class="sec-no">02</div><h2 class="sec-title">观察</h2></header>
+    <!-- 有足够证据时复制条目卡；规格和指标放在事实段。 -->
+    <article class="card">
+      <div class="card-num">观察 01</div>
+      <h3 class="card-h">【关系明确、可独立理解的判断句】</h3>
+      <p class="lead">【与本次大会相关的背景和关键证据。】</p>
+      <ul class="pts"><li>【事实或证据线索】</li><li>【影响及边界】</li></ul>
+      <div class="pull">【支撑充分时保留一句关键推论】</div>
+    </article>
+  </section>
+
+  <section id="products">
+    <header class="sec-head"><div class="sec-no">03</div><h2 class="sec-title">产品全景</h2></header>
+    <article class="card">
+      <!-- b-ga 对应 GA；b-prev 对应预览；b-arch 可用于路线图。未知状态用默认 badge。 -->
+      <div class="badges"><span class="badge">【GA／公开预览／私有预览／路线图／未核实】</span></div>
+      <h3 class="card-h">【能力名称】：【本次发布的变化】</h3>
+      <p class="lead">【一句事实导语】</p>
+      <ul class="pts"><li>可用条件：【日期／地区／资格／依赖】</li><li>证据：【正式资料；不把演示当作可用】</li></ul>
+      <div class="lim"><span class="lim-t">证据与限制</span>【指标、原始归属与适用条件；无独立验证时明确标注】</div>
+    </article>
+    <!-- 无次要公告可删折叠区；只有确有依赖或包含关系时才用 layer-stack。 -->
+    <details class="info-box">
+      <summary>其他发布</summary>
+      <div class="cmp-wrap">
+        <table class="cmp-table">
+          <thead><tr><th scope="col">能力</th><th scope="col">变化及来源</th><th scope="col">状态与限制</th></tr></thead>
+          <tbody><tr><td>【能力】</td><td>【变化／出处】</td><td>【状态／范围】</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section id="cases">
+    <header class="sec-head"><div class="sec-no">04</div><h2 class="sec-title">客户实证</h2></header>
+    <!-- 没有可核实案例时用一段说明缺口，不凑数量。 -->
+    <div class="customer-grid">
+      <article class="customer">
+        <h3 class="cname">【案例】</h3><p class="cindustry">【场景及规模】</p>
+        <p class="ctext">【工作负载及结果】</p>
+        <p class="cdata">【指标／窗口／基线／厂商或客户归属／是否独立验证】</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="competition">
+    <header class="sec-head"><div class="sec-no">05</div><h2 class="sec-title">竞争格局</h2></header>
+    <div class="cmp-wrap">
+      <table class="cmp-table">
+        <thead><tr><th scope="col">范围</th><th scope="col">判断</th><th scope="col">证据与边界</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">【厂商主场】</th><td>【基于事实的判断】</td><td>【适用条件】</td></tr>
+          <tr><th scope="row">【相邻市场】</th><td>【独立判断】</td><td>【不可外推的条件】</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <!-- 并列比较用表格或 swot 双列；不做跨厂商性能、成本或份额横评。 -->
+  </section>
+
+  <section id="buyers">
+    <header class="sec-head"><div class="sec-no">06</div><h2 class="sec-title">对买方的建议</h2></header>
+    <div class="buyer-grid">
+      <article class="buyer"><h3 class="brole">数据平台负责人</h3><p class="bjudg">【影响及证据】</p><ul class="pts"><li>【评估问题】</li></ul></article>
+      <article class="buyer"><h3 class="brole">AI 平台负责人</h3><p class="bjudg">【影响及证据】</p><ul class="pts"><li>【评估问题】</li></ul></article>
+      <article class="buyer"><h3 class="brole">采购与合规</h3><p class="bjudg">【影响及证据】</p><ul class="pts"><li>【评估问题】</li></ul></article>
+      <article class="buyer"><h3 class="brole">竞争厂商</h3><p class="bjudg">【影响及证据】</p><ul class="pts"><li>【评估问题】</li></ul></article>
+    </div>
+  </section>
+
+  <section id="industry">
+    <header class="sec-head"><div class="sec-no">07</div><h2 class="sec-title">行业延伸</h2></header>
+    <p class="pull pull-lead">【从本次大会证据推导的行业问题】</p>
+    <p class="note">【注明属于作者推论的部分，以及不能外推的条件】</p>
+    <article class="q-item"><div class="qnum">开放问题 01</div><h3 class="qh">【问题一】</h3><p>【需要什么证据来区分答案】</p></article>
+    <article class="q-item"><div class="qnum">开放问题 02</div><h3 class="qh">【问题二】</h3><p>【需要什么证据来区分答案】</p></article>
+  </section>
+
+  <section id="summary">
+    <header class="sec-head"><div class="sec-no">08</div><h2 class="sec-title">总结</h2></header>
+    <div class="summary-hero">
+      <p class="big">【已交付、仍缺少什么、读者要关注什么】</p>
+      <div class="judgment">
+        <article class="j-item"><h3 class="j-period">短期</h3><p>【判断及成立条件】</p></article>
+        <article class="j-item"><h3 class="j-period">中期</h3><p>【判断及成立条件】</p></article>
+        <article class="j-item"><h3 class="j-period">长期</h3><p>【判断及成立条件】</p></article>
+      </div>
+      <div class="spa"><div class="spa-label">战略规划假设</div><p>【年份】／【判断】／【成立条件】／【置信度】</p></div>
+    </div>
+  </section>
+</main>
+<footer>
+  <div>【大会名称】 · 深度专题报告</div>
+  <div>【核心来源与适用范围】</div>
+</footer>
+<script>
+  (() => {
+    const links = Array.from(document.querySelectorAll('.nav-links a'));
+    const mark = () => {
+      for (const link of links) {
+        if (link.hash === location.hash) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+    };
+    window.addEventListener('hashchange', mark);
+    mark();
+  })();
+</script>
+</body>
+</html>

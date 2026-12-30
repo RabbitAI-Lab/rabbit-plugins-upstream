@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/monorepo-dependency-circular-import-dead-code-auditor",
+  "slug": "monorepo-dependency-circular-import-dead-code-auditor",
+  "ownerHandle": null,
+  "version": "0.1.0",
+  "updatedAt": 1798406472533,
+  "contentHash": "5fcaf137250b914a5ba6f4481cab5181b4dfb46c6d277137318fc3dc4bb9d820",
+  "fetchedAt": "2026-12-30T15:23:46.500Z"
+}

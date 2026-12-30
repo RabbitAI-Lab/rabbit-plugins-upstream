@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/proxmox-aiops",
   "slug": "proxmox-aiops",
   "ownerHandle": null,
-  "version": "0.8.0",
-  "updatedAt": 1784668582670,
-  "contentHash": "f8887fe091aae1bc77c5b78d91f2912e3cc7aee0146de2bf191c4eb41bead73b",
-  "fetchedAt": "2026-07-26T18:08:53.608Z"
+  "version": "0.16.3",
+  "updatedAt": 1798548802974,
+  "contentHash": "155ba5c26ced53c4efb8e42ef83f489418815dd121c2e1bc3d1603ea0a6c6fbb",
+  "fetchedAt": "2026-12-30T15:19:31.548Z"
 }

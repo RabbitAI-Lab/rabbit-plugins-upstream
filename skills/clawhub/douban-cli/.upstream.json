@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/douban-cli",
   "slug": "douban-cli",
   "ownerHandle": null,
-  "version": "0.2.5",
-  "updatedAt": 1779001705102,
-  "contentHash": "8d44372c5cd909c2b10a27ada829b3d731af49efc23182f3f9864793d810f6f6",
-  "fetchedAt": "2026-07-26T19:03:24.186Z"
+  "version": "0.10.0",
+  "updatedAt": 1798636865626,
+  "contentHash": "cd1d12bcbc0c61b5fcfc78a3b367e5939af28e8bdfe4ade69d9388eb96f88aa3",
+  "fetchedAt": "2026-12-30T15:17:12.228Z"
 }

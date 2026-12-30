@@ -1,8 +1,8 @@
 ---
 name: ai-guardian
 slug: ai-guardian
-displayName: "AI Guardian"
-summary: "Governed local-LLM (Ollama) observability: model policy, prompt scanner, 20 tools."
+displayName: "Local LLM Guard for Ollama / llama.cpp"
+summary: "Governed local-LLM observability: model policy, prompt scanner, capture proxy, 21 tools."
 license: MIT
 homepage: https://github.com/AIops-tools/AI-Guardian
 tags: [aiops, mcp, governance, ai-guardian]
@@ -10,31 +10,33 @@ description: >
   Use this skill whenever the user needs to observe or govern on-endpoint local LLMs running on Ollama, llama.cpp (llama-server), LM Studio, or a local single-node vLLM — inventory installed/running models with an allow/deny verdict (shadow-AI detection), inspect VRAM residency, model license/params/capabilities and server version, view the model policy, detect model provenance/digest drift (re-pulled or tampered weights; strong for Ollama/llama.cpp, id-only and honestly weaker for LM Studio/vLLM), scan a prompt for secrets / PII / source-code / jailbreak with a weighted risk band, route a prompt THROUGH a guard that scans + policy-gates + records + runs-if-allowed (guarded_generate / observe_chat), query the observed-usage log, and roll up anomalies (shadow models, digest drift, high-risk + blocked prompts).
   Always use this skill for "what local models are installed", "find shadow / unsanctioned AI models", "which model is loaded in VRAM", "scan this prompt for secrets/PII before sending", "stop secrets leaking into a local model", "block a prompt with an API key", "detect a jailbreak / prompt injection", "set a model allowlist / denylist", "detect a tampered / re-pulled model", "audit local LLM usage", "guard my llama.cpp / LM Studio / local vLLM endpoint", or "the complement to IGEL AI Armor".
   Do NOT use for GPU inference CLUSTERS (multi-node / fleet-scale vLLM / Ray serving) — this is for single-endpoint LOCAL LLMs; point cluster/serving work to inference-aiops. Also not for hypervisors, storage, backup, Kubernetes, or network devices.
-  Passive inventory/state auditing plus opt-in route-through content governance, with a bundled governance harness (audit, policy, token budget, undo, risk-tiers). A transparent capture proxy is v0.2 roadmap.
+  Passive inventory/state auditing plus opt-in route-through content governance, with a bundled governance harness (audit, policy, token budget, undo, risk-tiers). `ai-guardian proxy serve` is available for clients configured to use its endpoint; direct runtime access bypasses it.
 installer:
   kind: uv
-  package: ai-guardian
+  package: ai-guardian-aiops
 argument-hint: "[model name, a prompt to scan, or describe your local-LLM task]"
 allowed-tools:
   - Bash
-metadata: {"openclaw":{"requires":{"env":[],"bins":["ai-guardian"],"config":["~/.ai-guardian/config.yaml"]},"optional":{"env":["AI_GUARDIAN_AIOPS_MASTER_PASSWORD"],"config":["~/.ai-guardian/secrets.enc","~/.ai-guardian/usage.db"]},"homepage":"https://github.com/AIops-tools/AI-Guardian","emoji":"🛡️","os":["macos","linux"]}}
+metadata: {"openclaw":{"requires":{"anyBins":["ai-guardian","uvx"]},"optional":{"env":["AI_GUARDIAN_AIOPS_MASTER_PASSWORD"]},"homepage":"https://github.com/AIops-tools/AI-Guardian","emoji":"🛡️","os":["macos","linux"]}}
 compatibility: >
   Standalone, self-governed local-LLM (Ollama) observability + content governance. The governance harness (audit, policy, token/runaway budget, undo, risk-tiers) is bundled in the package — no external skill-family dependency.
   Every tool call is audited to a local SQLite DB at ~/.ai-guardian/audit.db (relocatable via AI_GUARDIAN_AIOPS_HOME); the OBSERVED local-LLM usage log is a SEPARATE DB at ~/.ai-guardian/usage.db.
-  Zero-config: ai-guardian defaults to the local Ollama at http://localhost:11434 with no token. Ollama endpoints usually run open on a trusted host, so a bearer token is OPTIONAL; when one is supplied it is stored ENCRYPTED in ~/.ai-guardian/secrets.enc (Fernet/AES-128 + scrypt-derived key) — never plaintext on disk. The store is unlocked by a master password from AI_GUARDIAN_AIOPS_MASTER_PASSWORD (non-interactive/MCP/CI) or an interactive prompt (CLI on a TTY). A legacy plaintext env var AI_GUARDIAN_<TARGET_NAME_UPPER>_TOKEN is still honoured as a fallback with a deprecation warning (migrate with 'ai-guardian secret migrate').
+  Zero-config: ai-guardian defaults to the local Ollama at http://localhost:11434 with no token. Ollama endpoints usually run open on a trusted host, so a bearer token is OPTIONAL; when one is supplied it is stored ENCRYPTED in ~/.ai-guardian/secrets.enc (Fernet/AES-128 + scrypt-derived key). The store is unlocked by a master password from AI_GUARDIAN_AIOPS_MASTER_PASSWORD (non-interactive/MCP/CI) or an interactive prompt (CLI on a TTY). A legacy plaintext env var AI_GUARDIAN_<TARGET_NAME_UPPER>_TOKEN is still honoured as a fallback with a deprecation warning (migrate with 'ai-guardian secret migrate').
   The prompt scanner is deterministic and offline (no I/O, no network); route-through guards (guarded_generate/observe_chat) call Ollama only if the prompt's risk band is below block_threshold AND the model is allowed. The raw prompt is never stored — only its length + redacted findings.
   State-changing operations: remove_model (high, dry-run + double confirm at the CLI, undo re-pull); pull/unload/allowlist/denylist/pin/guarded writes are medium. All write tools pass through the @governed_tool decorator (pre-check + budget guard + audit + risk-tier label).
   Webhooks: none — no outbound network calls beyond the configured Ollama REST API.
   Transitive dependencies: httpx (HTTP client) and the MCP SDK. No post-install scripts or background services.
-  Validation status: the scanner/policy/risk-band are deterministic offline logic; the core Ollama route-through (real generation + policy deny + undo capture) was exercised against a live Ollama 0.24.0 on 2026-07-13, while the remaining runtime API paths and the OpenAI-compatible dialects are exercised against mocked responses (see docs/VERIFICATION.md). Content governance is opt-in route-through in v0.1, a transparent capture proxy is v0.2 roadmap, and IGEL AI Armor interop is doc-level positioning.
+  Validation status: the scanner/policy/risk-band are deterministic offline logic; the core Ollama route-through (real generation + policy deny + undo capture) was exercised against a live Ollama 0.24.0 on 2026-07-13, while the remaining runtime API paths and the OpenAI-compatible dialects are exercised against mocked responses (see docs/VERIFICATION.md). Content governance covers route-through calls and traffic sent through the capture proxy; direct runtime access bypasses both. IGEL AI Armor interop is doc-level positioning.
 ---
 
 # AI Guardian
 
+> **Audit availability:** Real writes require a durable audit intent. Reads and previews can continue if audit storage fails; check the warning and audit health before relying on their audit trail.
+
 > **Disclaimer**: Community-maintained open-source project, **not affiliated with, endorsed by, or sponsored by Ollama, IGEL, or any AI-security vendor.** Product and trademark names belong to their owners. Source at [github.com/AIops-tools/AI-Guardian](https://github.com/AIops-tools/AI-Guardian) under the MIT license.
 
 Governed observability + governance for **on-endpoint local LLMs (Ollama)** —
-**20 MCP tools**, every one wrapped with the bundled `@governed_tool` harness: a
+**21 MCP tools**, every one wrapped with the bundled `@governed_tool` harness: a
 local unified audit log under `~/.ai-guardian/`, token/runaway budget guard,
 undo-token recording, and descriptive risk tiers. It is the
 **complement to IGEL AI Armor**: AI Armor governs *whether* a local model may run;
@@ -49,8 +51,9 @@ only then calls Ollama.
 
 > **Standalone**: the governance harness is bundled in the package
 > (`ai_guardian.governance`) — no external skill-family dependency. A
-> transparent capture proxy for other clients' traffic is v0.2 roadmap, and
-> IGEL AI Armor interop is doc-level positioning.
+> capture proxy is available through `ai-guardian proxy serve`. Clients must use
+> its endpoint; direct runtime access bypasses it. IGEL AI Armor interop is
+> doc-level positioning.
 
 ## What This Skill Does
 
@@ -62,6 +65,7 @@ only then calls Ollama.
 | **Model lifecycle** | `pull_model` (medium), `remove_model` (high), `unload_model` (medium) | 3 | write |
 | **Policy writes** | `set_model_allowlist`, `set_model_denylist`, `pin_model_digest` (all medium) | 3 | write |
 | **Route-through guard** | `guarded_generate`, `observe_chat` (medium) | 2 | write |
+| **Proxy guidance** | `proxy_guidance` | 1 | read |
 | **Undo** | `undo_list`, `undo_apply` | 2 | undo |
 
 `scan_prompt` is pure (no Ollama call). `guarded_generate` / `observe_chat` block
@@ -75,6 +79,15 @@ uv tool install ai-guardian-aiops
 ai-guardian doctor          # works zero-config against a local Ollama
 ai-guardian init            # optional: endpoint(s) + optional token + model allowlist
 ```
+
+Or as an OpenClaw plugin, which installs this skill and its MCP server together:
+
+```bash
+openclaw plugins install clawhub:@zw008/ai-guardian
+openclaw skills info ai-guardian          # expect: Visible to model: yes
+```
+
+Needs `uvx` on `PATH`: the MCP server is fetched with uv, pinned to this release.
 
 ## When to Use This Skill
 
@@ -124,7 +137,7 @@ ai-guardian init            # optional: endpoint(s) + optional token + model all
 
 ### 2. Stop secrets and PII leaking into a local model
 
-1. `ai-guardian guard scan "…text…"` (MCP: `scan_prompt`) → a **pure** call, no
+1. `ai-guardian guard scan --stdin` (MCP: `scan_prompt`) → a **pure** call, no
    model involved: deterministic findings (secrets / PII / code / jailbreak) plus
    a weighted risk band. Use it to pre-check content offline before it ever
    reaches a model
@@ -142,8 +155,9 @@ ai-guardian init            # optional: endpoint(s) + optional token + model all
 6. **Failure branch**: route-through is **opt-in** — anything that calls Ollama
    directly bypasses the guard entirely. If `usage_events` is suspiciously empty
    while `running_models` shows activity, you are looking at un-routed traffic,
-   not a clean fleet. A transparent capture proxy is a v0.2 roadmap item; until
-   then, treat guard coverage as coverage of what was routed, and say so.
+   not a clean fleet. `proxy_guidance` describes `ai-guardian proxy serve` and
+   the required client endpoint change. Treat coverage as traffic actually
+   routed through the guard or proxy; direct runtime access bypasses both.
 
 ### 3. Detect tampered or silently re-pulled model weights
 
@@ -192,7 +206,7 @@ read-only switch, deny-rules file, or approval gate — content governance (the
 model allow/deny policy and the `guarded_generate` block threshold) is a
 separate, product-level control that stays.
 
-- **Audit is the guarantee, and it is not bypassable.** Every operation — MCP and CLI alike — is logged to `~/.ai-guardian/audit.db` (relocatable via `AI_GUARDIAN_AIOPS_HOME`): params, result, status, duration, and the risk tier. Observed local-LLM usage lives in a **separate** `~/.ai-guardian/usage.db`.
+- **Audit is the guarantee, and it is not bypassable.** Every operation — MCP and CLI alike — is logged to `~/.ai-guardian/audit.db` (relocatable via `AI_GUARDIAN_AIOPS_HOME`): params, outcome summary, status, duration, and the risk tier. Observed local-LLM usage lives in a **separate** `~/.ai-guardian/usage.db`.
 - `AI_GUARDIAN_AUDIT_APPROVED_BY` / `AI_GUARDIAN_AUDIT_RATIONALE` are optional annotations recorded on the audit row (who/why); they are never required and never block.
 - **Runaway guard** — a safety backstop, not authorization: the same call looped in a tight window trips a circuit breaker. Disable with `AI_GUARDIAN_RUNAWAY_MAX=0`.
 - `remove_model` supports `--dry-run` + double confirmation at the CLI and records an undo (re-pull); allowlist/denylist writes record an undo → the prior list.
@@ -200,6 +214,28 @@ separate, product-level control that stays.
 
 ## References
 
-- `references/capabilities.md` — full 20-tool + endpoint reference
+- `references/capabilities.md` — full 21-tool + endpoint reference
 - `references/cli-reference.md` — CLI command reference
 - `references/setup-guide.md` — onboarding, optional token, and connectivity
+
+
+### Sensitive credential input
+
+Prefer `ai-guardian secret set <target>` on a terminal or
+`ai-guardian secret set <target> --stdin` with an approved redirected source.
+Inject the existing master-password environment variable at runtime; do not
+embed credential values in shell commands or client configuration. Legacy
+`--value` remains documented for compatibility and warns on stderr. Encryption
+protects `secrets.enc`; legacy files, client configuration and backups need
+separate access control and retention handling.
+
+### Scanning sensitive text
+
+Use `ai-guardian guard scan --stdin` with redirected text, instead of placing
+prompt content in command-line arguments. This path does not trim decoded whitespace
+or final newlines and accepts up to 1,048,576 characters; explicitly empty
+input is a valid scan. Python text-stream decoding can normalize source line
+endings. An explicit text argument remains supported with a
+stderr warning. JSON results remain on stdout. New audit rows redact CLI
+`text` and MCP `text`/`prompt`/`messages` through the existing sensitive-parameter
+mechanism. Older audit rows and archives are not rewritten by this release.

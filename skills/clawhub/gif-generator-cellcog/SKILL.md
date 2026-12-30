@@ -51,7 +51,7 @@ print(result["message"])
 
 Creating a GIF that actually looks professional involves surprising complexity:
 
-- **Seamless loops are hard**: The first and last frame need to match perfectly, or the loop stutters
+- **Seamless loops need matching ends**: The first and last frame have to match, or the loop stutters. CellCog can open and close a clip on the same picture, so the motion comes back to where it began
 - **256-color limit**: GIFs only support 256 colors — intelligent palette selection makes the difference between crisp and muddy
 - **File size constraints are brutal**: Discord caps at 8MB, WhatsApp at 6MB, email at 1MB — every frame and pixel counts
 - **Different GIFs need different tools**: A product rotation needs 3D rendering, a cinemagraph needs motion isolation, a reaction GIF needs character design
@@ -203,16 +203,16 @@ Tell CellCog which platform you're targeting and it will optimize automatically.
 
 ---
 
-## Chat Mode for GIFs
+## Choosing Mode & Tier
 
-| Scenario | Recommended Mode |
-|----------|------------------|
-| Individual GIFs — reactions, product shots, cinemagraphs | `"agent"` |
-| GIF sets — multiple coordinated GIFs for a campaign or sticker pack | `"agent team"` |
+| Scenario | Recommended |
+|----------|-------------|
+| Single GIFs and small sets | `chat_mode="agent"` (defaults to the `"core"` tier) |
+| Cohesive sets sharing one character or style | `chat_mode="agent", chat_tier="max"` |
 
-**Use `"agent"` for most GIF work.** Single GIFs execute well in agent mode.
+**The core tier is the default and handles most GIF generation well**, balanced speed and depth. Use `chat_tier="max"` only for the most difficult jobs, where the extra depth is worth the extra credits. When a result disappoints, improve the brief first.
 
-**Use `"agent team"` when you need a cohesive set** — like 10 reaction GIFs with the same character, or a suite of product GIFs that share a visual style.
+Agent Team (`chat_mode="team"`) is reserved for deep research — don't use it for GIF generation.
 
 ---
 
@@ -255,7 +255,7 @@ Tell CellCog which platform you're targeting and it will optimize automatically.
 
 2. **Specify your platform**: "For Discord" vs. "For email" dramatically changes optimization. Discord allows 8MB; email needs under 1MB.
 
-3. **Seamless loops need planning**: Describe the motion as cyclical — "steam rises endlessly", "pendulum swings back and forth", "character walks in place."
+3. **Seamless loops need planning**: Describe the motion as cyclical — "steam rises endlessly", "pendulum swings back and forth", "character walks in place", "one full turn back to the start". Ask for the same picture as first and last frame.
 
 4. **Fewer colors = smaller files**: If you don't need photorealism, suggest a limited color palette. Pixel art and flat design GIFs are naturally smaller.
 
@@ -267,6 +267,7 @@ Tell CellCog which platform you're targeting and it will optimize automatically.
 
 ## If CellCog is not installed
 
-Run `/cellcog-setup` (or `/cellcog:cellcog-setup` depending on your tool) to install and authenticate.
-**OpenClaw users:** Run `clawhub install cellcog` instead.
+**Claude Code, Cursor, Codex + 70 more agents:** `npx skills add cellcog/skills --skill cellcog`
+**OpenClaw:** `openclaw skills install @cellcog/cellcog`
+**CellCog plugin users:** run `/cellcog-setup` (or `/cellcog:cellcog-setup` depending on your tool)
 **Manual setup:** `pip install -U cellcog` and set `CELLCOG_API_KEY`. See the **cellcog** skill for SDK reference.

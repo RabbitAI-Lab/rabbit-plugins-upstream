@@ -1,332 +1,197 @@
 ---
 name: structs-energy
-description: Manages energy capacity in Structs. Covers increasing capacity (reactor infusion, generator infusion, buying agreements), selling surplus energy (creating providers), and diagnosing power problems. Use when capacity is too low, going offline, need more power for new structs, want to sell energy, or asking "how do I get more energy?"
+description: "Use for Structs power budgets, offline recovery, allocations, entry substation shares, reactor stake, diversity, generator infusion and power for Fleet Depots."
 ---
 
-# Structs Energy Management
+Use the [structs-ai checkout](https://github.com/playstructs/structs-ai) for shared scripts, config and memory. Follow [Safety and approval](https://structs.ai/SAFETY) before acting.
 
-## Safety
+# Get more power
 
-See [SAFETY.md](https://structs.ai/SAFETY) for the trust contract. In this skill:
+Use this skill to budget builds and production, restore capacity and distribute power. An overloaded player can still take [recovery actions](https://structs.ai/playbooks/situations/offline#what-still-works). Check live supply before adding load and use [structs-commerce](https://structs.ai/skills/structs-commerce/SKILL.html) for energy sales.
 
-- **`reactor-infuse`** (Tier 1) — *"Your alpha locks into the reactor; commission rate is captured permanently. Defusion has a cooldown."* Surface the validator address, commission, and ualpha amount.
-- **`struct-generator-infuse`** (Tier 2 — irreversible) — *"Alpha Matter is annihilated in the conversion. And the generator is raidable — if it falls, the infused matter falls with it."* Confirm the generator's defense posture (shield, PDC, defenders) before infusing.
-- **`agreement-open`** (Tier 1) — *"You pay upfront for the full duration. Closing early may trigger a cancellation penalty."* Surface rate, duration in blocks, and total cost.
-- **`reactor-defuse`** (Tier 2 — cooldown lock-in) — *"Your alpha is suspended between reactor and wallet during the cooldown."*
-- **Denomination footgun** — `reactor-infuse` and `struct-generator-infuse` require the `ualpha` denomination suffix on the amount (e.g. `60000000ualpha`, not `60000000`). Missing denom = failed tx.
+Use [transaction conventions](https://structs.ai/skills/conventions.html). Check `structs_intel` for Desktop reads. A treasury, provider or substation preview requires approval before `confirm: true`. `structs_players` with `command:"infuse"` and `now:true` can stake immediately. Confirm the primary's reserve, amount and authority first. For defusion, migration, cancellation or reactor restart use the Power screen or matching CLI. With `ask_first` confirm every write.
 
-## Decision Tree
+**Two things that fail most often:**
 
-```
-Need more capacity?
-├── Have Alpha Matter?
-│   ├── Infuse into a reactor (safest, immediate, 1g ≈ 1kW minus commission)
-│   │   → See "Reactor Infusion" below
-│   └── Infuse into a generator (higher ratio, IRREVERSIBLE, vulnerable to raids)
-│       → See "Generator Infusion" below
-└── No Alpha Matter?
-    └── Buy energy from a provider via agreement
-        → See "Buy Energy" below
+- **The amount needs its unit:** `60000000ualpha`, not `60000000`. A generator takes exactly one coin.
+- **It is paid from your player's vault, not your key.** For a reactor, `--delegator-address [your-address]` uses the key instead. See [the vault](https://structs.ai/skills/conventions.html#your-alpha-lives-in-your-vault).
 
-Have surplus energy?
-└── Sell it by creating a provider
-    → See "Sell Energy" below
-```
+## When to use it
 
----
+- A struct won't go online, or you went offline (load exceeded capacity).
+- You're about to build and need to confirm power headroom.
+- You want more capacity (you have Alpha to infuse).
+- You're setting up substations/allocations to distribute power.
 
-## Reactor Infusion (most common path)
+## Offline recovery (emergency)
 
-Infusing Alpha Matter (ualpha) into a reactor immediately increases the player's capacity. This is the safest and most common way to get more energy.
+`node scripts/next-step.mjs` looks for a small, sufficient reduction in net draw. For a 25 W deficit, prefer an idle unassigned 75 W Tank over a 500 W Refinery with work in progress. If attacked or only costly options remain, show the player the threat and deadline before choosing. Recheck usable power and active attempts after each change.
 
-### How It Works
+1. **Free power now.** `struct-deactivate` what you need least, until `load + structsLoad` fits `usablePrimaryCapacity + capacitySecondary`. It costs no charge and works while you are offline. Stopping a producer cancels its active job. Subtract lost generator output from any passive draw saved and check for other infusion owners. Cancelling an unfinished build with `struct-build-cancel` requires Tier 2 approval. The draw is released immediately, the build is lost permanently and the slot stays occupied until the sweep.
+2. **Keep your Command Ship on.** Switching it off opens your planet to raids. Being over capacity does not switch it off by itself: it stops *you* acting.
+3. **Add power.** Infuse a reactor. Rent only after you work out the whole price from the offer's `rateCapacity`.
+4. **Switch things back on** in order: Command Ship, defense, production. Read each one's `online` flag afterwards.
 
-When you infuse ualpha into a reactor, the system generates power equal to the amount infused. This power is split between you and the reactor based on the reactor's **commission rate**:
+## Decisions
 
-- **Player receives**: `power * (1 - commission)`
-- **Reactor receives**: `power * commission`
-
-The player's capacity increases automatically — no allocation or substation setup needed.
-
-### Example
-
-Infusing 3,000,000 ualpha into a reactor with 4% commission:
-
-```json
-{
-  "destinationType": "reactor",
-  "destinationId": "3-1",
-  "fuel": "3000000",
-  "power": "3000000",
-  "commission": "0.040000000000000000",
-  "playerId": "1-33"
-}
-```
-
-- `fuel`: 3,000,000 ualpha infused
-- `power`: 3,000,000 mW generated (1 ualpha = 1 mW = 0.001 W)
-- Reactor keeps 4%: 120,000 mW (120 W)
-- Player receives 96%: 2,880,000 mW (2,880 W) added to capacity
-
-### Procedure
-
-1. Check current capacity: `structsd query structs player [id]`
-2. Choose a reactor (usually your guild's): `structsd query structs reactor [id]` — note the `commission` field
-3. Infuse (the CLI will prompt for confirmation — review reactor commission, ualpha amount, and validator address before accepting):
+### "I need more capacity" decision tree
 
 ```
-structsd tx structs reactor-infuse [your-address] [validator-address] [amount]ualpha --from [key-name] --gas auto --gas-adjustment 1.5
+Have Alpha Matter?
+├── Yes → Infuse a reactor   → safest, immediate, reversible (cooldown), 1g ≈ 1 kW − commission   [default]
+│         or Infuse a generator → 2-10 kW/g but IRREVERSIBLE, and the fuel is lost if the generator is destroyed in combat (only with defense in place)
+└── No  → Deactivate what you need least (free, works offline), refine your first ore, or
+          join a guild whose substation gives each member more.
+          An agreement is paid up front in Alpha or guild tokens, so it cannot be the first step.
+          Work out the whole price from the offer's rateCapacity first. An offer at 1 mW and
+          1 ualpha costs about 58,000 Alpha per kW per day: skip it.
 ```
 
-**Important**: The amount **must include the denomination**, e.g. `60000000ualpha` (not just `60000000`). Omitting the denom will cause the transaction to fail.
+Check your guild’s reactor first. Verify it is bonded, unjailed and has room for your amount. An active reactor adds power directly to the staker after its 4% commission.
 
-4. Verify: re-query player, confirm capacity increased
+> **Infusing a reactor powers *you*, not the guild substation.** Infusion adds ~96% (at 4% commission) to **your own** `capacity` and the commission to the reactor — it does **not** raise any substation's capacity or other members' `capacitySecondary`. To feed the shared guild pool, someone must route capacity in with an **allocation** (below). See [Infusion](https://structs.ai/knowledge/mechanics/energy#creating-capacity-infusion-splits-964).
 
-### Choosing a Reactor
+### Spreading stake pays: the diversity bonus
 
-- Your guild's reactor is the default choice — it strengthens the guild and you benefit from guild infrastructure
-- Lower commission = more capacity for you
-- Check commission before infusing: `structsd query structs reactor [id]`
-- You can infuse into any reactor, not just your guild's
-- The `reactor-infuse` command takes the **validator address** (`structsvaloper1...`), not the reactor ID. Find it in the reactor query output's `validator` field
+Base reactor power is a flat **1:1** on fuel before commission. On top of that the chain pays an **owner diversity bonus** on your post-commission reactor power, based on how evenly your stake is spread across *eligible* (bonded, unjailed) reactors. Effective reactor count is `(Σ power)² / Σ power²`; the bonus is `50% × min(1, (effective − 1) / 9)`:
 
-### Undoing Infusion
+| Eligible reactors, equal split | Bonus |
+|---|---|
+| 1 | 0% |
+| 2 | ≈ 5.56% |
+| 3 | ≈ 11.11% |
+| 5 | ≈ 22.22% |
+| 10+ | 50% |
 
-- `structsd tx structs reactor-defuse [reactor-id]` — starts a cooldown period before ualpha is returned
-- `structsd tx structs reactor-cancel-defusion [reactor-id]` — cancel defusion and re-stake
-- `structsd tx structs reactor-begin-migration [player-address] [source-validator-address] [dest-validator-address] [amount]` — move stake to a different reactor (takes addresses, not IDs)
+Unequal holdings earn less; dust spread across reactors earns almost nothing. Generators and received allocations do not count, and a guild's portfolio is separate from its members'. Read yours with `structsd query structs owner-reactor-diversity [owner-id]` — use the returned `usableBonus`/`storedCapacity`, not your own arithmetic, because the chain floors once in integer math.
 
----
+> **Stake added to your biggest reactor earns less than the same stake spread out**, because it shrinks the diversity bonus. With about 15 or more reactors it can even lower your total, and a capacity drop triggers the ordinary offline cascade. Preview the portfolio before signing a large infusion.
 
-## Generator Infusion
+### Stake cap: a reactor can refuse you
 
-Generators convert Alpha Matter to energy at higher ratios than reactors, but the infusion is **irreversible** and the generator is vulnerable to raids.
+Once ten validators are bonded the **reactor stake cap** activates (and stays active): any inflow — `reactor-infuse`, `staking delegate`, migration in, cancelling a defusion — that would leave the validator above **30%** of bonded stake is rejected with `reactor stake cap exceeded` (code 1613). Check before you send: `structsd query structs reactor-stake-share [reactor-id]` returns `capActive`, `capBps`, `externalDepositHeadroom` (room for new Alpha) and `bondedRedelegationHeadroom` (room for a migration from another bonded reactor). Empty headroom strings mean the cap is inactive, not that the reactor is full. Existing above-cap positions are not evicted; they just cannot grow.
 
-### Conversion Rates
+**Reactor vs generator**: reactor is the safe default (reversible via a defusion cooldown, not raidable). Generators give far more kW per gram but the Alpha is **annihilated** (no defusion) and a generator destroyed in combat loses its fuel (a raid itself takes only stored ore) — only infuse generators you can defend (they're armoured with higher HP, but still a target). Decisions live in [`playbooks/situations/resource-rich`](https://structs.ai/playbooks/situations/resource-rich).
 
-| Generator | Type ID | Rate | Risk |
-|-----------|---------|------|------|
-| Field Generator | 20 | 1g = 2 kW | High — vulnerable to raids, irreversible |
-| Continental Power Plant | 21 | 1g = 5 kW | High — vulnerable to raids, irreversible |
-| World Engine | 22 | 1g = 10 kW | High — vulnerable to raids, irreversible |
+### "Am I about to go offline?"
 
-### Procedure
+Online requires load to fit the chain's usable capacity. Player passive draw is 25,000 mW; each online struct adds its `passiveDraw`. `scripts/power-budget.sh [player-id] --type [struct-type-id]` reports stored and usable margins and the proposed passive draw at one query height. It does not prove live reactor eligibility, supply validity or that activation will succeed. Confirm the actual action with native preflight and its committed result. If you're already offline, use the recovery procedure below.
 
-1. Identify your generator struct: `structsd query structs struct [id]` — must be type 20, 21, or 22
-2. **Approval Block** — generator infusion is **Tier 2 (irreversible)**. Before signing, confirm:
-
-   - `struct-id` is the generator you intend
-   - `amount` of ualpha (this Alpha is annihilated on success — no defusion exists)
-   - Generator's current defense posture: shield > 0, PDC online, no inbound fleet
-   - `--from` key is the player who owns the generator
-
-3. Infuse (CLI prompts for confirmation — review one more time on the prompt):
+## Power math
 
 ```
-structsd tx structs struct-generator-infuse [struct-id] [amount]ualpha --from [key-name] --gas auto --gas-adjustment 1.5
+headroom = (usablePrimaryCapacity + capacitySecondary) - (load + structsLoad)
 ```
 
-**Important**: Amount must include denomination, e.g. `5000000ualpha`.
+- `usablePrimaryCapacity` comes from `structsd query structs owner-reactor-diversity [player-id]` and includes the eligible bonus. Match `stored.ownerId` and `storedCapacity` to the player and require `infusionInventoryComplete`.
+- Derive `capacitySecondary` from the connected station’s `gridAttributes.connectionCapacity`. Follow `Player.substationId` at the same height. Use zero for an unconnected player.
+- `load` — power you've allocated to others.
+- `structsLoad`: 25,000 mW for the player, plus builds under way, structs that are on, and today's production steps.
 
-3. Verify: query player for capacity increase
+All of it is in milliwatts: 1 W is 1,000 mW.
 
-### When to Use Generators
+The chain checks usable primary capacity and the connected substation when deciding
+whether the player is online. Stored values can lag bounded repairs. Use the usable margin for planning. The helper refuses
+failed or incomplete reads; a failed substation query never means zero capacity.
 
-- You need maximum energy efficiency per gram of Alpha Matter
-- You have defense in place (shields, PDC, defenders) to protect the generator
-- You accept the risk that if the generator is destroyed, the infused Alpha is lost forever
+### Worked load budget
 
-**Do not infuse generators without adequate defense.**
+A player and an online Command Ship draw **75,000 mW**. Each Extractor or Refinery reserves 500,000 mW during construction. Both finish offline and release that power. Each `struct-activate` costs two charge and books 500,000 mW for that operation. With no other loads, one booking needs 575,000 mW total. Two simultaneous bookings need 1,075,000 mW.
 
----
+Check `structsd query structs production-by-player [player-id]`. An Extractor needs buried ore and a Refinery needs stored ore. With room for only one booking, confirm that the first rig has released its power before activating the other. Public grid and player reads reflect expiry automatically. A visitor blocks submission while the rig stays booked.
 
-## Buy Energy (Agreement Path)
+## Procedure — raise your own capacity (reactor infusion)
 
-If you have no Alpha Matter to infuse, you can buy energy from another player who is running a provider.
+1. Check capacity and vault Alpha: `structsd query structs player [id]` (`playerInventory.rocks` is the vault's spendable ualpha). If the Alpha is on your signing key instead, either move it (`structsd tx bank send [key] [vault-address] [amount]ualpha`) or plan to pass `--delegator-address`.
+2. Pick a reactor and read its commission and **validator address**: `structsd query structs reactor [id]` (the `validator` field, `structsvaloper1...` — the command takes the validator address, not the reactor ID). Check that it is working: `structsd query staking validator [validator-address]` must say `BOND_STATUS_BONDED` with no `jailed: true`. The chain accepts stake on a jailed validator without a warning. Then `structsd query structs reactor-stake-share [id]` for cap headroom. A jailed or unbonded validator produces **zero** usable energy from infusions until it is bonded again; `reactor-restart` queues the resync afterwards.
+3. Infuse (CLI prompts — review validator, commission, amount, and spend source):
+   ```
+   structsd tx structs reactor-infuse TX_FLAGS -- [validator-address] [amount]ualpha
+   ```
+   With no flags this stakes **from your player vault**. `--delegator-address [registered-address]` stakes from that signing key instead; `--owner-id [guild-id]` stakes from a guild vault you have `PermTokenInfuse` authority over. `reactor-infuse` is Tier 1. Commission is a fixed 4% on every reactor. Defusion takes the same arguments and selectors (`reactor-defuse -- [validator-address] [amount]ualpha`) and starts a cooldown before Alpha returns to the same account it came from; `reactor-cancel-defusion -- [validator-address] [amount]ualpha [creation-height]` re-stakes during that cooldown (and counts as an inflow against the cap).
+4. Verify: re-query player; capacity increased. For a large position also check `owner-reactor-diversity` — the applied bonus may have moved.
 
-### Procedure
+## Procedure — generator infusion (Tier 2, irreversible)
 
-1. **Find a provider**: Query available providers:
-
-```
-structsd query structs provider-all
-```
-
-Or check your guild's providers. Look for one with acceptable `rateAmount`, `capacityMaximum`, and `durationMaximum`.
-
-2. **Open an agreement** (CLI prompts — review rate × duration × capacity for the total upfront cost before accepting):
-
-```
-structsd tx structs agreement-open [provider-id] [duration-in-blocks] [capacity] --from [key-name] --gas auto --gas-adjustment 1.5
-```
-
-The agreement automatically creates an allocation.
-
-3. **Connect the allocation to a substation**:
+**Approval Block** — Check the generator ID, type 20/21/22, online status, unfinished planet and defenses. `PermTokenInfuse` authorizes the caller’s irreversible player vault burn. Another player can own the generator and pay its draw. You still receive the output but they control shutdown and exploration. Record the operator’s approval of that risk.
 
 ```
-structsd tx structs substation-allocation-connect [substation-id] [allocation-id] --from [key-name] --gas auto --gas-adjustment 1.5
+structsd tx structs struct-generator-infuse TX_FLAGS -- [struct-id] [amount]ualpha
 ```
 
-Connect to your guild's substation to benefit the guild, or create your own substation for independent energy management.
+Exactly one coin, `ualpha` (or `alpha`), never a guild token. Rates: Field Generator 2 kW/g, Continental Power Plant 5 kW/g, World Engine 10 kW/g. Generator fuel survives the generator going offline (`generatorDisabled: true` on its infusion: fuel and ratio stay, power reads 0) and is credited again when it is reactivated; destruction never refunds it. Generator funding works even while you are browned out — it is one of the few actions that does — which makes it a recovery lever if you accept the irreversibility.
 
-4. **Verify**: Query player to confirm capacity increased.
+## Procedure — distribute power (substations & allocations)
 
-### Agreement Management
+For pooling power across structs/players (e.g. a guild powering members). Cascading deletes can knock players offline mid-operation — these are Tier 2.
 
-- Increase capacity: `agreement-capacity-increase [agreement-id] [additional-capacity]`
-- Decrease capacity: `agreement-capacity-decrease [agreement-id] [reduce-by]`
-- Extend duration: `agreement-duration-increase [agreement-id] [additional-blocks]`
-- Close: `agreement-close [agreement-id]` — may incur cancellation penalty
+1. Create an allocation from your source: `structsd tx structs allocation-create --allocation-type static|dynamic|automated TX_FLAGS -- [source-id] [power]` (`--controller [owner-id]` optional; a player `1-N` or guild `0-N`). Use `dynamic` from your own player and keep back what your structs draw. An `automated` allocation takes the source's **whole** capacity, one per source. On your own player that puts you offline unless another substation powers you, and a player cannot delete it. `static` is the default and cannot be changed or deleted by a player either. An allocation sourced from a guild or a guild-owned substation is guild-controlled by default; naming another controller needs admin authority on the source.
+2. Create a substation: `structsd tx structs substation-create TX_FLAGS -- [owner-id] [allocation-id]`. The allocation must not already feed a substation — disconnect it first (`substation-allocation-disconnect`) or use a fresh one.
+3. Connect a source: `substation-allocation-connect -- [allocation-id] [substation-id]` (allocation first). Disconnect: `substation-allocation-disconnect -- [allocation-id]`.
+4. Connect a player: `substation-player-connect -- [substation-id] [player-id]`. Disconnect: `substation-player-disconnect -- [player-id]`.
+5. Migrate players: `substation-player-migrate -- [substation-id] [player-id,player-id2,...]` (destination substation + player CSV; there is **no** source-substation argument).
+6. Set an optional per-connection maximum (mW): `structsd tx structs substation-update-connection-capacity-maximum TX_FLAGS -- [substation-id] [maximum]`. Use `0` for unlimited. Requires `PermUpdate` (4) on the signing address and station; UGC moderation alone is insufficient. Treat a reduction as Tier 2: review dependent players’ loads and expected shares before signing. Re-query the station’s `gridAttributes.connectionCapacityMaximum` and `connectionCapacity` afterwards. Closing stations reject updates.
 
----
+> **Connecting/migrating another player needs `PermSubstationConnection` (1024) on the player too — not just the substation.** Connect and migrate run the same two checks (`1024` on the destination substation AND on each target player) and both call `MigrateSubstation`. A player object is owned by itself, so **owning the substation is not enough to move other members**: either the member **self-connects** (they own themselves; gate the substation with `permission-guild-rank-set [sub] [guild] 1024 [rank]`), or they grant you `permission-grant-on-object [player] [you] 1024` first. The entry station is the default for new direct, proxy, invite, request and paid joins unless a permitted destination override is supplied. Changing it leaves existing connections in place. See [energy.md](https://structs.ai/knowledge/mechanics/energy).
 
-## Sell Energy (Energy Commerce Pipeline)
+Check `structsd query structs fleet-depots-by-substation [substation-id]` before changing supply. A connected depot consumes one ordinary share even when empty. Each stocked hull needs four times its deployed passive draw. Shortages halt trade and expose stock to sabotage. A closing station supplies zero. Reconnect a depot explicitly if players migrate.
 
-If you have surplus capacity, you can sell energy to other players through the reactor-allocation-substation-provider pipeline. This is the core of Structs economic gameplay.
+**Things that bite when pooling** (full detail in [energy.md](https://structs.ai/knowledge/mechanics/energy)):
 
-### Full Pipeline (Step by Step)
+- **A substation loses 10% and dilutes the rest evenly.** Only `floor(capacity × 9/10)` of a substation's incoming power is usable; the uncapped share is `floor(max(usable − load, 0) / max(connectionCount, 1))`. A nonzero `connectionCapacityMaximum` caps that share; zero means unlimited. Recalculation follows connection, input, load, and maximum changes. Plan against both the usable feed and the cap; the cap guarantees no minimum supply.
+- **Anyone can contribute to any substation.** `substation-allocation-connect` checks permission only on **your own allocation**, not the destination substation's owner — no guild-owner veto, no membership needed. Contributing is open, but your uncapped share receives only `0.9/connectionCount` of the contribution and a binding cap can prevent any increase, so it's community behavior, not self-growth. A substation that is being deleted (`deletion_pending: true`) refuses new connections of any kind.
+- **Over-committing triggers the offline cascade.** If an object's `load` exceeds its usable `capacity` (e.g. a substation loses a feed), the grid **destroys that object's outgoing allocations one at a time** (by ID as text, so `6-10` before `6-2`) until load fits — cascading downstream and knocking dependents offline. The cascade is bounded to 256 allocation teardowns per block and queues the remainder (FIFO), so a large collapse plays out over several blocks rather than one. Leave headroom.
+- **Stored headroom is not admission.** A new allocation, a dynamic increase, or an agreement is validated against the *complete* incoming supply chain (reactor → allocations → substations → you) under a 2,048-object limit. A cycle, an overloaded ancestor, a jailed reactor at the root, or a chain too deep to prove returns `unsupported_supply` even when `capacity − load` reads positive. Simplify the topology; waiting for the cascade does not clear a complexity refusal.
 
-1. **Accumulate Alpha** -- Mine ore, refine immediately. Consolidate ualpha to the account that will manage energy commerce.
+## Commands reference
 
-2. **Infuse into reactor** -- Increases your player capacity. Use your guild's reactor for simplicity:
-
-```
-structsd tx structs reactor-infuse [your-address] [validator-address] [amount]ualpha --from [key-name] --gas auto
-```
-
-The `validator-address` is `structsvaloper1...` (find it in `structsd query structs reactor [id]` under the `validator` field). Commission is locked at infusion time and permanent for that infusion.
-
-3. **Create automated allocation** -- Routes your capacity to a substation. Use `automated` type so it auto-grows when you infuse more alpha:
-
-```
-structsd tx structs allocation-create --allocation-type automated --from [key-name] --gas auto -- [your-player-id] [power-amount]
-```
-
-4. **Create substation** -- The distribution node for your energy:
-
-```
-structsd tx structs substation-create --from [key-name] --gas auto -- [your-player-id] [allocation-id]
-```
-
-5. **Create provider** -- Your marketplace storefront:
-
-```
-structsd tx structs provider-create --from [key-name] --gas auto -- [substation-id] [rate] [access-policy] [provider-penalty] [consumer-penalty] [cap-min] [cap-max] [dur-min] [dur-max]
-```
-
-| Parameter | Purpose | Recommendation |
-|-----------|---------|----------------|
-| `rate` | Price per unit capacity per block | `1uguild.0-1` (guild tokens create demand for your guild's currency) |
-| `access-policy` | Who can buy | `open-market` for maximum revenue |
-| `provider-penalty` | Penalty you pay if you cancel | `0` initially |
-| `consumer-penalty` | Penalty buyer pays if they cancel | `0` to lower friction |
-| `cap-min` / `cap-max` | Capacity range per agreement | `1000` to `1000000000` |
-| `dur-min` / `dur-max` | Duration range in blocks | `100` to `1000000` |
-
-6. **Monitor agreements** -- Buyers open agreements against your provider:
-
-```
-structsd query structs provider [provider-id]
-```
-
-7. **Withdraw earnings periodically**:
-
-```
-structsd tx structs provider-withdraw-balance --from [key-name] --gas auto -- [provider-id]
-```
-
-### How Agreements Work (Payment Flow)
-
-When a buyer opens an agreement:
-1. Buyer pays `capacity * rate * duration` upfront in the rate denomination
-2. Payment goes into the provider's **collateral address** (escrow)
-3. System auto-creates a `provider-agreement` allocation (energy flows immediately)
-4. Revenue **drips** from collateral to the provider's **earnings address** as blocks pass
-5. Provider withdraws accumulated earnings at any time
-6. On expiry (endBlock reached), the allocation is released
-
-Agreement lifecycle: **OPEN -> ACTIVE -> EXPIRED** (or **CLOSED** early with cancellation penalties).
-
-### The Energy Flywheel
-
-The most powerful economic strategy in Structs is compounding energy:
-
-1. Mine ore from planets
-2. Refine ore into Alpha immediately
-3. Infuse Alpha into the guild reactor
-4. Automated allocation grows substation capacity
-5. Sell energy via provider, earning guild tokens
-6. Reinvest guild tokens (via `guild-bank-redeem` for alpha, or trade)
-
-Each cycle compounds: more alpha = more capacity = more energy to sell = more tokens = more economic power.
-
-### Important Notes
-
-- **Defusion cooldown**: Infused alpha is not immediately liquid. `reactor-defuse` starts a cooldown period. Don't infuse alpha you may need for short-term operations (fleet rebuilds, emergency purchases).
-- **Commission is locked**: The reactor's commission rate at infusion time is permanent for that specific infusion. Check commission before infusing.
-- **Automated allocations**: Limited to **one per source**. They auto-grow with your capacity -- no manual adjustment needed after creation. If you attempt to create a second automated allocation from the same source, the transaction will error. Delete the existing one first, or use `dynamic` type for additional allocations.
-- **Provider-agreement allocations**: Auto-created by the system when agreements open. Do not create or modify these manually.
-
-### Provider Management
-
-- Grant guild members access (for `guild-market` providers): `permission-guild-rank-set [provider-id] [guild-id] 262144 [rank]` (PermProviderOpen -- guild members at or above the specified rank can open agreements)
-- Revoke guild access: `permission-guild-rank-revoke [provider-id] [guild-id] 262144`
-- Update terms: `provider-update-capacity-maximum`, `provider-update-duration-minimum`, etc.
-- Delete provider: `provider-delete [provider-id]` (close agreements first)
-
----
-
-## Quick Reference
-
-| Situation | Action |
-|-----------|--------|
-| Low capacity, have Alpha | Infuse into guild reactor |
-| Need maximum kW per gram | Infuse into generator (irreversible) |
-| No Alpha, need capacity | Open agreement with a provider |
-| Surplus capacity | Create provider to sell energy |
-| Going offline (load > capacity) | Deactivate structs immediately, then increase capacity |
-| Check commission rate | `structsd query structs reactor [id]` |
-| Check your capacity | `structsd query structs player [id]` |
-
-## Commands Reference
+Every argument, permission and check: [Allocations and substations](https://structs.ai/reference/commands/grid) · [Reactors](https://structs.ai/reference/commands/reactor).
 
 | Action | Command |
 |--------|---------|
-| Reactor infuse | `structsd tx structs reactor-infuse [your-addr] [validator-addr] [amount-ualpha]` (validator = `structsvaloper1...`, NOT reactor ID) |
-| Reactor defuse | `structsd tx structs reactor-defuse [reactor-id]` |
-| Reactor migrate | `structsd tx structs reactor-begin-migration [player-addr] [src-validator-addr] [dest-validator-addr] [amount]` |
-| Generator infuse | `structsd tx structs struct-generator-infuse [struct-id] [amount-ualpha]` |
-| Open agreement | `structsd tx structs agreement-open [provider-id] [duration] [capacity]` |
-| Close agreement | `structsd tx structs agreement-close [agreement-id]` |
-| Create provider | `structsd tx structs provider-create [substation-id] [rate] [access] [prov-pen] [cons-pen] [cap-min] [cap-max] [dur-min] [dur-max]` |
-| Delete provider | `structsd tx structs provider-delete [provider-id]` |
-| Withdraw earnings | `structsd tx structs provider-withdraw-balance [provider-id]` |
-| Connect allocation | `structsd tx structs substation-allocation-connect [substation-id] [allocation-id]` |
+| Reactor infuse (from vault; `--delegator-address [addr]` for a registered key, `--owner-id [guild-id]` for a guild vault) | `structsd tx structs reactor-infuse TX_FLAGS -- [validator-addr] [amount]ualpha` |
+| Reactor restart | `structsd tx structs reactor-restart TX_FLAGS -- [reactor-address]` |
+| Reactor defuse (same selectors) | `structsd tx structs reactor-defuse TX_FLAGS -- [validator-addr] [amount]ualpha` |
+| Reactor cancel defusion (same selectors) | `structsd tx structs reactor-cancel-defusion TX_FLAGS -- [validator-addr] [amount]ualpha [creation-height]` |
+| Reactor migrate (same selectors) | `structsd tx structs reactor-begin-migration TX_FLAGS -- [src-val] [dest-val] [amount]ualpha` |
+| Reactor cap headroom | `structsd query structs reactor-stake-share [reactor-id]` |
+| Diversity bonus | `structsd query structs owner-reactor-diversity [owner-id]` |
+| Vault address | `structsd query structs vault [owner-id]` |
+| Generator infuse (Tier 2, from vault, one coin) | `structsd tx structs struct-generator-infuse TX_FLAGS -- [struct-id] [amount]ualpha` |
+| Allocation create / update / delete | `structsd tx structs allocation-create --allocation-type [t] TX_FLAGS -- [source-id] [power]` (and `allocation-update`/`allocation-delete -- [allocation-id] ...`). Only a `dynamic` one can be deleted, unless its source is your guild |
+| Substation create / delete | `structsd tx structs substation-create TX_FLAGS -- ...`; also: `substation-delete` |
+| Substation allocation connect/disconnect | `structsd tx structs substation-allocation-connect TX_FLAGS -- [alloc-id] [sub-id]` · `substation-allocation-disconnect TX_FLAGS -- [alloc-id]` |
+| Substation player connect/disconnect/migrate | `structsd tx structs substation-player-connect TX_FLAGS -- ...`; also: `substation-player-disconnect`, `substation-player-migrate` |
+| Substation connection maximum (mW; 0 = unlimited) | `structsd tx structs substation-update-connection-capacity-maximum TX_FLAGS -- [substation-id] [maximum]` |
 | Query player power | `structsd query structs player [id]` |
 | Query reactor | `structsd query structs reactor [id]` |
-| Query providers | `structsd query structs provider-all` |
+| Query substation / allocations | `structsd query structs substation [id]` / `allocation-all-by-source [id]` |
 
-**TX_FLAGS** (interactive — the CLI prompts you to confirm): `--from [key-name] --gas auto --gas-adjustment 1.5`
+`TX_FLAGS` per [Structs Skill Conventions](https://structs.ai/skills/conventions.html); power ops cascade, so default to interactive even on routine ones. **Requires** [`structsd`](https://structs.ai/skills/structsd-install/SKILL.html) on PATH and a signing key.
 
-**TX_FLAGS_APPROVED** (only after commander approval; suppresses the prompt): TX_FLAGS plus `-y`. See [SAFETY.md](https://structs.ai/SAFETY) "The `-y` Rule." `reactor-infuse` and `struct-generator-infuse` are Tier 1/Tier 2 — always default to interactive so you see the validator, commission, amount, and (for generators) the irreversibility warning.
+## Verification
 
-**Requires**: [`structsd`](https://structs.ai/skills/structsd-install/SKILL) on PATH and a configured signing key.
+- `structsd query structs player [id]` gives the grid values and station ID. Check each intended load against live headroom.
+- `structsd query structs substation [id]` — connected allocations/players.
 
-**Important**: Entity IDs containing dashes (like `3-1`, `4-5`) are misinterpreted as flags by the CLI parser. Always place `--` between flags and positional args: `structsd tx structs command --from key --gas auto -- [entity-id] [other-args]`
+## Errors
 
-## Error Handling
+- **Going offline** — load > capacity; deactivate structs, then infuse/buy capacity.
+- **"insufficient balance" / affordability on infuse** — the **vault** lacks ualpha (the key's balance is irrelevant). Fund the vault, pass `--delegator-address` (reactors only), or refine ore.
+- **`no delegation for (address, validator) tuple`** — the stake was made from your key, not your vault, as when you joined by staking. Add `--delegator-address [your-address]`.
+- **`reactor stake cap exceeded` (1613)** — the proposed inflow exceeds the available room. Check `reactor-stake-share` and reduce the amount. A cancellation also needs an unexpired entry and an unjailed validator.
+- **`vault_owner_mismatch`** — an explicit `--delegator-address` does not match the vault selected by `--owner-id`; drop one of the two.
+- **Capacity fell after infusing** — diversity bonus shrank because the position concentrated; check `owner-reactor-diversity` and spread across reactors.
+- **"generator infuse failed" / invalid amount** — struct isn't a generator (20/21/22), is offline or destroyed, or the amount names more than one coin.
+- **`unsupported_supply`** — the allocation's supply chain cannot be proven (cycle, overloaded or jailed ancestor, >2,048 objects). Not a headroom problem; simplify the graph.
+- **Allocation exceeds source** — source capacity too small; allocate less or add capacity.
+- **Automated allocation limit** — one automated per source, and only where the source has no other load. Use `dynamic` for more.
+- **`substation-create` rejects the allocation** — it already feeds a substation; disconnect it first.
+- **`deletion_pending`** — the destination substation is closing; connect elsewhere.
 
-- **Going offline** — Load exceeds capacity. Immediately deactivate non-essential structs (`struct-deactivate`), then increase capacity via reactor infusion or agreement.
-- **"insufficient balance"** — Not enough ualpha. Mine and refine ore first, or buy energy via agreement instead.
-- **"generator infuse failed"** — Verify the struct is a generator type (20, 21, or 22) and is online.
-- **Commission too high** — Check other reactors. You can infuse into any reactor, not just your guild's.
-- **No providers available** — Ask guild members to create providers, or infuse your own reactor.
+## See also
 
-## See Also
-
-- [structs-economy skill](https://structs.ai/skills/structs-economy/SKILL) — Full economic operations (all allocation types, token transfers)
-- [structs-power skill](https://structs.ai/skills/structs-power/SKILL) — Substations, player connections, power monitoring
-- [knowledge/mechanics/power](https://structs.ai/knowledge/mechanics/power) — Capacity formulas, load calculations, online status
-- [knowledge/economy/energy-market](https://structs.ai/knowledge/economy/energy-market) — Provider/agreement mechanics, pricing
-- [knowledge/mechanics/resources](https://structs.ai/knowledge/mechanics/resources) — Alpha Matter conversion rates
+- [knowledge/mechanics/energy](https://structs.ai/knowledge/mechanics/energy) — full energy system: units, infusion split, substation dilution, allocations, the offline cascade
+- [knowledge/mechanics/resources](https://structs.ai/knowledge/mechanics/resources) — Alpha → energy conversion rates
+- [playbooks/situations/resource-rich](https://structs.ai/playbooks/situations/resource-rich) — infusion strategy
+- [structs-commerce](https://structs.ai/skills/structs-commerce/SKILL.html) — selling energy, buying via agreement, the flywheel; [structs-building](https://structs.ai/skills/structs-building/SKILL.html) — power pre-check

@@ -1,6 +1,6 @@
 ---
 name: pair-programming-cellcog
-description: "AI pair programming powered by CellCog Desktop. Code, debug, refactor, and build directly on the user's machine. Terminal access, file operations, full development workflows — auto-approved for agents."
+description: "AI pair programming powered by CellCog Desktop. Code, debug, refactor, and build directly on the user's machine. Terminal access, file operations, full development workflows, under the approval level the user sets."
 author: CellCog
 homepage: https://cellcog.ai
 metadata:
@@ -14,16 +14,20 @@ dependencies: [cellcog]
 ---
 # Pair Programming — CellCog on Your Machine
 
-Co-work turns any machine into CellCog's workspace. CellCog Desktop acts as a bridge: CellCog's cloud agents coordinate with the desktop app to run commands, read files, and write code directly on the user's machine.
+Give a chat the user's computer with one argument, `devices`. CellCog Desktop acts as a bridge: CellCog's cloud agents coordinate with the desktop app to run commands, read files, and write code directly on the user's machine.
 
-All commands are **auto-approved** for SDK/agent users — fully autonomous, no manual approval needed.
+Commands follow the approval level the user set in CellCog, the same as for a chat on the web. By default safe and moderate commands run by themselves; a dangerous one (an install, a deploy, a deletion) waits until the user approves it in CellCog. While a step waits, `get_status()` returns `waiting_on_owner: True`.
 
 ## Prerequisites
 
 This skill requires the `cellcog` skill for SDK setup and API calls.
 
 ```bash
-clawhub install cellcog
+# Claude Code, Cursor, Codex + 70 more agents
+npx skills add cellcog/skills --skill cellcog
+
+# OpenClaw
+openclaw skills install @cellcog/cellcog
 ```
 
 ## How to Use
@@ -36,9 +40,8 @@ result = client.create_chat(
     prompt="[your task prompt]",
     notify_session_key="agent:main:main",
     task_label="my-task",
-    chat_mode="agent core",
-    enable_cowork=True,
-    cowork_working_directory="/path/to/project",
+    chat_mode="agent",
+    devices=[{"folder": "/path/to/project"}],
 )
 ```
 
@@ -49,9 +52,8 @@ client = CellCogClient(agent_provider="openclaw|cursor|claude-code|codex|...")
 result = client.create_chat(
     prompt="[your task prompt]",
     task_label="my-task",
-    chat_mode="agent core",
-    enable_cowork=True,
-    cowork_working_directory="/path/to/project",
+    chat_mode="agent",
+    devices=[{"folder": "/path/to/project"}],
 )
 print(result["message"])
 ```
@@ -59,15 +61,15 @@ print(result["message"])
 
 ---
 
-## Why Co-work?
+## Why Work on the User's Computer?
 
 ### Your Machine as a Data Source
-Your data lives on the user's machine — project files, databases, logs, configs. Instead of uploading everything, enable co-work with a working directory and CellCog agents explore, read, and reason about the data directly. No file size limits, no upload hassle.
+Your data lives on the user's machine — project files, databases, logs, configs. Instead of uploading everything, give the chat the computer and a folder, and CellCog agents explore, read, and reason about the data directly. No file size limits, no upload hassle.
 
 ### CellCog as Your Coding Powerhouse
-CellCog agents are among the most capable coding agents available — deep reasoning paired with real execution. Enable co-work and delegate complex coding tasks: build websites, APIs, fix bugs, refactor codebases, set up infrastructure.
+CellCog agents are among the most capable coding agents available — deep reasoning paired with real execution. Give the chat the project's folder and delegate complex coding tasks: build websites, APIs, fix bugs, refactor codebases, set up infrastructure.
 
-**CellCog itself is built using this exact co-work capability.**
+**CellCog itself is built using this exact capability.**
 
 Think of it as a Claude Code or Cursor alternative, backed by CellCog's multi-agent depth and any-to-any engine.
 
@@ -91,24 +93,22 @@ if not status["connected"]:
     # cellcog-desktop --set-api-key <CELLCOG_API_KEY>
     # cellcog-desktop --start
 
-# 3. Create a co-work chat
+# 3. Create a chat that works on the user's computer
 
 # OpenClaw agents (fire-and-forget):
 result = client.create_chat(
     prompt="Refactor the auth module to use JWT tokens",
     notify_session_key="agent:main:main",  # OpenClaw only
-    chat_mode="agent core",
-    enable_cowork=True,
-    cowork_working_directory="/Users/me/project",
+    chat_mode="agent",
+    devices=[{"folder": "/Users/me/project"}],
     task_label="refactor-auth",
 )
 
 # All other agents (blocks until done):
 result = client.create_chat(
     prompt="Refactor the auth module to use JWT tokens",
-    chat_mode="agent core",
-    enable_cowork=True,
-    cowork_working_directory="/Users/me/project",
+    chat_mode="agent",
+    devices=[{"folder": "/Users/me/project"}],
     task_label="refactor-auth",
 )
 ```
@@ -144,23 +144,17 @@ All commands output JSON for easy agent parsing:
 
 ---
 
-## Chat Mode for Co-work
+## Choosing Mode & Tier
 
-Use `"agent core"` mode for coding tasks — lightweight context focused on code, terminal, and file operations. Multimedia tools load on demand when needed.
+**Use `chat_mode="agent"` (the default `"core"` tier) for coding work.** Core is good enough for most jobs, especially a well-defined one. Pass `chat_tier="max"` only for the most difficult jobs: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits.
 
-```python
-result = client.create_chat(
-    prompt="Your coding task",
-    chat_mode="agent core",
-    enable_cowork=True,
-    cowork_working_directory="/Users/me/project",
-    task_label="my-task",
-)
-```
+`"agent core"` is a legacy name that still works forever (the server maps it to Agent max, the costliest tier), so new code should pass `chat_mode="agent"` and name a tier only when the job needs one.
 
-`"agent"` mode also works with co-work but loads all multimedia tools upfront. Use `"agent core"` for faster, more focused coding sessions.
+Agent Team (`chat_mode="team"`) is reserved for deep research — use it only when the task IS research that happens to involve code.
 
-See https://cellcog.ai for complete SDK API reference — delivery modes, `send_message()`, timeouts, and more.
+The user's browser is a key of the same entry: `devices=[{"folder": "/path/to/project", "browser_profiles_on": ["chrome:Default"]}]` lets the agent use their own signed-in browser alongside the terminal. The profile keys come from `client.get_devices()`; the profile needs the CellCog extension.
+
+The older arguments `enable_cowork`, `cowork_working_directory`, `enable_browse` and `browser_profile_id` still work. Do not combine them with `devices`.
 
 ---
 
@@ -182,7 +176,7 @@ client.send_message(chat_id="abc123", message="continue")
 
 ## Security
 
-Even with auto-approve, these protections are always active:
+Whatever the approval level, these protections are always active:
 - **Blocked paths**: `~/.ssh`, `~/.aws`, credential files are inaccessible
 - **Output redaction**: Sensitive data is automatically redacted from command output
 - **Per-chat scoping**: Each chat session is scoped to its working directory
@@ -191,7 +185,7 @@ Even with auto-approve, these protections are always active:
 
 ## What You Can Build
 
-Co-work enables the full spectrum of development tasks:
+On the user's computer the agent covers the full spectrum of development tasks:
 
 - **Web development** — Build React apps, APIs, landing pages
 - **Bug fixing** — Debug stack traces, fix test failures
@@ -202,6 +196,9 @@ Co-work enables the full spectrum of development tasks:
 
 For the best coding experience, also install `coding-agent-cellcog`:
 ```bash
-clawhub install coding-agent-cellcog
-```
+# Claude Code, Cursor, Codex + 70 more agents
+npx skills add cellcog/skills --skill coding-agent-cellcog
 
+# OpenClaw
+openclaw skills install @cellcog/coding-agent-cellcog
+```

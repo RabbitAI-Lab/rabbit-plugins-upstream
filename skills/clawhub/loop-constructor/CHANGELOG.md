@@ -1,70 +1,19 @@
-# Changelog — loop-constructor
+# Changelog — vince-loop-constructor
 
-All notable changes to this skill. Versioning is semver on the loop-design JSON
-schema the linter binds to: a new required field / renamed key is a breaking change.
+## 1.0.0 · 2026-12-29
 
-## 0.2.0 — 2026-07-02
+统一通用与 Codex CLI / Claude Code / Antigravity / 国产宿主五类运行时的破坏性 1.0.0 大版本，退役 `vince-loop-constructor-codex`，执行 Owner 正式裁定（`D1=B, D2=A, D3=A, D4=A`），全面落地 R21（O10/S15/A52/H4-H8/Z6/A49）规范、纯 D 面骨架门禁及跨厂商 Codex Battery R1 全部修复。
 
-Folded in the LOOPS.md operating model (Karpathy, *Field Notes on Agents That Run
-for Days*, v060726). The strong D0–D6 selection procedure + linter backbone is
-unchanged; this makes the new loop model **enforced structure**, not prose.
+Unified breaking 1.0.0 release consolidating general and all five host runtimes (retiring `vince-loop-constructor-codex`), applying finalized Owner rulings (`D1=B, D2=A, D3=A, D4=A`), adopting R21 doctrine (O10/S15/A52/H4–H8/Z6/A49), strictly D-plane skeleton linting, cold L-plane semantic verification, and all cross-vendor Codex Battery Round 1 fixes.
 
-### Added (enforced by `lint_loop_design.mjs` for STAGED designs)
-- **`roles`** (LOOPS.md §II — Separate The Roles): `planner` / `generator` /
-  `evaluator`, three contexts. The evaluator must be `separate_context: true` +
-  `adversarial: true` — a model that grades its own work turns sycophantic. Required
-  for staged; optional for the flat atomic unit (still shape-checked if present).
-- **`contract`** (§III — Negotiate The Contract First): `assertions[]`, each with a
-  unique `id`, a testable `must`, a `check` that can FAIL (or `human-verify:`), and a
-  `stage` it traces to (or `cross-cutting`). Floor of 3 assertions (anti-vacuity);
-  the fresh-reader judges real sufficiency (≈20 for app-sized). The contract, not the
-  original spec, is what gets graded.
-- **`restart`** (§V — Let The Loop Restart): a first-class `on_failure.action` —
-  discard the stage's work and re-derive from the contract. Carries no `to` (a
-  restart with a stray target FAILs). Escalate only a wrong contract, not a broken build.
-- Mechanism is now **SELECT → NEGOTIATE → FILL → VERIFY → PERSIST** (NEGOTIATE is the
-  new phase: assign roles + agree the contract before filling stage DoDs).
-- New `references/loops-model.md` — the operating model: the nine rules mapped to
-  where each lands, plus the judgment layer the linter can't bind (write-to-disk
-  state §IV, score-the-subjective §VI, read-the-traces §VII, delete-the-harness §VIII,
-  the moving bottleneck §IX).
-- `render_loop_doc.mjs` surfaces the roles + contract in the persisted runbook.
-- 15 new eval cases (C55–C68): roles/contract/restart traps + the render surfacing.
-  Battery is 68/68.
+### Breaking Changes
+- **Breaking `schema_version: "1.0.0"`:** `scripts/lint_loop_design.mjs` rejects missing or pre-1.0 `schema_version` with a non-destructive re-audit message (never mutating pre-1.0 `.loop/` files on disk).
+- **Required 1.0.0 top-level & per-stage contracts:** `target_runtime`, pinned non-bare-alias `model_baseline` (banning rolling aliases incl. `deepseek-flash`), `coordination`, `quota_governance` (required on staged and all non-`single_agent` designs; multi-agent lists need at least two distinct tiers or must be replaced by a single-tier rationale), `stop_conditions.termination_predicate == "verified_deliverable"` (F19), `stop_conditions.refusal_handling.blind_retry === false`, staged non-empty `stop_conditions.escalate[]`, mandatory `stages[].stop_conditions.on_failure`, `roles.evaluator.{write_access:false, privilege_separated_from_test_exec:true, protected_surfaces:{contract, host_instructions, verifier_scripts, runbook}}`, `context_compaction_policy` (`opaque_reasoning_preserved: true` on `cn_coding_host` or encrypted reasoning), uniform `verification_level` (Owner `D3=A`), deepest-channel `fallback_channel` T19 & `ax_bounds` enforcement, irreversible sinks with `mutates_external_state: true`, `require_v3`, post-commit `V3_persistent_state`, human confirmation and a receipt, strict boolean `plugin_bundle` flags, `Object.hasOwn` `contract.surface_tier` bounds (`8..24 / 12..36 / 20..60`, Owner `D2=A`), joint `contract.negotiated_by` (`generator` + `evaluator`), and strict stage-to-assertion ownership.
+- **Retired sibling `vince-loop-constructor-codex` & D1-B Embedded KB Strip:** Codex CLI (`codex-cli 0.180.0`) loops route through `target_runtime: "codex_cli"` with mandatory defense-in-depth (Owner `D4=A`). Embedded June 2026 `loop-principle/` archive removed (Owner `D1=B`, absorbing its 4 unique micro-principles into R21 references and keeping self-contained `references/loop-principle-map.md` + optional external `$LOOP_PRINCIPLE`).
 
-### Changed
-- `loop-selection.md` D2 check menu now includes a calibrated **rubric-scorer** for
-  taste/quality DoDs; D5 lists `restart`; a new "assign roles + negotiate the
-  contract" section follows D0–D6.
-- `fresh-reader-checklist.md` gained boxes for role-separation, contract-sufficiency,
-  restart-vs-escalate, subjective-check calibration, harness-pruning, and the
-  named bottleneck.
-
-### Compatibility
-- FLAT (single-stage) designs are unchanged — `roles`/`contract` stay optional there.
-- Existing staged designs authored before 0.2.0 must add `roles` + `contract` to pass
-  the linter (they are the load-bearing separation + the graded criteria).
-
-### Validated + hardened by an independent opus-4.8 xhigh battery (same day)
-Four independent opus agents (executor=judge=opus-4.8 xhigh): **generation** — a fresh
-reader followed SKILL→NEGOTIATE→FILL to a linter-green staged design for a
-mechanism-property task (server-side pagination), 11 assertions, roles separated,
-and correctly used a mechanism probe instead of an output proxy; **trigger** 12/12;
-**audit** — no P0, "correct, coherent, and a genuine improvement"; **adversarial** —
-scored a real win the same day it shipped, fixed immediately:
-- **Machine-gradable contract floor** (the adversarial win): the count floor could be
-  met by `human-verify:` rubber stamps (1 real check + 2 thumbs-up entries passed).
-  The floor now counts only machine-gradable assertions (C69 regression case;
-  battery 69/69).
-- **Attestation boundary documented** (the other half of the win): the roles booleans
-  are author-attested — stated explicitly in loop-design-shape.md + loops-model.md
-  §III, and the fresh-reader roles box now checks mandate-vs-boolean contradiction
-  and outcome-vs-existence checks.
-- **§V restart got its own loops-model.md section** (audit P2) with the
-  restart-vs-loopback-vs-escalate routing rule (friction note): loopback = upstream
-  artifact wrong; restart = own work stalled; escalate = the contract itself is wrong.
-- **Contract sizing rescaled to surface** (friction note): endpoint ≈ 8–12, module
-  ≈ 12–20, app ≈ 20+ (was a single "≈20" that under-specified small tasks).
-- **Hollow-check binding documented** (friction note): the analyzer judges the LAST
-  segment of `;`/pipe chains, all-branches for `&&`, any-branch for `||`.
-- Stale "Phase 3 (VERIFY)" ordinal in the Modules table fixed (audit P2).
+### Repair Rounds 1, 2 & Owner-Approved Surgical Final Pass (R3 `F-01..F-07`)
+- **Shell checks (R2-A1 + R3 `F-01`/`F-02`).** JL-06 rejects blank checks, raw line breaks, comment-only checks, literal no-ops, and unguarded pipe tails (`|` and Bash 4+/zsh `|&`) to `tee`, `wc`, or `cat`, while tracking nested `"$( ... "..." ... )"`, ANSI-C `$'...'`, and `case ... | ... )` patterns without false positives. JL-14 assigns redirection, subshells, option scope, and compound status propagation to the cold reader with seen-red controls. Literal filenames and grep patterns do not determine a verdict.
+- **Runbook publication (`F-03`/`F-06`/`F-07`).** Preserve shell command bytes (including optional `schedule.completion_command`) through Markdown extraction. Reject noncanonical protected pairs, conflicting slugs, missing `--out` arguments, and symlinks inside output paths while supporting macOS `/tmp`/`/var` aliases and logical `$PWD` parity. Restore the first file on a failed second rename. Escape existing backslashes before brackets. Report empty D7 rows as pending and map refusal actions to their actual terminal states.
+- **Runtime examples & adapters (`F-04`/`F-05`).** All nine staged designs and all five runtime adapters/preambles align on working-tree + staged index (`git diff --cached`) + untracked (including ignored) checks against the frozen tag. Bootstrap stages run baseline checks unconditionally on retry/loopback as well as clean start, committing new verifier/baseline bytes before tagging. The Codex patrol advances its marker via verbatim `schedule.completion_command` only on verified success. Qwen delivers drift with diagnostic stdout at exit 0. Irreversible actions require persistent post-commit readback across all docs and adapters (R2-A2).
+- **Acceptance tier:** Verified across 8/8 valid cross-vendor `L-m` lenses (Codex R1/R2 + Antigravity R3) followed by an Owner-approved surgical patch for R3 `F-01..F-07` verified by all local suites; sealed honestly at `candidate` tier pending future cross-vendor audit of the final surgical diff.
+- **A49 judgment ledger, DSH-safe checklist & non-vacuous test suite:** 18-row `assets/judgment-ledger.json` synced 1:1 with Structure Contract, `assets/fresh-reader-checklist.md` compacted `<= 8,000` chars with Per-Item Verdict Table, `assets/loop-quality-rubric.json` flat `N/A` support, and exact expected FAIL-key assertions across `evals/run_all.mjs` and `lint_loop_design.mjs --selftest`. Regression controls cover six independent guard changes, executor scripts, per-item verdicts, rubric anchors and preamble-scoped cadence.
