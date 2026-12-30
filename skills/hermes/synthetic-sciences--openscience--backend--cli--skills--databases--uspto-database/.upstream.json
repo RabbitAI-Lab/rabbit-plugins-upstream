@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/uspto-database",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/uspto-database",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/uspto-database",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "16d91477362e9c31e391cb50406e9e4bc40d7a5d0ae6eba9e8bae5d6c09d242a",
+  "fetchedAt": "2026-12-30T15:17:14.012Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/pathway-enrichment",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/pathway-enrichment",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/pathway-enrichment",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "a0557bb414f3b31f60402f2ab5d74f64f1fc7e34d5ebdaf427ce19e6ea73dd99",
+  "fetchedAt": "2026-12-30T15:17:13.938Z"
+}

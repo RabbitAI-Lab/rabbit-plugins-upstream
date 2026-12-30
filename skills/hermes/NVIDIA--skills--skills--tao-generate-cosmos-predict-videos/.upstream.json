@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/tao-generate-cosmos-predict-videos",
+  "identifier": "NVIDIA/skills/skills/tao-generate-cosmos-predict-videos",
+  "repo": "NVIDIA/skills",
+  "path": "skills/tao-generate-cosmos-predict-videos",
+  "branch": "main",
+  "pushedAt": "2026-12-29T23:16:25Z",
+  "contentHash": "b54fba56ba8e6c7c115e1b3779b19a9bf535a2a343205574cea1c1b399ea2d21",
+  "fetchedAt": "2026-12-30T15:17:22.602Z"
+}

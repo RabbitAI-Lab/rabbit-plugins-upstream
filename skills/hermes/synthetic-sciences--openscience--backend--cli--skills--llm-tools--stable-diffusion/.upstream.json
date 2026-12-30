@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/stable-diffusion",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/stable-diffusion",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/stable-diffusion",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "58188ffc3479deff4b43767645dcbdd10425d722e62245bb5cb5b021eb7e1eae",
+  "fetchedAt": "2026-12-30T15:17:13.987Z"
+}

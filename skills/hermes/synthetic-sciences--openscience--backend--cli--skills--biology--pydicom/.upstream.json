@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/pydicom",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/pydicom",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/pydicom",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "46d44dce258dc1ec243467360ff1e91171b98ca401e24acef57374fc885a43ce",
+  "fetchedAt": "2026-12-30T15:17:13.959Z"
+}

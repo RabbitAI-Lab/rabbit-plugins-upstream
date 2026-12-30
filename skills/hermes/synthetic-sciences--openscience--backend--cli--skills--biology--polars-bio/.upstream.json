@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/polars-bio",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/polars-bio",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/polars-bio",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "2a34d842efe2066892a25b0103afac1af39c694627e87cdce12ba46d9e7a6cad",
+  "fetchedAt": "2026-12-30T15:17:13.947Z"
+}

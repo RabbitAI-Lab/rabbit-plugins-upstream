@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/chroma",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/chroma",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/chroma",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "995c40926880432e5ecd97caea4db3f235060195d6ee26e2fafeac0269b86888",
+  "fetchedAt": "2026-12-30T15:17:13.824Z"
+}

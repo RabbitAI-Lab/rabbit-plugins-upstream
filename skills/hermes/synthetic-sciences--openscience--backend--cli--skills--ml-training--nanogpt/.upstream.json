@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/nanogpt",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/nanogpt",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/nanogpt",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "8e71408206f9f7d96c81f1969e5835ff0768e5a7d07a7cdc9ec3dad93c4654c1",
+  "fetchedAt": "2026-12-30T15:17:13.917Z"
+}

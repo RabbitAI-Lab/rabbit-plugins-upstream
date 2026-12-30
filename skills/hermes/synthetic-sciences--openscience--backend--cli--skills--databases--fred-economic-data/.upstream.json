@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/fred-economic-data",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/fred-economic-data",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/fred-economic-data",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "d82cd66b1bc5dbaed419b7bc62f9fd1e49fa739e3c57bd110db11acfab0acf0c",
+  "fetchedAt": "2026-12-30T15:17:13.867Z"
+}

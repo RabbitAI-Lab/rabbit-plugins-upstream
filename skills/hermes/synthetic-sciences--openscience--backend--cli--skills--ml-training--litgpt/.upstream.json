@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/litgpt",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/litgpt",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/litgpt",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "17ae235b2aee22f7267ec2d640b080808f4b3fa7aa50ce82f7228d6c30120a09",
+  "fetchedAt": "2026-12-30T15:17:13.888Z"
+}

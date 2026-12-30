@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-inference/phoenix",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-inference/phoenix",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-inference/phoenix",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "a3a8d50469f33f3e063b878f68c5b025577face134c1521101fd6edc570c1da5",
+  "fetchedAt": "2026-12-30T15:17:13.941Z"
+}

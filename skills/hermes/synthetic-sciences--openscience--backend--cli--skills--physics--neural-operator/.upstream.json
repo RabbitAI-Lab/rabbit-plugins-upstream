@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/physics/neural-operator",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/physics/neural-operator",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/physics/neural-operator",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "ffc5dd57771c22fabb7ff2539f3afc142b437d73d0d7ec9eaef0c4b26077dfb3",
+  "fetchedAt": "2026-12-30T15:17:13.920Z"
+}

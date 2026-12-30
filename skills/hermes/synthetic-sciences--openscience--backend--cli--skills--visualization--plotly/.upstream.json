@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/visualization/plotly",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/visualization/plotly",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/visualization/plotly",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "1012b1c8a9fe25f6512cc06a90f1e671edc148ddd745d350637300017b522ad2",
+  "fetchedAt": "2026-12-30T15:17:13.946Z"
+}

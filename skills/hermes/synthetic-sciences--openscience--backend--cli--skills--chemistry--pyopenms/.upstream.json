@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/pyopenms",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/pyopenms",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/pyopenms",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "8b157603015555487096654601620c37951d84a5e9d70b0afba245ef47c6baae",
+  "fetchedAt": "2026-12-30T15:17:13.963Z"
+}

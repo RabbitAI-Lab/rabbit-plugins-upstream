@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/openrlhf",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/openrlhf",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/openrlhf",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "e6d40d6eb1f9492e9932b61a05f5325708de173360d5e1ff3592f41dbd2a005d",
+  "fetchedAt": "2026-12-30T15:17:13.930Z"
+}

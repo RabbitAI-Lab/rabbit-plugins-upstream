@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/coding/scikit-learn",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/coding/scikit-learn",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/coding/scikit-learn",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "356f45a6af463d3e0ecf6090d47f9efab0ec7515d6c227b935d819c5841864e7",
+  "fetchedAt": "2026-12-30T15:17:13.978Z"
+}

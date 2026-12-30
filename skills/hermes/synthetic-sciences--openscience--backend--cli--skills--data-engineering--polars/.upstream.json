@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/data-engineering/polars",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/data-engineering/polars",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/data-engineering/polars",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "fd110019dd1c2cfa84e8d54635a6eb9cb68b0c441d8fc649dccc2c35418efea1",
+  "fetchedAt": "2026-12-30T15:17:13.947Z"
+}

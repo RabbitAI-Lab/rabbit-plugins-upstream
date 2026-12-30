@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/coding/audiocraft",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/coding/audiocraft",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/coding/audiocraft",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "9bae81e4ab9688d909dafcb7d11fa84176167d710d0759a8e8e67d49bafef814",
+  "fetchedAt": "2026-12-30T15:17:13.810Z"
+}

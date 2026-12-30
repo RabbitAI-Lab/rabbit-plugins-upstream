@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/molecule-visualization",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/molecule-visualization",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/molecule-visualization",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "f001289591258f1c023db42434939f674f0d5594df68b1330ea377b271c000dc",
+  "fetchedAt": "2026-12-30T15:17:13.916Z"
+}
