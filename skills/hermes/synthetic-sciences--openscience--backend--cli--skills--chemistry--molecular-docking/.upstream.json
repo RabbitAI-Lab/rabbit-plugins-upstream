@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/molecular-docking",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/molecular-docking",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/molecular-docking",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "8bb5dbd0313f84b69d09b5a5c953b56e2a5b18293e233754b15e54b022290ff7",
+  "fetchedAt": "2026-12-30T15:17:13.914Z"
+}

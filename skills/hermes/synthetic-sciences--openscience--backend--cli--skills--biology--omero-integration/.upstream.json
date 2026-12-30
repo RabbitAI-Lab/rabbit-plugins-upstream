@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/omero-integration",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/omero-integration",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/omero-integration",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "277f6ce0daf3c30074b25ad2e713709daa0f917eaa7a07379eab78e4a80a335c",
+  "fetchedAt": "2026-12-30T15:17:13.925Z"
+}

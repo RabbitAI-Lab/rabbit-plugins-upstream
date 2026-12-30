@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/bioservices",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/bioservices",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/bioservices",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "91e4474e3bdb33b04b640987836fcde78e62df9a7e51b669066e22165ada8cc6",
+  "fetchedAt": "2026-12-30T15:17:13.819Z"
+}

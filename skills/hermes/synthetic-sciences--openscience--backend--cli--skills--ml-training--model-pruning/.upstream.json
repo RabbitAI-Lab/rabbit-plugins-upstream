@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/model-pruning",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/model-pruning",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/model-pruning",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "922b2d4e55cd27d641aeb107c050cf28b8cc9ee415352272dfe99f20bdf5c757",
+  "fetchedAt": "2026-12-30T15:17:13.912Z"
+}

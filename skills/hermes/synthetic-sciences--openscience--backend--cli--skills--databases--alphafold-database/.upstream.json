@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/alphafold-database",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/alphafold-database",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/alphafold-database",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "4e96c78f5d089ad67206fc1ecabbdf42a0bbe995a5d96807f243fe0c807bfe29",
+  "fetchedAt": "2026-12-30T15:17:13.805Z"
+}

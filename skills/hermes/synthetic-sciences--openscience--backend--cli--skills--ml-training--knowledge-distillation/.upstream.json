@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/knowledge-distillation",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/knowledge-distillation",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/knowledge-distillation",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "f2d3b48bf521a260c8d3f1f7eb73cab9353b773eb273d5e0b9ec09da0cb22f06",
+  "fetchedAt": "2026-12-30T15:17:13.894Z"
+}

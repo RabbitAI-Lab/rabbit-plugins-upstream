@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/physics/symbolic-regression",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/physics/symbolic-regression",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/physics/symbolic-regression",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "f8447c19c33772c02f6c2ee8a61ffa35d1233714899b8c0bebee6b13525a01f9",
+  "fetchedAt": "2026-12-30T15:17:13.991Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/pkpd-modeling",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/pkpd-modeling",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/pkpd-modeling",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "3e8413a49892f61d2cba1503d3952638d7e3ca469861f7167873324b95dca0fa",
+  "fetchedAt": "2026-12-30T15:17:13.945Z"
+}

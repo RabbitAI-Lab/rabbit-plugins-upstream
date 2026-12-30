@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/data-engineering/geomaster",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/data-engineering/geomaster",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/data-engineering/geomaster",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "a04c9656188ac1a90511c1473c5d5c9dbbb58c7585564a870221be8d95fb3898",
+  "fetchedAt": "2026-12-30T15:17:13.871Z"
+}

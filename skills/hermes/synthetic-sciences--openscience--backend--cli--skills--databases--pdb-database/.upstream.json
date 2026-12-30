@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/pdb-database",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/pdb-database",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/pdb-database",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "88d7f1debac9c7c70cd5be91727e81e8d4ab33e15a88956ef95d4308dc472b22",
+  "fetchedAt": "2026-12-30T15:17:13.939Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/openalex-database",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/openalex-database",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/openalex-database",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "86f0420755dbc8bb9e7e5a59ceea16ba1848a9e0e30c597b6bbfe9ffb2daa98f",
+  "fetchedAt": "2026-12-30T15:17:13.929Z"
+}

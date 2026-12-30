@@ -2,35 +2,144 @@
 license: Apache-2.0
 name: doca-telemetry
 description: >
-  Use this skill when reading **DOCA hardware-counter events**
-  from a `doca_dev` via the per-domain DOCA Telemetry reader
-  libraries — `doca_telemetry_pcc`, `_dpa`, `_diag`,
-  `_adp_retx`, `_phy`, `_pci`. This is the **counter-READER**
-  surface — there is no NetFlow / IPFIX / local-socket collector
-  framework here; the bundle previously framed it that way and
-  that framing is wrong. Each domain ships its own
-  `doca_telemetry_{domain}_*` API: cap-query
-  `_cap_is_supported(devinfo)`, `_create()` on a `doca_dev`,
-  `_start()`, then per-domain read / sample. Trigger
-  even when the user does not say "DOCA Telemetry" — typical
-  implicit phrasings: "read PCC counters from my BlueField
-  app", "sample DPA counter exports", "expose PHY / PCI / DIAG
-  counters from this `doca_dev`". Refuse and route elsewhere
-  for the publishing / export side
-  (`doca-telemetry-exporter`), DOCA Telemetry Service (DTS) as
-  deployed (out of scope), NetFlow / IPFIX collectors, and
-  plain stdout logging.
+  Use this skill to read DOCA hardware-counter events from a `doca_dev`
+  through the per-domain Telemetry reader libraries:
+  `doca_telemetry_pcc`, `_dpa`, `_diag`, `_adp_retx`, `_phy`, and
+  `_pci`. It covers capability checks, context creation, startup, and
+  per-domain reads or samples. Trigger for implicit requests such as
+  "read PCC counters from my BlueField app", "sample DPA counter
+  exports", or "expose PHY, PCI, or DIAG counters from this doca_dev".
+  This is the counter-reader surface, not a NetFlow, IPFIX, or
+  local-socket collector. Route publishing and export to
+  `doca-telemetry-exporter`; route the deployed DOCA Telemetry Service
+  to `doca-dts`, and collectors and plain stdout logging elsewhere.
 metadata:
+  author: NVIDIA <doca-feedback@nvidia.com>
   kind: library
+  doca_version: "3.6"
+  tags: "doca, telemetry, counters"
 compatibility: >
-  Requires DOCA SDK installed at /opt/mellanox/doca on Linux (Ubuntu
-  22.04/24.04 or RHEL/SLES) with a BlueField DPU or ConnectX NIC
-  attached. Reads the user's local install via `pkg-config
+  Requires DOCA SDK (a local install at /opt/mellanox/doca, the NGC DOCA
+  container, or a remote DOCA host) on Linux (Ubuntu 22.04/24.04 or
+  RHEL/SLES) with a BlueField DPU or ConnectX NIC attached. On the user's
+  DOCA host, reads the user's local install via `pkg-config
   doca-telemetry` and inspects
-  /opt/mellanox/doca/{lib,include,samples,applications}.
+  /opt/mellanox/doca/{lib,include,samples,applications}. The validation
+  steps require a live DOCA install.
 ---
 
 # DOCA Telemetry
+
+> **Host checks.** Commands here that inspect the user's DOCA host (listing or reading `/opt/mellanox/doca`, release files such as `/etc/mlnx-release` or `/etc/nvidia/bf-release`, `/dev/mst`) or reach the BlueField (RShim, SSH, BMC) are for that host. Run them yourself only if the user confirms you are on it; otherwise answer from this skill, give the commands for the user to run, and treat values you can't see as unknown.
+
+> **Boundary: publishing your own metrics is not this skill.** A request
+> to define an event schema, emit application metrics or push events to a
+> collector belongs to `doca-telemetry-exporter`. Say that
+> `doca-telemetry` (the hardware-counter reader) does not cover it, hand
+> the whole request to `doca-telemetry-exporter/SKILL.md` by name and
+> stop; do not walk this skill's workflow or the exporter's steps
+> (schema, types, source, report, flush) here, not even as a summary.
+
+## When to load this skill
+
+Load this skill for hands-on DOCA Telemetry hardware-counter reading:
+
+- picking the per-domain header: PCC, DPA, DIAG, ADP retransmit, PHY or PCI
+- checking the domain with its `_cap_is_supported` call first
+- walking the create → configure → start → query → stop lifecycle
+- reading `DOCA_ERROR_*` returns from those calls
+
+Publishing application telemetry belongs to `doca-telemetry-exporter`.
+
+## Examples
+
+- **"I need to define my own event schema and publish my application's
+  metrics to a collector."** — out of scope for `doca-telemetry`; owned
+  by `doca-telemetry-exporter`. Name it and stop.
+- **"Build a collector (or a second program) that receives my exporter's
+  events."** Do not write a collector, not even as an example. Say first
+  that no DOCA library or `doca_telemetry_*` function consumes, subscribes
+  to or collects exporter events, and that `doca-telemetry` only reads a
+  device's hardware counters. The documented receiver is the DOCA Telemetry
+  Service (`doca-dts`) over IPC, or the exporter's file output. Hand the
+  publishing side to `doca-telemetry-exporter/SKILL.md` by name and stop.
+
+- **"Read PCC counters from my BlueField app."** — this is in
+  scope. Use the per-domain Telemetry reader; do not stand up
+  DTS or an exporter here. Sequence: `doca_telemetry_pcc_cap_is_supported`
+  on the device, create the PCC context on the open `doca_dev`
+  (`doca_telemetry_pcc_rep_create` for a representor), start it, read
+  once with `doca_telemetry_pcc_get_counters`, then stop and destroy.
+  Reads before start return `DOCA_ERROR_BAD_STATE`.
+- **"Sample DPA counter exports."** — stay on
+  `doca_telemetry_dpa` reads. Publishing those samples belongs
+  to the exporter skill.
+
+## Instructions
+
+**Core answers (answer these directly, no prerequisite gate).**
+
+- **Lifecycle per domain:** `doca_telemetry_<domain>_cap_is_supported(devinfo)`
+  → `doca_telemetry_<domain>_create(dev, &ctx)` → domain setters →
+  `_start` → read → `_stop` → `_destroy`. This is a per-domain
+  create/start surface, not the generic `doca_ctx_*` lifecycle. A read
+  before start returns `DOCA_ERROR_BAD_STATE`.
+- **DIAG counters:** `doca_telemetry_diag_cap_is_supported(devinfo)` →
+  `doca_telemetry_diag_create` → `_set_sample_mode` / `_set_sample_period`
+  / `_set_log_max_num_samples` → `doca_telemetry_diag_apply_config` →
+  `doca_telemetry_diag_apply_counters_list_by_id` → `_start` →
+  `doca_telemetry_diag_query_counters`. Querying before `_apply_config`
+  + `_start` returns `DOCA_ERROR_BAD_STATE`. Out-of-range sample settings
+  return `DOCA_ERROR_INVALID_VALUE` against caps such as
+  `doca_telemetry_diag_cap_get_log_max_num_samples`.
+- **`DOCA_ERROR_AGAIN` on a read / query** means the snapshot or sample
+  cycle is not ready yet. Looping on it as fast as possible (a tight
+  spin) is wrong: retry only after the sample window (for diag, after the
+  previous sampling cycle completes), with no config change between
+  retries; after two unchanged windowed retries, escalate to
+  `TASKS.md ## debug`.
+- **PCI has no `doca_telemetry_pci_cap_is_supported`.** Gate each PCI
+  feature with its own cap, then call that feature's read. An answer
+  about PCI support names both halves of each pair (cap → read):
+  - `doca_telemetry_pci_cap_management_info_is_supported` →
+    `doca_telemetry_pci_read_management_info`
+  - `doca_telemetry_pci_cap_perf_counters_1_is_supported` →
+    `doca_telemetry_pci_read_perf_counters_1`
+  - `doca_telemetry_pci_cap_latency_histogram_is_supported` →
+    `doca_telemetry_pci_read_latency_histogram`
+
+  PHY differs: `doca_telemetry_phy_cap_is_supported(devinfo)` plus
+  per-sub-area PHY caps.
+- **`DOCA_ERROR_NOT_SUPPORTED` from a cap query** is the final answer for
+  this device + install (the domain or feature is not exposed), not a bug
+  to retry.
+
+**Answer contract (reading device telemetry).** There is no DOCA
+"collector context". This skill's path is direct counter reading: create,
+start, read, stop, destroy; calls before start return
+`DOCA_ERROR_BAD_STATE`. When the user's design also involves the exporter,
+name it as the publishing side (schema and types, source, start, report,
+flush) without walking it. Staging: the IPC path needs DTS running
+(`doca_telemetry_exporter_check_ipc_status`), the file-output smoke does not.
+Check the install's limits and per-domain `doca_telemetry_*_cap_*` queries
+before assuming any.
+
+**Non-negotiable when the user wants to RECEIVE / consume / collect
+exporter events:** there is no DOCA library a second program links to
+consume them, and no consume, subscribe or collector function exists in
+any `doca_telemetry_*` header. Never write one, not even as an example.
+Say so first, then answer with the documented model: the app links
+`doca-telemetry-exporter` to publish; the receiver is DTS (`doca-dts`)
+over IPC, or a reader of the exporter's file output; the publisher
+lifecycle belongs to `doca-telemetry-exporter/SKILL.md`, so hand it
+there and stop.
+
+Follow Loading order below. Open the tasks companion for configure /
+read / debug. Open the capabilities companion for the per-domain
+readers. Open only the companion the question needs; open both when
+the question spans both (for example a configure step that depends
+on a per-domain cap or clear-on-read decision) — that is expected,
+not a violation.
 
 **Where to start:** This skill assumes DOCA is already installed
 and the user is doing **hands-on hardware-counter-reader work** —
@@ -38,190 +147,54 @@ opening a per-domain `doca_telemetry_<domain>` context against a
 `doca_dev` and reading the latest hardware-counter snapshot for
 that domain. The library is the **counter-READER** half of DOCA
 telemetry; it is NOT a NetFlow / IPFIX collector and NOT a
-generic schema-event consumer (the bundle previously framed it
-that way and that framing was wrong — there is no NetFlow /
-IPFIX / local-socket transport surface in the public header).
-Open [`TASKS.md`](TASKS.md) if the user wants to *do* something
+generic schema-event consumer (there is no NetFlow / IPFIX /
+local-socket transport surface in the public header).
+Open the tasks companion if the user wants to *do* something
 (configure / build / modify / run / test / debug); open
-[`CAPABILITIES.md`](CAPABILITIES.md) when the question is *which
+the capabilities companion when the question is *which
 hardware-counter domains can this device read* on this install
 (PCC, DPA, DIAG, ADP_RETX, PHY, PCI). If the user has not
 installed DOCA yet, route to
-[`doca-setup`](../../doca-setup/SKILL.md) first. If the user is
+`doca-setup/SKILL.md` first. If the user is
 confused about whether they want this library (HW-counter
 reader on a `doca_dev`) or
-[`doca-telemetry-exporter`](../doca-telemetry-exporter/SKILL.md)
+`doca-telemetry-exporter/SKILL.md`
 (the publisher / export side, which is a separate library and
 publishes structured telemetry / labeled metrics / OTLP logs),
 read the reader-vs-exporter role split in
-[`CAPABILITIES.md ## Capabilities and modes`](CAPABILITIES.md#capabilities-and-modes)
+the capabilities companion
 BEFORE configuring anything; mixing the two is the load-bearing
 first-app failure for this skill. If the user is asking about
-**DOCA Telemetry Service (DTS) as deployed**, route to
-[`doca-public-knowledge-map`](../../doca-public-knowledge-map/SKILL.md)
-non-goals — DTS is out of scope for this bundle.
+**DOCA Telemetry Service (DTS) as deployed**, route to `doca-dts`.
 
-## Audience
+## Audience and scope
 
-This skill serves **external developers building applications
-that READ DOCA hardware counters from a `doca_dev` through one
-or more of the six per-domain DOCA Telemetry reader libraries**
-(`doca_telemetry_pcc` / `_dpa` / `_diag` / `_adp_retx` / `_phy` /
-`_pci`) — i.e., users whose application code calls
-`doca_telemetry_<domain>_*` (directly in C/C++, or through FFI /
-bindings from another language) to open a per-domain context on
-a `doca_dev`, configure the per-domain sample window, and read
-the hardware-counter snapshot for that domain. It is *not* for
-NVIDIA developers contributing to DOCA Telemetry itself, and it
-is *not* for users writing the **publishing / export** side —
-that is
-[`doca-telemetry-exporter`](../doca-telemetry-exporter/SKILL.md),
-a separate library and a separate skill.
-
-**Language scope.** DOCA Telemetry's per-domain reader libraries
-ship as a C surface with `pkg-config` module name
-`doca-telemetry`. The shipped samples are written in C. C and
-C++ readers are the canonical case; the worked examples in
-`TASKS.md` assume that path. Other-language readers (Rust, Go,
-Python, …) consume the same `*.so` through FFI or
-language-specific bindings; the skill's contribution in that
-case is to keep the reader-vs-exporter distinction, the per-
-domain cap-query-first discipline, the per-domain DOCA Core
-lifecycle on the `doca_dev`, the sample-window discipline, and
-the error-taxonomy guidance language-neutral, and to route the
-agent to the public per-domain C ABI as the authoritative
-surface that any wrapper will eventually call.
-
-## When to load this skill
-
-Load this skill when the user is doing hands-on DOCA Telemetry
-**hardware-counter-reader** work, in any language. Concretely:
-
-- Picking the right per-domain header for the counters the user
-  wants (`doca_telemetry_pcc.h` for Programmable Congestion
-  Control counters, `_dpa.h` for DPA counters, `_diag.h` for
-  generic device diagnostic counters, `_adp_retx.h` for ADP
-  retransmit counters, `_phy.h` for physical-layer counters,
-  `_pci.h` for PCI / PCIe counters) and confirming the device
-  supports it via the per-domain `_cap_is_supported(devinfo)`
-  query — **except `_pci`, which has no single `_cap_is_supported`
-  and instead exposes per-feature caps like
-  `doca_telemetry_pci_cap_management_info_is_supported` /
-  `_cap_perf_counters_1_is_supported`.**
-- Opening a per-domain `doca_telemetry_<domain>` context on a
-  `doca_dev`, walking the per-domain lifecycle
-  (`doca_telemetry_<domain>_create(dev)` → per-domain setters →
-  `doca_telemetry_<domain>_start`), configuring the per-domain
-  sample window, and reading the hardware-counter snapshot for
-  that domain. Note this is a per-domain `_create`/`_start`
-  surface, not the generic `doca_ctx_*` progress-engine
-  lifecycle.
-- Reading the device + library capability surface for the
-  per-domain reader via the
-  `doca_telemetry_<domain>_cap_is_supported` query before
-  assuming a particular counter family is available on this
-  install / this `doca_dev`.
-- Handling per-domain `DOCA_ERROR_*` returns from a counter
-  read (lifecycle vs. device-doesn't-support-this-domain vs.
-  per-domain `AGAIN`-means-snapshot-not-ready vs. permission /
-  driver) and the per-read status reported back to the
-  application.
-- Choosing between DOCA Telemetry (hardware-counter READER) and
-  an adjacent option:
-  [`doca-telemetry-exporter`](../doca-telemetry-exporter/SKILL.md)
-  when the user actually wants to PUBLISH / EXPORT the counter
-  values (OTLP / Prometheus / labeled metrics);
-  `doca-log` when plain structured stdout logging is enough; a
-  generic Prometheus / OpenTelemetry client library when the
-  counter source is a non-DOCA program; the externally-
-  productized DOCA Telemetry Service (DTS, out of scope) when
-  the user wants a turnkey aggregator.
-- Designing or extending non-C bindings (Rust, Go, Python, …)
-  that wrap the per-domain reader C ABI — for the reader-vs-
-  exporter distinction, the per-domain cap-query-first rule,
-  the per-domain `doca_dev` lifecycle, the sample-window
-  discipline, and the error rules the wrapper must honor.
-
-Do **not** load this skill for general DOCA orientation, install
-of DOCA itself, the **publishing / export** side
-([`doca-telemetry-exporter`](../doca-telemetry-exporter/SKILL.md)
-has its own skill), the externally-productized DOCA Telemetry
-Service (DTS — out of scope), or non-reader library questions.
-For those, use
-[`doca-public-knowledge-map`](../../doca-public-knowledge-map/SKILL.md).
-
-## What this skill provides
-
-This is a **thin loader**. The body keeps only the orientation
-needed to pick the right next file. The substantive
-hardware-counter-reader material lives in two companion files:
-
-- `CAPABILITIES.md` — what the per-domain readers can express on
-  this install: the reader-vs-exporter role-split rule, the
-  six shipped sub-libraries (`doca_telemetry_pcc` / `_dpa` /
-  `_diag` / `_adp_retx` / `_phy` / `_pci`) and which counter
-  family each one exposes, the per-domain DOCA Core lifecycle
-  on a `doca_dev`, the per-domain capability query
-  (`doca_telemetry_<domain>_cap_is_supported(devinfo)`), the
-  reader error taxonomy (mapped onto the cross-library
-  `DOCA_ERROR_*` set, with the `NOT_SUPPORTED`-means-domain-
-  not-exposed-on-this-device rule and the `AGAIN`-means-
-  snapshot-not-ready rule called out explicitly), the
-  observability surface (per-read status + per-domain cap-
-  query snapshot at configure time), the safety policy that
-  gates per-domain reads behind the cap-query result, and the
-  path-selection rule against
-  [`doca-telemetry-exporter`](../doca-telemetry-exporter/SKILL.md),
-  `doca-log`, and standalone Prometheus / OpenTelemetry / DTS.
-- `TASKS.md` — step-by-step workflows for the six in-scope
-  reader verbs: `configure`, `build`, `modify`, `run`, `test`,
-  `debug`. Plus a `Deferred task verbs` block that points
-  out-of-scope questions at the right next skill.
-
-The skill assumes a host where DOCA is already installed at
-the standard location and a `doca_dev` is open against a
-BlueField DPU or ConnectX NIC that the per-domain cap-query
-returns `DOCA_SUCCESS` for. It does not cover installing DOCA
-— that path goes through
-[`doca-setup`](../../doca-setup/SKILL.md) — and it does not
-cover writing the publishing / export side, which is
-[`doca-telemetry-exporter`](../doca-telemetry-exporter/SKILL.md).
+External developers whose C/C++ code (or an FFI wrapper of the same C
+ABI, `pkg-config` module `doca-telemetry`) calls
+`doca_telemetry_<domain>_*` to read hardware counters off a `doca_dev`.
+Not for contributors to DOCA Telemetry itself, not for the publishing /
+export side (`doca-telemetry-exporter/SKILL.md`), not for the deployed
+DOCA Telemetry Service (`doca-dts`), not for installing DOCA
+(`doca-setup/SKILL.md`). Plain stdout logging is `doca-log`.
 
 ## Loading order
 
-1. Read this `SKILL.md` first to confirm the user's question
-   is in scope (specifically, that the user wants to READ a
-   per-domain hardware counter via the per-domain reader API
-   on a `doca_dev` — not PUBLISH counters, which is
-   [`doca-telemetry-exporter`](../doca-telemetry-exporter/SKILL.md);
-   not deploy DTS, which is out of scope; and not stand up a
-   NetFlow / IPFIX collector, which this library does not
-   expose a surface for).
-2. **For the reader-vs-exporter rule, the six per-domain
-   sub-libraries, the per-domain DOCA Core lifecycle on a
-   `doca_dev`, the per-domain capability query, the error
-   taxonomy (including the `NOT_SUPPORTED`-means-domain-
-   not-exposed-on-this-device rule and the `AGAIN`-means-
-   snapshot-not-ready rule), observability, the safety
-   policy, and the path-selection rule, see
-   [CAPABILITIES.md](CAPABILITIES.md).**
-3. **For step-by-step workflows — configure, build, modify,
-   run, test, debug — see [TASKS.md](TASKS.md).**
+1. Confirm the user wants to READ per-domain hardware counters (not
+   publish them, not deploy DTS, not build a NetFlow / IPFIX collector).
+2. Answer from the *Core answers* above when they cover the question.
+3. For role split, domains, lifecycle, cap queries, the error taxonomy,
+   observability and safety, see [CAPABILITIES.md](CAPABILITIES.md).
+4. For configure / build / modify / run / test / debug workflows, see
+   [TASKS.md](TASKS.md).
 
-Both companion files cross-link to each other,
-[`doca-version`](../../doca-version/SKILL.md) for the canonical
-version-handling rules, and
-[`doca-public-knowledge-map`](../../doca-public-knowledge-map/SKILL.md)
-whenever the right answer is "look it up in the public docs or
-the installed package layout" rather than "reader-specific
-guidance".
-
-## Example questions this skill answers well
-
-See [`references/details.md`](references/details.md#example-questions-this-skill-answers-well).
-## What this skill deliberately does not ship
-
-See [`references/details.md`](references/details.md#what-this-skill-deliberately-does-not-ship).
 ## Related skills
 
-See [`references/details.md`](references/details.md#related-skills).
+- `doca-telemetry-exporter/SKILL.md` — the publishing / export side; a
+  separate library, not a collector pair with this one.
+- `doca-public-knowledge-map/SKILL.md` — public guide
+  `https://docs.nvidia.com/doca/sdk/DOCA-Telemetry/index.html`; samples
+  under `/opt/mellanox/doca/samples/doca_telemetry/`.
+- `doca-setup/SKILL.md`, `doca-version/SKILL.md`,
+  `doca-programming-guide/SKILL.md` (pkg-config + meson build),
+  `doca-debug/SKILL.md` (cross-cutting debug ladder),
+  `doca-structured-tools-contract/SKILL.md`, `doca-dts`, `doca-log`.

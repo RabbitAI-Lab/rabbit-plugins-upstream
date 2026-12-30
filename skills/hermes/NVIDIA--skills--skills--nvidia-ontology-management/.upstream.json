@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/nvidia-ontology-management",
+  "identifier": "NVIDIA/skills/skills/nvidia-ontology-management",
+  "repo": "NVIDIA/skills",
+  "path": "skills/nvidia-ontology-management",
+  "branch": "main",
+  "pushedAt": "2026-12-29T23:16:25Z",
+  "contentHash": "7352d3ebef87c008f05c5b9241923ae169b74ac2006c9c75246f45395fda91bf",
+  "fetchedAt": "2026-12-30T15:17:22.423Z"
+}

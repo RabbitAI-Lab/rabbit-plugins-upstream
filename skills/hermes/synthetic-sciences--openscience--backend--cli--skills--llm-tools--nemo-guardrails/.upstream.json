@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/nemo-guardrails",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/nemo-guardrails",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/nemo-guardrails",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "a8e52b9bc3432af147ef255396c6dcb34cbaa67e66604dfb69ee79cff08fdb17",
+  "fetchedAt": "2026-12-30T15:17:13.919Z"
+}

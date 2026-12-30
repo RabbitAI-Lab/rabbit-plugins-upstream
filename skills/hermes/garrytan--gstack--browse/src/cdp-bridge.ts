@@ -17,7 +17,7 @@
  *   - Every lock-holder uses try { ... } finally { release() } so errors don't leak locks.
  */
 
-import type { Page } from 'playwright';
+import type { Browser, Page } from 'playwright';
 import type { BrowserManager } from './browser-manager';
 import { lookupCdpMethod, type CdpAllowEntry } from './cdp-allowlist';
 import { logTelemetry } from './telemetry';
@@ -66,6 +66,35 @@ export async function withCdpSession<T>(
 }
 
 /**
+ * Ephemeral CDP session with a bounded detach deadline so a wedged renderer
+ * cannot hang daemon teardown indefinitely. Keeps newCDPSession() ownership
+ * centralized inside cdp-bridge.ts.
+ */
+export async function withBoundedCdpSession<T>(
+  page: Page,
+  fn: (session: any) => Promise<T>,
+  detachTimeoutMs = 2_000,
+  hooks?: { onAttach?: () => void; onDetach?: () => void },
+): Promise<T> {
+  const session = await page.context().newCDPSession(page);
+  hooks?.onAttach?.();
+  try {
+    return await fn(session);
+  } finally {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    try {
+      await Promise.race([
+        session.detach().catch(() => {}),
+        new Promise<void>((resolve) => { timer = setTimeout(resolve, detachTimeoutMs); }),
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+      hooks?.onDetach?.();
+    }
+  }
+}
+
+/**
  * Cached long-lived CDP session keyed by Page. First call creates the
  * session and registers a `page.once('close', ...)` hook that removes the
  * cache entry AND calls `session.detach()`. Pre-helper code only removed
@@ -91,6 +120,11 @@ export async function getOrCreateCdpSession(
     });
   });
   return session;
+}
+
+/** Browser-wide session, for what happens before a page is known. It ends with the browser's connection. */
+export async function openBrowserCdpSession(browser: Browser): Promise<any> {
+  return browser.newBrowserCDPSession();
 }
 
 // ─── $B cdp bridge ─────────────────────────────────────────────

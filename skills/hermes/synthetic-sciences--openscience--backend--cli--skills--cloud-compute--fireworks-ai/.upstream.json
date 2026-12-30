@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/cloud-compute/fireworks-ai",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/cloud-compute/fireworks-ai",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/cloud-compute/fireworks-ai",
+  "branch": "main",
+  "pushedAt": "2026-12-30T13:18:05Z",
+  "contentHash": "89ca6a4385f0be7c120319bfa89df4033806c3668fae60a6ecb7db5ee7dbf2eb",
+  "fetchedAt": "2026-12-30T15:17:13.864Z"
+}
