@@ -1,7 +1,7 @@
 ---
 name: identity-aiops
 slug: identity-aiops
-displayName: "Identity AIops"
+displayName: "Keycloak / authentik Operations"
 summary: "Governed Keycloak + authentik identity ops: users, events, clients, MFA, RCA. 29 tools."
 license: MIT
 homepage: https://github.com/AIops-tools/Identity-AIops
@@ -17,11 +17,11 @@ installer:
 argument-hint: "[a user/client id, a realm, or describe your identity task]"
 allowed-tools:
   - Bash
-metadata: {"openclaw":{"requires":{"env":["IDENTITY_AIOPS_CONFIG"],"bins":["identity-aiops"],"config":["~/.identity-aiops/config.yaml","~/.identity-aiops/secrets.enc"]},"optional":{"env":["IDENTITY_AIOPS_MASTER_PASSWORD"]},"primaryEnv":"IDENTITY_AIOPS_CONFIG","homepage":"https://github.com/AIops-tools/Identity-AIops","emoji":"🔐","os":["macos","linux"]}}
+metadata: {"openclaw":{"requires":{"anyBins":["identity-aiops","uvx"]},"optional":{"env":["IDENTITY_AIOPS_CONFIG","IDENTITY_AIOPS_MASTER_PASSWORD"]},"homepage":"https://github.com/AIops-tools/Identity-AIops","emoji":"🔐","os":["macos","linux"]}}
 compatibility: >
   Standalone, self-governed identity-provider operations across Keycloak (admin REST API /admin/realms/{realm}/..., OAuth2 client-credentials grant against the realm token endpoint with automatic refresh-on-401) and authentik (API v3 /api/v3/..., long-lived API token as a Bearer header). Each target in the config names its own platform, and a name-keyed platform registry selects the API shape, so the same tools work on both and one config can span a mixed estate. The governance harness (audit, policy, token/runaway budget, undo, risk-tiers) is bundled in the package — no external skill-family dependency.
   All write operations are audited to a local SQLite DB under ~/.identity-aiops/ (relocatable via IDENTITY_AIOPS_HOME).
-  Credentials: the Keycloak confidential client's client secret or the authentik API token is stored ENCRYPTED in ~/.identity-aiops/secrets.enc (Fernet/AES-128 + scrypt-derived key) — never plaintext on disk. Run 'identity-aiops init' to onboard (it asks for the platform, base URL, and — Keycloak — realm + client_id), or 'identity-aiops secret set <target>' to add one. The store is unlocked by a master password from IDENTITY_AIOPS_MASTER_PASSWORD (non-interactive/MCP/CI) or an interactive prompt (CLI on a TTY). A legacy plaintext env var IDENTITY_<TARGET_NAME_UPPER>_SECRET is still honoured as a fallback with a deprecation warning (migrate with 'identity-aiops secret migrate'). Secrets are held only in memory, never logged or echoed; rotate_client_secret returns and records masked fingerprints only.
+  Credentials: the Keycloak confidential client's client secret or the authentik API token is stored ENCRYPTED in ~/.identity-aiops/secrets.enc (Fernet/AES-128 + scrypt-derived key). Run 'identity-aiops init' to onboard (it asks for the platform, base URL, and — Keycloak — realm + client_id), or 'identity-aiops secret set <target>' to add one. The store is unlocked by a master password from IDENTITY_AIOPS_MASTER_PASSWORD (non-interactive/MCP/CI) or an interactive prompt (CLI on a TTY). A legacy plaintext env var IDENTITY_<TARGET_NAME_UPPER>_SECRET is still honoured as a fallback with a deprecation warning (migrate with 'identity-aiops secret migrate'). Secrets are held only in memory, never logged or echoed; rotate_client_secret returns and records masked fingerprints only.
   State-changing operations pass through the @governed_tool decorator (budget guard + audit + risk-tier labelling). enable_user, update_client_redirect_uris, and rotate_client_secret are risk=high with dry_run; revoke_user_sessions and rotate_client_secret are irreversible (priorState only). Reversible writes (disable_user/enable_user, require_password_reset, update_client_redirect_uris) capture the real fetched before-state and record an inverse undo descriptor. The tool records every call but does not decide whether a write is permitted — that is the agent's judgement or the connecting account's permissions.
   Webhooks: none — no outbound network calls beyond the configured Keycloak / authentik REST API.
   SSL: verify_ssl defaults to ON; disable only for self-signed lab certs.
@@ -30,6 +30,8 @@ compatibility: >
 ---
 
 # Identity AIops
+
+> **Audit availability:** Real writes require a durable audit intent. Reads and previews can continue if audit storage fails; check the warning and audit health before relying on their audit trail.
 
 > **Disclaimer**: Community-maintained open-source project, **not affiliated with, endorsed by, or sponsored by the Keycloak project, Red Hat, Authentik Security Inc., or the authentik project.** Keycloak and authentik are trademarks of their respective owners. Source at [github.com/AIops-tools/Identity-AIops](https://github.com/AIops-tools/Identity-AIops) under the MIT license.
 
@@ -41,7 +43,7 @@ undo-token recording, and risk-tier labelling on the audit row. A per-target
 `platform` field selects the API shape, so the same tools work on both IdPs and
 one config can span a mixed estate. The Keycloak client secret / authentik API
 token is stored **encrypted** (`~/.identity-aiops/secrets.enc`, Fernet +
-scrypt) — never plaintext on disk.
+scrypt).
 
 > **Standalone**: the governance harness is bundled in the package
 > (`identity_aiops.governance`) — no external skill-family dependency. Both
@@ -78,6 +80,15 @@ uv tool install identity-aiops
 identity-aiops init       # wizard: pick platform (keycloak/authentik) + encrypted secret
 identity-aiops doctor
 ```
+
+Or as an OpenClaw plugin, which installs this skill and its MCP server together:
+
+```bash
+openclaw plugins install clawhub:@zw008/identity-aiops
+openclaw skills info identity-aiops          # expect: Visible to model: yes
+```
+
+Needs `uvx` on `PATH`: the MCP server is fetched with uv, pinned to this release.
 
 ## When to Use This Skill
 
@@ -117,7 +128,8 @@ server; the CLI covers the reads and the writes. Every CLI write accepts
 
 1. `identity-aiops overview` → how big is the failed-login feed right now, and
    is this one account or the whole realm?
-2. MCP `login_failure_rca` → findings ranked with numbers, separating password
+2. MCP `login_failure_rca` → findings carrying their counts (the ordering is not on one
+   comparable quantity — see `references/agent-guardrails.md`), separating password
    **spray** from one IP, **targeted** brute-force on one account, a client
    failing with credential errors (a rotated secret not deployed), an
    expired-credential storm, and a lockout storm.
@@ -222,8 +234,8 @@ of the account you connect it with (a Keycloak service account or authentik
 token without `manage-*` scope — writes then fail at the server). There is no
 read-only switch, policy file, or approval gate.
 
-- **Audit is the guarantee, and it is not bypassable.** Every call — MCP and
-  CLI alike — lands an audit row in `~/.identity-aiops/audit.db` (relocatable
+- **Bundled audit path.** MCP tools and platform CLI commands use the bundled
+  audit path in `~/.identity-aiops/audit.db` (relocatable
   via `IDENTITY_AIOPS_HOME`): params, status, and the risk tier.
 - `IDENTITY_AUDIT_APPROVED_BY` / `IDENTITY_AUDIT_RATIONALE` are optional
   annotations recorded on the row (who/why); they are never required and never
@@ -246,3 +258,14 @@ read-only switch, policy file, or approval gate.
 - `references/agent-guardrails.md` — running with a smaller / local model: the
   truncation and null-field contracts, the Keycloak-vs-authentik tool
   asymmetry, and a system prompt
+
+
+### Sensitive credential input
+
+Prefer `identity-aiops secret set <target>` on a terminal or
+`identity-aiops secret set <target> --stdin` with an approved redirected source.
+Inject the existing master-password environment variable at runtime; do not
+embed credential values in shell commands or client configuration. Legacy
+`--value` remains documented for compatibility and warns on stderr. Encryption
+protects `secrets.enc`; legacy files, client configuration and backups need
+separate access control and retention handling.

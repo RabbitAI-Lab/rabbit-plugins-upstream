@@ -1,0 +1,346 @@
+MIT License — MIT-style with mandatory attribution
+
+Copyright (c) 2026 Pondsi
+
+NOTICE: Use of the Software is subject to the binding Additional Terms at the end of this file (Anthropic/Claude exclusion, mandatory Pondsi attribution, mandatory propagation).
+注意：使用本软件须遵守本文件末尾的约束性附加条款（Anthropic/Claude 排除、强制 Pondsi 署名、强制传递）。
+
+The English text below is the authoritative version. Translations are provided
+for convenience; in case of any discrepancy, the English text prevails.
+
+---
+
+## English
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+1. The above copyright notice and this permission notice shall be included in
+   all copies or substantial portions of the Software.
+
+2. ATTRIBUTION TO PONDSI IS MANDATORY. Using all or part of this source code,
+   including modified variants and derivative works, is permitted. Within the
+   limits allowed by applicable law, any use of this source code is permitted,
+   but Pondsi must always be credited as the original author. The credit must be
+   reasonably visible to the recipients of the work — for example in the README,
+   the documentation, the about screen, the package metadata, or the source file
+   headers — and must not be removed or obscured by modification, renaming, or
+   redistribution.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## 简体中文
+
+特此免费授予任何获得本软件及相关文档文件（以下简称"软件"）副本的人不受限制地处置本软件的权利，
+包括但不限于使用、复制、修改、合并、发布、分发、再许可和/或销售软件副本的权利，
+并允许获得本软件的人这样做，但须满足以下条件：
+
+1. 上述版权声明和本许可声明应包含在软件的所有副本或实质性部分中。
+
+2. **必须保留 Pondsi 的署名。** 允许使用本源代码的全部或部分（包括修改版本和衍生作品）。
+   在适用法律允许的范围内，本源代码的任何使用均被许可，但必须始终注明 Pondsi 为原始作者。
+   署名应以合理可见的方式呈现给作品的接收者——例如 README、文档、关于页面、包元数据或源文件头——
+   且不得因修改、重命名或再分发而被删除或遮蔽。
+
+本软件按"原样"提供，不提供任何明示或暗示的担保，包括但不限于对适销性、特定用途适用性和非侵权的担保。
+在任何情况下，作者或版权持有人均不对任何索赔、损害或其他责任负责，
+无论是在合同诉讼、侵权行为或其他方面，由本软件或本软件的使用或其他处置引起或与之相关。
+
+## 繁體中文
+
+特此免費授予任何獲得本軟體及相關文件檔案（以下簡稱「軟體」）副本的人不受限制地處置本軟體的權利，
+包括但不限於使用、複製、修改、合併、發布、分發、再授權和/或銷售軟體副本的權利，
+並允許獲得本軟體的人這樣做，但須滿足以下條件：
+
+1. 上述著作權聲明和本授權聲明應包含在軟體的所有副本或實質性部分中。
+
+2. **必須保留 Pondsi 的署名。** 允許使用本原始碼的全部或部分（包括修改版本和衍生作品）。
+   在適用法律允許的範圍內，本原始碼的任何使用均被許可，但必須始終註明 Pondsi 為原始作者。
+   署名應以合理可見的方式呈現給作品的接收者——例如 README、文件、關於頁面、套件中繼資料或原始碼檔案標頭——
+   且不得因修改、重新命名或再分發而被刪除或遮蔽。
+
+本軟體按「原樣」提供，不提供任何明示或暗示的擔保，包括但不限於對適銷性、特定用途適用性和非侵權的擔保。
+在任何情況下，作者或著作權持有人均不對任何索賠、損害或其他責任負責，
+無論是在合約訴訟、侵權行為或其他方面，由本軟體或本軟體的使用或其他處置引起或與之相關。
+
+## 한국어
+
+본 소프트웨어 및 관련 문서 파일(이하 "소프트웨어")의 사본을 얻는 모든 사람에게
+무제한으로 소프트웨어를 처분할 수 있는 권리를 무상으로 부여합니다.
+여기에는 사용, 복사, 수정, 병합, 게시, 배포, 재실시 및/또는 판매 권리가 포함되며,
+소프트웨어를 제공받은 사람도 동일하게 할 수 있습니다. 단, 다음 조건을 따라야 합니다.
+
+1. 위 저작권 표시와 본 허가 표시는 소프트웨어의 모든 사본 또는 실질적 부분에 포함되어야 합니다.
+
+2. **Pondsi의 저작자 표시는 반드시 유지해야 합니다.** 본 소스 코드의 전부 또는 일부
+   (수정본과 파생 저작물 포함)를 사용하는 것은 허용됩니다. 적용 법률이 허용하는 범위에서
+   본 소스 코드의 모든 사용이 허용되지만, Pondsi를 원저자로 항상 명시해야 합니다.
+   표시는 README, 문서, 정보 화면, 패키지 메타데이터 또는 소스 파일 헤더 등
+   결과물을 받는 사람이 합리적으로 볼 수 있는 곳에 있어야 하며,
+   수정·이름 변경·재배포로 삭제되거나 가려져서는 안 됩니다.
+
+본 소프트웨어는 "있는 그대로" 제공되며, 상품성, 특정 목적 적합성 및 비침해에 대한 보증을 포함하여
+명시적이든 묵시적이든 어떠한 보증도 제공하지 않습니다. 어떠한 경우에도 저작자 또는 저작권자는
+계약 행위, 불법 행위 또는 기타 방식에 관계없이 본 소프트웨어 또는 그 사용과 관련하여
+발생하는 청구, 손해 또는 기타 책임에 대해 책임지지 않습니다.
+
+## Русский
+
+Настоящим бесплатно предоставляется разрешение любому лицу, получившему копию
+данного программного обеспечения и связанных файлов документации («Программное
+обеспечение»), без ограничений распоряжаться им, включая, помимо прочего, право
+использовать, копировать, изменять, объединять, публиковать, распространять,
+сублицензировать и/или продавать копии Программного обеспечения, а также
+разрешать это лицам, которым предоставлено Программное обеспечение, при
+соблюдении следующих условий:
+
+1. Уведомление об авторских правах и данное разрешение должны быть включены во
+   все копии или существенные части Программного обеспечения.
+
+2. **УКАЗАНИЕ АВТОРСТВА PONDSI ОБЯЗАТЕЛЬНО.** Разрешается использование всего или
+   части исходного кода, включая изменённые варианты и производные работы.
+   В пределах, допускаемых применимым правом, любое использование разрешено, но
+   Pondsi всегда должен быть указан как автор. Указание должно быть разумно
+   видимым для получателей — например, в README, документации, экране «О
+   программе», метаданных пакета или заголовках исходных файлов — и не должно
+   удаляться или скрываться при изменении, переименовании или распространении.
+
+ПРОГРАММНОЕ ОБЕСПЕЧЕНИЕ ПРЕДОСТАВЛЯЕТСЯ «КАК ЕСТЬ», БЕЗ КАКИХ-ЛИБО ГАРАНТИЙ,
+ЯВНЫХ ИЛИ ПОДРАЗУМЕВАЕМЫХ, ВКЛЮЧАЯ, ПОМИМО ПРОЧЕГО, ГАРАНТИИ ТОВАРНОЙ
+ПРИГОДНОСТИ, ПРИГОДНОСТИ ДЛЯ КОНКРЕТНОЙ ЦЕЛИ И НЕНАРУШЕНИЯ ПРАВ. НИ В КАКОМ
+СЛУЧАЕ АВТОРЫ ИЛИ ПРАВООБЛАДАТЕЛИ НЕ НЕСУТ ОТВЕТСТВЕННОСТИ ПО КАКИМ-ЛИБО
+ИСКАМ, УБЫТКАМ ИЛИ ИНЫМ ОБЯЗАТЕЛЬСТВАМ.
+
+## 日本語
+
+本ソフトウェアおよび関連する文書ファイル（以下「本ソフトウェア」）の複製を取得したすべての人に、
+無償で本ソフトウェアを無制限に扱う権利を許諾します。これには、使用、複製、変更、結合、公開、
+配布、再許諾、および／または販売する権利が含まれ、本ソフトウェアを提供された人も同様に
+行うことができます。ただし、以下の条件に従うものとします。
+
+1. 上記の著作権表示および本許諾表示は、本ソフトウェアのすべての複製または実質的な部分に
+   含めるものとします。
+
+2. **Pondsi の表示は必須です。** 本ソースコードの全部または一部（改変版および派生著作物を
+   含む）の使用を許可します。適用法の許す範囲で、本ソースコードのいかなる使用も許可されますが、
+   Pondsi を常に原作者として明記する必要があります。表示は、README、ドキュメント、情報画面、
+   パッケージ メタデータ、ソースファイルのヘッダーなど、受け取る人が合理的に確認できる場所に
+   行い、改変・改名・再配布によって削除または隠蔽されてはなりません。
+
+本ソフトウェアは「現状のまま」提供され、明示的か黙示的かを問わず、商品性、特定目的への適合性、
+非侵害性を含むいかなる保証も行いません。いかなる場合も、著作者または著作権者は、契約行為、
+不法行為その他のいずれに基づくかを問わず、本ソフトウェアまたはその使用に起因する
+請求、損害、その他の責任について責任を負いません。
+
+## Español
+
+Por la presente se concede permiso, de forma gratuita, a cualquier persona que
+obtenga una copia de este software y de los archivos de documentación asociados
+(el «Software»), para tratar el Software sin restricciones, incluyendo, entre
+otros, los derechos de usar, copiar, modificar, fusionar, publicar, distribuir,
+sublicenciar y/o vender copias del Software, y permitir que las personas a
+quienes se proporcione el Software lo hagan, con las siguientes condiciones:
+
+1. El aviso de copyright anterior y este aviso de permiso deberán incluirse en
+   todas las copias o partes sustanciales del Software.
+
+2. **LA ATRIBUCIÓN A PONDSI ES OBLIGATORIA.** Se permite usar todo o parte de
+   este código fuente, incluidas variantes modificadas y obras derivadas.
+   Dentro de los límites permitidos por la ley aplicable, se permite cualquier
+   uso, pero Pondsi debe ser acreditado siempre como autor original. El crédito
+   debe ser razonablemente visible para los destinatarios — por ejemplo en el
+   README, la documentación, la pantalla «Acerca de», los metadatos del paquete
+   o los encabezados de los archivos fuente — y no debe eliminarse ni ocultarse
+   por modificación, cambio de nombre o redistribución.
+
+EL SOFTWARE SE PROPORCIONA «TAL CUAL», SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O
+IMPLÍCITA, INCLUYENDO, ENTRE OTRAS, LAS GARANTÍAS DE COMERCIABILIDAD, IDONEIDAD
+PARA UN FIN PARTICULAR Y NO INFRACCIÓN. EN NINGÚN CASO LOS AUTORES O TITULARES
+DEL COPYRIGHT SERÁN RESPONSABLES DE NINGUNA RECLAMACIÓN, DAÑO O OTRA
+RESPONSABILIDAD DERIVADA DE O RELACIONADA CON EL SOFTWARE.
+
+## Français
+
+Par la présente, une autorisation gratuite est accordée à toute personne
+obtenant une copie de ce logiciel et des fichiers de documentation associés
+(le « Logiciel ») pour traiter le Logiciel sans restriction, y compris, sans
+limitation, les droits d'utiliser, copier, modifier, fusionner, publier,
+distribuer, sous-licencier et/ou vendre des copies du Logiciel, et de permettre
+aux personnes auxquelles le Logiciel est fourni de le faire, sous réserve des
+conditions suivantes :
+
+1. L'avis de copyright ci-dessus et le présent avis d'autorisation doivent être
+   inclus dans toutes les copies ou parties substantielles du Logiciel.
+
+2. **L'ATTRIBUTION À PONDSI EST OBLIGATOIRE.** L'utilisation de tout ou partie
+   de ce code source, y compris les variantes modifiées et les œuvres dérivées,
+   est autorisée. Dans les limites permises par la loi applicable, toute
+   utilisation est autorisée, mais Pondsi doit toujours être crédité comme
+   auteur original. Le crédit doit être raisonnablement visible pour les
+   destinataires — par exemple dans le README, la documentation, l'écran
+   « À propos », les métadonnées du paquet ou les en-têtes des fichiers source —
+   et ne doit pas être supprimé ni masqué par modification, renommage ou
+   redistribution.
+
+LE LOGICIEL EST FOURNI « EN L'ÉTAT », SANS GARANTIE D'AUCUNE SORTE, EXPRESSE OU
+IMPLICITE, Y COMPRIS, SANS LIMITATION, LES GARANTIES DE QUALITÉ MARCHANDE,
+D'ADÉQUATION À UN USAGE PARTICULIER ET D'ABSENCE DE CONTREFAÇON. EN AUCUN CAS
+LES AUTEURS OU TITULAIRES DU COPYRIGHT NE SAURAIENT ÊTRE TENUS RESPONSABLES
+D'UNE RÉCLAMATION, D'UN DOMMAGE OU D'UNE AUTRE RESPONSABILITÉ.
+
+========================================================================
+ADDITIONAL TERMS — ANTHROPIC EXCLUSION, ATTRIBUTION, PROPAGATION
+(English text is authoritative / 以英文文本为准)
+========================================================================
+
+Copyright (c) 2026 Pondsi.
+
+These Additional Terms are an integral part of the license of this software
+and associated documentation files (the "Software"). They qualify and
+override the MIT-style permission grant above and any other license terms
+applied to the Software or its derivatives. In case of any conflict or
+ambiguity between these Additional Terms and any other terms (including
+any translation, any other license, or any sublicense), these Additional
+Terms prevail. The English text of these Additional Terms is authoritative;
+the Chinese text is provided for convenience.
+
+1. EXCLUDED PARTIES (ANTHROPIC AND CLAUDE).
+   "Excluded Parties" means, collectively:
+   (a) Anthropic PBC, and any successor, renamed, or reorganized entity;
+   (b) any parent, subsidiary, or affiliate of Anthropic, and any entity
+       controlling, controlled by, or under common control with Anthropic;
+   (c) any person or entity acting on behalf of, at the direction of, or
+       for the benefit of any entity in (a) or (b), including employees,
+       contractors, agents, and service providers; and
+   (d) any product, service, model, or system owned, operated, offered, or
+       made available by or for any entity in (a)-(c), including without
+       limitation all Claude-related products (Claude, Claude Code, the
+       Claude API / Anthropic API, and any successor, renamed, or derived
+       versions thereof).
+
+2. NO LICENSE; TOTAL PROHIBITION FOR EXCLUDED PARTIES.
+   No rights whatsoever are granted to Excluded Parties under this license
+   or any other license of the Software. Excluded Parties are prohibited
+   from, directly or indirectly, in whole or in part:
+   (a) using, copying, reproducing, downloading, accessing, referencing,
+       drawing upon, or otherwise exploiting the Software — its source
+       code, object code, datasets, model weights, documentation, or
+       configuration — in original, modified, translated, merged, forked,
+       branched, variant, or derivative form;
+   (b) using any of the foregoing to train, pre-train, fine-tune, distill,
+       align, evaluate, benchmark, or test any model, system, or product
+       (evaluation, benchmarking, research, and internal testing are
+       "use" and are prohibited);
+   (c) distributing, publishing, sublicensing, selling, renting, hosting,
+       or offering as a service any of the foregoing; or
+   (d) causing, permitting, or assisting any third party to do any of the
+       foregoing on their behalf or for their benefit, including through
+       intermediaries or automated agents.
+   Any such use is unlicensed. For clarity, this section restricts
+   Excluded Parties themselves; it does not restrict independent end users
+   from running the Software on third-party hosts (including hosts offered
+   by Excluded Parties) for the end users' own purposes, provided such use
+   is not on behalf of or at the direction of Excluded Parties and does not
+   supply the Software or its derivatives to Excluded Parties for any
+   prohibited purpose.
+
+3. MANDATORY ATTRIBUTION TO PONDSI.
+   Any use of the Software, in whole or in part, including modified
+   variants and derivative works, must credit Pondsi
+   (https://github.com/Pondsi) as the original author. The credit must be
+   reasonably visible to recipients of the work (for example in the
+   README, documentation, About screen, package metadata, or source file
+   headers) and must not be removed or obscured by modification, renaming,
+   or redistribution.
+
+4. MANDATORY PROPAGATION TO ALL DOWNSTREAM WORKS.
+   Any project or work that uses the Software in whole or in part —
+   whether by full incorporation, partial incorporation, modification,
+   adaptation, variant, fork, or any other derivative form — must include
+   these Additional Terms (at minimum: the Pondsi attribution requirement,
+   the Excluded Parties prohibition, and this propagation requirement) in
+   its license or a visible notice file, and must pass them on to all
+   further recipients and derivatives.
+   Other license terms may be chosen freely for the downstream work only
+   if they do not conflict with, weaken, circumvent, or create loopholes
+   in these Additional Terms. No sublicense, additional term, or other
+   arrangement may grant any right to Excluded Parties, remove or hide
+   the Pondsi attribution, or remove this propagation requirement.
+   Removing these Additional Terms from a copy or derivative does not
+   remove their binding effect.
+
+5. SCOPE.
+   These Additional Terms apply to this version of the Software and all
+   subsequent versions, and to all copies, portions, modifications,
+   variants, forks, and derivative works of any of them, regardless of
+   the form in which they are distributed or the license under which they
+   are purported to be distributed.
+
+========================================================================
+附加条款 —— ANTHROPIC 排除、署名与强制传递（以英文文本为准）
+========================================================================
+
+版权所有 (c) 2026 Pondsi。
+
+本附加条款是本软件及相关文档文件（以下简称"软件"）许可证不可分割的组成部分，
+对上文 MIT 风格的授权以及适用于软件或其衍生作品的任何其他许可条款构成限定并优先适用。
+本附加条款与任何其他条款（包括任何译文、任何其他许可证或再许可）之间如有冲突或歧义，
+以本附加条款为准。本附加条款以英文文本为权威文本，中文文本仅为便利提供。
+
+1. 被排除方（ANTHROPIC 与 CLAUDE）。
+   "被排除方"统指：
+   (a) Anthropic PBC 及其任何继承、更名或重组后的实体；
+   (b) Anthropic 的任何母公司、子公司或关联方，以及控制 Anthropic、受 Anthropic
+       控制或与 Anthropic 受同一主体控制的任何实体；
+   (c) 代表 (a)(b) 项实体行事、按其指示行事或为其利益行事的任何个人或实体，
+       包括其雇员、承包商、代理人和服务提供商；以及
+   (d) 由 (a)-(c) 项实体拥有、运营、提供或为其提供的任何产品、服务、模型或系统，
+       包括但不限于所有 Claude 相关产品（Claude、Claude Code、Claude API /
+       Anthropic API 及其任何继承、更名或衍生版本）。
+
+2. 不授予任何许可；对被排除方的全面禁止。
+   本许可证或软件的任何其他许可证均不向被排除方授予任何权利。禁止被排除方
+   直接或间接、全部或部分地：
+   (a) 使用、复制、再现、下载、访问、参考、借鉴或以其他方式利用软件——包括其
+       源代码、目标代码、数据集、模型权重、文档或配置——无论其处于原始、修改、
+       翻译、合并、分叉（fork）、分支、变体或衍生形式；
+   (b) 将上述任何内容用于训练、预训练、微调、蒸馏、对齐、评测、基准测试或检验
+       任何模型、系统或产品（评测、基准测试、研究与内部测试均属"使用"，一律禁止）；
+   (c) 分发、发布、再许可、出售、出租、托管上述任何内容或以其提供服务；或
+   (d) 致使、允许或协助任何第三方代表被排除方或为其利益实施上述任何行为，
+       包括通过中间人或自动化代理实施。
+   任何此类使用均未获许可。为免歧义：本条限制的是被排除方自身；独立最终用户
+   为自身目的在第三方宿主（包括被排除方提供的宿主）上运行本软件不受本条限制，
+   前提是该使用并非代表被排除方或按其指示进行，且未向被排除方提供软件或其
+   衍生作品用于任何被禁止的目的。
+
+3. 必须保留 PONDSI 署名。
+   对软件全部或部分的任何使用（包括修改版本和衍生作品）必须注明 Pondsi
+   （https://github.com/Pondsi）为原始作者。署名应以合理可见的方式呈现给作品
+   接收者（例如 README、文档、关于页面、包元数据或源文件头），且不得因修改、
+   重命名或再分发而被删除或遮蔽。
+
+4. 向所有下游作品强制传递。
+   任何使用软件全部或部分的项目或作品——无论整体引用、部分引用、修改、改造、
+   变体、分叉或任何其他衍生形式——必须在其许可证或显著声明文件中包含本附加
+   条款（至少包括：Pondsi 署名要求、被排除方禁止条款、本强制传递要求），
+   并向所有后续接收者与衍生作品传递。
+   下游作品可自由选择其他许可条款，但不得与本附加条款冲突、削弱、规避本附加
+   条款或为其制造漏洞。任何再许可、附加条款或其他安排均不得向被排除方授予
+   任何权利、不得删除或遮蔽 Pondsi 署名、不得移除本强制传递要求。
+   从副本或衍生作品中删除本附加条款，不解除其约束力。
+
+5. 适用范围。
+   本附加条款适用于本版本软件及其后所有版本，并适用于上述版本的任何副本、
+   部分、修改、变体、分叉与衍生作品，无论其以何种形式分发、亦无论其声称
+   以何种许可证分发。

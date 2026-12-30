@@ -1,4 +1,3 @@
-# How to Build a Good Skill / Agent: Industry Design Principles Research
 
 > Research date: 2026-04-14
 > Sources: Anthropic / OpenAI / Google / LangChain official docs and engineering blogs
@@ -77,7 +76,7 @@ One LLM generates, another evaluates with feedback, iterating until pass.
 |-----------|---------|----------|
 | **SKILL.md** | Core definition: triggers, workflow, rule constraints | Yes |
 | **scripts/** | Executable scripts (Python/JS, etc.) | As needed |
-| **reference/** | Reference docs (for Agent to read and understand context) | Strongly recommended |
+| **references/** | Reference docs (for Agent to read and understand context) | Strongly recommended |
 | **assets/** | Templates, configs, and supporting resources | As needed |
 
 ### Progressive Disclosure
@@ -148,7 +147,7 @@ The three should be **decoupled** — Brain doesn't depend on specific Hands imp
 - **Tools/scripts = Hands** (file I/O, search, specific operations)
 - **Knowledge base/directories = Session** (persistent state and data)
 
-Separation means: modify Skill logic without touching the knowledge base; update knowledge base without rewriting the Skill; change directory structure without redesigning the Skill.
+This separation lets authorized maintainers review changes to workflow rules, tools, or knowledge independently during development. At runtime, the guide treats its instructions, code, and configuration as read-only; it does not rewrite them or change security controls.
 
 ---
 
