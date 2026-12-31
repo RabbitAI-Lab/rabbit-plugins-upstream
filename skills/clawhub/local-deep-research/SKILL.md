@@ -1,8 +1,13 @@
 ---
 name: local-deep-research
-description: Multi-cycle deep research using locally-hosted LDR (Local Deep Research) service. Use when user asks for comprehensive research with citations, literature reviews, competitive intelligence, or any research requiring exhaustive web search with iterative question generation. Triggers on: "deep research", "research this topic", "comprehensive analysis with sources", "literature review", "investigate [topic]", "quick summary on [topic]", "detailed report on [topic]", "research in Spanish/French/etc", or when academic-deep-research is requested but using local LDR instance.
-version: 1.0.2
+description: Multi-cycle deep research through the user's own self-hosted LDR (Local Deep Research) web service. Use only when the user explicitly wants research run through their local LDR instance, e.g. "deep research [topic] via LDR", "run an LDR job on [topic]", "literature review using my local LDR", or "detailed cited report via local deep research". Requires a user-controlled LDR service at LDR_BASE_URL. Do NOT use for simple web lookups, quick factual questions, brief summaries, or research that does not need the local LDR service.
+version: 1.1.2
 homepage: https://github.com/eplt/local-deep-research-skill
+allowed-tools:
+  - Bash
+permissions:
+  - shell
+  - network
 metadata:
   openclaw:
     emoji: "🔬"
@@ -16,8 +21,9 @@ metadata:
         - LDR_SERVICE_PASSWORD
     primaryEnv: LDR_BASE_URL
     files:
-      - "scripts/*"
-      - "references/*"
+      - "scripts/ldr-research.sh"
+      - "references/api.md"
+      - "references/examples.md"
 ---
 
 # Local Deep Research Skill
@@ -26,29 +32,30 @@ This skill interfaces with a locally-hosted LDR (Local Deep Research) service to
 
 ## What to consider before installing
 
-- **LDR service**: The script talks only to the URL in `LDR_BASE_URL` (default `http://127.0.0.1:5000`). Only point it at an LDR instance you control. Do not set it to an unknown or untrusted remote host.
+- **Single pinned endpoint, HTTPS outside loopback**: All requests go only to the origin of `LDR_BASE_URL` (default `http://127.0.0.1:5000`). `LDR_LOGIN_URL` is rejected unless it has the *same origin* (scheme + host + port) and redirects are never followed. Plaintext `http://` is accepted **only for a verified loopback address** (`127.0.0.0/8`, `::1`, `localhost`); everything else — including private LAN hosts — must use `https://` with normal certificate verification. `LDR_ALLOW_INSECURE_HTTP=1` is an explicit, warned development override. Only point it at an LDR instance you control.
 - **Required binaries**: Ensure `curl` and `jq` are installed on the host where the skill runs.
-- **Credentials**: If your LDR instance requires login, set `LDR_SERVICE_USER` and `LDR_SERVICE_PASSWORD` (or `LDR_USERNAME`/`LDR_PASSWORD`) via environment variables or a local `.env` file only. Use a dedicated, low-privilege LDR account (e.g. `openclaw_service`). Do not store secrets in committed config or in the skill directory.
-- **Sourced .env**: The script optionally sources `~/.config/local_deep_research/config/.env` if that file exists. That file may expose any variables it contains to the script. Verify the contents of that path before use; do not place unrelated secrets there.
-- **Review the script**: The script performs form-based session+CSRF login and uses an ephemeral cookie jar. It does not send data to any endpoint other than the configured LDR service. You can review `scripts/ldr-research.sh` before use. For higher assurance, run it in an isolated environment (e.g. container or VM) with network restricted to your LDR host.
+- **Credentials**: If your LDR instance requires login, set `LDR_SERVICE_USER` and `LDR_SERVICE_PASSWORD` (or `LDR_USERNAME`/`LDR_PASSWORD`) via **environment variables only** (e.g. exported in your shell or provided by the OpenClaw runtime). The script reads no config files and never writes secrets to disk. Use a dedicated, low-privilege LDR account (e.g. `openclaw_service`).
+- **Ephemeral auth**: The script performs a form-based login (username/password + CSRF token) to obtain a short-lived login token. The cookie jar is a temp file deleted when the script exits; no auth state persists after the run. The full script is included at `scripts/ldr-research.sh` — read it before use, and run it in an isolated environment (container/VM) with network restricted to your LDR host if you want extra assurance.
 
 ## Configuration
 
-### Credentials (local-only, never transmitted)
+### Credentials (sent only to your LDR instance)
 
-LDR uses **session-cookie auth with CSRF protection** (not HTTP Basic Auth). The skill script performs a proper login flow: GET login page → obtain session cookie and CSRF token → POST credentials + CSRF → reuse session cookie (and CSRF for POSTs) for all API calls. Username and password are used **only** to create a session with your **local** LDR instance; they are never sent to ClawHub, GitHub, or any other server.
+LDR uses form-based login with a CSRF token (not HTTP Basic Auth). The script GETs the login page, POSTs credentials once to your LDR origin, and carries the returned short-lived login token on API calls during that run only. Username and password are sent **only** to the origin in `LDR_BASE_URL` — never to ClawHub, GitHub, or any other server, and never re-sent on redirects (redirects are not followed).
 
-**Do not** put credentials in skill config or committed files. Use **environment variables or a local `.env` file** only (e.g. `LDR_SERVICE_USER`, `LDR_SERVICE_PASSWORD`, or `LDR_USERNAME`/`LDR_PASSWORD`). Optional: LDR’s `~/.config/local_deep_research/config/.env` is sourced by the script if present. Use a dedicated LDR user (e.g. `openclaw_service`) for this skill.
+**Do not** put credentials in skill config or committed files. Set them via **environment variables only** (e.g. `LDR_SERVICE_USER`, `LDR_SERVICE_PASSWORD`, or `LDR_USERNAME`/`LDR_PASSWORD`). The script reads no config files. Use a dedicated LDR user (e.g. `openclaw_service`) for this skill.
 
 ### All configuration options
 
-- `LDR_BASE_URL` — LDR service URL (default: `http://127.0.0.1:5000`)
-- `LDR_LOGIN_URL` — Login page URL for session + CSRF (default: `$LDR_BASE_URL/auth/login`)
+- `LDR_BASE_URL` — LDR service URL (default: `http://127.0.0.1:5000`). All requests are pinned to this origin.
+- `LDR_LOGIN_URL` — Login page URL (default: `$LDR_BASE_URL/auth/login`). Must be same origin as `LDR_BASE_URL`.
+- `LDR_ALLOW_INSECURE_HTTP` — Set to `1` to permit plaintext `http://` to a non-loopback host, including LAN (development override with prominent warning; use `https://` instead).
 - `LDR_SERVICE_USER` or `LDR_USERNAME` — LDR account username (local auth only)
 - `LDR_SERVICE_PASSWORD` or `LDR_PASSWORD` — LDR account password (local auth only)
 - `LDR_DEFAULT_MODE` — Default research mode: `quick` (Quick Summary) or `detailed` (Detailed Report) (default: `detailed`)
 - `LDR_DEFAULT_LANGUAGE` — Default output language code for report/summary (e.g. `en`, `es`, `fr`, `de`, `zh`, `ja`); empty = LDR default
 - `LDR_DEFAULT_SEARCH_TOOL` — Default search tool: `searxng`, `auto`, `local_all` (default: `auto`)
+- `LDR_API_STYLE` — Web API layout: `auto` (default), `classic` (LDR ≤ v1.10.x Flask, paths under `/research/api/`), or `v2` (LDR ≥ 2.0 FastAPI, paths under `/api/`). With `auto` the script probes once per run.
 
 ## Research modes (Quick Summary vs Detailed Report)
 
@@ -151,7 +158,72 @@ Fetch the complete research report once finished.
 scripts/ldr-research.sh get_result --research_id <uuid>
 ```
 
+### cancel_research
+
+Request cancellation of an in-progress (or queued) research job. LDR marks the
+job terminated; a worker that has not started yet still aborts at its first
+checkpoint.
+
+**Inputs:**
+- `research_id` (required) — The research job ID
+
+**Returns:**
+```json
+{
+  "status": "success",
+  "research_id": "uuid-string",
+  "message": "..."
+}
+```
+
+**Usage:**
+```bash
+scripts/ldr-research.sh cancel_research --research_id <uuid>
+```
+
+### list_research
+
+List recent research jobs from LDR history (newest first).
+
+**Inputs:**
+- `limit` (optional) — Max jobs to return (server caps apply; default server-side 200)
+
+**Returns:** JSON array of job summaries (`id`, `title`, `query`, `mode`, `status`, `created_at`, …).
+
+**Usage:**
+```bash
+scripts/ldr-research.sh list_research --limit 10
+```
+
+## API generation compatibility
+
+LDR moved its web API when the web layer migrated from Flask to FastAPI:
+
+| Action | LDR ≤ v1.10.x (`classic`) | LDR ≥ v2.0 (`v2`) |
+|---|---|---|
+| start | `POST /research/api/start` | `POST /api/start_research` |
+| status | `GET /research/api/status/{id}` | `GET /api/research/{id}/status` |
+| report | `GET /research/api/report/{id}` | `GET /api/report/{id}` |
+| terminate | `POST /research/api/terminate/{id}` | `POST /api/terminate/{id}` |
+| history | `GET /research/api/history` | `GET /api/history` |
+
+With `LDR_API_STYLE=auto` (default) the script probes `GET /api/queue/status`
+(v2-only route) after login and selects the layout; on 404 it uses `classic`.
+Response field names can also vary between generations; `poll_until_complete`
+reads `.state` and tolerates unknown values by continuing to poll. The
+`language` payload key is honored on classic-era servers; current v2 ignores
+unknown body keys (language then falls back to LDR settings).
+
 ## Orchestration Pattern
+
+### Before starting a job (authorization)
+
+Only call `start_research` when the user has **explicitly** asked for
+LDR/deep research (see the trigger scope above). Jobs run for minutes and can
+consume LLM + search provider capacity on the user's LDR instance. If the
+request is ambiguous ("look into X", "what's new in Y"), ask first whether
+they want a full LDR deep-research run or a quick lookup, and wait for a
+clear yes before submitting. Listing this skill as available is not consent.
 
 ### One-shot (wait for completion)
 
@@ -201,14 +273,14 @@ After research completes:
 ## Example Session
 
 ```
-User: "Research the latest developments in quantum computing"
+User: "Run a deep research job on quantum computing via my local LDR"
 
-Assistant: Starting deep research with LDR...
+Assistant: That will use your LDR instance for ~5-10 minutes and may consume
+LLM/search capacity. Proceeding with a Detailed Report — say stop anytime.
 → start_research(query="latest developments in quantum computing", mode="detailed")
 → Returns: research_id="abc-123", status="queued"
 
-Assistant: Research started (ID: abc-123). This will take ~5-10 minutes.
-I'll check the progress and let you know when it's complete.
+Assistant: Research started (ID: abc-123). Polling progress now.
 
 [After polling...]
 
@@ -243,8 +315,8 @@ Assistant: Research complete! Here's what I found:
 
 ### Authentication failures
 
-1. Ensure credentials are set via **env or local .env only** (e.g. `LDR_SERVICE_USER`, `LDR_SERVICE_PASSWORD`), not in committed config.
-2. LDR uses **session + CSRF** (not Basic Auth). The script GETs the login page, extracts the CSRF token, then POSTs the login form. If LDR uses a different login path or field names, set `LDR_LOGIN_URL` or see the script’s login section.
+1. Ensure credentials are set via **environment variables** (e.g. `LDR_SERVICE_USER`, `LDR_SERVICE_PASSWORD`), not in committed config.
+2. LDR uses form login with a CSRF token (not Basic Auth). The script GETs the login page, extracts the CSRF token, then POSTs the login form. If LDR uses a different login path or field names, set `LDR_LOGIN_URL` to that path — it must stay on the same origin (scheme + host + port) as `LDR_BASE_URL`.
 3. Test: run the script with credentials set and check for "Login successful"; or open `LDR_LOGIN_URL` in a browser and sign in there to verify LDR is up.
 
 ### Research stuck in "running" state

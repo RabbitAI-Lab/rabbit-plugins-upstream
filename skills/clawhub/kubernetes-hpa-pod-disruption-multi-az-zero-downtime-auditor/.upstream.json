@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/kubernetes-hpa-pod-disruption-multi-az-zero-downtime-auditor",
+  "slug": "kubernetes-hpa-pod-disruption-multi-az-zero-downtime-auditor",
+  "ownerHandle": null,
+  "version": "0.1.0",
+  "updatedAt": 1798634393612,
+  "contentHash": "36554bb259ab7a689697d91de2a63f3fe6f6a89adc4f4afeda850e31054918f4",
+  "fetchedAt": "2026-12-31T15:26:34.551Z"
+}

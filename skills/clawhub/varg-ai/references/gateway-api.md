@@ -8,7 +8,7 @@ The varg API at `api.varg.ai/v2` is a unified REST API for generating images, vi
 Authorization: Bearer varg_xxx
 ```
 
-Get your API key at the varg dashboard (app.varg.ai). Only `GET /v2/pricing` is public.
+Get your API key at https://varg.ai/dashboard/api, or sign in through the browser with `npx -y @vargai/mcp login` and send the token `VARG_API_KEY= npx -y @vargai/mcp token` prints (it lasts about an hour; run it again for a fresh one, with `VARG_API_KEY=` empty as shown, or a set value is printed back unchanged). Only `GET /v2/pricing` is public.
 
 ## Base URL
 
@@ -23,16 +23,34 @@ https://api.varg.ai/v2
 | Concept | Example | What it is |
 |---------|---------|------------|
 | **Tool** | `image`, `video`, `speech` | A capability with its own endpoint (`POST /v2/image`) |
-| **Model** | `flux_schnell`, `kling_v3` | The `model` field. One model can be served by multiple providers |
+| **Model** | `seedance_2_5`, `nano_banana_3` | The `model` field. One model can be served by multiple providers |
 | **Provider** | `fal`, `elevenlabs` | Who runs the generation. varg picks automatically, or pin with `fal:flux_schnell` |
 
-Model ids use underscores (`kling_v3`, `nano_banana_pro`). Dashed spellings (`kling-v3`) are accepted and normalized.
+Model ids use underscores (`seedance_2_5`, `nano_banana_3`). Dashed spellings (`seedance-2-5`) are accepted and normalized. Full list: `https://varg.ai/models/llms.txt`.
+
+---
+
+## Recipes
+
+Complete scripts for plain Node.js 18+ or Bun (no SDK, no install, no local ffmpeg), tested against this API's contract. Each imports `varg.mjs` from the same folder; fetch both and run `node <file>`.
+
+| Task | Script (under `https://raw.githubusercontent.com/vargHQ/sdk/main/examples/api/`) |
+|---|---|
+| The helper: create with an `Idempotency-Key`, wait, errors | `varg.mjs` |
+| Generate an image | `01-generate-image.mjs` |
+| Generate a video and get its URL | `02-generate-video.mjs` |
+| Generate a video and trim it | `03-generate-and-trim-video.mjs` |
+| Generate a video and add music | `04-generate-video-with-music.mjs` |
+| Estimate costs before generating | `05-estimate-cost.mjs` |
+| Recover from a failed job | `06-recover-from-failure.mjs` |
+
+With curl, and the rules in one page: `https://docs.varg.ai/api/recipes`.
 
 ---
 
 ## Generation endpoints
 
-All return `202 Accepted` with a job. Poll `GET /v2/jobs/{id}` until terminal.
+All return `202 Accepted` with a job. Send an `Idempotency-Key` header with each one, then wait with `GET /v2/jobs/{id}?wait=30` until the status is final ([Wait for the result](#wait-for-the-result)).
 
 ### Generate Image
 
@@ -42,13 +60,13 @@ POST /v2/image
 
 ```json
 {
-  "model": "nano_banana_pro",
+  "model": "nano_banana_3",
   "prompt": "a sunset over mountains, cinematic, golden hour",
   "aspect_ratio": "16:9"
 }
 ```
 
-Image editing: send a source image in `files` with an edit model (`nano_banana_pro/edit`). Upscaling: `clarity_upscaler`, `aura_sr`, `topaz`.
+Image editing: send a source image in `files` with `nano_banana_3` (the default) or `gpt_image_2_6` (both edit when `files` are present). Upscaling: `clarity_upscaler`, `aura_sr`, `topaz`.
 
 ### Generate Video
 
@@ -58,7 +76,7 @@ POST /v2/video
 
 ```json
 {
-  "model": "kling_v3",
+  "model": "seedance_2_5",
   "prompt": "a bird soaring over mountains, aerial shot",
   "duration": 5,
   "aspect_ratio": "16:9"
@@ -68,14 +86,14 @@ POST /v2/video
 Image-to-video (start frame in `files` — varg routes to the model's i2v variant automatically):
 ```json
 {
-  "model": "kling_v3",
+  "model": "seedance_2_5",
   "prompt": "person starts walking forward",
   "files": [{ "url": "https://s3.varg.ai/files/acc_x/character.png" }],
   "duration": 5
 }
 ```
 
-Lipsync (video + audio in `files`): `sync_v2`, `veed_fabric_1.0`, `omnihuman_v1.5`. Video upscale: `topaz_video`, `seedvr_video`.
+Lipsync (image or video + audio in `files`): `veed_fabric_1_0`, `minimax_h3_max_lipsync`, `sync_v3`, `omnihuman_v2`. Video upscale: `topaz_video`, `seedvr_video`.
 
 ### Generate Speech
 
@@ -85,7 +103,7 @@ POST /v2/speech
 
 ```json
 {
-  "model": "eleven_v3",
+  "model": "eleven_v4",
   "text": "Welcome to our product showcase.",
   "voice": "rachel"
 }
@@ -99,7 +117,7 @@ POST /v2/music
 
 ```json
 {
-  "model": "music_v1",
+  "model": "mureka_9_5",
   "prompt": "upbeat electronic, rising energy",
   "duration": 15
 }
@@ -133,16 +151,35 @@ POST /v2/ffmpeg
 | `slice` | Slice into segments | `video_url`, `every`/`at`/`count`/`ranges`, `thumbnails` |
 | `ffmpeg` | Generic command | `command` with `{{in_1}}`/`{{out_1}}`, `input_files`, `output_files` |
 
+The model ids are exactly `ffmpeg`, `trim`, `resize` and `slice`. Inputs are public http(s) URLs, normally the `output.outputs[0].url` of an earlier job: nothing is downloaded and no local ffmpeg runs.
+
+Trim a video to its first 3 seconds:
+
 ```json
 {
   "model": "trim",
-  "url": "https://s3.varg.ai/files/acc_x/video.mp4",
-  "start": 2.5,
-  "duration": 5
+  "url": "VIDEO_URL",
+  "start": 0,
+  "end": 3
 }
 ```
 
-All ffmpeg ops cost ~6 credits. To probe media metadata (dimensions, duration) synchronously without a job, use `POST /v2/files/probe` with `{"url": "..."}`.
+`duration` works in place of `end`; `"precise": true` re-encodes for a frame-exact cut. Keep `start` and `end` inside the clip's length.
+
+Put a music track on a video (picture from the first input, sound from the second, cut at the end of the video):
+
+```json
+{
+  "model": "ffmpeg",
+  "command": "-i {{in_1}} -i {{in_2}} -map 0:v -map 1:a -c:v copy -c:a aac -shortest {{out_1}}",
+  "input_files": { "in_1": "VIDEO_URL", "in_2": "MUSIC_URL" },
+  "output_files": { "out_1": "with_music.mp4" }
+}
+```
+
+Every `{{placeholder}}` in `command` needs a key of the same name in `input_files` or `output_files`.
+
+Each ffmpeg run costs 5 credits ($0.05). To probe media metadata (dimensions, duration) synchronously without a job, use `POST /v2/files/probe` with `{"url": "..."}`.
 
 ### Render (cloud video composition)
 
@@ -203,7 +240,7 @@ All generation endpoints return `202 Accepted` with a job:
   "id": "job_a1b2c3d4e5f6",
   "status": "queued",
   "tool": "video",
-  "input": { "model": "kling_v3", "prompt": "..." },
+  "input": { "model": "seedance_2_5", "prompt": "..." },
   "estimated_cost_cents": 221,
   "pricing": { "estimated": 221, "billing": "metered" },
   "urls": {
@@ -215,11 +252,27 @@ All generation endpoints return `202 Accepted` with a job:
 }
 ```
 
-### Poll for Result
+### Wait for the result
 
 ```bash
-GET /v2/jobs/{id}
+GET /v2/jobs/{id}?wait=30
 ```
+
+With `wait` (1 to 50 seconds) the request is held until the job is final or the time is up, then answers with the job as usual. Call it in a loop until `status` is `completed`, `failed` or `cancelled`:
+
+```bash
+DEADLINE=$((SECONDS + 900))
+while [ "$SECONDS" -lt "$DEADLINE" ]; do
+  JOB=$(curl -s "https://api.varg.ai/v2/jobs/$JOB_ID?wait=30" -H "Authorization: Bearer $VARG_API_KEY")
+  case "$(echo "$JOB" | jq -r '.status')" in completed|failed|cancelled) break ;; esac
+  sleep 3
+done
+```
+
+- The `sleep 3` covers an API version that ignores `wait` and answers at once: without a pause the loop would send hundreds of requests.
+- A read that fails (network error, `429`, `5xx`) is not a failed job: read again. Only `401`, `403` and `404` mean the key or the job id is wrong.
+- **Never create the job again because a read failed or the loop ran out.** The job is still running and will be charged when it completes. Keep its id and read it later. A clip on `seedance_2_5` takes 3 to 6 minutes.
+- `awaiting_confirmation` is a paused multi-step job: it waits for `POST /v2/jobs/{id}/confirm`.
 
 When `status: "completed"`, the result is in `output.outputs[]`:
 
@@ -242,21 +295,21 @@ When `status: "completed"`, the result is in `output.outputs[]`:
 }
 ```
 
-Lightweight polling (includes `progress` 0..1 and `progress_message`):
+A lighter read (includes `progress` 0..1 and `progress_message`; takes `?wait=` too):
 
 ```bash
 GET /v2/jobs/{id}/status
 ```
 
-There is **no SSE stream** — poll, or use webhooks.
+There is **no SSE stream** — wait with `?wait=`, or use webhooks.
 
-### Webhooks (instead of polling)
+### Webhooks (instead of waiting)
 
 Add `options.webhook_url` to any generation request. When the job reaches a terminal status, varg POSTs the job snapshot to your URL, signed with `X-Varg-Signature: v1=<hmac-sha256>`, with 8 retries.
 
 ```json
 {
-  "model": "kling_v3",
+  "model": "seedance_2_5",
   "prompt": "...",
   "options": { "webhook_url": "https://example.com/varg-hook" }
 }
@@ -266,15 +319,24 @@ Add `options.webhook_url` to any generation request. When the job reaches a term
 
 ```bash
 POST /v2/jobs/{id}/cancel    # abort a running job (409 if terminal)
-POST /v2/jobs/{id}/retry     # retry a failed job
+POST /v2/jobs/{id}/retry     # re-run a failed or cancelled job under the same id (never a completed one)
 POST /v2/jobs/{id}/refresh   # force re-poll of the provider
 GET  /v2/jobs/{id}/price     # pricing breakdown (estimated/actual/billed_units)
 GET  /v2/jobs                # list your jobs
 ```
 
+### When a job fails
+
+A failed job was not charged (`actual_cost_cents` is 0). Its `attempts[]` say why, one entry per provider route tried: `{ "n": 1, "status": "failed", "reason": "…", "reason_code": "provider_error" }`.
+
+| `reason_code` | What to do |
+|---|---|
+| `provider_error`, `timeout`, `rate_limit`, `quota`, `model_unavailable`, `expired` | `POST /v2/jobs/{id}/retry`, once or twice. Same job id, no new create |
+| `content_policy`, `content_privacy`, `prompt_too_long` | The same request fails again. Change the prompt or the inputs and create a new job with a new `Idempotency-Key` |
+
 ### Idempotency
 
-Pass `Idempotency-Key: <any unique string>` on job-creating POSTs. Retrying with the same key returns the existing job (`200`) instead of creating and charging a new one (`202`). Use this to make retries safe.
+Pass `Idempotency-Key: <a unique string per request>` on every job-creating POST. The same key returns the existing job (`200`) instead of creating and charging a new one (`202`). Without it, two identical requests sent while the first is still running start two paid jobs. When a create gets no answer (dropped connection, timeout, `5xx`), send it again with the same key.
 
 ---
 
@@ -299,7 +361,7 @@ Identical requests (same model + prompt + parameters) return a completed job ins
 
 ## Pricing & Billing
 
-1 credit = 1 cent = $0.01. Flow: **reserve** estimated cost at creation (402 if insufficient) → **commit** on completion → **release** on failure.
+The `*_cost_cents` fields count credits (1 = 1 credit). Flow: **reserve** estimated cost at creation (402 if insufficient) → **commit** on completion → **release** on failure.
 
 ```bash
 GET  /v2/pricing              # public model catalog with prices (no auth)
@@ -308,6 +370,8 @@ GET  /v2/billing/balance      # balance breakdown
 GET  /v2/billing/usage        # usage records (?from=&to=)
 GET  /v2/billing/transactions # ledger (spend/topup history)
 ```
+
+A whole plan in one call: `{"items": [{"tool": "video", "model": "wan_3", "params": {"prompt": "...", "duration": 5}}, {"tool": "ffmpeg", "model": "trim", "params": {"url": "https://example.com/video.mp4", "start": 0, "end": 3}}]}` answers `{"items": [{"capability", "model", "credits", "usd"}], "total_credits", "total_usd"}`. An item with `"valid": false` could not be priced; it is not free.
 
 Balance response:
 
@@ -345,7 +409,7 @@ const varg = createVarg({ apiKey: process.env.VARG_API_KEY! })
 import { generateImage } from "ai"
 
 const result = await generateImage({
-  model: varg.imageModel("nano_banana_pro"),
+  model: varg.imageModel("nano_banana_3"),
   prompt: "a sunset over mountains"
 })
 ```
@@ -375,13 +439,13 @@ All errors use one envelope:
 |--------|------|---------|
 | 400 | `invalid_request`, `invalid_json` | Malformed body |
 | 401 | `unauthorized` | Invalid or missing API key |
-| 402 | `insufficient_balance` | Balance too low to reserve estimated cost |
+| 402 | `insufficient_balance` | Balance too low to reserve estimated cost; nothing charged. `details.top_up_url` is the link where the user adds the shortfall; `details.alternatives` lists up to three lower-cost models that fit this request (image, video, music) |
 | 404 | `model_not_found`, `tool_not_found`, `job_not_found`, `file_not_found` | Unknown resource |
 | 409 | — | Job already terminal (cancel/refresh) |
 | 413 | `file_too_large` | Upload over 200MB |
 | 422 | `invalid_request` | Body failed schema validation |
 | 429 | `rate_limited` | Too many requests — honor `Retry-After` |
-| 503 | `no_pricing` | Model temporarily has no active pricing |
+| 503 | `no_pricing`, `model_unavailable` | Model temporarily has no active pricing or no route that takes requests — honor `Retry-After`, or use another model |
 
 Rate limiting is a sliding window per API key; responses carry `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`.
 
