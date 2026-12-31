@@ -1,0 +1,58 @@
+{
+  "runs": [
+    {
+      "date": "2026-12-31",
+      "result": "pass",
+      "task": "Open a place sheet in Google Maps on Android signed out, expand Reviews via half-sheet swipe up, confirm 3-target Tickets ambiguity, Search reviews desc-to-text transition next to Clear and duplicate review body nodes, dual-checked Tickets plus Lowest sort retention, and Filters -> Clear (resetting to Most relevant while staying open) -> Lowest -> Apply clearing Tickets.",
+      "platform": "android",
+      "device": "Samsung SM-S9310",
+      "os_version": "Android 15",
+      "app_version": "26.49.00.1032234246"
+    },
+    {
+      "date": "2026-12-29",
+      "result": "pass",
+      "task": "Open Layers in Google Maps on Android and confirm Close menu, Map type (Default, Satellite, Terrain) and Map details (Public transit, Traffic, Bicycling, 3D, Street View), then run a Restaurants category search and verify the shared More filters icon/button label, Sponsored card, UI-tree result-card omission, Filters sheet controls (Price per person, Rating, Hours, Custom, Clear, Apply), and place-sheet Overview checks.",
+      "platform": "android",
+      "device": "Samsung SM-S9310",
+      "os_version": "Android 15",
+      "app_version": "26.49.00.1032234246"
+    },
+    {
+      "date": "2026-12-29",
+      "result": "pass",
+      "task": "Open Utrecht Centraal to Rotterdam Centraal directions via a Google Maps link on Android, inspect Trip options (Avoid tolls, Avoid highways, Avoid ferries), switch to Transit mode and confirm the faster second trip (37 min IC25) below the first-listed 54 min tab time plus the phone-clock Leave chip vs local CET times, then open a two-stop link (Gouda and Delft) with travelmode=transit and confirm the silent Driving fallback, Transit mode: not available, and the 2 stops row expanding to Gouda, Delft, Drag stop handles and Done.",
+      "platform": "android",
+      "device": "Samsung SM-S9310",
+      "os_version": "Android 15",
+      "app_version": "26.49.00.1032234246"
+    },
+    {
+      "date": "2026-12-26",
+      "result": "pass",
+      "task": "Compare wheelchair access at The British Museum and Monument to the Great Fire of London in About. Confirm that the enclosing descriptions say Has for the museum entrance, car park and toilet, and No for the Monument entrance and car park, with no accessible toilet row listed there.",
+      "platform": "android",
+      "device": "OnePlus 7T",
+      "os_version": "Android 12",
+      "app_version": "26.50.01.1037654286"
+    },
+    {
+      "date": "2026-12-08",
+      "result": "pass",
+      "task": "Search Google Maps for Central Park signed out, open the place details sheet, and report the tabs, controls and rating",
+      "platform": "android",
+      "device": "Samsung SM-S9310",
+      "os_version": "Android 15",
+      "app_version": "26.49.00.1032234246"
+    },
+    {
+      "date": "2026-12-08",
+      "result": "pass",
+      "task": "Search Google Maps for Central Park signed out, open the place details sheet, and report the tabs, hours and action buttons",
+      "platform": "ios",
+      "device": "iPhone 16",
+      "os_version": "iOS 27.0.1",
+      "app_version": "26.49.0"
+    }
+  ]
+}

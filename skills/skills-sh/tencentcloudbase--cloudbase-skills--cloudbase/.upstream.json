@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/tencentcloudbase/cloudbase-skills/cloudbase",
+  "repo": "tencentcloudbase/cloudbase-skills",
+  "skillId": "cloudbase",
+  "branch": "main",
+  "pushedAt": "2026-12-31T11:26:05Z",
+  "contentHash": "db71f42a77e4e80d9bdd41e71e9efe54addcf03b0b575dbe4021589790832d44",
+  "fetchedAt": "2026-12-31T15:25:33.845Z"
+}

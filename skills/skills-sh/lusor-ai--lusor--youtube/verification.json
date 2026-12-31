@@ -1,0 +1,22 @@
+{
+  "runs": [
+    {
+      "date": "2026-12-30",
+      "result": "pass",
+      "task": "Verify signed-out YouTube Android guides: Search (search_edit_text, Clear, Voice search, More options), Search filters (spinner_0 Videos, spinner_3 Popularity, dialog_clouds, Apply), player overlay (Autoplay is on, Captions, More options, Pause video, Enter fullscreen), Settings sheet (design_bottom_sheet, Quality, Playback speed, Back dismissal), Description sheet (engagement_panel, exact accessibility stat descriptions vs abbreviated child text, Close), and Mini player (Minimized player, Close minimized player)",
+      "platform": "android",
+      "device": "Lusor Cloud Android",
+      "os_version": "Android 15",
+      "app_version": "21.47.484"
+    },
+    {
+      "date": "2026-12-08",
+      "result": "pass",
+      "task": "Search YouTube for a video, open the first non-ad result, skip any pre-roll ad, and report the video title, channel name, and view count",
+      "platform": "android",
+      "device": "Samsung SM-A166P",
+      "os_version": "Android 15",
+      "app_version": "21.47.484"
+    }
+  ]
+}
