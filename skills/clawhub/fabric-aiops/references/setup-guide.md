@@ -46,6 +46,21 @@ Set the target's `org_id` to the site's short name (e.g. `default`) —
 device-scoped calls (device get, switch ports, restart) use it as the
 `/api/s/{site}/` scope.
 
+**Cisco ACI (`platform: aci`)** — use an APIC local or remote user whose role is
+**read-only** (every ACI read is a GET; only the login is a POST) and whose
+security domains cover the tenants you want to trace. An object outside them
+may come back as an empty answer — reported as "does not exist, or not visible
+to this account" because APIC answers both the same way — or as a 403, reported
+as a privilege problem, not an expired session. After a refused login the tool
+waits 60 s before sending the password again, so a changed password cannot turn
+into one login attempt per read. Store
+the secret as a single `username:password` string. fabric-aiops logs in via
+`POST /api/aaaLogin.json`, carries the session cookie APIC returns, extends the
+session via `/api/aaaRefresh.json` at half its `refreshTimeoutSeconds`, and logs
+in again once if APIC answers 401/403. A `base_url` is required
+(`https://<apic-host>`); `org_id` is not used. ACI answers the Meraki-shaped
+tools with a teaching error — use `fabric-aiops aci trace | segment | faults`.
+
 ## 3. Onboard
 
 ```bash
@@ -68,7 +83,6 @@ targets:
     platform: catalyst
     base_url: https://catalyst.example.com     # required (per-install)
     org_id: "site-uuid"          # default site id (optional)
-    # verify_ssl: false          # only for self-signed lab controllers
   - name: dc-fabric
     platform: cvp
     base_url: https://cvp.example.com          # required (per-install)
@@ -82,21 +96,20 @@ targets:
 
 ## 4. Non-interactive use (MCP server / CI / cron)
 
-Export the master password so the encrypted store can be unlocked without a
-prompt:
-
-```bash
-export FABRIC_AIOPS_MASTER_PASSWORD='your-master-password'
-```
+If the server needs to unlock `secrets.enc`, inject `FABRIC_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
 
 ## Credential security
 
 - The controller secret (Meraki API key / Catalyst Center `username:password`
-  / CVP service-account token / UniFi API key) is **never** written to disk in plaintext. It lives only in
+  / CVP service-account token / UniFi API key) is stored in
   `~/.fabric-aiops/secrets.enc`, encrypted with Fernet (AES-128-CBC + HMAC),
-  the key derived from your master password via scrypt. Only a per-store random
-  salt and the ciphertext are on disk (chmod 600); the master password itself is
-  never stored.
+  the key derived from your master password via scrypt. The store holds only a per-store random
+  salt and the ciphertext (chmod 600); the store does not save the master password.
 - A legacy plaintext env var `FABRIC_<TARGET_NAME_UPPER>_APIKEY` is still honoured
   as a fallback with a deprecation warning — migrate with `fabric-aiops secret
   migrate` (it imports then renames the old `.env`).
@@ -141,3 +154,14 @@ which also exercises the platform's full auth flow (including the Catalyst
 Center session-token exchange and, on unifi, the `X-API-KEY` header against
 the configured base URL — the fastest way to confirm a UniFi OS console's
 `/proxy/network` prefix is right).
+
+
+### Credential input without command-line values
+
+Use `fabric-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

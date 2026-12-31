@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/homebutler",
   "slug": "homebutler",
   "ownerHandle": null,
-  "version": "2.3.2",
-  "updatedAt": 1778492833926,
-  "contentHash": "525a562cbe47c20008d6a2c795360595d1705e6a66d57cca12401acd180247b4",
-  "fetchedAt": "2026-07-26T19:16:59.750Z"
+  "version": "2.12.0",
+  "updatedAt": 1798623050951,
+  "contentHash": "066f6d8a20b734c7f36b532f096f813fa447a4208d26ea6748c3959f83007786",
+  "fetchedAt": "2026-12-31T15:26:51.880Z"
 }

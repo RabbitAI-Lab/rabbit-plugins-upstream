@@ -1,6 +1,7 @@
 # truenas-aiops setup & security guide
 
-> Mock-validated only — not yet validated against a live TrueNAS SCALE appliance.
+> Validated against live TrueNAS SCALE 25.04 and 26 appliances; docs/VERIFICATION.md
+> records exactly what was checked.
 
 ## 1. Install
 
@@ -29,26 +30,25 @@ targets:
   - name: nas1
     host: 10.0.0.30
     port: 443
-    verify_ssl: false          # self-signed lab certs only
+    verify_ssl: true           # validate the server certificate
     api_path: /api/v2.0
 ```
 
 ## 4. Non-interactive use (MCP server / CI / cron)
 
-Export the master password so the encrypted store can be unlocked without a
-prompt:
-
-```bash
-export TRUENAS_AIOPS_MASTER_PASSWORD='your-master-password'
-```
+If the server needs to unlock `secrets.enc`, inject `TRUENAS_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
 
 ## Credential security
 
-- The API key is **never** written to disk in plaintext. It lives only in
+- The API key is stored in
   `~/.truenas-aiops/secrets.enc`, encrypted with Fernet (AES-128-CBC + HMAC),
-  the key derived from your master password via scrypt. Only a per-store random
-  salt and the ciphertext are on disk (chmod 600); the master password itself is
-  never stored.
+  the key derived from your master password via scrypt. The store holds only a per-store random
+  salt and the ciphertext (chmod 600); the store does not save the master password.
 - A legacy plaintext env var `TRUENAS_<TARGET_NAME_UPPER>_APIKEY` is still
   honoured as a fallback with a deprecation warning — migrate with
   `truenas-aiops secret migrate` (it imports then renames the old `.env`).
@@ -75,3 +75,14 @@ truenas-aiops doctor
 `doctor` checks the config file, the encrypted store and its permissions,
 that an API key is present per target, and (unless `--skip-auth`) connectivity
 by hitting `/system/info`.
+
+
+### Credential input without command-line values
+
+Use `truenas-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

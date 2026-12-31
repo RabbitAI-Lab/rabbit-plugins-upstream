@@ -2,34 +2,54 @@
 
 This document describes the Local Deep Research (LDR) API endpoints used by this skill.
 
+> **Two API generations.** LDR's web layer moved from Flask to FastAPI in the
+> 2.0 series, changing both paths and some field names:
+>
+> | Action | LDR ≤ v1.10.x (`classic`) | LDR ≥ 2.0 (`v2`) |
+> |---|---|---|
+> | Start research | `POST /research/api/start` | `POST /api/start_research` |
+> | Status | `GET /research/api/status/{id}` | `GET /api/research/{id}/status` |
+> | Report | `GET /research/api/report/{id}` | `GET /api/report/{id}` |
+> | Terminate | `POST /research/api/terminate/{id}` | `POST /api/terminate/{id}` |
+> | History list | `GET /research/api/history` | `GET /api/history` |
+>
+> The skill script auto-detects the layout (probe on `GET /api/queue/status`,
+> which only exists on ≥ 2.0) or honors `LDR_API_STYLE=classic|v2`. The
+> endpoint details below are shown once; they apply to both generations at
+> the mapped paths. v2 ignores unknown body keys, so `language` (classic-era)
+> is simply not applied there.
+
 ## Base URL
 
 Default: `http://127.0.0.1:5000`  
 Configurable via `LDR_BASE_URL` environment variable.
+Note: on recent macOS, port 5000 may be occupied by AirPlay Receiver — bind
+LDR to another port (and set `LDR_BASE_URL`) if requests return HTTP 403 with
+`Server: AirTunes/...`.
 
-## Authentication (session + CSRF)
+## Authentication (login + CSRF)
 
-LDR uses **session-cookie authentication with CSRF protection**; it does **not** use HTTP Basic Auth. A proper login flow is required before calling the research API:
+LDR uses **form-based login with a CSRF token**; it does **not** use HTTP Basic Auth. A proper login flow is required before calling the research API:
 
-1. **GET** the login page (e.g. `/auth/login`) to obtain the session cookie and CSRF token (e.g. from a hidden form field `csrf_token` or `_csrf`).
+1. **GET** the login page (e.g. `/auth/login`) to obtain the login cookie and CSRF token (e.g. from a hidden form field `csrf_token` or `_csrf`).
 2. **POST** the login form with `username`, `password`, and the CSRF token (typically `application/x-www-form-urlencoded`).
-3. Use the session cookie for all subsequent requests. For state-changing **POST** requests (e.g. `/research/api/start`), send the CSRF token in a header (e.g. `X-CSRFToken`) if the server expects it.
+3. Use the resulting login cookie for subsequent requests. For state-changing **POST** requests (e.g. `/research/api/start`), include the CSRF token in a header (e.g. `X-CSRFToken`) if the server expects it.
 
-Credentials are for **local LDR only** and must be provided via environment variables or a local `.env` file (never in committed config). The skill script implements this flow automatically.
+The skill script keeps this auth state only in a temporary cookie jar for the duration of its run and deletes it on exit. Credentials are for **your LDR instance only** and must be provided via environment variables (never in committed config). All requests, including login, stay on the origin configured in `LDR_BASE_URL`. The skill script implements this flow automatically.
 
 | Env var | Purpose |
 |--------|---------|
 | `LDR_SERVICE_USER` / `LDR_USERNAME` | LDR account username |
 | `LDR_SERVICE_PASSWORD` / `LDR_PASSWORD` | LDR account password |
-| `LDR_LOGIN_URL` | Login page URL (default: `$LDR_BASE_URL/auth/login`) |
+| `LDR_LOGIN_URL` | Login page URL (default: `$LDR_BASE_URL/auth/login`; same origin as `LDR_BASE_URL` required) |
 
 ---
 
 ## Endpoints
 
-### POST /research/api/start
+### POST {start} — `/research/api/start` or `/api/start_research`
 
-Start a new research job. Requires an established session (and CSRF token for POST).
+Start a new research job. Requires authentication (login flow above) and the CSRF token for POST.
 
 **Request Body:**
 ```json
@@ -63,13 +83,13 @@ Start a new research job. Requires an established session (and CSRF token for PO
 ```
 
 **Error Responses:**  
-`400` Bad Request, `401` Unauthorized / session required, `500` Internal Server Error.
+`400` Bad Request, `401` Unauthorized / login required, `500` Internal Server Error.
 
 ---
 
-### GET /research/api/status/{research_id}
+### GET {status} — `/research/api/status/{research_id}` or `/api/research/{research_id}/status`
 
-Check the status of a research job. Send session cookie.
+Check the status of a research job. Requires authentication.
 
 **Path Parameters:** `research_id` — research job UUID.
 
@@ -94,9 +114,32 @@ Check the status of a research job. Send session cookie.
 
 ---
 
-### GET /research/api/report/{research_id}
+### GET {report} — `/research/api/report/{research_id}` or `/api/report/{research_id}`
 
-Fetch the complete research report. Send session cookie.
+Fetch the complete research report. Requires authentication.
+
+---
+
+### POST {terminate} — `/research/api/terminate/{research_id}` or `/api/terminate/{research_id}`
+
+Request cancellation of a queued or running research job. Requires authentication.
+
+**Response (200 OK):**
+```json
+{"status": "success", "research_id": "uuid-string", "message": "..."}
+```
+
+Already-terminal jobs return success with a message like "Research already completed".
+
+---
+
+### GET {history} — `/research/api/history` or `/api/history`
+
+List recent research jobs, newest first. Requires authentication.
+
+**Query Parameters:** `limit` (default 200, capped server-side), `offset`.
+
+**Response (200 OK):** JSON array (classic and `/api/history` return a raw list; the newer `GET /history/api` wraps it as `{"status":"success","items":[...]}`). Each item includes `id`, `title`, `query`, `mode`, `status`, `created_at`, `completed_at`.
 
 **Path Parameters:** `research_id` — research job UUID.
 
@@ -137,14 +180,14 @@ Fetch the complete research report. Send session cookie.
 | Code | Meaning | Handling |
 |------|---------|----------|
 | 400 | Bad Request | Fix request parameters |
-| 401 | Unauthorized | Re-establish session (login again) |
+| 401 | Unauthorized | Log in again |
 | 404 | Not Found | Verify research_id or path |
 | 429 | Too Many Requests | Retry after delay |
 | 500 | Internal Error | Retry with backoff |
 
 ---
 
-## Testing auth (session + CSRF)
+## Testing auth (login + CSRF)
 
 Do **not** use `curl -u user:pass` (Basic Auth). Instead:
 

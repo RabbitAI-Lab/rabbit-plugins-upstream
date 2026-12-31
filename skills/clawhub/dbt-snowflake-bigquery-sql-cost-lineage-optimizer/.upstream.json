@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/dbt-snowflake-bigquery-sql-cost-lineage-optimizer",
+  "slug": "dbt-snowflake-bigquery-sql-cost-lineage-optimizer",
+  "ownerHandle": null,
+  "version": "0.1.0",
+  "updatedAt": 1798585610826,
+  "contentHash": "990e4cb6b1d38dd5098c225a498079f2a3e3071380aa3922b42c92440211b98a",
+  "fetchedAt": "2026-12-31T15:27:55.933Z"
+}

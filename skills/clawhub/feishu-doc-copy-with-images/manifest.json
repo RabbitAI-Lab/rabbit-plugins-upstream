@@ -1,0 +1,24 @@
+{
+  "code": "feishu-doc-copy-with-images",
+  "version": "0.1.8",
+  "type": "skill",
+  "license": "MIT",
+  "displayName": "飞书图文副本",
+  "description": "经本人分步确认，新建一份飞书或 Lark 普通图文副本并核对图片尺寸。",
+  "requires": [
+    "Python >=3.9",
+    "lark-cli (user identity, XML input via stdin)"
+  ],
+  "toolScope": {
+    "agent": [],
+    "local": "scripts/images.py",
+    "network": "Only via the user's trusted Feishu/Lark CLI",
+    "read": [
+      "docs +fetch (approved source and new document only)"
+    ],
+    "write": [
+      "docs +create (one document after confirmation)"
+    ],
+    "offline": "Private temporary JSON inputs and exclusive sibling XML output only"
+  }
+}
