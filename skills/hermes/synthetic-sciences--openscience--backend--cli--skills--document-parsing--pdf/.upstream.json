@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/document-parsing/pdf",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/document-parsing/pdf",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/document-parsing/pdf",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "97f3898a6888ac16ff5312b1696045a4fde89c92e112d3d347c5b4a47b004548",
+  "fetchedAt": "2026-12-31T15:23:37.579Z"
+}

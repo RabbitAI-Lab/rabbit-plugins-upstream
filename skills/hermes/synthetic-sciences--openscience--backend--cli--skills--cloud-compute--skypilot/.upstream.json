@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/cloud-compute/skypilot",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/cloud-compute/skypilot",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/cloud-compute/skypilot",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "d24608e2a99ebd60c8e5f9b49faf28b3e46ae5ebde836c0e4fcce6dc9558da15",
+  "fetchedAt": "2026-12-31T15:23:37.628Z"
+}

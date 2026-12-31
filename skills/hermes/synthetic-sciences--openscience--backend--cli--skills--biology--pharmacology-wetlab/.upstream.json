@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/pharmacology-wetlab",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/pharmacology-wetlab",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/pharmacology-wetlab",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "6c555a72f217ce8d54bdcd8fd5fe9259f8b927c22a80944faeb5f83d0c54bf7f",
+  "fetchedAt": "2026-12-31T15:23:37.580Z"
+}

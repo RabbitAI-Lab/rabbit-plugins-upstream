@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/cosmic-database",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/cosmic-database",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/cosmic-database",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "dadbf4b56e66e1f68eb21f5ee6dc1c4cbbfdb8bf64ccc9a90368781e53ef3c07",
+  "fetchedAt": "2026-12-31T15:23:37.453Z"
+}

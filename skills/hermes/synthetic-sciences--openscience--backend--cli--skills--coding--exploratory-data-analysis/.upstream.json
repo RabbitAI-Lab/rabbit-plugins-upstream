@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/coding/exploratory-data-analysis",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/coding/exploratory-data-analysis",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/coding/exploratory-data-analysis",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "da71e269c82731557f881f8bcb8413182788670ed95437f4dd7e7c0299d9e49c",
+  "fetchedAt": "2026-12-31T15:23:37.487Z"
+}

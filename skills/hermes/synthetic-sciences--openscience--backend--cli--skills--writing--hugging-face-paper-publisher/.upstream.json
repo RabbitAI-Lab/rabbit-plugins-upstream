@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/writing/hugging-face-paper-publisher",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/writing/hugging-face-paper-publisher",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/writing/hugging-face-paper-publisher",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "66a6dc8395ba6e8cdf1c9c7b544966633bcbb659d1783ea2111ce22fe2d30e75",
+  "fetchedAt": "2026-12-31T15:23:37.514Z"
+}

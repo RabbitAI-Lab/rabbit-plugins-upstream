@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/anndata",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/anndata",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/anndata",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "e5346abe55a235808513a3a3030c71f334e77c473ba7a8d918370b5124df367a",
+  "fetchedAt": "2026-12-31T15:23:37.413Z"
+}

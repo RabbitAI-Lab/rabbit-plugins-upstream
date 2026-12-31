@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/deepspot-m",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/deepspot-m",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/deepspot-m",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "b0456129ffdc20414f4d39a080c7670f1b9d27429c367546632372f20ceedd1f",
+  "fetchedAt": "2026-12-31T15:23:37.467Z"
+}

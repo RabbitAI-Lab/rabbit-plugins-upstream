@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/langsmith",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/langsmith",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/langsmith",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "bb1b58297fae48af081d943a74e996d84b362e5374582f286aefab335c0ab0a4",
+  "fetchedAt": "2026-12-31T15:23:37.530Z"
+}

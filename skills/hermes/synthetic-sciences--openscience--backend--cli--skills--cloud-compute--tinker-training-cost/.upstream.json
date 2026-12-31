@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/cloud-compute/tinker-training-cost",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/cloud-compute/tinker-training-cost",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/cloud-compute/tinker-training-cost",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "cc3ae28355dd1951e25be8a385c67220b2246f651a6f2eaae5f200be5d1f609d",
+  "fetchedAt": "2026-12-31T15:23:37.646Z"
+}

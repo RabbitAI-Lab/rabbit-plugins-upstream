@@ -5,23 +5,83 @@
  * A real browse server is started and commands are sent via the CLI HTTP interface.
  */
 
-import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
+import * as os from 'os';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { startTestServer } from './test-server';
 import { BrowserManager } from '../src/browser-manager';
 import { resolveServerScript } from '../src/cli';
 import { handleReadCommand as _handleReadCommand, parseOutArgs, hasOutArg, resultToString } from '../src/read-commands';
 import { handleWriteCommand as _handleWriteCommand } from '../src/write-commands';
 import { handleMetaCommand } from '../src/meta-commands';
-import { consoleBuffer, networkBuffer, dialogBuffer, addConsoleEntry, addNetworkEntry, addDialogEntry, CircularBuffer } from '../src/buffers';
+import { WRITE_COMMANDS, READ_COMMANDS, META_COMMANDS, PAGE_CONTENT_COMMANDS, isPageContentInvocation, wrapUntrustedContent } from '../src/commands';
+import { consoleBuffer, networkBuffer, dialogBuffer, addConsoleEntry, addNetworkEntry, addDialogEntry, CircularBuffer, formatNetworkLogLine } from '../src/buffers';
 import * as fs from 'fs';
 import { spawn } from 'child_process';
+import { isProcessAlive } from '../src/error-handling';
 import * as path from 'path';
+import * as os from 'os';
+
+// Temp files live under os.tmpdir(), never a hardcoded /tmp: macOS points
+// tmpdir at a per-user private dir, and syscall-supervised sandboxes
+// (Vercel) blanket-deny access(2) under /tmp for busy processes while
+// honoring TMPDIR overrides. Hardcoded /tmp is a portability smell.
+const tmpp = (name: string) => path.join(os.tmpdir(), name);
+
+
+// Per-FILE Chromium profile: this file launches an in-process persistent
+// context (BrowserManager.launch()), and sharing a profile dir with the
+// long-lived browse daemon a sibling file may have spawned kills one side's
+// Chromium (ProcessSingleton on user-data-dir). Scoped via hooks, never
+// module scope (see test/gstack-home-module-scope.test.ts's rationale).
+const ORIGINAL_CHROMIUM_PROFILE = process.env.CHROMIUM_PROFILE;
+let CHROMIUM_PROFILE_DIR: string | undefined;
+beforeAll(() => {
+  CHROMIUM_PROFILE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'gstack-test-profile-'));
+  process.env.CHROMIUM_PROFILE = CHROMIUM_PROFILE_DIR;
+});
+afterAll(() => {
+  if (ORIGINAL_CHROMIUM_PROFILE === undefined) delete process.env.CHROMIUM_PROFILE;
+  else process.env.CHROMIUM_PROFILE = ORIGINAL_CHROMIUM_PROFILE;
+  if (CHROMIUM_PROFILE_DIR) { try { fs.rmSync(CHROMIUM_PROFILE_DIR, { recursive: true, force: true }); } catch {} }
+});
+
 
 // Thin wrappers that bridge old test calls (bm as 3rd arg) to new signatures (session + bm)
 const handleReadCommand = (cmd: string, args: string[], b: BrowserManager) =>
-  _handleReadCommand(cmd, args, b.getActiveSession());
+  _handleReadCommand(cmd, args, b.getActiveSession(), b);
 const handleWriteCommand = (cmd: string, args: string[], b: BrowserManager) =>
   _handleWriteCommand(cmd, args, b.getActiveSession(), b);
+
+// Chain routes every subcommand through the server's executeCommand pipeline in
+// production (the direct-dispatch fallback was deleted — it skipped the security
+// gates). Tests mirror the pipeline minimally: real handlers + trust-wrapping,
+// server-shaped {status, result} envelope.
+function makeChainExecute(b: BrowserManager) {
+  return async (body: { command: string; args?: string[] }) => {
+    const name = body.command;
+    const args = body.args ?? [];
+    try {
+      let result: string;
+      if (WRITE_COMMANDS.has(name)) {
+        result = await _handleWriteCommand(name, args, b.getActiveSession(), b);
+      } else if (READ_COMMANDS.has(name)) {
+        result = await _handleReadCommand(name, args, b.getActiveSession(), b);
+        if (PAGE_CONTENT_COMMANDS.has(name)) {
+          result = wrapUntrustedContent(result, b.getCurrentUrl());
+        }
+      } else if (META_COMMANDS.has(name)) {
+        result = await handleMetaCommand(name, args, b, async () => {});
+      } else {
+        return { status: 404, result: JSON.stringify({ error: `Unknown command: ${name}` }) };
+      }
+      return { status: 200, result };
+    } catch (err: any) {
+      return { status: 500, result: JSON.stringify({ error: err.message }) };
+    }
+  };
+}
+const chainMeta = (b: BrowserManager, args: string[]) =>
+  handleMetaCommand('chain', args, b, async () => {}, null, { executeCommand: makeChainExecute(b) });
 
 // ─── Pure arg-parser + result-conversion unit tests (no browser) ───
 describe('parseOutArgs / hasOutArg', () => {
@@ -94,11 +154,14 @@ beforeAll(async () => {
   await bm.launch();
 });
 
-afterAll(() => {
-  // Force kill browser instead of graceful close (avoids hang)
-  try { testServer.server.stop(); } catch {}
-  // bm.close() can hang — just let process exit handle it
-  setTimeout(() => process.exit(0), 500);
+afterAll(async () => {
+  try { testServer.server.stop(true); } catch {}  // force-close keep-alives — a lingering Chromium connection otherwise blocks stop() forever
+  // Close only this file's own browser — never process.exit(): bun test runs
+  // all files in one process, so a delayed exit kills the whole suite
+  // (see test/no-suicide-exit.test.ts). close() can hang when the browser
+  // already died, and its internal 5s timeout ties bun's 5s hook timeout —
+  // so race it at 3s and abandon; the child is reaped at process exit.
+  try { await Promise.race([bm?.close(), new Promise((resolve) => setTimeout(resolve, 3000))]); } catch {}
 });
 
 // ─── Navigation ─────────────────────────────────────────────────
@@ -214,13 +277,22 @@ describe('Inspection', () => {
     expect(result).toBe('42');
   });
 
+  test('js returns await expression values when strings hold keywords or semicolons', async () => {
+    const result = await handleReadCommand(
+      'js',
+      ["await fetch('/basic.html?for=you;try').then(r => r.status)"],
+      bm,
+    );
+    expect(result).toBe('200');
+  });
+
   test('js does not false-positive on await substring', async () => {
     const result = await handleReadCommand('js', ['(() => { const awaitable = 5; return awaitable })()'], bm);
     expect(result).toBe('5');
   });
 
   test('eval supports await in single-line file', async () => {
-    const tmp = '/tmp/eval-await-test.js';
+    const tmp = tmpp('eval-await-test.js');
     fs.writeFileSync(tmp, 'await Promise.resolve("hello from eval")');
     try {
       const result = await handleReadCommand('eval', [tmp], bm);
@@ -231,7 +303,7 @@ describe('Inspection', () => {
   });
 
   test('eval does not wrap when await is only in a comment', async () => {
-    const tmp = '/tmp/eval-comment-test.js';
+    const tmp = tmpp('eval-comment-test.js');
     fs.writeFileSync(tmp, '// no need to await this\ndocument.title');
     try {
       const result = await handleReadCommand('eval', [tmp], bm);
@@ -242,7 +314,7 @@ describe('Inspection', () => {
   });
 
   test('eval multi-line with await and explicit return', async () => {
-    const tmp = '/tmp/eval-multiline-await.js';
+    const tmp = tmpp('eval-multiline-await.js');
     fs.writeFileSync(tmp, 'const data = await Promise.resolve("multi");\nreturn data;');
     try {
       const result = await handleReadCommand('eval', [tmp], bm);
@@ -253,7 +325,7 @@ describe('Inspection', () => {
   });
 
   test('eval multi-line with await but no return gives empty string', async () => {
-    const tmp = '/tmp/eval-multiline-no-return.js';
+    const tmp = tmpp('eval-multiline-no-return.js');
     fs.writeFileSync(tmp, 'const data = await Promise.resolve("lost");\ndata;');
     try {
       const result = await handleReadCommand('eval', [tmp], bm);
@@ -294,7 +366,7 @@ describe('Inspection', () => {
   });
 
   test('js --out writes the result to disk and returns a short status, not the payload', async () => {
-    const out = `/tmp/browse-out-large-${Date.now()}.txt`;
+    const out = tmpp(`browse-out-large-${Date.now()}.txt`);
     try {
       const result = await handleReadCommand('js', ["'y'.repeat(2 * 1024 * 1024)", '--out', out], bm);
       expect(result).toContain('JS result written:');
@@ -310,7 +382,7 @@ describe('Inspection', () => {
   test('js --out decodes a base64 PNG data URL to real bytes', async () => {
     // 1x1 transparent PNG.
     const b64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-    const out = `/tmp/browse-out-png-${Date.now()}.png`;
+    const out = tmpp(`browse-out-png-${Date.now()}.png`);
     try {
       const result = await handleReadCommand('js', [`'data:image/png;base64,' + '${b64}'`, '--out', out], bm);
       const buf = fs.readFileSync(out);
@@ -326,7 +398,7 @@ describe('Inspection', () => {
 
   test('js --out --raw writes the literal data-URL string (no decode)', async () => {
     const dataUrl = 'data:text/plain;base64,aGVsbG8=';
-    const out = `/tmp/browse-out-raw-${Date.now()}.txt`;
+    const out = tmpp(`browse-out-raw-${Date.now()}.txt`);
     try {
       await handleReadCommand('js', [`'${dataUrl}'`, '--out', out, '--raw'], bm);
       expect(fs.readFileSync(out, 'utf-8')).toBe(dataUrl);
@@ -336,7 +408,7 @@ describe('Inspection', () => {
   });
 
   test('js --out throws on a malformed base64 data URL instead of writing corrupt bytes', async () => {
-    const out = `/tmp/browse-out-bad-${Date.now()}.png`;
+    const out = tmpp(`browse-out-bad-${Date.now()}.png`);
     try {
       await expect(
         handleReadCommand('js', ["'data:image/png;base64,!!!not-base64!!!'", '--out', out], bm)
@@ -356,7 +428,7 @@ describe('Inspection', () => {
   test('js --out creates a missing parent directory', async () => {
     // validateOutputPath resolves the parent's realpath, so it permits one level
     // of missing dir under a safe root (/tmp). mkdir then materializes it.
-    const root = `/tmp/browse-out-nested-${Date.now()}`;
+    const root = tmpp(`browse-out-nested-${Date.now()}`);
     const out = `${root}/result.txt`;
     try {
       await handleReadCommand('js', ["'nested'", '--out', out], bm);
@@ -367,8 +439,8 @@ describe('Inspection', () => {
   });
 
   test('eval --out writes the file result to disk (parity with js)', async () => {
-    const script = `/tmp/browse-eval-out-src-${Date.now()}.js`;
-    const out = `/tmp/browse-eval-out-${Date.now()}.txt`;
+    const script = tmpp(`browse-eval-out-src-${Date.now()}.js`);
+    const out = tmpp(`browse-eval-out-${Date.now()}.txt`);
     fs.writeFileSync(script, "'from eval'");
     try {
       const result = await handleReadCommand('eval', [script, '--out', out], bm);
@@ -472,7 +544,15 @@ describe('Interaction', () => {
 
   test('scroll works', async () => {
     const result = await handleWriteCommand('scroll', ['footer'], bm);
-    expect(result).toContain('Scrolled');
+    expect(result).toBe('Scrolled footer into view');
+  });
+
+  test('scroll keeps its selector beside --times and --wait', async () => {
+    await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
+    expect(await handleWriteCommand('scroll', ['footer', '--times', '2', '--wait', '10'], bm)).toBe('Scrolled 2 times (footer) with 10ms delay');
+    expect(await handleWriteCommand('scroll', ['footer', '--times', '2'], bm)).toBe('Scrolled 2 times (footer) with 1000ms delay');
+    expect(await handleWriteCommand('scroll', ['--times', '2', 'footer'], bm)).toBe('Scrolled 2 times (footer) with 1000ms delay');
+    expect(await handleWriteCommand('scroll', ['--wait', '5', '--times', '2'], bm)).toBe('Scrolled 2 times with 5ms delay');
   });
 
   test('viewport changes size', async () => {
@@ -495,6 +575,49 @@ describe('Interaction', () => {
 
     const val = await handleReadCommand('js', ['document.querySelector("#name").value'], bm);
     expect(val).toBe('John Doe');
+  });
+
+  test('type --selector types into that element, not the focused one (#2936)', async () => {
+    await handleWriteCommand('goto', [baseUrl + '/forms.html'], bm);
+    await handleWriteCommand('click', ['#email'], bm);
+    const result = await handleWriteCommand('type', ['--selector', '#name', 'Jane', 'Roe'], bm);
+    expect(result).toBe('Typed 8 characters into #name');
+    expect(await handleReadCommand('js', ['document.querySelector("#name").value'], bm)).toBe('Jane Roe');
+    expect(await handleReadCommand('js', ['document.querySelector("#email").value'], bm)).toBe('');
+  });
+
+  test('bare type keeps typing selector-looking text literally, with a hint and no refusal', async () => {
+    await handleWriteCommand('goto', [baseUrl + '/forms.html'], bm);
+    await handleWriteCommand('click', ['#bio'], bm);
+    const result = await handleWriteCommand('type', ['#name', 'secret-value'], bm);
+    expect(result).toContain('Typed 18 characters into the focused element');
+    expect(result).toContain("hint: \"#name\" looks like a CSS selector. To type into that element: browse type --selector '#name' <text>");
+    expect(result).not.toContain('secret-value');
+    expect(await handleReadCommand('js', ['document.querySelector("#bio").value'], bm)).toBe('#name secret-value');
+    expect(await handleReadCommand('js', ['document.querySelector("#name").value'], bm)).toBe('');
+  });
+
+  test('prettyscreenshot --hide keeps a trailing image path as the output path (#1419)', async () => {
+    await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
+    const out = path.join(os.tmpdir(), `pretty-hide-${process.pid}.png`);
+    fs.rmSync(out, { force: true });
+    try {
+      const result = await handleWriteCommand('prettyscreenshot', ['--hide', '#title', '#content', out], bm);
+      expect(result).toContain(out);
+      expect(fs.existsSync(out)).toBe(true);
+      expect(await handleReadCommand('js', ['getComputedStyle(document.querySelector("#content")).display'], bm)).toBe('none');
+    } finally {
+      fs.rmSync(out, { force: true });
+    }
+  });
+
+  test('type -- types text that starts with -- literally; plain text gets no hint', async () => {
+    await handleWriteCommand('goto', [baseUrl + '/forms.html'], bm);
+    await handleWriteCommand('click', ['#bio'], bm);
+    expect(await handleWriteCommand('type', ['--', '--selector', 'x'], bm)).toBe('Typed 12 characters');
+    expect(await handleReadCommand('js', ['document.querySelector("#bio").value'], bm)).toBe('--selector x');
+    await expect(handleWriteCommand('type', ['--selector'], bm)).rejects.toThrow('Usage: browse type [--selector <sel>] [--] <text>');
+    await expect(handleWriteCommand('type', ['--selector', '#name'], bm)).rejects.toThrow('Usage');
   });
 });
 
@@ -533,6 +656,166 @@ describe('SPA and buffers', () => {
   test('network --clear clears buffer', async () => {
     const result = await handleReadCommand('network', ['--clear'], bm);
     expect(result).toContain('cleared');
+  });
+
+  test('concurrent GET + POST to same URL keep matched status and size in both completion orders', async () => {
+    const fakeBm = new BrowserManager();
+    const listeners: Record<string, Array<(arg: unknown) => void>> = {};
+    const fakePage = {
+      on(event: string, fn: (arg: unknown) => void) {
+        (listeners[event] ||= []).push(fn);
+      },
+      emit(event: string, arg: unknown) {
+        for (const fn of listeners[event] || []) fn(arg);
+      },
+    };
+    const fakeSession = {
+      getPage: () => fakePage,
+      getActiveFrameOrPage: () => fakePage,
+    } as any;
+    (fakeBm as any).pages = new Map([[1, fakePage]]);
+    (fakeBm as any).tabSessions = new Map([[1, fakeSession]]);
+    (fakeBm as any).activeTabId = 1;
+    (fakeBm as unknown as { wirePageEvents: (p: unknown) => void }).wirePageEvents(fakePage);
+
+    const makeReq = (method: string, url: string, responseBodySize: number) => ({
+      method: () => method,
+      url: () => url,
+      isNavigationRequest: () => false,
+      sizes: async () => ({
+        requestBodySize: 0,
+        requestHeadersSize: 0,
+        responseBodySize,
+        responseHeadersSize: 0,
+      }),
+      failure: () => null,
+    });
+    const makeRes = (req: ReturnType<typeof makeReq>, status: number) => ({
+      request: () => req,
+      url: () => req.url(),
+      status: () => status,
+    });
+
+    try {
+      // Order 1: start GET then POST /data; finish GET 200/20B first, then POST 500/33B
+      networkBuffer.clear();
+      const get1 = makeReq('GET', 'https://example.test/data', 20);
+      const post1 = makeReq('POST', 'https://example.test/data', 33);
+      fakePage.emit('request', get1);
+      fakePage.emit('request', post1);
+      fakePage.emit('response', makeRes(get1, 200));
+      fakePage.emit('requestfinished', get1);
+      fakePage.emit('response', makeRes(post1, 500));
+      fakePage.emit('requestfinished', post1);
+      await new Promise(r => setTimeout(r, 20));
+
+      const out1 = await _handleReadCommand('network', [], fakeSession, fakeBm);
+      const lines1 = out1.split('\n');
+      expect(lines1.find(l => l.startsWith('GET https://example.test/data'))).toMatch(/→ 200 \(\d+ms, 20B\)/);
+      expect(lines1.find(l => l.startsWith('POST https://example.test/data'))).toMatch(/→ 500 \(\d+ms, 33B\)/);
+
+      // Order 2: start GET then POST /data; finish POST 500/33B first, then GET 200/20B
+      networkBuffer.clear();
+      const get2 = makeReq('GET', 'https://example.test/data', 20);
+      const post2 = makeReq('POST', 'https://example.test/data', 33);
+      fakePage.emit('request', get2);
+      fakePage.emit('request', post2);
+      fakePage.emit('response', makeRes(post2, 500));
+      fakePage.emit('requestfinished', post2);
+      fakePage.emit('response', makeRes(get2, 200));
+      fakePage.emit('requestfinished', get2);
+      await new Promise(r => setTimeout(r, 20));
+
+      const out2 = await _handleReadCommand('network', [], fakeSession, fakeBm);
+      const lines2 = out2.split('\n');
+      expect(lines2.find(l => l.startsWith('GET https://example.test/data'))).toMatch(/→ 200 \(\d+ms, 20B\)/);
+      expect(lines2.find(l => l.startsWith('POST https://example.test/data'))).toMatch(/→ 500 \(\d+ms, 33B\)/);
+    } finally {
+      networkBuffer.clear();
+    }
+  });
+
+  test('network captures requestfailed and preserves 0B empty body / 0ms duration', async () => {
+    const fakeBm = new BrowserManager();
+    const listeners: Record<string, Array<(arg: unknown) => void>> = {};
+    const fakePage = {
+      on(event: string, fn: (arg: unknown) => void) {
+        (listeners[event] ||= []).push(fn);
+      },
+      emit(event: string, arg: unknown) {
+        for (const fn of listeners[event] || []) fn(arg);
+      },
+    };
+    const fakeSession = {
+      getPage: () => fakePage,
+      getActiveFrameOrPage: () => fakePage,
+    } as any;
+    (fakeBm as any).pages = new Map([[1, fakePage]]);
+    (fakeBm as any).tabSessions = new Map([[1, fakeSession]]);
+    (fakeBm as any).activeTabId = 1;
+    (fakeBm as unknown as { wirePageEvents: (p: unknown) => void }).wirePageEvents(fakePage);
+
+    try {
+      networkBuffer.clear();
+      const failedReq = {
+        method: () => 'POST',
+        url: () => 'https://example.test/fail',
+        isNavigationRequest: () => false,
+        failure: () => ({ errorText: 'net::ERR_CONNECTION_REFUSED' }),
+      };
+      const failedNoReasonReq = {
+        method: () => 'GET',
+        url: () => 'https://example.test/fail-plain',
+        isNavigationRequest: () => false,
+        failure: () => null,
+      };
+      const emptyReq = {
+        method: () => 'DELETE',
+        url: () => 'https://example.test/empty',
+        isNavigationRequest: () => false,
+        sizes: async () => ({
+          requestBodySize: 0,
+          requestHeadersSize: 0,
+          responseBodySize: 0,
+          responseHeadersSize: 0,
+        }),
+        failure: () => null,
+      };
+
+      fakePage.emit('request', failedReq);
+      fakePage.emit('requestfailed', failedReq);
+      fakePage.emit('request', failedNoReasonReq);
+      fakePage.emit('requestfailed', failedNoReasonReq);
+      fakePage.emit('request', emptyReq);
+      fakePage.emit('response', { request: () => emptyReq, url: () => emptyReq.url(), status: () => 204 });
+      fakePage.emit('requestfinished', emptyReq);
+      await new Promise(r => setTimeout(r, 20));
+
+      const out = await _handleReadCommand('network', [], fakeSession, fakeBm);
+      expect(out).not.toContain('pending');
+      expect(out).toMatch(/POST https:\/\/example\.test\/fail → FAILED \(net::ERR_CONNECTION_REFUSED\) \(\d+ms, \?B\)/);
+      expect(out).toMatch(/GET https:\/\/example\.test\/fail-plain → FAILED \(\d+ms, \?B\)/);
+      expect(out).toMatch(/DELETE https:\/\/example\.test\/empty → 204 \(\d+ms, 0B\)/);
+
+      // Direct formatNetworkLogLine check for exact 0ms / 0B preservation
+      expect(formatNetworkLogLine({
+        timestamp: 0,
+        method: 'GET',
+        url: 'https://example.test/zero',
+        status: 204,
+        duration: 0,
+        size: 0,
+      })).toBe('[1970-01-01T00:00:00.000Z] GET https://example.test/zero → 204 (0ms, 0B)');
+      expect(formatNetworkLogLine({
+        timestamp: 0,
+        method: 'POST',
+        url: 'https://example.test/err',
+        duration: 0,
+        failure: 'net::ERR_FAILED',
+      })).toBe('[1970-01-01T00:00:00.000Z] POST https://example.test/err → FAILED (net::ERR_FAILED) (0ms, ?B)');
+    } finally {
+      networkBuffer.clear();
+    }
   });
 });
 
@@ -604,7 +887,7 @@ describe('Performance', () => {
 describe('Visual', () => {
   test('screenshot saves file', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
-    const screenshotPath = '/tmp/browse-test-screenshot.png';
+    const screenshotPath = tmpp('browse-test-screenshot.png');
     const result = await handleMetaCommand('screenshot', [screenshotPath], bm, async () => {});
     expect(result).toContain('Screenshot saved');
     expect(fs.existsSync(screenshotPath)).toBe(true);
@@ -615,7 +898,7 @@ describe('Visual', () => {
 
   test('screenshot --viewport saves viewport-only', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
-    const p = '/tmp/browse-test-viewport.png';
+    const p = tmpp('browse-test-viewport.png');
     const result = await handleMetaCommand('screenshot', ['--viewport', p], bm, async () => {});
     expect(result).toContain('Screenshot saved (viewport)');
     expect(fs.existsSync(p)).toBe(true);
@@ -625,7 +908,7 @@ describe('Visual', () => {
 
   test('screenshot with CSS selector crops to element', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
-    const p = '/tmp/browse-test-element-css.png';
+    const p = tmpp('browse-test-element-css.png');
     const result = await handleMetaCommand('screenshot', ['#title', p], bm, async () => {});
     expect(result).toContain('Screenshot saved (element)');
     expect(fs.existsSync(p)).toBe(true);
@@ -636,7 +919,7 @@ describe('Visual', () => {
   test('screenshot with @ref crops to element', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
     await handleMetaCommand('snapshot', [], bm, async () => {});
-    const p = '/tmp/browse-test-element-ref.png';
+    const p = tmpp('browse-test-element-ref.png');
     const result = await handleMetaCommand('screenshot', ['@e1', p], bm, async () => {});
     expect(result).toContain('Screenshot saved (element)');
     expect(fs.existsSync(p)).toBe(true);
@@ -646,7 +929,7 @@ describe('Visual', () => {
 
   test('screenshot --clip crops to region', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
-    const p = '/tmp/browse-test-clip.png';
+    const p = tmpp('browse-test-clip.png');
     const result = await handleMetaCommand('screenshot', ['--clip', '0,0,100,100', p], bm, async () => {});
     expect(result).toContain('Screenshot saved (clip 0,0,100,100)');
     expect(fs.existsSync(p)).toBe(true);
@@ -684,10 +967,34 @@ describe('Visual', () => {
     }
   });
 
+  test('screenshot accepts --clip=x,y,w,h and --selector=<css>', async () => {
+    await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
+    const p = tmpp(`browse-test-clip-eq-${Date.now()}.png`);
+    try {
+      expect(await handleMetaCommand('screenshot', ['--clip=0,0,10,10', p], bm, async () => {})).toContain('Screenshot saved (clip 0,0,10,10)');
+      const png = fs.readFileSync(p);
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([10, 10]);
+      expect(await handleMetaCommand('screenshot', ['--selector=#title', p], bm, async () => {})).toContain('Screenshot saved (element)');
+    } finally {
+      fs.rmSync(p, { force: true });
+    }
+  });
+
+  test('screenshot --clip= keeps the usage errors and the selector conflict', async () => {
+    await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
+    const run = (args: string[]) => handleMetaCommand('screenshot', args, bm, async () => {});
+    await expect(run(['--clip='])).rejects.toThrow('Usage: screenshot --clip x,y,w,h');
+    await expect(run(['--clip=1,2,3'])).rejects.toThrow('all must be numbers');
+    await expect(run(['--selector='])).rejects.toThrow('Usage: screenshot --selector');
+    await expect(run(['--clip=0,0,10,10', '#title'])).rejects.toThrow('Cannot use --clip with a selector/ref');
+    await expect(run(['--selector=#title', '--clip=0,0,10,10'])).rejects.toThrow('Cannot use --clip with a selector/ref');
+    await expect(run(['--viewport=1'])).rejects.toThrow('Unknown screenshot flag');
+  });
+
   test('screenshot unknown flag throws', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
     try {
-      await handleMetaCommand('screenshot', ['--bogus', '/tmp/foo.png'], bm, async () => {});
+      await handleMetaCommand('screenshot', ['--bogus', tmpp('foo.png')], bm, async () => {});
       expect(true).toBe(false);
     } catch (err: any) {
       expect(err.message).toContain('Unknown screenshot flag');
@@ -727,7 +1034,7 @@ describe('Visual', () => {
 
   test('responsive saves 3 screenshots', async () => {
     await handleWriteCommand('goto', [baseUrl + '/responsive.html'], bm);
-    const prefix = '/tmp/browse-test-resp';
+    const prefix = tmpp('browse-test-resp');
     const result = await handleMetaCommand('responsive', [prefix], bm, async () => {});
     expect(result).toContain('mobile');
     expect(result).toContain('tablet');
@@ -804,7 +1111,7 @@ describe('Chain', () => {
       ['js', 'document.title'],
       ['css', 'h1', 'color'],
     ]);
-    const result = await handleMetaCommand('chain', [commands], bm, async () => {});
+    const result = await chainMeta(bm, [commands]);
     expect(result).toContain('[goto]');
     expect(result).toContain('Test Page - Basic');
     expect(result).toContain('[css]');
@@ -812,7 +1119,7 @@ describe('Chain', () => {
 
   test('chain wraps page-content sub-commands with trust markers', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
-    const result = await handleMetaCommand('chain', ['text'], bm, async () => {});
+    const result = await chainMeta(bm, ['text']);
     expect(result).toContain('BEGIN UNTRUSTED EXTERNAL CONTENT');
     expect(result).toContain('END UNTRUSTED EXTERNAL CONTENT');
   });
@@ -821,7 +1128,7 @@ describe('Chain', () => {
     const commands = JSON.stringify([
       ['goto', 'http://localhost:1/unreachable'],
     ]);
-    const result = await handleMetaCommand('chain', [commands], bm, async () => {});
+    const result = await chainMeta(bm, [commands]);
     expect(result).toContain('[goto] ERROR:');
     expect(result).not.toContain('Unknown meta command');
     expect(result).not.toContain('Unknown read command');
@@ -842,7 +1149,7 @@ describe('Status', () => {
 
 describe('CLI server script resolution', () => {
   test('prefers adjacent browse/src/server.ts for compiled project installs', () => {
-    const root = fs.mkdtempSync('/tmp/gstack-cli-');
+    const root = fs.mkdtempSync(tmpp('gstack-cli-'));
     const execPath = path.join(root, '.claude/skills/gstack/browse/dist/browse');
     const serverPath = path.join(root, '.claude/skills/gstack/browse/src/server.ts');
 
@@ -866,7 +1173,7 @@ describe('CLI server script resolution', () => {
 
 describe('CLI lifecycle', () => {
   test('dead state file triggers a clean restart', async () => {
-    const stateFile = `/tmp/browse-test-state-${Date.now()}.json`;
+    const stateFile = tmpp(`browse-test-state-${Date.now()}.json`);
     fs.writeFileSync(stateFile, JSON.stringify({
       port: 1,
       token: 'fake',
@@ -881,7 +1188,10 @@ describe('CLI lifecycle', () => {
     cliEnv.BROWSE_STATE_FILE = stateFile;
     const result = await new Promise<{ code: number; stdout: string; stderr: string }>((resolve) => {
       const proc = spawn('bun', ['run', cliPath, 'status'], {
-        timeout: 15000,
+        // Must exceed the CLI's startup budget (resolveStartTimeout, 15s
+        // non-CI POSIX) or a slow cold boot under full-suite load gets the
+        // child killed at the exact moment the CLI would have succeeded.
+        timeout: 18000,
         env: cliEnv,
       });
       let stdout = '';
@@ -896,13 +1206,20 @@ describe('CLI lifecycle', () => {
       restartedPid = JSON.parse(fs.readFileSync(stateFile, 'utf-8')).pid;
       fs.unlinkSync(stateFile);
     }
+    let daemonSurvivedStop = false;
     if (restartedPid) {
-      try { process.kill(restartedPid, 'SIGTERM'); } catch {}
+      try { process.kill(restartedPid, 'SIGINT'); } catch {}
+      const deadline = Date.now() + 5000;
+      while (Date.now() < deadline && isProcessAlive(restartedPid)) await Bun.sleep(50);
+      daemonSurvivedStop = isProcessAlive(restartedPid);
+      if (daemonSurvivedStop) try { process.kill(restartedPid, 'SIGKILL'); } catch {}
     }
 
     expect(result.code).toBe(0);
     expect(result.stdout).toContain('Status: healthy');
     expect(result.stderr).toContain('Starting server');
+    expect(restartedPid).toBeGreaterThan(0);
+    expect(daemonSurvivedStop).toBe(false);
   }, 20000);
 });
 
@@ -1166,7 +1483,7 @@ describe('File upload', () => {
   test('upload single file', async () => {
     await handleWriteCommand('goto', [baseUrl + '/upload.html'], bm);
     // Create a temp file to upload
-    const tempFile = '/tmp/browse-test-upload.txt';
+    const tempFile = tmpp('browse-test-upload.txt');
     fs.writeFileSync(tempFile, 'test content');
     const result = await handleWriteCommand('upload', ['#file-input', tempFile], bm);
     expect(result).toContain('Uploaded');
@@ -1181,7 +1498,7 @@ describe('File upload', () => {
 
   test('upload with @ref works', async () => {
     await handleWriteCommand('goto', [baseUrl + '/upload.html'], bm);
-    const tempFile = '/tmp/browse-test-upload2.txt';
+    const tempFile = tmpp('browse-test-upload2.txt');
     fs.writeFileSync(tempFile, 'ref upload test');
     const snap = await handleMetaCommand('snapshot', ['-i'], bm, async () => {});
     // Find the file input ref (it won't appear as "file input" in aria — use CSS selector instead)
@@ -1193,7 +1510,7 @@ describe('File upload', () => {
   test('upload nonexistent file throws', async () => {
     await handleWriteCommand('goto', [baseUrl + '/upload.html'], bm);
     try {
-      await handleWriteCommand('upload', ['#file-input', '/tmp/nonexistent-file-12345.txt'], bm);
+      await handleWriteCommand('upload', ['#file-input', tmpp('nonexistent-file-12345.txt')], bm);
       expect(true).toBe(false);
     } catch (err: any) {
       expect(err.message).toContain('File not found');
@@ -1215,7 +1532,7 @@ describe('File upload', () => {
 describe('Eval', () => {
   test('eval runs JS file', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
-    const tempFile = '/tmp/browse-test-eval.js';
+    const tempFile = tmpp('browse-test-eval.js');
     fs.writeFileSync(tempFile, 'document.title + " — evaluated"');
     const result = await handleReadCommand('eval', [tempFile], bm);
     expect(result).toBe('Test Page - Basic — evaluated');
@@ -1223,7 +1540,7 @@ describe('Eval', () => {
   });
 
   test('eval returns object as JSON', async () => {
-    const tempFile = '/tmp/browse-test-eval-obj.js';
+    const tempFile = tmpp('browse-test-eval-obj.js');
     fs.writeFileSync(tempFile, '({title: document.title, keys: Object.keys(document.body.dataset)})');
     const result = await handleReadCommand('eval', [tempFile], bm);
     const obj = JSON.parse(result);
@@ -1234,7 +1551,7 @@ describe('Eval', () => {
 
   test('eval file not found throws', async () => {
     try {
-      await handleReadCommand('eval', ['/tmp/nonexistent-eval.js'], bm);
+      await handleReadCommand('eval', [tmpp('nonexistent-eval.js')], bm);
       expect(true).toBe(false);
     } catch (err: any) {
       expect(err.message).toContain('File not found');
@@ -1340,7 +1657,7 @@ describe('Header command', () => {
 describe('PDF', () => {
   test('pdf saves file with size', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
-    const pdfPath = '/tmp/browse-test.pdf';
+    const pdfPath = tmpp('browse-test.pdf');
     const result = await handleMetaCommand('pdf', [pdfPath], bm, async () => {});
     expect(result).toContain('PDF saved');
     expect(fs.existsSync(pdfPath)).toBe(true);
@@ -1505,14 +1822,14 @@ describe('Errors', () => {
   test('chain with invalid JSON falls back to pipe format', async () => {
     // Non-JSON input is now treated as pipe-delimited format
     // 'not json' → [["not", "json"]] → "not" is unknown command → error in result
-    const result = await handleMetaCommand('chain', ['not json'], bm, async () => {});
+    const result = await chainMeta(bm, ['not json']);
     expect(result).toContain('ERROR');
     expect(result).toContain('Unknown command: not');
   });
 
   test('chain with no arg throws', async () => {
     try {
-      await handleMetaCommand('chain', [], bm, async () => {});
+      await chainMeta(bm, []);
       expect(true).toBe(false);
     } catch (err: any) {
       expect(err.message).toContain('Usage');
@@ -1693,6 +2010,294 @@ describe('Console --errors', () => {
 
     consoleBuffer.clear();
   });
+
+  test('pageerror events are captured into console and console --errors (real browser + wired events)', async () => {
+    consoleBuffer.clear();
+    try {
+      await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
+      // Trigger both a real uncaught exception and an unhandled rejection in the page
+      await handleReadCommand('js', [
+        'setTimeout(() => { throw new Error("uncaught-pageerror-boom"); }, 10); Promise.reject(new Error("unhandled-rejection-boom")); "armed"',
+      ], bm);
+      await new Promise(r => setTimeout(r, 100));
+
+      const errors = await handleReadCommand('console', ['--errors'], bm);
+      expect(errors).toContain('[pageerror]');
+      expect(errors).toContain('uncaught-pageerror-boom');
+      expect(errors).toContain('unhandled-rejection-boom');
+    } finally {
+      consoleBuffer.clear();
+    }
+  });
+
+  test('console/network/dialog default to active tab + untagged with other-tabs footer, --all-tabs, and tab-scoped --clear', async () => {
+    const fakeBm = new BrowserManager();
+    const makeFakePage = () => {
+      const listeners: Record<string, Array<(arg: unknown) => void>> = {};
+      return {
+        on(event: string, fn: (arg: unknown) => void) {
+          (listeners[event] ||= []).push(fn);
+        },
+        emit(event: string, arg: unknown) {
+          for (const fn of listeners[event] || []) fn(arg);
+        },
+      };
+    };
+    const pageA = makeFakePage();
+    const pageB = makeFakePage();
+    const sessionA = { getPage: () => pageA, getActiveFrameOrPage: () => pageA } as any;
+    const sessionB = { getPage: () => pageB, getActiveFrameOrPage: () => pageB } as any;
+    (fakeBm as any).pages = new Map([[1, pageA], [2, pageB]]);
+    (fakeBm as any).tabSessions = new Map([[1, sessionA], [2, sessionB]]);
+    (fakeBm as any).activeTabId = 2;
+    const wire = (fakeBm as unknown as { wirePageEvents: (p: unknown) => void }).wirePageEvents.bind(fakeBm);
+    wire(pageA);
+    wire(pageB);
+
+    consoleBuffer.clear();
+    networkBuffer.clear();
+    dialogBuffer.clear();
+    try {
+      // Tab 1 (background / popup) emits a pageerror, console log, network request, and dialog
+      pageA.emit('pageerror', new ReferenceError('popup-crash'));
+      pageA.emit('console', { type: () => 'log', text: () => 'tab1-info' });
+      const reqA = { method: () => 'GET', url: () => 'https://example.test/tab1', isNavigationRequest: () => false };
+      pageA.emit('request', reqA);
+      pageA.emit('response', { request: () => reqA, url: () => reqA.url(), status: () => 200 });
+      pageA.emit('dialog', {
+        type: () => 'alert',
+        message: () => 'tab1-alert',
+        defaultValue: () => '',
+        accept: async () => {},
+        dismiss: async () => {},
+      });
+
+      // Tab 2 (active) is clean of errors — popup crash on Tab 1 must NOT leak as Tab 2's error,
+      // but MUST remain visible via the compact footer!
+      const cleanTabB = await _handleReadCommand('console', ['--errors'], sessionB, fakeBm);
+      expect(cleanTabB).toBe('(no console errors)\n1 entry on other tabs; pass --all-tabs');
+
+      // --errors --all-tabs (and reversed flag order --all-tabs --errors) reveals Tab 1's pageerror
+      const allErrs1 = await _handleReadCommand('console', ['--errors', '--all-tabs'], sessionB, fakeBm);
+      const allErrs2 = await _handleReadCommand('console', ['--all-tabs', '--errors'], sessionB, fakeBm);
+      expect(allErrs1).toContain('[pageerror] ReferenceError: popup-crash');
+      expect(allErrs1).not.toContain('tab1-info');
+      expect(allErrs1).not.toContain('on other tabs');
+      expect(allErrs2).toBe(allErrs1);
+
+      // Add a Tab 2 entry + an untagged entry -> default read shows active tab + untagged + footer
+      pageB.emit('console', { type: () => 'error', text: () => 'tab2-err' });
+      addConsoleEntry({ timestamp: Date.now(), level: 'warning', text: 'untagged-warn' });
+
+      const tabBDefault = await _handleReadCommand('console', [], sessionB, fakeBm);
+      expect(tabBDefault).toContain('tab2-err');
+      expect(tabBDefault).toContain('untagged-warn');
+      expect(tabBDefault).not.toContain('popup-crash');
+      expect(tabBDefault).toContain('2 entries on other tabs; pass --all-tabs');
+
+      // Tab-scoped --clear on Tab 2 removes Tab 2 + untagged while preserving Tab 1
+      expect(await _handleReadCommand('console', ['--clear'], sessionB, fakeBm)).toBe('Console buffer cleared.');
+      const tabBAfterClear = await _handleReadCommand('console', [], sessionB, fakeBm);
+      expect(tabBAfterClear).toBe('(no console messages)\n2 entries on other tabs; pass --all-tabs');
+      const tabAStillHas = await _handleReadCommand('console', [], sessionA, fakeBm);
+      expect(tabAStillHas).toContain('popup-crash');
+      expect(tabAStillHas).toContain('tab1-info');
+      expect(tabAStillHas).not.toContain('on other tabs');
+
+      // When other tab has ONLY console.log (no errors), console --errors omits false-alarm footer
+      consoleBuffer.clear();
+      pageA.emit('console', { type: () => 'log', text: () => 'harmless-log-on-tab1' });
+      expect(await _handleReadCommand('console', ['--errors'], sessionB, fakeBm)).toBe('(no console errors)');
+
+      // --clear --all-tabs clears every tab
+      expect(await _handleReadCommand('console', ['--clear', '--all-tabs'], sessionB, fakeBm)).toBe('Console buffer cleared.');
+      expect(consoleBuffer.length).toBe(0);
+
+      // Network & dialog tab scoping + untagged + footer + tab-scoped clear + --all-tabs
+      const reqB = { method: () => 'POST', url: () => 'https://example.test/tab2', isNavigationRequest: () => false };
+      pageB.emit('request', reqB);
+      addNetworkEntry({ timestamp: Date.now(), method: 'GET', url: 'https://example.test/untagged', status: 200, duration: 1, size: 5 });
+
+      const netB = await _handleReadCommand('network', [], sessionB, fakeBm);
+      expect(netB).toContain('https://example.test/tab2');
+      expect(netB).toContain('https://example.test/untagged');
+      expect(netB).not.toContain('https://example.test/tab1');
+      expect(netB).toContain('1 entry on other tabs; pass --all-tabs');
+
+      const netAll = await _handleReadCommand('network', ['--all-tabs'], sessionB, fakeBm);
+      expect(netAll).toContain('https://example.test/tab1');
+      expect(netAll).toContain('https://example.test/tab2');
+      expect(netAll).not.toContain('on other tabs');
+
+      expect(await _handleReadCommand('network', ['--clear'], sessionB, fakeBm)).toBe('Network buffer cleared.');
+      expect(await _handleReadCommand('network', [], sessionA, fakeBm)).toContain('https://example.test/tab1');
+      expect(await _handleReadCommand('network', ['--all-tabs', '--clear'], sessionB, fakeBm)).toBe('Network buffer cleared.');
+      expect(networkBuffer.length).toBe(0);
+
+      // Dialog tab scoping
+      addDialogEntry({ timestamp: Date.now(), type: 'confirm', message: 'untagged-dialog', action: 'accepted' });
+      const dlgB = await _handleReadCommand('dialog', [], sessionB, fakeBm);
+      expect(dlgB).toContain('untagged-dialog');
+      expect(dlgB).not.toContain('tab1-alert');
+      expect(dlgB).toContain('1 entry on other tabs; pass --all-tabs');
+      expect(await _handleReadCommand('dialog', ['--all-tabs'], sessionB, fakeBm)).toContain('tab1-alert');
+
+      expect(await _handleReadCommand('dialog', ['--clear'], sessionB, fakeBm)).toBe('Dialog buffer cleared.');
+      expect(await _handleReadCommand('dialog', [], sessionA, fakeBm)).toContain('tab1-alert');
+      expect(await _handleReadCommand('dialog', ['--clear', '--all-tabs'], sessionB, fakeBm)).toBe('Dialog buffer cleared.');
+      expect(dialogBuffer.length).toBe(0);
+    } finally {
+      consoleBuffer.clear();
+      networkBuffer.clear();
+      dialogBuffer.clear();
+    }
+  });
+
+  test('CircularBuffer.since() avoids re-flushing already-flushed entries after tab-scoped deleteWhere()', () => {
+    const buf = new CircularBuffer<{ tabId: number; id: number }>(4);
+    buf.push({ tabId: 1, id: 1 });
+    const flushed = buf.totalAdded;
+    expect(buf.since(0)).toEqual([{ tabId: 1, id: 1 }]);
+    expect(buf.since(flushed)).toEqual([]);
+
+    // Tab 2 adds an entry and clears its own tab before the next flush tick
+    buf.push({ tabId: 2, id: 2 });
+    expect(buf.deleteWhere(e => e.tabId === 2)).toBe(1);
+    expect(buf.since(flushed)).toEqual([]);
+
+    // Next flush advances cursor; subsequent tab 1 push flushes only the new entry
+    const flushed2 = buf.totalAdded;
+    buf.push({ tabId: 1, id: 3 });
+    expect(buf.since(flushed2)).toEqual([{ tabId: 1, id: 3 }]);
+
+    // Wrap-around past capacity returns only retained entries after cursor in insertion order
+    buf.push({ tabId: 1, id: 4 });
+    buf.push({ tabId: 1, id: 5 });
+    buf.push({ tabId: 1, id: 6 });
+    expect(buf.since(flushed2).map(e => e.id)).toEqual([3, 4, 5, 6]);
+  });
+
+  test('non-leading --capture/--export stay wrapped as page content and fall through to network output', async () => {
+    networkBuffer.clear();
+    try {
+      const fakePage = { url: () => 'http://example.test/' } as any;
+      const session = { getPage: () => fakePage, getActiveFrameOrPage: () => fakePage } as any;
+      const fakeBm = { getTabIdForPage: () => 1 } as any;
+      addNetworkEntry({ timestamp: Date.now(), method: 'GET', url: 'http://example.test/secret-url', status: 200, duration: 5, size: 12, tabId: 1 });
+
+      const nonLeadingCapture = ['--all-tabs', '--capture', 'stop'];
+      expect(isPageContentInvocation('network', nonLeadingCapture)).toBe(true);
+      const out = await _handleReadCommand('network', nonLeadingCapture, session, fakeBm);
+      expect(out).toContain('http://example.test/secret-url');
+
+      expect(isPageContentInvocation('network', ['--bodies', '--export', '/tmp/ignored.json'])).toBe(true);
+      expect(isPageContentInvocation('network', ['--capture', 'stop'])).toBe(false);
+      expect(isPageContentInvocation('network', ['--export', '/tmp/out.json'])).toBe(false);
+    } finally {
+      networkBuffer.clear();
+    }
+  });
+
+  test('network --capture --filter "--clear" and --export --clear do not wipe networkBuffer', async () => {
+    networkBuffer.clear();
+    try {
+      const listeners: any[] = [];
+      const fakePage = {
+        url: () => 'http://example.test/',
+        on: (_ev: string, fn: any) => listeners.push(fn),
+        removeListener: () => {},
+      } as any;
+      const session = { getPage: () => fakePage, getActiveFrameOrPage: () => fakePage } as any;
+      const fakeBm = { getPage: () => fakePage, getTabIdForPage: () => 1 } as any;
+      addNetworkEntry({ timestamp: Date.now(), method: 'GET', url: 'http://example.test/keep-me', status: 200, duration: 5, size: 12, tabId: 1 });
+
+      const startOut = await _handleReadCommand('network', ['--capture', '--filter', '--clear'], session, fakeBm);
+      expect(startOut).toContain('Network capture started');
+      expect(startOut).toContain('filter: --clear');
+      expect(networkBuffer.length).toBe(1);
+      await _handleReadCommand('network', ['--capture', 'stop'], session, fakeBm);
+
+      const literalClearExport = path.resolve('--clear');
+      try {
+        const exportOut = await _handleReadCommand('network', ['--export', '--clear'], session, fakeBm);
+        expect(exportOut).toContain('Exported');
+      } finally {
+        try { fs.unlinkSync(literalClearExport); } catch {}
+      }
+      expect(networkBuffer.length).toBe(1);
+      expect(networkBuffer.toArray()[0]!.url).toBe('http://example.test/keep-me');
+    } finally {
+      try {
+        const noopPage = { removeListener: () => {} } as any;
+        await _handleReadCommand('network', ['--capture', 'stop'], { getPage: () => noopPage, getActiveFrameOrPage: () => noopPage } as any, { getPage: () => noopPage } as any);
+      } catch {}
+      networkBuffer.clear();
+    }
+  });
+
+  test('headed resetViewport tags replacement-page navigation events with the original tabId', async () => {
+    consoleBuffer.clear();
+    networkBuffer.clear();
+    const bmHeaded = new BrowserManager();
+    const handlers = new Map<string, (...args: any[]) => void>();
+    let replacementPage: any;
+    const pinnedPage = {
+      url: () => 'http://example.test/original',
+      close: async () => {},
+      on: () => {},
+    } as any;
+    const otherPage = {
+      url: () => 'http://example.test/other',
+      close: async () => {},
+      on: () => {},
+    } as any;
+    replacementPage = {
+      url: () => 'http://example.test/original',
+      on: (ev: string, fn: (...args: any[]) => void) => { handlers.set(ev, fn); },
+      goto: async () => {
+        handlers.get('console')?.({ type: () => 'error', text: () => 'reset-viewport-startup-err' });
+      },
+      bringToFront: async () => {},
+      close: async () => {},
+    };
+    const fakeContext = {
+      newPage: async () => {
+        // Simulate context.on('page') assigning a temporary listenerId and wiring page events
+        const tempId = 99;
+        (bmHeaded as any).pages.set(tempId, replacementPage);
+        (bmHeaded as any).tabSessions.set(tempId, { getLoadedHtml: () => null });
+        (bmHeaded as any).wirePageEvents(replacementPage);
+        return replacementPage;
+      },
+    };
+    (bmHeaded as any).connectionMode = 'headed';
+    (bmHeaded as any).context = fakeContext;
+    (bmHeaded as any).pages.set(1, pinnedPage);
+    (bmHeaded as any).pages.set(2, otherPage);
+    (bmHeaded as any).tabSessions.set(1, { page: pinnedPage, getPage: () => pinnedPage, getLoadedHtml: () => null });
+    (bmHeaded as any).tabSessions.set(2, { page: otherPage, getPage: () => otherPage, getLoadedHtml: () => null });
+    (bmHeaded as any).activeTabId = 1;
+
+    try {
+      await bmHeaded.resetViewport();
+      const entries = consoleBuffer.toArray();
+      const startup = entries.find(e => e.text === 'reset-viewport-startup-err');
+      expect(startup).toBeDefined();
+      expect(startup!.tabId).toBe(1);
+
+      // Tab 2 should NOT see tab 1's resetViewport startup error, and tab 2 --clear must NOT erase it
+      const session2 = { getPage: () => otherPage, getActiveFrameOrPage: () => otherPage } as any;
+      const tab2Out = await _handleReadCommand('console', [], session2, bmHeaded);
+      expect(tab2Out).not.toContain('reset-viewport-startup-err');
+      expect(tab2Out).toContain('1 entry on other tabs; pass --all-tabs');
+      await _handleReadCommand('console', ['--clear'], session2, bmHeaded);
+      const session1 = { getPage: () => replacementPage, getActiveFrameOrPage: () => replacementPage } as any;
+      expect(await _handleReadCommand('console', [], session1, bmHeaded)).toContain('reset-viewport-startup-err');
+    } finally {
+      consoleBuffer.clear();
+      networkBuffer.clear();
+    }
+  });
 });
 
 // ─── Cookie Import ─────────────────────────────────────────────
@@ -1700,7 +2305,7 @@ describe('Console --errors', () => {
 describe('Cookie import', () => {
   test('cookie-import loads valid JSON cookies', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
-    const tempFile = '/tmp/browse-test-cookies.json';
+    const tempFile = tmpp('browse-test-cookies.json');
     const cookies = [
       { name: 'test-cookie', value: 'test-value' },
       { name: 'another', value: '123' },
@@ -1708,7 +2313,7 @@ describe('Cookie import', () => {
     fs.writeFileSync(tempFile, JSON.stringify(cookies));
 
     const result = await handleWriteCommand('cookie-import', [tempFile], bm);
-    expect(result).toBe('Loaded 2 cookies from /tmp/browse-test-cookies.json');
+    expect(result).toBe(`Loaded 2 cookies from ${tempFile}`);
 
     // Verify cookies were set
     const cookieList = await handleReadCommand('cookies', [], bm);
@@ -1721,7 +2326,7 @@ describe('Cookie import', () => {
 
   test('cookie-import auto-fills domain from page URL', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
-    const tempFile = '/tmp/browse-test-cookies-nodomain.json';
+    const tempFile = tmpp('browse-test-cookies-nodomain.json');
     // Cookies without domain — should auto-fill from page URL
     const cookies = [{ name: 'autofill-test', value: 'works' }];
     fs.writeFileSync(tempFile, JSON.stringify(cookies));
@@ -1737,7 +2342,7 @@ describe('Cookie import', () => {
 
   test('cookie-import preserves explicit domain', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
-    const tempFile = '/tmp/browse-test-cookies-domain.json';
+    const tempFile = tmpp('browse-test-cookies-domain.json');
     // Domain must match page hostname (127.0.0.1) — cross-domain cookies are now rejected
     const cookies = [{ name: 'explicit', value: 'domain', domain: '127.0.0.1', path: '/foo' }];
     fs.writeFileSync(tempFile, JSON.stringify(cookies));
@@ -1750,18 +2355,18 @@ describe('Cookie import', () => {
 
   test('cookie-import with empty array succeeds', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
-    const tempFile = '/tmp/browse-test-cookies-empty.json';
+    const tempFile = tmpp('browse-test-cookies-empty.json');
     fs.writeFileSync(tempFile, '[]');
 
     const result = await handleWriteCommand('cookie-import', [tempFile], bm);
-    expect(result).toBe('Loaded 0 cookies from /tmp/browse-test-cookies-empty.json');
+    expect(result).toBe(`Loaded 0 cookies from ${tempFile}`);
 
     fs.unlinkSync(tempFile);
   });
 
   test('cookie-import throws on file not found', async () => {
     try {
-      await handleWriteCommand('cookie-import', ['/tmp/nonexistent-cookies.json'], bm);
+      await handleWriteCommand('cookie-import', [tmpp('nonexistent-cookies.json')], bm);
       expect(true).toBe(false);
     } catch (err: any) {
       expect(err.message).toContain('File not found');
@@ -1769,7 +2374,7 @@ describe('Cookie import', () => {
   });
 
   test('cookie-import throws on invalid JSON', async () => {
-    const tempFile = '/tmp/browse-test-cookies-bad.json';
+    const tempFile = tmpp('browse-test-cookies-bad.json');
     fs.writeFileSync(tempFile, 'not json {{{');
 
     try {
@@ -1783,7 +2388,7 @@ describe('Cookie import', () => {
   });
 
   test('cookie-import throws on non-array JSON', async () => {
-    const tempFile = '/tmp/browse-test-cookies-obj.json';
+    const tempFile = tmpp('browse-test-cookies-obj.json');
     fs.writeFileSync(tempFile, '{"name": "not-an-array"}');
 
     try {
@@ -1798,7 +2403,7 @@ describe('Cookie import', () => {
 
   test('cookie-import throws on cookie missing name', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
-    const tempFile = '/tmp/browse-test-cookies-noname.json';
+    const tempFile = tmpp('browse-test-cookies-noname.json');
     fs.writeFileSync(tempFile, JSON.stringify([{ value: 'no-name' }]));
 
     try {
@@ -1897,9 +2502,9 @@ describe('Path traversal prevention', () => {
 
   test('screenshot allows /tmp path', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
-    const result = await handleMetaCommand('screenshot', ['/tmp/test-safe.png'], bm, () => {});
+    const result = await handleMetaCommand('screenshot', [tmpp('test-safe.png')], bm, () => {});
     expect(result).toContain('Screenshot saved');
-    try { fs.unlinkSync('/tmp/test-safe.png'); } catch {}
+    try { fs.unlinkSync(tmpp('test-safe.png')); } catch {}
   });
 
   test('pdf rejects path outside safe dirs', async () => {
@@ -1941,7 +2546,7 @@ describe('Path traversal prevention', () => {
   });
 
   test('eval allows /tmp path', async () => {
-    const tmpFile = '/tmp/test-eval-safe.js';
+    const tmpFile = tmpp('test-eval-safe.js');
     fs.writeFileSync(tmpFile, 'document.title');
     try {
       const result = await handleReadCommand('eval', [tmpFile], bm);
@@ -1998,7 +2603,7 @@ describe('Path traversal prevention', () => {
 describe('Chain with cookie-import', () => {
   test('cookie-import works inside chain', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
-    const tmpCookies = '/tmp/test-chain-cookies.json';
+    const tmpCookies = tmpp('test-chain-cookies.json');
     fs.writeFileSync(tmpCookies, JSON.stringify([
       { name: 'chain_test', value: 'chain_value', domain: '127.0.0.1', path: '/' }
     ]));
@@ -2006,7 +2611,7 @@ describe('Chain with cookie-import', () => {
       const commands = JSON.stringify([
         ['cookie-import', tmpCookies],
       ]);
-      const result = await handleMetaCommand('chain', [commands], bm, async () => {});
+      const result = await chainMeta(bm, [commands]);
       expect(result).toContain('[cookie-import]');
       expect(result).toContain('Loaded 1 cookie');
     } finally {
@@ -2051,24 +2656,14 @@ describe('Network idle', () => {
 
 describe('Chain pipe format', () => {
   test('pipe-delimited commands work', async () => {
-    const result = await handleMetaCommand(
-      'chain',
-      [`goto ${baseUrl}/basic.html | js document.title`],
-      bm,
-      async () => {}
-    );
+    const result = await chainMeta(bm, [`goto ${baseUrl}/basic.html | js document.title`]);
     expect(result).toContain('[goto]');
     expect(result).toContain('[js]');
     expect(result).toContain('Test Page - Basic');
   });
 
   test('pipe format with quoted args', async () => {
-    const result = await handleMetaCommand(
-      'chain',
-      [`goto ${baseUrl}/forms.html | fill #email "pipe@test.com"`],
-      bm,
-      async () => {}
-    );
+    const result = await chainMeta(bm, [`goto ${baseUrl}/forms.html | fill #email "pipe@test.com"`]);
     expect(result).toContain('[fill]');
     expect(result).toContain('Filled');
     // Verify the fill actually worked
@@ -2081,18 +2676,13 @@ describe('Chain pipe format', () => {
       ['goto', baseUrl + '/basic.html'],
       ['js', 'document.title'],
     ]);
-    const result = await handleMetaCommand('chain', [commands], bm, async () => {});
+    const result = await chainMeta(bm, [commands]);
     expect(result).toContain('[goto]');
     expect(result).toContain('Test Page - Basic');
   });
 
   test('pipe format with unknown command includes error', async () => {
-    const result = await handleMetaCommand(
-      'chain',
-      ['bogus command'],
-      bm,
-      async () => {}
-    );
+    const result = await chainMeta(bm, ['bogus command']);
     expect(result).toContain('ERROR');
     expect(result).toContain('Unknown command: bogus');
   });
@@ -2298,6 +2888,19 @@ describe('load-html', () => {
     }
   });
 
+  test('load-html rejects .svg files', async () => {
+    const svgPath = path.join(tmpDir, `load-html-test-${Date.now()}.svg`);
+    fs.writeFileSync(svgPath, '<svg xmlns="http://www.w3.org/2000/svg"><text>hi</text></svg>');
+    try {
+      await handleWriteCommand('load-html', [svgPath], bm);
+      expect(true).toBe(false);
+    } catch (err: any) {
+      expect(err.message).toMatch(/does not appear to be HTML/);
+    } finally {
+      try { fs.unlinkSync(svgPath); } catch {}
+    }
+  });
+
   test('load-html rejects file outside safe dirs', async () => {
     try {
       await handleWriteCommand('load-html', ['/etc/passwd.html'], bm);
@@ -2381,7 +2984,7 @@ describe('load-html', () => {
 describe('screenshot --selector', () => {
   test('--selector flag with output path captures element', async () => {
     await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
-    const p = `/tmp/browse-test-selector-${Date.now()}.png`;
+    const p = tmpp(`browse-test-selector-${Date.now()}.png`);
     const result = await handleMetaCommand('screenshot', ['--selector', '#title', p], bm, async () => {});
     expect(result).toContain('Screenshot saved (element)');
     expect(fs.existsSync(p)).toBe(true);
@@ -2434,7 +3037,7 @@ describe('viewport --scale', () => {
     try {
       await handleWriteCommand('viewport', ['200x200', '--scale', '2'], bm);
       await handleWriteCommand('load-html', [tmpFix], bm);
-      const p = `/tmp/scale-${Date.now()}.png`;
+      const p = tmpp(`scale-${Date.now()}.png`);
       await handleMetaCommand('screenshot', ['--selector', '#box', p], bm, async () => {});
       // Parse PNG IHDR (bytes 16-23 are width/height big-endian u32)
       const buf = fs.readFileSync(p);
@@ -2499,6 +3102,65 @@ describe('viewport --scale', () => {
       expect(true).toBe(false);
     } catch (err: any) {
       expect(err.message).toMatch(/Usage: browse viewport/);
+    }
+  });
+});
+
+describe('viewport auto (unpin a pinned size)', () => {
+  test('headless: viewport 375x812 then auto returns to the 1280x720 default', async () => {
+    await handleWriteCommand('goto', [baseUrl + '/basic.html'], bm);
+    await handleWriteCommand('viewport', ['375x812'], bm);
+    expect(await handleWriteCommand('viewport', ['auto'], bm)).toBe('Viewport reset to default 1280x720');
+    expect(bm.getPage().viewportSize()).toEqual({ width: 1280, height: 720 });
+    expect(await bm.getPage().evaluate(() => window.innerWidth)).toBe(1280);
+    expect(bm.getCurrentViewport()).toEqual({ width: 1280, height: 720 });
+  });
+
+  test('reset and unpin are aliases', async () => {
+    for (const alias of ['reset', 'unpin']) {
+      await handleWriteCommand('viewport', ['400x300'], bm);
+      await handleWriteCommand('viewport', [alias], bm);
+      expect(bm.getPage().viewportSize()).toEqual({ width: 1280, height: 720 });
+    }
+  });
+
+  test('auto rejects --scale', async () => {
+    await expect(handleWriteCommand('viewport', ['auto', '--scale', '2'], bm)).rejects.toThrow(/cannot be combined/);
+  });
+
+  test('handler reports which reset the manager performed', async () => {
+    for (const [mode, expected] of [['window', /follows the browser window/], ['default', /default 1280x720/]] as const) {
+      const fakeBm = { resetViewport: async () => mode } as unknown as BrowserManager;
+      expect(await _handleWriteCommand('viewport', ['auto'], bm.getActiveSession(), fakeBm)).toMatch(expected);
+    }
+  });
+
+  test('headed: auto replaces the pinned page with a window-following one in the same tab', async () => {
+    const context = await (bm as any).browser.newContext({ viewport: null });
+    const headed = new BrowserManager();
+    Object.assign(headed as any, { connectionMode: 'headed', context });
+    try {
+      const tabId = await headed.newTab(baseUrl + '/basic.html');
+      await handleWriteCommand('viewport', ['600x400'], headed);
+      const pinned = headed.getPage();
+      expect(pinned.viewportSize()).toEqual({ width: 600, height: 400 });
+
+      expect(await handleWriteCommand('viewport', ['auto'], headed)).toMatch(/follows the browser window/);
+      const fresh = headed.getPage();
+      expect(fresh).not.toBe(pinned);
+      expect(pinned.isClosed()).toBe(true);
+      expect(fresh.viewportSize()).toBeNull();
+      expect(fresh.url()).toBe(baseUrl + '/basic.html');
+      expect(headed.getActiveTabId()).toBe(tabId);
+      expect(headed.getTabCount()).toBe(1);
+
+      await headed.getActiveSession().setTabContent('<p id="kept">kept</p>');
+      await handleWriteCommand('viewport', ['500x300'], headed);
+      await handleWriteCommand('viewport', ['auto'], headed);
+      expect(await headed.getPage().textContent('#kept')).toBe('kept');
+      expect(headed.getPage().viewportSize()).toBeNull();
+    } finally {
+      await context.close();
     }
   });
 });
@@ -2569,14 +3231,14 @@ describe('Command aliases', () => {
 
   test('setcontent alias routes to load-html via chain', async () => {
     // Chain canonicalizes aliases end-to-end; verifies the dispatch path
-    const result = await handleMetaCommand('chain', [JSON.stringify([['setcontent', aliasFix]])], bm, async () => {});
+    const result = await chainMeta(bm, [JSON.stringify([['setcontent', aliasFix]])]);
     expect(result).toContain('Loaded HTML:');
     const text = await handleReadCommand('text', [], bm);
     expect(text).toContain('alias routing ok');
   });
 
   test('set-content (hyphenated) alias also routes', async () => {
-    const result = await handleMetaCommand('chain', [JSON.stringify([['set-content', aliasFix]])], bm, async () => {});
+    const result = await chainMeta(bm, [JSON.stringify([['set-content', aliasFix]])]);
     expect(result).toContain('Loaded HTML:');
   });
 });

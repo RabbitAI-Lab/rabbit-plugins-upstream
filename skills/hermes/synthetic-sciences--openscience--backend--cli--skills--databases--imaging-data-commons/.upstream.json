@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/imaging-data-commons",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/imaging-data-commons",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/imaging-data-commons",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "18dcbb1c843c8d40ddf10f3f12520d629bfaf7932e1ff110c7c688af66134dc1",
+  "fetchedAt": "2026-12-31T15:23:37.518Z"
+}

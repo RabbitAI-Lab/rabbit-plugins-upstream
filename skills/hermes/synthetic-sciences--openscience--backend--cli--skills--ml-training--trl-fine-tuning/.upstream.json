@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/trl-fine-tuning",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/trl-fine-tuning",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/trl-fine-tuning",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "26530d293ac8946f80a5d62de23fa996e0c1e943f348f5985b0c9d5b194541da",
+  "fetchedAt": "2026-12-31T15:23:37.489Z"
+}

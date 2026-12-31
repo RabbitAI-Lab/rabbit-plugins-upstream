@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/writing/pyzotero",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/writing/pyzotero",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/writing/pyzotero",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "7f09018c180cf423e11a43cf88373a1178ae0783fcc7d84e6380428426f2906a",
+  "fetchedAt": "2026-12-31T15:23:37.608Z"
+}

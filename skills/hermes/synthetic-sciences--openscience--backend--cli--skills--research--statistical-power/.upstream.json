@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/research/statistical-power",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/research/statistical-power",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/research/statistical-power",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "2fe55ced9ca9ec33ebd6451fd7c810b0708265acbe2a5cb8b4a8add82e84bd35",
+  "fetchedAt": "2026-12-31T15:23:37.632Z"
+}

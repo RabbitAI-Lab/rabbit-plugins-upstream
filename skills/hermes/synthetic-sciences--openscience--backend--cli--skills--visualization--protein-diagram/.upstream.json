@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/visualization/protein-diagram",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/visualization/protein-diagram",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/visualization/protein-diagram",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "72a9f9858e72d081dab746b9906411fbd076fe9aa07820b99bff0c96e7b92ae1",
+  "fetchedAt": "2026-12-31T15:23:37.595Z"
+}

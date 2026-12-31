@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/molfeat",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/molfeat",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/molfeat",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "e58ad376a6ba3aa77e576acd372ed212763dac0a71884a64b3a4c53fb14cbe9b",
+  "fetchedAt": "2026-12-31T15:23:37.553Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/geniml",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/geniml",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/geniml",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "3f42ba0291752b4a22343586ad068778cb822dc94f3f328e5cc55b467fc66d85",
+  "fetchedAt": "2026-12-31T15:23:37.495Z"
+}

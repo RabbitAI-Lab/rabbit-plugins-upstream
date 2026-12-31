@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/pathml",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/pathml",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/pathml",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "4a486aada2e1dfe15324dd3d30c7e46be88012ce742fa5af91372a5920fe7957",
+  "fetchedAt": "2026-12-31T15:23:37.576Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-inference/tensorrt-llm",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-inference/tensorrt-llm",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-inference/tensorrt-llm",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "cd18bb6d3c01994b15cfba27a6e95a667601111572ab64500612f74bb57171ef",
+  "fetchedAt": "2026-12-31T15:23:37.638Z"
+}

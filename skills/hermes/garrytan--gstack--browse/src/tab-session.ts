@@ -17,6 +17,7 @@
  */
 
 import type { Page, Locator, Frame } from 'playwright';
+import { sitesOn } from './agent-sites';
 
 export interface RefEntry {
   locator: Locator;
@@ -26,15 +27,29 @@ export interface RefEntry {
 
 export type SetContentWaitUntil = 'load' | 'domcontentloaded' | 'networkidle';
 
+/** Phone profile applied by `$B device` (a Playwright `devices` name). */
+export interface DeviceProfile {
+  name: string;
+  landscape: boolean;
+}
+
+/** View-keyed snapshot baseline for `snapshot -D`; null represents absence, distinct from empty text "". */
+export interface SnapshotBaseline {
+  viewKey: string;
+  text: string;
+}
+
 export class TabSession {
   readonly page: Page;
 
   // ─── Ref Map (snapshot → @e1, @e2, @c1, @c2, ...) ────────
   private refMap: Map<string, RefEntry> = new Map();
+  private refSites: string[] = [];
 
   // ─── Snapshot Diffing ─────────────────────────────────────
-  // NOT cleared on navigation — it's a text baseline for diffing
-  private lastSnapshot: string | null = null;
+  // NOT cleared on navigation — it's a view-keyed text baseline for diffing
+  private lastSnapshot: SnapshotBaseline | null = null;
+  private lastSnapshotSites: string[] = [];
 
   // ─── Frame context ─────────────────────────────────────────
   private activeFrame: Frame | null = null;
@@ -63,6 +78,12 @@ export class TabSession {
   private loadedHtml: string | null = null;
   private loadedHtmlWaitUntil: SetContentWaitUntil | undefined;
 
+  // ─── Phone emulation and held touch fingers (device-emulation.ts, touch-commands.ts) ─
+  private device: DeviceProfile | null = null;
+  private fingers: Map<number, { x: number; y: number }> = new Map();
+  private fingerCancel: (() => void) | null = null;
+  private gestureChain: Promise<unknown> = Promise.resolve();
+
   constructor(page: Page) {
     this.page = page;
   }
@@ -75,10 +96,12 @@ export class TabSession {
   // ─── Ref Map ──────────────────────────────────────────────
   setRefMap(refs: Map<string, RefEntry>) {
     this.refMap = refs;
+    this.refSites = sitesOn(this.page);
   }
 
   clearRefs() {
     this.refMap.clear();
+    this.refSites = [];
   }
 
   /**
@@ -127,11 +150,22 @@ export class TabSession {
   }
 
   // ─── Snapshot Diffing ─────────────────────────────────────
-  setLastSnapshot(text: string | null) {
-    this.lastSnapshot = text;
+  setLastSnapshot(snapshot: SnapshotBaseline | null) {
+    this.lastSnapshot = snapshot;
+    this.lastSnapshotSites = snapshot ? sitesOn(this.page) : [];
   }
 
-  getLastSnapshot(): string | null {
+  /** The sites the page showed when the refs were taken. */
+  getRefSites(): string[] {
+    return this.refSites;
+  }
+
+  /** The sites the page showed when the baseline was taken. */
+  getLastSnapshotSites(): string[] {
+    return this.lastSnapshotSites;
+  }
+
+  getLastSnapshot(): SnapshotBaseline | null {
     return this.lastSnapshot;
   }
 
@@ -176,6 +210,40 @@ export class TabSession {
     this.activeFrame = null;
     this.loadedHtml = null;
     this.loadedHtmlWaitUntil = undefined;
+    this.dropFingers();
+  }
+
+  // ─── Phone emulation and touch ─────────────────────────────
+  getDevice(): DeviceProfile | null {
+    return this.device;
+  }
+
+  setDevice(profile: DeviceProfile | null): void {
+    this.device = profile;
+  }
+
+  /** Held fingers by finger number; touch-commands.ts mutates this map. */
+  heldFingers(): Map<number, { x: number; y: number }> {
+    return this.fingers;
+  }
+
+  /** How to tell the browser the held fingers are gone (a CDP touchCancel). */
+  setFingerCancel(cancel: () => void): void {
+    this.fingerCancel = cancel;
+  }
+
+  /** Forget held fingers and cancel them in the page. Navigation and device changes call this. */
+  dropFingers(): void {
+    if (this.fingers.size === 0) return;
+    this.fingers.clear();
+    this.fingerCancel?.();
+  }
+
+  /** Run gestures on this tab one at a time. */
+  runGesture<T>(fn: () => Promise<T>): Promise<T> {
+    const next = this.gestureChain.then(fn, fn);
+    this.gestureChain = next.catch(() => {});
+    return next;
   }
 
   // ─── Loaded HTML (load-html replay) ───────────────────────
