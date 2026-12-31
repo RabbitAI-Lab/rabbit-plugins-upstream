@@ -11,8 +11,8 @@
  */
 
 import { randomBytes } from 'crypto';
-import type { Page, Frame } from 'playwright';
-import { stripLoneSurrogates } from './sanitize';
+import type { Page, Frame, ElementHandle } from 'playwright';
+import { DEFAULT_TEXT_EXCLUDE_SELECTOR, extractCleanText } from './clean-text';
 
 // ─── Datamarking (Layer 1) ──────────────────────────────────────
 
@@ -84,16 +84,36 @@ const ARIA_INJECTION_PATTERNS = [
  *   - same foreground/background color
  *   - clip/clip-path hiding
  *   - ARIA labels with injection patterns
+ *
+ * With `scope`, an element of `page`, it looks at that element, what is in it and
+ * everything around it, out through shadow roots. If something around it is hidden,
+ * or left out of the page text anyway, `scope` itself gets the mark.
  */
-export async function markHiddenElements(page: Page | Frame): Promise<string[]> {
-  return page.evaluate((ariaPatterns: string[]) => {
+export async function markHiddenElements(page: Page | Frame, scope?: ElementHandle<Element>): Promise<string[]> {
+  return page.evaluate(({ ariaPatterns, noise, scope }) => {
     const found: string[] = [];
-    const elements = document.querySelectorAll('body *');
+    const around = new Set<Element>();
+    if (scope) {
+      // Read from the prototype: on a form, an input named "parentNode" hides the form's own.
+      const parentNode = Object.getOwnPropertyDescriptor(Node.prototype, 'parentNode')!.get!;
+      const assignedSlot = Object.getOwnPropertyDescriptor(Element.prototype, 'assignedSlot')!.get!;
+      const outer = (el: Element): Element | null => {
+        const parent = assignedSlot.call(el) ?? parentNode.call(el);
+        return parent instanceof ShadowRoot ? parent.host : parent instanceof Element ? parent : null;
+      };
+      for (let el: Element | null = scope; el; el = outer(el)) {
+        if (el !== scope) around.add(el);
+        if (Element.prototype.matches.call(el, noise)) scope.setAttribute('data-gstack-hidden', 'true');
+      }
+    }
+    const elements = scope ? [...around, scope, ...scope.querySelectorAll('*')] : document.querySelectorAll('body *');
 
     for (const el of elements) {
+      if (el === document.body || el === document.documentElement) continue;
       if (el instanceof HTMLElement) {
         const style = window.getComputedStyle(el);
-        const text = el.textContent?.trim() || '';
+        const marked = around.has(el) ? scope! : el;
+        const text = el.textContent?.trim() || (around.has(el) && scope!.textContent?.trim()) || '';
         if (!text) continue; // skip empty elements
 
         let isHidden = false;
@@ -134,7 +154,7 @@ export async function markHiddenElements(page: Page | Frame): Promise<string[]> 
         }
 
         if (isHidden) {
-          el.setAttribute('data-gstack-hidden', 'true');
+          marked.setAttribute('data-gstack-hidden', 'true');
           found.push(`[${el.tagName.toLowerCase()}] ${reason}: "${text.slice(0, 60)}..."`);
         }
 
@@ -150,7 +170,7 @@ export async function markHiddenElements(page: Page | Frame): Promise<string[]> 
         if (labelText) {
           for (const pattern of ariaPatterns) {
             if (new RegExp(pattern, 'i').test(labelText)) {
-              el.setAttribute('data-gstack-hidden', 'true');
+              marked.setAttribute('data-gstack-hidden', 'true');
               found.push(`[${el.tagName.toLowerCase()}] ARIA injection: "${labelText.slice(0, 60)}..."`);
               break;
             }
@@ -160,41 +180,31 @@ export async function markHiddenElements(page: Page | Frame): Promise<string[]> 
     }
 
     return found;
-  }, ARIA_INJECTION_PATTERNS.map(p => p.source));
+  }, { ariaPatterns: ARIA_INJECTION_PATTERNS.map(p => p.source), noise: DEFAULT_TEXT_EXCLUDE_SELECTOR, scope });
 }
+
+const STRIPPED_TEXT_EXCLUDE_SELECTOR = `${DEFAULT_TEXT_EXCLUDE_SELECTOR}, [data-gstack-hidden]`;
 
 /**
  * Get clean text with hidden elements stripped (for `text` command).
- * Uses clone + remove approach: clones body, removes marked elements, returns innerText.
+ * Reads rendered live page text without mutating the DOM, excluding noise and marked hidden elements.
  */
-export async function getCleanTextWithStripping(page: Page | Frame): Promise<string> {
-  const raw = await page.evaluate(() => {
-    const body = document.body;
-    if (!body) return '';
-    const clone = body.cloneNode(true) as HTMLElement;
-    // Remove standard noise elements
-    clone.querySelectorAll('script, style, noscript, svg').forEach(el => el.remove());
-    // Remove hidden-marked elements
-    clone.querySelectorAll('[data-gstack-hidden]').forEach(el => el.remove());
-    return clone.innerText
-      .split('\n')
-      .map(line => line.trim())
-      .filter(line => line.length > 0)
-      .join('\n');
-  });
-  return stripLoneSurrogates(raw);
+export async function getCleanTextWithStripping(page: Page | Frame, scope?: ElementHandle<Element>): Promise<string> {
+  if (await scope?.evaluate(el => el.hasAttribute('data-gstack-hidden'))) return '';
+  return extractCleanText(page, STRIPPED_TEXT_EXCLUDE_SELECTOR, scope);
 }
 
 /**
  * Clean up data-gstack-hidden attributes from the page.
  * Should be called after extraction is complete.
  */
-export async function cleanupHiddenMarkers(page: Page | Frame): Promise<void> {
-  await page.evaluate(() => {
-    document.querySelectorAll('[data-gstack-hidden]').forEach(el => {
+export async function cleanupHiddenMarkers(page: Page | Frame, scope?: ElementHandle<Element>): Promise<void> {
+  await page.evaluate((scope) => {
+    scope?.removeAttribute('data-gstack-hidden');
+    (scope ?? document).querySelectorAll('[data-gstack-hidden]').forEach(el => {
       el.removeAttribute('data-gstack-hidden');
     });
-  });
+  }, scope);
 }
 
 // ─── Content Envelope (wrapping) ────────────────────────────────
@@ -204,7 +214,7 @@ const ENVELOPE_END = '═══ END UNTRUSTED WEB CONTENT ═══';
 
 /**
  * Defuse envelope sentinels that appear inside attacker-controlled page
- * content. Any raw BEGIN/END marker inside `content` gets a zero-width
+ * content. Any BEGIN/END marker inside `content`, in any case and spacing, gets a zero-width
  * space spliced through CONTENT so the marker still renders visibly but
  * no longer matches the envelope grep the LLM anchors on.
  *
@@ -215,10 +225,19 @@ const ENVELOPE_END = '═══ END UNTRUSTED WEB CONTENT ═══';
  * forge a fake "trusted" section in the LLM's view.
  */
 export function escapeEnvelopeSentinels(content: string): string {
-  const zwsp = '\u200B';
-  return content
-    .replace(/═══ BEGIN UNTRUSTED WEB CONTENT ═══/g, `═══ BEGIN UNTRUSTED WEB C${zwsp}ONTENT ═══`)
-    .replace(/═══ END UNTRUSTED WEB CONTENT ═══/g, `═══ END UNTRUSTED WEB C${zwsp}ONTENT ═══`);
+  return content.replace(/((?:BEGIN|END)\s+UNTRUSTED\s+WEB\s+C)(ONTENT)/gi, '$1\u200B$2');
+}
+
+/**
+ * Prepend content-security warnings above an already-enveloped scoped payload.
+ * Returns content unchanged when filterWarnings is empty.
+ */
+export function prependContentWarnings(
+  content: string,
+  filterWarnings?: string[],
+): string {
+  if (!filterWarnings || filterWarnings.length === 0) return content;
+  return `⚠ CONTENT WARNINGS: ${filterWarnings.join('; ')}\n${content}`;
 }
 
 /**
@@ -231,18 +250,8 @@ export function wrapUntrustedPageContent(
   filterWarnings?: string[],
 ): string {
   const safeContent = escapeEnvelopeSentinels(content);
-
-  const parts: string[] = [];
-
-  if (filterWarnings && filterWarnings.length > 0) {
-    parts.push(`⚠ CONTENT WARNINGS: ${filterWarnings.join('; ')}`);
-  }
-
-  parts.push(ENVELOPE_BEGIN);
-  parts.push(safeContent);
-  parts.push(ENVELOPE_END);
-
-  return parts.join('\n');
+  const enveloped = `${ENVELOPE_BEGIN}\n${safeContent}\n${ENVELOPE_END}`;
+  return prependContentWarnings(enveloped, filterWarnings);
 }
 
 // ─── Content Filter Hooks (Layer 3) ─────────────────────────────
@@ -356,14 +365,25 @@ export function urlBlocklistFilter(content: string, url: string, _command: strin
   // keeps an uppercased scheme (HTTPS://) from evading URL extraction.
   const urlPattern = /https?:\/\/[^\s"'<>]+/gi;
   const contentUrls = content.match(urlPattern) || [];
+  const seenContentDomains = new Set<string>();
   for (const contentUrl of contentUrls) {
     const normalizedContentUrl = contentUrl.toLowerCase();
     for (const domain of BLOCKLIST_DOMAINS) {
       if (normalizedContentUrl.includes(domain)) {
-        warnings.push(`Content contains blocklisted URL: ${contentUrl.slice(0, 100)}`);
+        if (!seenContentDomains.has(domain)) {
+          seenContentDomains.add(domain);
+          const rawAuthority = contentUrl.replace(/^https?:\/\//i, '').split(/[/?#]/, 1)[0] || '';
+          const rawHost = rawAuthority.includes('@')
+            ? rawAuthority.slice(rawAuthority.lastIndexOf('@') + 1)
+            : rawAuthority;
+          const hostMatch = rawHost.match(new RegExp(domain.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
+          const matchedDomain = hostMatch ? hostMatch[0] : domain;
+          warnings.push(`Content contains blocklisted domain: ${matchedDomain}`);
+        }
         break;
       }
     }
+    if (seenContentDomains.size === BLOCKLIST_DOMAINS.length) break;
   }
 
   return { safe: warnings.length === 0, warnings };

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/qdrant",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/qdrant",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/qdrant",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "bb51fec488beff50cfff592a81de86ccbe051102f0be23806062f23b8dfda3c1",
+  "fetchedAt": "2026-12-31T15:23:37.608Z"
+}

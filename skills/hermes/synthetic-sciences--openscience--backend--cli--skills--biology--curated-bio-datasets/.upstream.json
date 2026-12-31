@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/curated-bio-datasets",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/curated-bio-datasets",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/curated-bio-datasets",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "fc1c63603039251cd4f0c89f7da0d6cf8c8b82b5d12d5813f4255dc4644d3385",
+  "fetchedAt": "2026-12-31T15:23:37.454Z"
+}

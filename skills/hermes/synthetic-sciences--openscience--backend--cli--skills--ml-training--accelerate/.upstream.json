@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/accelerate",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/accelerate",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/accelerate",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "bb7c2e54403cf021c002fe6ee7efab6c5df81e616b0b14cb10a76fe496b69148",
+  "fetchedAt": "2026-12-31T15:23:37.516Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/hugging-face-model-trainer",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/hugging-face-model-trainer",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/hugging-face-model-trainer",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "614867d8f76e9d4c07b7f924d879e3b85fc6a1eb5016451dc8148aef2953d043",
+  "fetchedAt": "2026-12-31T15:23:37.513Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/quantum/cirq",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/quantum/cirq",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/quantum/cirq",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "a6e87995ff2cf0c56eccba9233580b61158f49312905da66d92975bfa1b0514c",
+  "fetchedAt": "2026-12-31T15:23:37.440Z"
+}

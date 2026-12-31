@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/biopython",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/biopython",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/biopython",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "c4f138f2034ad9126d380203f0a55f7300c505b8f3c68f12b61310b982bc78b7",
+  "fetchedAt": "2026-12-31T15:23:37.429Z"
+}

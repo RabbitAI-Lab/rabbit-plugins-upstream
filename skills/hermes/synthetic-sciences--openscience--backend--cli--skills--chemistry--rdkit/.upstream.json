@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/rdkit",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/rdkit",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/rdkit",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "d75ead528b14948197b6b4b40d433dedc1fb4baa603df7367a26065ed9abb0b4",
+  "fetchedAt": "2026-12-31T15:23:37.612Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/reactome-database",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/reactome-database",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/reactome-database",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "7e6015d69099650f661d1752028a1777fcb1c583d29ff5f771cdfc1a67a238e9",
+  "fetchedAt": "2026-12-31T15:23:37.612Z"
+}

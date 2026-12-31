@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/langchain",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/langchain",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/langchain",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "ab6e1d0ee4278147af69d28d897021011ae9ee6b0a225db9ef502268cadfde24",
+  "fetchedAt": "2026-12-31T15:23:37.529Z"
+}

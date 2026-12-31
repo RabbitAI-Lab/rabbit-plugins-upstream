@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/hypogenic",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/hypogenic",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/hypogenic",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "7917ad2f9310b753a36ae2f82ffc1bc8ef624f8126577e2914994ac36f67ac75",
+  "fetchedAt": "2026-12-31T15:23:37.517Z"
+}

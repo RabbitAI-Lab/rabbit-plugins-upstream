@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/nnsight",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/nnsight",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/nnsight",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "9fe8772ff532d85998375fff898e4a4490a9b0c12834770b45e84ecbd3e17483",
+  "fetchedAt": "2026-12-31T15:23:37.561Z"
+}

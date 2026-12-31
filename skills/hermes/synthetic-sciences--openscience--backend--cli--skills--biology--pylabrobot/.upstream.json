@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/pylabrobot",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/pylabrobot",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/pylabrobot",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "fffda5f5f536723498752299e72f249b28af873af5f75169b6d7d8882e4683b8",
+  "fetchedAt": "2026-12-31T15:23:37.600Z"
+}

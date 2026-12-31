@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/binding-affinity",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/binding-affinity",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/binding-affinity",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "bce80f7803603066ae7819466df0214271d2157098ec084ee93bec8ce05c6356",
+  "fetchedAt": "2026-12-31T15:23:37.425Z"
+}

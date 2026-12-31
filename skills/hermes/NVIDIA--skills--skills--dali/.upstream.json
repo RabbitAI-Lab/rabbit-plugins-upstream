@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/dali",
+  "identifier": "NVIDIA/skills/skills/dali",
+  "repo": "NVIDIA/skills",
+  "path": "skills/dali",
+  "branch": "main",
+  "pushedAt": "2026-12-31T13:09:43Z",
+  "contentHash": "bd90ad9f074b94b2a38a8ad60be96abeb927a9ca727d81f36db3aae7de0d5273",
+  "fetchedAt": "2026-12-31T15:23:44.998Z"
+}

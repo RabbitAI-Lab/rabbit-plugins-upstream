@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/coding/arboreto",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/coding/arboreto",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/coding/arboreto",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "09da19d4ff0a536ed1498e2a0ad9f786ba3680b0026cfe815f9e581d5c80b0c8",
+  "fetchedAt": "2026-12-31T15:23:37.414Z"
+}

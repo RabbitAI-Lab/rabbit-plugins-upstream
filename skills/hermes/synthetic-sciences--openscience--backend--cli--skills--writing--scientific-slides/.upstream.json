@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/writing/scientific-slides",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/writing/scientific-slides",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/writing/scientific-slides",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "99cbc10f6e11d9b85f1dbe8d2233c4caf6d701a84942c1768b742f02d9e64ea5",
+  "fetchedAt": "2026-12-31T15:23:37.618Z"
+}

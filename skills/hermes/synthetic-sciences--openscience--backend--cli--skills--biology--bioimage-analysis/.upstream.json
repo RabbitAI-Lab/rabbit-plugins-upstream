@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/bioimage-analysis",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/bioimage-analysis",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/bioimage-analysis",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "9b6e40a8fc96596c2f7cf37f07f72da4f59ecda23896912bcdb8ead88b12d9c2",
+  "fetchedAt": "2026-12-31T15:23:37.426Z"
+}

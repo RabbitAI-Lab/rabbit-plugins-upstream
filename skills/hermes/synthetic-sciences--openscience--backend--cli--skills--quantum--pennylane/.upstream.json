@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/quantum/pennylane",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/quantum/pennylane",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/quantum/pennylane",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "4fc2d9a297fa7cffce27025925bf87e43192013ea811615419e2f8d8dbadd366",
+  "fetchedAt": "2026-12-31T15:23:37.580Z"
+}

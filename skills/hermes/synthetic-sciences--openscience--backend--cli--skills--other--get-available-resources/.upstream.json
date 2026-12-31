@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/other/get-available-resources",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/other/get-available-resources",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/other/get-available-resources",
+  "branch": "main",
+  "pushedAt": "2026-12-31T15:06:10Z",
+  "contentHash": "5a8fde18aed7d48c9c0e78f7106949ba16e6180f9db677cd242993bf9e9c0ea8",
+  "fetchedAt": "2026-12-31T15:23:37.500Z"
+}
