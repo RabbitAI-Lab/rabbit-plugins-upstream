@@ -1,0 +1,12 @@
+{
+  "name": "architecture-skill-tools",
+  "version": "1.7.8",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-architecture.mjs --json",
+    "check:strict": "node scripts/check-architecture.mjs --strict",
+    "check:schema": "node scripts/check-architecture.mjs --schema"
+  }
+}

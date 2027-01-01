@@ -1,0 +1,12 @@
+{
+  "name": "msbuild-skill-tools",
+  "version": "1.7.8",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-msbuild.mjs --json",
+    "check:strict": "node scripts/check-msbuild.mjs --strict",
+    "check:schema": "node scripts/check-msbuild.mjs --schema"
+  }
+}

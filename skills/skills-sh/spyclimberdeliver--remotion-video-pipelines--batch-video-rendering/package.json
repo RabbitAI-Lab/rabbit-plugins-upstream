@@ -1,0 +1,12 @@
+{
+  "name": "batch-video-rendering-skill-tools",
+  "version": "1.5.2",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-batch-video-rendering.mjs --json",
+    "check:strict": "node scripts/check-batch-video-rendering.mjs --strict",
+    "check:schema": "node scripts/check-batch-video-rendering.mjs --schema"
+  }
+}

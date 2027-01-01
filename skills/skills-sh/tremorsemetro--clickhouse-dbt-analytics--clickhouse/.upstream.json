@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/tremorsemetro/clickhouse-dbt-analytics/clickhouse",
+  "repo": "tremorsemetro/clickhouse-dbt-analytics",
+  "skillId": "clickhouse",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:15:31Z",
+  "contentHash": "3a7a6a67025f161914a9273b28bd8aebdaeca725821c85cf81f02dd8c6410992",
+  "fetchedAt": "2027-01-01T15:56:30.003Z"
+}

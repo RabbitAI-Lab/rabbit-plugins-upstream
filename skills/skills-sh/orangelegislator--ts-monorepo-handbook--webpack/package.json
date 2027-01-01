@@ -1,0 +1,12 @@
+{
+  "name": "webpack-skill-tools",
+  "version": "1.4.2",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-webpack.mjs --json",
+    "check:strict": "node scripts/check-webpack.mjs --strict",
+    "check:schema": "node scripts/check-webpack.mjs --schema"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/cursor/plugins/ketchup",
+  "repo": "cursor/plugins",
+  "skillId": "ketchup",
+  "branch": "main",
+  "pushedAt": "2026-12-31T20:29:04Z",
+  "contentHash": "db3c52396100cae768660706cdcf1cf0d4a92f2aa5db582834fcab3e068ad5c9",
+  "fetchedAt": "2027-01-01T15:54:19.919Z"
+}

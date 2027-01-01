@@ -1,0 +1,12 @@
+{
+  "name": "firebase-skill-tools",
+  "version": "2.7.5",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-firebase.mjs --json",
+    "check:strict": "node scripts/check-firebase.mjs --strict",
+    "check:schema": "node scripts/check-firebase.mjs --schema"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "video-scene-detection-skill-tools",
+  "version": "1.5.2",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-video-scene-detection.mjs --json",
+    "check:strict": "node scripts/check-video-scene-detection.mjs --strict",
+    "check:schema": "node scripts/check-video-scene-detection.mjs --schema"
+  }
+}

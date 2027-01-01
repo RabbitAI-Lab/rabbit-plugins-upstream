@@ -1,0 +1,12 @@
+{
+  "name": "unity-skill-tools",
+  "version": "1.0.4",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-unity.mjs --json",
+    "check:strict": "node scripts/check-unity.mjs --strict",
+    "check:schema": "node scripts/check-unity.mjs --schema"
+  }
+}
