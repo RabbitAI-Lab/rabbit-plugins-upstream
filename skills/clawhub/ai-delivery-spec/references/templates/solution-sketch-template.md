@@ -1,19 +1,28 @@
 ---
 artifact: solution_sketch
+artifact_role: main
 stage: explore
+applicable_stages: [explore]
+applies_when: 需要比较解决路径及验证假设时使用。
 schema_version: 5.4.0
 version: "0.1"
 status: draft
-document_language: zh-CN
+document_language: zh-CN  # 此示例使用中文；创建文档时按接收者要求填写，如 en-US。
 project_id: PROJECT-EXAMPLE
 resume_context:
   completed_stages: [frame]
+  # 续跑对象示例（全新任务保持空数组）：
+  # - path: prior/problem-brief.md
+  #   sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+  #   stage: frame
   prior_artifacts: []
   open_threads: []
   next_stage_options: [intake, frame]
 ---
 
 # 方案探索：{问题名称}
+
+一项改动和维持现状就能比较。另有实质不同的改法时，按需复制改动段。方向已确定时不补做方案表。可沿用现有标题，按需用注释标出原文位置。
 
 <!-- ADS:problem_ref -->
 ## 问题与约束
@@ -25,18 +34,11 @@ resume_context:
 ## 选项比较
 
 <!-- ADS:option OPT-001 -->
-### OPT-001：{方案一}
+### OPT-001：{拟议改动}
 
 - 预期结果：{结果}
 - 代价/风险：{代价与负迁移}
 - 最小验证：{不开发完整系统也能验证的方法}
-
-<!-- ADS:option OPT-002 -->
-### OPT-002：{方案二}
-
-- 预期结果：{结果}
-- 代价/风险：{代价与负迁移}
-- 最小验证：{方法}
 
 <!-- ADS:opt_out -->
 ### OPT-000：不做、延后或维持现状
@@ -49,7 +51,7 @@ resume_context:
 
 | ID | 假设 | 影响选项 | 验证方法 | 责任人 | 状态 |
 |---|---|---|---|---|---|
-| `ASM-001` | {假设} | OPT-001 | {验证} | {责任人} | untested |
+| `ASM-001` | {假设} | OPT-001 | {验证} | {责任人} | 未验证（`untested`） |
 
 <!-- ADS:recommendation -->
 ## 推荐与取舍

@@ -2,11 +2,13 @@
 
 ## Platforms
 
-| Platform | API | Auth | Default base_url |
+| Platform | API | Auth | Example base_url |
 |----------|-----|------|------------------|
-| `traefik` | Traefik API (`/api/...`) + `/metrics` text | none, or optional HTTP Basic (username + stored secret) | `http://localhost:8080` |
+| `traefik` | Traefik API (`/api/...`) + `/metrics` text | none, or optional HTTP Basic (username + stored secret) | `https://localhost:8080` |
 | `caddy` | Admin API (`/config/`, `/load`, `/reverse_proxy/upstreams`) | none, or optional HTTP Basic | `http://localhost:2019` |
-| `haproxy` | Data Plane API v2 (`/v2/...`) | HTTP Basic (username + stored secret, **required**) | `http://localhost:5555` |
+| `haproxy` | Data Plane API v2 (`/v2/...`) | HTTP Basic (username + stored secret, **required**) | `https://localhost:5555` |
+
+HTTPS examples require a TLS listener. Use the configured listener port and trusted hostname. Keep HTTP limited to unauthenticated loopback.
 
 A per-target `platform` field selects the shape; the ops/CLI/MCP layers are
 platform-neutral. Unsupported ops raise **teaching errors** (what to use
@@ -37,7 +39,7 @@ instead), never silent empties.
 | `proxy_overview` | platform/version + route/service counts + upstream up/down |
 | `version_info` | version/build info |
 | `list_entrypoints` | listeners: {name, address} |
-| `list_routes(host?)` | normalised routes: {name, hosts, paths, priority, service, tls, enabled, redirectTo} |
+| `list_routes(host?)` | normalised routes: {name, hosts, paths, priority, service, tls, enabled, redirectTo}; Traefik rows add `prioritySource` (`explicit`, or `ruleLength` — Traefik's default when priority is unset or 0) |
 | `route_detail(name)` | one route's full detail |
 | `find_route(host, path)` | routes that would serve a host/path, best first |
 | `list_services` | services/backends: {name, serversTotal, serversUp} |

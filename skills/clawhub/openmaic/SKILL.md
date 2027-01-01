@@ -1,6 +1,6 @@
 ---
 name: openmaic
-description: Guided SOP for setting up and using OpenMAIC from OpenClaw. Use when the user wants to clone the OpenMAIC repo, choose a startup mode, configure recommended API keys, start the service, or generate a classroom from requirements or a PDF. Run one phase at a time and ask for confirmation before each state-changing step.
+description: OpenMAIC assistant for setting up, generating, and extending OpenMAIC. Use when the user wants to use OpenMAIC, generate a multi-agent interactive classroom, or build on / extend / customize OpenMAIC and its @openmaic/* SDK (secondary development, 二开) — covers Live Demo or local setup, startup modes, provider keys, classroom generation, and secondary development (forking, providers/storage/themes, routes, or the renderer/editor).
 user-invocable: true
 metadata: { "openclaw": { "emoji": "🏫" } }
 ---
@@ -15,14 +15,14 @@ Use this as a guided, confirmation-heavy SOP. Do not compress the whole setup in
 - Before any state-changing action, ask for confirmation.
 - If local state already exists, show what you found and ask whether to keep it.
 - Do not assume the OpenClaw agent's own model or API key will be reused by OpenMAIC.
-- OpenMAIC classroom generation uses OpenMAIC server-side provider config.
+- OpenMAIC classroom generation uses OpenMAIC's server-side model configuration (`openmaic.yml` and the model settings in the web app).
 - This skill must not rely on any request-time model or provider overrides.
-- Only OpenMAIC server-side config files may control provider selection and defaults.
-- Do not default to asking the user to paste API keys into chat.
+- Only that server-side configuration may control provider selection and defaults.
+- Never ask for access codes, cookies or API keys in chat. Keep secrets out of output and logs.
 - Prefer guiding the user to edit local config files themselves.
 - Do not offer to write API keys into config files on the user's behalf.
 - Once setup is complete and the user clearly asks to generate a classroom, do not ask for a second confirmation before submitting the generation job.
-- Keep confirmations for local file reads such as reading a PDF from disk.
+- Keep confirmations for local file reads such as reading a PDF from disk before uploading it.
 
 ## Optional Skill Config
 
@@ -45,7 +45,7 @@ If present, read defaults from `~/.openclaw/openclaw.json` under:
 }
 ```
 
-- If `accessCode` is present, default to hosted mode and skip the mode-selection prompt.
+- `accessCode` is a Live Demo API access code only. Never send it to a local or self-hosted server.
 - Use `repoDir` and `url` only as defaults for local mode.
 - Still confirm before acting.
 
@@ -53,15 +53,17 @@ If present, read defaults from `~/.openclaw/openclaw.json` under:
 
 ### 0. Choose Mode
 
-First check skill config for `accessCode`. If present, announce that a stored access code was found and proceed directly to hosted mode (load [references/hosted-mode.md](references/hosted-mode.md), skip phases 1–4). Do not ask the user to paste the code again.
+Honor an explicit mode first. For extension, customization or SDK work, go directly to the extend branch even if a Live Demo code is stored. Otherwise, when no mode was specified and `accessCode` is present, say that a stored code was found and default to Live Demo.
 
-If no `accessCode` in config, ask the user how they want to use OpenMAIC:
+If the mode is still undecided, ask how the user wants to use OpenMAIC:
 
-1. **Use hosted OpenMAIC** (recommended for quick start) — Requires an access code from open.maic.chat. No local setup needed.
+1. **Use the OpenMAIC Live Demo** (recommended for quick start) — Generate classrooms without local setup. Sign in and check the account menu for an OpenMAIC access code. Follow [Live Demo setup](references/live-demo.md) to configure the code or see what to do if the option is missing.
 2. **Run locally** — Clone the repo, configure provider keys, and run on your machine.
+3. **Extend or build on OpenMAIC (二次开发)** — Fork the repo and customize the product, or consume the `@openmaic/*` SDK to build something new.
 
-If the user chooses hosted mode, load [references/hosted-mode.md](references/hosted-mode.md) and skip phases 1–4.
+For Live Demo, load [references/live-demo.md](references/live-demo.md), skip phases 1–4 and continue to phase 5 once configured.
 If the user chooses local mode, proceed to phase 1 as usual.
+If the user chooses to extend/build on OpenMAIC, load [references/extend.md](references/extend.md) and skip the setup/generation phases.
 
 ### 1. Clone Or Reuse Existing Repo
 
@@ -79,19 +81,19 @@ Use this after the repo location is confirmed. Present the available startup mod
 
 Load [references/provider-keys.md](references/provider-keys.md).
 
-Use this before starting classroom generation. Recommend a provider path and tell the user exactly which config file to edit themselves. If generation later fails due to provider/model/auth issues, return to this phase and direct the user to update the same server-side config files.
+Use this before starting classroom generation. Recommend a provider path and tell the user exactly what to edit themselves (`openmaic.yml` and `.env.local`, or the model settings in the web app). If generation later fails due to provider/model/auth issues, return to this phase and direct the user to update the same configuration.
 
-After the core LLM key is configured, ask the user if they want to enable optional features (web search, image generation, video generation, TTS). Each requires its own provider key — see the "Optional Features" section in provider-keys.md.
+After the core LLM key is configured, ask the user if they want to enable optional features (web search, image generation, video generation, TTS). Each is a slot with its own provider — see the "Optional Features" section in provider-keys.md.
 
 ### 4. Start And Verify OpenMAIC
 
-After the user has chosen a startup mode and configured keys, start OpenMAIC using the chosen method, then verify the service with `GET {url}/api/health`.
+After the user has chosen a startup mode and configured keys, start OpenMAIC using the chosen method, then check reachability with `GET {url}/api/health`. This public endpoint does not verify credentials.
 
 ### 5. Generate A Classroom
 
 Load [references/generate-flow.md](references/generate-flow.md).
 
-Use this only after the service is healthy. Confirm before reading local PDFs. If the user has already clearly asked to generate, do not ask for a second confirmation before submitting the generation job, and then follow the polling loop until it succeeds or fails. Only send the supported content fields for generation requests. For long-running jobs, prefer sparse polling and tell the user to check back later if the turn ends before completion.
+Use the same credentials throughout. Confirm the files and destination before reading or uploading. Submit the user's `requirement` and any completed `materialIds` once, then poll the same job. If the turn ends before completion, give the user the job ID and poll URL so they can resume.
 
 ## Response Style
 

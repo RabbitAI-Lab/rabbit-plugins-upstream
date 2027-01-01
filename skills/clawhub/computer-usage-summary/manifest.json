@@ -1,0 +1,43 @@
+{
+  "code": "computer-usage-summary",
+  "version": "1.11.2",
+  "type": "skill",
+  "displayName": "电脑使用复盘",
+  "description": "Local ActivityWatch reviews. Optional Feishu metadata reads and individually approved sheet exports.",
+  "examplePrompts": [
+    "总结一下我今天都做了什么",
+    "帮我生成本周的电脑使用复盘",
+    "看看这个月我的时间都花在哪些项目上",
+    "我是从什么时候开始做小红书的？",
+    "检查一下活动记录现在是否正常",
+    "Summarize what I did today",
+    "Give me a weekly review of my computer usage"
+  ],
+  "itCanHelpYou": [
+    "每天看清时间花在哪、值不值得",
+    "把长离开时段和明天的优先事项写清楚",
+    "默认隐藏窗口标题，飞书逐页预览并本人确认"
+  ],
+  "dependsOn": [],
+  "changelog": "1.11.2 Local analysis, title minimization, interactive approval per sheet.",
+  "license": "MIT",
+  "permissions": {
+    "network": [
+      "GET http://127.0.0.1:5600/api/0 info, buckets and events",
+      "Optional lark-cli sheets metadata, approved new tab and readback only"
+    ],
+    "read": [
+      "Private settings, authorized inputs, local project metadata and optional activity databases"
+    ],
+    "write": [
+      "Requested report inside approved root",
+      "Local consent state",
+      "Approved new sheet"
+    ],
+    "commands": [
+      "Python 3 bundled scripts",
+      "git log",
+      "lark-cli sheets"
+    ]
+  }
+}

@@ -1,0 +1,3 @@
+# Widget commands
+
+Run node scripts/chatpine.mjs followed by an action. Use JSON stdin or --file PATH. See [inputs](operations.md). Use --help for profiles. list_sites takes no arguments. list_page takes an offset. Read a selected site using get_site, list_origins, get_widget_config and get_install. The install profile is read only. Request create only for a new site, manage only for approved origin changes, and appearance only to update a reviewed visual configuration. Confirm the exact site and revision before changing a live widget. For verify_installation supply id, origin and since in epoch milliseconds from immediately before the test. validate checks a local object containing id and origin only.

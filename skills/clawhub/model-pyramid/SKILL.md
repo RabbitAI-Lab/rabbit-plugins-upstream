@@ -1,98 +1,70 @@
 ---
 name: model-pyramid
 description: >-
-  Right-size each subagent's MODEL + REASONING-EFFORT via 4 pyramid rules
-  (peer co-work keeps both; search drops effort one notch, floor medium;
-  ~20+ cheap lookups drop one model tier; else medium). Use when spawning /
-  fanning out / delegating subagents, or sizing them: "$model-pyramid".
-  NOT model shopping/pricing.
+  这个任务该用哪个模型、开多大思考力度？为会话、子代理分工、并行研究或评审选择模型、effort 和顾问。
+  Size model and reasoning effort per task or subagent, including fan-out and advisor choices.
+  Use for “哪些任务可以降档” or "$model-pyramid". Excludes API price comparisons.
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "1.1.1"
+  model_baseline: "claude-opus-5-5 · effort high · Claude Code 2.1.280 · facts read 2026-09-25 against claude5-family.md base 2026-09-24"
 ---
 
-# model-pyramid
+# Model and effort selection
 
-Advisory rule card for picking each **subagent's model + reasoning-effort** at
-fan-out time, in a pyramid shape. Framing is **right-sizing (合理使用)**: assign
-what the work needs — never pitch or log these choices as cost reduction. The
-skill recommends and reports; it never spawns agents, edits configs, or blocks
-the user.
+Recommend one line per task. This skill never spawns agents, edits configuration
+or blocks work. Honor explicit user choices and disclose unsupported settings.
 
-Compatibility: any agent runtime (Claude Code, Codex CLI, generic harnesses).
-Optional checker script needs Node.js >= 18.
+## Diagnose before adjusting
 
-## When this fires
+- Missed a file, check or follow-up? Raise effort. Search and exploration are the
+  last place to cut effort because fewer tool calls can end the search early.
+- Still wrong with the right context and enough effort? Change the model.
+- Verify current runtime support before giving concrete settings. The dated tables
+  describe a tested baseline. Recheck affected defaults, thinking and pairings on a
+  point release or silent change. Re-run the full comparison on a new generation.
+  Reduce cost only where an evaluation shows quality holds.
 
-- Before the FIRST subagent spawn of any fan-out (explore / build / verify / delegate).
-- When asked what model or effort a subagent / worker / judge panel should get.
+## Size each assignment separately
 
-Do NOT fire for: model shopping or API pricing with no subagents in play;
-loop/workflow STRUCTURE design (that is `loop-constructor`'s job — co-fire only
-to size the agents its loop spawns); "shrink my API spend" asks (out of scope).
-
-## Preflight
-
-1. Identify the session's model capability tier and reasoning effort.
-   Tiers: **frontier (opus-tier) > mid (sonnet-tier) > small (haiku-tier)**.
-   Effort ladder: **low < medium < high < max**.
-2. Effort not introspectable? **Assume `high`** — never assume low.
-3. Runtime knob names differ — load `references/runtime-mapping.md` when emitting.
-
-## The four rules — classify each task independently
-
-| Rule | Model | Effort |
-|---|---|---|
-| **R1 peer/parallel co-work** — equal-difficulty shards, judge panels, adversarial verifiers, or a single delegated deep task (n=1 counts) | keep | keep |
-| **R2 search/exploration** — codebase/web/evidence gathering | keep | down exactly ONE notch |
-| **R2b very large search fan-out** — ~20+ homogeneous cheap lookups | down exactly ONE tier (e.g. opus-tier→sonnet-tier); already lowest → use R2 | keep |
-| **R3 no rule matches** | keep | medium |
-
-**Precedence & clamps**
-
-- Work content wins: parallel-shaped exploration is R2, not R1.
-- Mixed batch in one spawn → classify PER TASK, never one batch-wide setting.
-- **HARD FLOOR:** `low` is never emitted; any computed sub-medium effort clamps
-  UP to medium — every rule, every layer.
-- One knob per layer: at most ONE effort notch OR ONE tier down, never both.
-
-## Verify the pyramid shape
-
-- **Two layers is the norm.** A third layer, or any haiku-tier pick from a
-  higher-tier session, needs an explicit one-line justification in the report.
-- Recursive: when a subagent itself fans out, re-apply the rules per layer —
-  floor stays medium, at most one tier drop per layer, and the deeper pyramid
-  is flagged as an exception.
-
-## Report & overrides
-
-- Emit ONE line per subagent: `rule=<id> tier=<tier> effort=<notch>` plus any
-  clamp / assumed-high / justification flags. Rule ids: `peer` / `search` /
-  `search-tier-drop` / `default` / `override`.
-- An explicit user override WINS: apply it verbatim, adding a one-line floor
-  caveat if it sits below medium. Advisory means advisory — never block. In
-  `scripts/decide.mjs` pass it as `task.user_override = {tier?, effort?}` (a
-  guessed `override` key is ignored).
-- Runtime lacking a knob: map to the nearest supported notch and state the
-  degradation; never emit an unsupported parameter (see the mapping reference).
-
-## Deterministic check (optional)
-
-Verify a sizing plan mechanically (stdlib node, JSON in/out):
-
-```bash
-node scripts/decide.mjs '{"session":{"tier":"opus-tier","effort":"max"},"tasks":[{"peer":true},{"exploratory":true,"fan_out_size":24,"homogeneous_cheap":true}]}'
-```
-
-`checkAssignment(session, assignment)` audits a proposed assignment and flags
-`below-floor` / `both-knobs-dropped` / `skipped-tier` / `needs-justification`.
-
-## Files
-
-| File | Load when |
+| Task | Starting recommendation |
 |---|---|
-| `references/runtime-mapping.md` | emitting knobs for a concrete runtime (Claude Code / Codex CLI / generic), or the session's knobs are unclear |
-| `scripts/decide.mjs` | you want the decision or an assignment audit computed deterministically |
+| Peer work, deep task, judging | Inherit session model and effort. For independent review use a fresh context without author history. |
+| Search, repository sweep, evidence gathering | Inherit model, hold or raise effort. |
+| Many similar cheap lookups (roughly 20+) | Lower one effort step or one model tier, never both. |
+| Long autonomous run (over 30 min, very large budget) | Consider supported `xhigh` with measured benefit. Change model for a capability gap. |
+| Other | Inherit model, state its verified default effort explicitly. |
 
-Metrics: decision accuracy = `evals/run_all.mjs` fixture table (target 100%);
-activation precision ≥ 0.9 on `evals/cases/trigger-cases.json`.
+Prefer two layers. Justify a third, a jump to bottom tier, or `low` in one line.
+At most one downward adjustment per layer. A user override takes precedence.
+
+## Check the runtime
+
+- `references/model-and-effort.md` for model IDs, levels, defaults and thinking.
+  Unsupported levels may fall back. For `xhigh` or `max`, check output plus
+  thinking budget. The historical Claude starting point was 64k `max_tokens`,
+  128k on long turns. Reserve `max` for measured frontier gains. On always-on
+  thinking models such as the listed Opus 5.5 and Fable releases, lower effort
+  instead of sending disabled thinking or `budget_tokens`.
+- `references/runtime-knobs.md` before giving concrete API, CLI or agent settings.
+  An omitted API effort may differ from session inheritance. Check available
+  workflow and agent-type controls before declaring effort inexpressible.
+  Hold model and top-level effort stable for cached conversations. Vary across
+  workloads or use per-message effort only where cache preservation is confirmed.
+- `references/orchestration.md` for advisors, split planning (`opusplan`), blind
+  panels or long runs. An advisor helps at occasional consequential decisions in
+  routine work. Require a supported pairing for every participant. An unlisted
+  pair needs a successful test before recommendation. Skip it on short tasks.
+
+If a plan JSON exists, run `node scripts/check_plan.mjs '<plan-json>'`.
+Check levels, budget, thinking, pairings, cache and cuts against the resolved
+session effort. Aliases cannot establish model-specific validity. Recheck
+`model-unknown` and treat zero findings only as silence from these checks.
+
+## Report
+
+`<label> model=<alias|id> effort=<level> rule=<peer|search|bulk|long-horizon|default|override> [flags]`
+
+Attach applicable flags on each line, e.g. `inherited`, `justified:<why>`,
+`override`, `max_tokens-raised`, `cache-hold`, `advisor:<model>`, `non-fork`
+or `degraded:<unsupported control>`. Distinguish planned changes from actions taken.

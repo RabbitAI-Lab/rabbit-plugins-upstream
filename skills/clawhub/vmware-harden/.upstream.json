@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/vmware-harden",
   "slug": "vmware-harden",
   "ownerHandle": null,
-  "version": "1.8.7",
-  "updatedAt": 1784640661253,
-  "contentHash": "841ae814fc1728970ec7c825c0956b398d9ac4f3812c16ce9b82e7680afc9558",
-  "fetchedAt": "2026-07-26T18:08:59.324Z"
+  "version": "1.24.0",
+  "updatedAt": 1798543795530,
+  "contentHash": "5f8a4f67e2fd6ec4d74477386a142cccbdcdf2e4c6b70a2ac4154415b2c09e56",
+  "fetchedAt": "2027-01-01T15:59:56.616Z"
 }

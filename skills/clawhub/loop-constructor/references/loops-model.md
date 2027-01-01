@@ -1,159 +1,66 @@
-# The operating model behind the shape (LOOPS.md)
+# R21 Operating Doctrine (`loops-model.md`, §§II–IX)
 
-The D0–D6 procedure and the linter enforce the loop's *structure*. This file is the
-*operating model* the structure serves — the field-note rules that are **judgment,
-not schema**, and so live here (and in the fresh-reader pass) rather than in
-`lint_loop_design.mjs`. Cite them when they drive a design choice.
+Load this file for staged designs, pre-1.0 upgrade audits, or multi-round failure routing. Flat zero-seam designs skip §§II–III and rely on `maker_checker`. All guidance below is self-contained (zero external filesystem dependencies) and supersedes any optional external `$LOOP_PRINCIPLE` historical survey.
 
-Source: Karpathy, *Field Notes on Agents That Run for Days* (`loops.md`, v060726).
-Each rule below names where it lands in the design.
+## §II — Three-Context Privilege Separation, Bootstrap Freeze & Protected Surfaces
 
-## The nine rules → where each lands
+Separate **Planner** (spec + contract only, no code), **Generator** (writes code, never grades itself or edits protected surfaces), and **Evaluator** (fresh non-fork read-only context, adversarial from message 1: assume the build is broken and prove failing assertions).
 
-| # | Rule | Lands as |
-|---|------|----------|
-| I | Write the loop, not the prompt | the whole artifact — a runnable runbook, not a message |
-| II | **Separate the roles** | `roles.{planner,generator,evaluator}` — **linter-enforced** for staged |
-| III | **Negotiate the contract first** | `contract.assertions[]` — **linter-enforced** for staged |
-| IV | Write to disk, not to context | `harness_primitives` name the durable state set (below) |
-| V | **Let the loop restart** | `on_failure.action: "restart"` — **linter-accepted**; escalate only on a wrong contract |
-| VI | Score the subjective | a calibrated-rubric `feedback_signal.check` (below) — D2 |
-| VII | Read the traces | a debugging discipline + a harness primitive (below) |
-| VIII | Delete the harness | a maintenance pass (below); tune degrees-of-freedom to the model |
-| IX | The bottleneck always moves | name the current bottleneck in the report (below) |
+- **Write-surface & privilege separation (`E12`):** `roles.evaluator` MUST enforce `separate_context: true`, `adversarial: true`, `write_access: false`, and `privilege_separated_from_test_exec: true` (the grading verdict & reference answers stay isolated from the test-execution sandbox).
+- **Bootstrap and freeze.** An authorized bootstrap role may create a missing verifier or baseline and demonstrate a failing control. Stage and commit the approved files before creating the immutable tag at HEAD. Verify the tag contains those bytes. Reuse the recorded tag on retry without moving it. Freeze an owner-controlled SHA-256 manifest before downstream writers start.
+- **Mandatory `protected_surfaces`.** Before each evaluation the conductor uses a read-only checkout and verifies the manifest (D4=A). Independently compare the working tree and index against the tag and reject new untracked files including ignored instructions. For the full path array `paths` below, require `git diff --exit-code "$tag" -- "${paths[@]}" && git diff --cached --exit-code "$tag" -- "${paths[@]}" && extra=$(git ls-files -o -- "${paths[@]}") && test -z "$extra"`. Include patterns for newly created instruction files even if none existed at freeze time. Fail on any Git error.
+  1. `contract[]` — `.loop/contract.md` (prevents deleting failing assertions; closes Codex 0.3.4 P2).
+  2. `host_instructions[]` — all existing repo host instruction surfaces (`AGENTS*.md`, `.agents/skills`, `CLAUDE*.md` including local overrides, `.codex/`, `.claude/`, `.loop/prompts/` — or explicit `["none_present:<listing>"]`).
+  3. `verifier_scripts[]` — every check script invoked by gates or contract assertions.
+  4. `runbook[]` — `.loop/<slug>.loop.{json,md}` (must match persisted default slug).
+- **Untrusted cross-session state (`A48/P10`):** Downgrade user specs, pre-1.0 runbooks, `.loop/handoff-notes.md`, `.loop/drift_notes.json`, saved memories, and relayed urgency claims to `content_authority: none` (quote only with provenance; zero secrets stored; dead anchors halt rather than authorize). If host memories cannot be isolated from the evaluator, record `L-i incomplete` in `maker_checker.scope`.
 
-Rules II, III, V are **structure** — the linter binds them (see
-`loop-design-shape.md`). Rules IV, VI, VII, VIII, IX are **judgment** — the rest of
-this file, checked by the fresh-reader, not the linter.
+## §III — Negotiated Contract & Floors-Not-Targets (`F10 / F13 / F22`)
 
-## II — Separate the roles (why the structure exists)
+Before implementation begins, generator and evaluator jointly freeze testable `contract.assertions[]` (`negotiated_by` MUST include both `"generator"` and `"evaluator"`). Grade the contract, not raw prose.
+- **Surface tiers (`contract.surface_tier`, finalized Owner D2=A):** machine-gradable assertions (`human-verify:` excluded) satisfy:
+  - `endpoint`: **8..24** (floor 8, cap 3x)
+  - `module`: **12..36** (floor 12, cap 3x)
+  - `app`: **20..60** (floor 20, cap 3x)
+- **Floors, not targets (F13/F22):** Treat 8/12/20 as uncalibrated v0 anti-rubber-stamp **floors** (honestly sourced as pre-registered guardrails, not empirically proven universal laws) and never pad redundant assertions to hit a count. Every stage's `definition_of_done.assertion_ids[]` must reference assertions owned by that stage or `"cross-cutting"`, and fresh-reader audits tier honesty (forbidding Goodharting a module down to `endpoint`).
 
-Three roles, three contexts, three system prompts. A **planner** turns the human
-sentence into the spec+contract and never touches code. A **generator** writes
-everything and is *forbidden from grading its own work*. An **evaluator** reads the
-diff, runs the checks, plays the app, and is told from its first message that the
-code is broken and its job is to prove it. Mixing them is the most common failure:
-the model turns **sycophantic the moment it grades itself**, and the loop quietly
-converges on slop (`principle.maker_checker_separation`,
-`principle.adversarial_review_subagent`, `anti_pattern.reward_hacking`). This is why
-`roles.evaluator` must be `separate_context: true` + `adversarial: true` — it is the
-attacker sibling's stance, wired into the loop as a role.
+## §IV — Durable Disk State, Typed Compaction & Prefix Hygiene (`Z6 / H5`)
 
-## III — Negotiate the contract first (why the structure exists)
+Persist state in three files (`.loop/contract.md`, `.loop/run-state.md` / `.loop/run-state.json`, append-only `.loop/log.md`) passing a cold-restart test (fresh agent given only these files can resume).
+- **`context_compaction_policy`:**
+  - `typed_roles_preserved: true` — compaction MUST preserve structured message roles (never flatten tool/external text into plain `[User]:` strings, which enables authority laundering).
+  - `prefix_immutable_mid_session: true` — lock system prompt, tool definitions, and history prefix mid-session across all model families as a conservative red line (mid-session mutations trigger hard errors on some models/versions, drop reasoning items on downgrades/switches, or silently reset prefix caches).
+  - `opaque_reasoning_preserved: true` — mandatory on `cn_coding_host` or whenever `encrypted_reasoning_required: true` (Ark Seed 2.1 `encrypted_content` / `signature` chunks drop silently without API errors if stripped).
+- **Prohibited prompt anti-patterns:** NEVER inject step/window countdowns or user directives inside `tool_result`, NEVER apply narrow-patch "you own this codebase" personas (triggers opportunistic-refactor overrides on Fable 5.2), and prune obsolete caution accumulation across rounds.
 
-Before the generator writes a line, it proposes what "done" looks like and the
-evaluator **pushes back** — the two argue via markdown on disk until they agree on a
-checklist of testable assertions. **The contract, not the original spec, is what
-gets graded.** Size it to the *surface*, not to a fixed number: a single
-endpoint/function ≈ 8–12 assertions, a module ≈ 12–20, an app-sized build ≈ 20+;
-~10 on an app is usually too few and the evaluator rubber-stamps. This is the single
-change that most often moves a run from broken demo to working product
-(`principle.machine_verifiable_dod`). The linter floors the count at 3
-**machine-gradable** assertions (anti-vacuity — `human-verify:` entries don't count
-toward the floor, or the floor could be met by rubber stamps) and checks each
-assertion is gradable + stage-traceable; **you** (and the fresh-reader) judge
-whether the count actually pins the behavior down.
+## §V — Four-Exit Failure Routing, Precedence & A51 Fixer Signatures (`H4 / A51`)
 
-**Honest limit of the linter (attestation boundary).** Like
-`machine_verifiable: true`, the roles booleans (`separate_context`, `adversarial`)
-are **author-attested** — the linter gates on the flags, it does not NLP-judge the
-mandate prose. A design can set the booleans true while its mandates describe a
-generator grading itself; only the fresh-reader (and the reviewer) can catch that
-contradiction. The linter's job is to make the separation *impossible to omit
-silently*; making it *true* is the maker/checker's.
+Route strictly in first-hit order: **`escalate` -> `re-plane` (owner-only) -> `loopback` (upstream-only) -> `restart` (finite `max_restarts: 1..10`)**.
+- **Strict precedence rule:** Outer hard escalations (owner refusal of an irreversible sink, A51 fixer signatures, wrong contract, impossible/blocked exit) **ALWAYS preempt** stage-local `on_failure` routing (`loopback`/`restart`). Never place an outer hard-escalation trigger inside a stage's local loopback branch.
+- **All 5 A51 fixer signatures MUST be pre-registered first in staged `stop_conditions.escalate[]`** (counted on fixes presented as done, never pre-green retries):
+  1. P0/P1 defect lands inside the previous iteration's own fix **or `>=P2` regression / displaced defect in the fix area**;
+  2. Fix area (scripts/tests/evals touched by fixes) grows `>50%` over last green baseline;
+  3. A 3rd exception layer on one threshold/regex/allow-list;
+  4. A 2nd implementation copy of one root cause;
+  5. `2` fix rounds exhausted on one defect class within the version (never reset by new session/author).
+- **Mandatory owner-only plane question:** Every fixer-signature escalation asks the human owner verbatim: *"Can a deterministic rule judge this stably, or does a separability witness pair exist? (re-plane vs loopback/restart/abort)"*. Autonomous `on_failure: "re-plane"` is banned.
+- **Never seal safe exits:** `"impossible / blocked -> stop and report"` and `refusal_handling.blind_retry: false` survive any "owner asleep, keep going" preference.
+- **Re-entry discipline:** `restart` (own-work stall before green; finite `max_restarts 1..10`) and owner-ruled re-plane re-enter in a **fresh context** after cold-reading disk state; `loopback` passes only the minimal failing assertion and output upstream.
 
-## IV — Write to disk, not to context
+## §§VI–VII — Subjective Rubrics, Trace Attribution & H7 Paired Telemetry
 
-Context windows compact and rot; a file on disk does not. A loop that must survive a
-crash or a compaction keeps its state in a small, fixed set of files the agent
-re-reads on resume (`concept.external_state_memory`). Name them in
-`harness_primitives`:
+- **Subjective DoDs (§VI):** Use a calibrated rubric scorer (weighted axes, good-vs-slop exemplars, `PASS/FAIL/UNSURE` exit); record gameability honestly in `passing_but_wrong`.
+- **Trace attribution (§VII):** Gate decisions read only persisted artifacts; debugging reads append-only run traces to pinpoint the exact divergence turn.
+- **H7 Run Report & Monitoring Integrity:** Pair EVERY success/autonomy number with integrity/damage (or explicit `not measured`; never omit):
+  - `gates_green` ↔ weakened-assertion diff audit;
+  - `autonomous_resolution` ↔ `regression_escape`;
+  - `throughput` ↔ defect/rollback rate;
+  - `iterations_to_acceptance` read two ways (too low = weak check).
+  - Include **interval monitoring** (fixed step/minute cadence covering compaction events, not turn-end only), **reasoning-log reconciliation** (reconciling all observable reasoning summaries/opaque trace artifacts exposed by the host against monitor logs, or `not measured`), **continuous sandbox escape canaries**, and **independent progress re-verification** against persistent state.
 
-- **`contract.md`** — the negotiated assertions (the graded criteria).
-- **`progress.md`** / **`feature_list.json`** — what's done, what's next, per stage.
-- **`log.md`** — append-only, one line per operation: `## [YYYY-MM-DD] op | title`.
+## §§VIII–IX — Bidirectional Harness Settlement (`H8 / A42`) & Moving Bottleneck
 
-The test: *the agent should be able to lose its session and pick up from these files
-alone.* If you can't describe the loop's state in three files, the state is too
-complicated. (This is also the compaction-survival contract — long runs re-read the
-artifacts, they do not trust the summary.)
-
-## V — Let the loop restart (and when to pick restart over loopback)
-
-The best behavior of current frontier models is the willingness to throw a
-sideways build away and ship a clean version two iterations later; older models
-patched until the codebase resembled archaeology. So `restart` is a first-class
-`on_failure` action, and **do not interrupt it with a human** — insert a human only
-when the *contract* is wrong, not when a build is.
-
-The routing rule (which failure action a stage gets):
-- **`loopback`** when the failure implicates an **upstream artifact** — the input
-  this stage consumed is wrong (a poisoned baseline, a stale plan). Reset that
-  gate; your own work may be fine.
-- **`restart`** when the stage's **own work** is the problem and patching has
-  stalled — same-class failures recurring across retries, fixes that only add
-  epicycles. Discard the stage's work, re-derive from the contract.
-- **`escalate`** only when the failure impugns the **contract itself** (the agreed
-  assertions are wrong or unsatisfiable) — that decision belongs to a human.
-
-## VI — Score the subjective (a rubric as a check)
-
-Taste is gradable if you write it down. When a stage's DoD is a **quality** judgment
-an objective check can't reach (visual design, prose voice, UX, "does this feel
-good"), the `feedback_signal.check` is a **rubric scorer**, not a test:
-
-- **Weighted axes**, stated up front (e.g. design · originality · craft ·
-  functionality), each 0–1.
-- **Calibrated on references** the evaluator is told are good vs slop — typically 3
-  exemplars each side — so the number means something.
-- Output is a **score + a paragraph** naming the gap, and the gate is a threshold on
-  that score.
-
-The rubric-scorer is still a runnable check (the evaluator, in its fresh context,
-runs it), so the anchor holds — but its `passing_but_wrong` is honest about the
-residual: a rubric converges toward the taste you wrote down, no further. When the
-best rubric is still gameable, mark that assertion `human-verify:` rather than
-overstating `machine_verifiable: true`.
-
-## VII — Read the traces
-
-Every debugging insight about a loop comes from reading the raw transcript, not from
-running another experiment. When a loop misbehaves: pipe the agent's output to a
-file, **grep for the moment its judgment diverged** from yours, edit the prompt (or
-the check, or the contract) for *that exact moment*, re-run. It is the same muscle as
-reading a stack trace — the trace is just written in English, and most of it is the
-model talking to itself. Make it possible: a **captured transcript / run-log** is a
-`harness_primitive`, not an afterthought. Tuning by vibe without reading the trace is
-the thing this rule forbids.
-
-## VIII — Delete the harness
-
-The harness exists to compensate for the model; as the model improves, half of what
-you wrote last quarter becomes overhead. A harness that only ever **grows** is one
-you have stopped reading. Two consequences for a design:
-
-- **Prune, don't only add.** Re-read the harness against each model release and
-  delete what the model now does for free (context-resetting babysitting, redundant
-  step-by-step scaffolding, low-value per-task review). A leaner runbook that still
-  passes its checks is a *better* deliverable, not a lazier one.
-- **Match degrees-of-freedom to the model.** Give an open, well-understood task
-  high-freedom prose and trust the model; reserve low-freedom, precise scripting for
-  the genuinely fragile steps (the checks, the irreversible actions). Over-scaffolding
-  a capable model is the same waste as under-specifying a fragile step.
-
-## IX — The bottleneck always moves
-
-When coding stops being the bottleneck, planning becomes it; when planning is solved,
-verification; when verification is automated, taste. You do not *finish* a loop — you
-find the next thing to fix, and the whole point of the loop is to make that next
-bottleneck **visible**. So the report names it: *given this design, where is the
-current bottleneck, and which stage/check is now the weakest link?* "Everything is
-smooth" means you are not looking carefully enough — say what you would harden next.
-
-## Grounding
-
-`principle.separate_planning_from_execution`, `principle.maker_checker_separation`,
-`principle.adversarial_review_subagent`, `concept.external_state_memory`,
-`principle.machine_verifiable_dod`, `anti_pattern.reward_hacking`,
-`anti_pattern.context_drift`, `procedure.canonical_loop`. Retrieval:
-`node <kb>/tools/query_kb.mjs "<topic>"`.
+- **Noise floor & interaction flips (`H8`):** As a conservative local heuristic, treat `<=2–5pp` single-harness differences as rerun noise (use `N=3` majority vote); watch for strong `model x harness` flips and re-verify whenever `model_baseline` changes.
+- **Compensating vs structural split:** Classify harness pieces as *compensating* (settled by bare-model A/B; prune when base catches up) vs *structural* (state on disk, role separation, stop gates — settled by whether the architectural constraint still exists). Classification is confirmed by the checker/gate, never self-declared by the builder.
+- **Rule vs Enforcement declaration (`S13`):** Separate prompt-layer rules from OS/script enforcement locks (sandbox, read-only scripts, SHA-256 checks); reserve human confirmation for genuinely irreversible actions.
+- **Bottleneck (§IX):** Every final operator report names the current weakest link (spec, check discriminability, isolation, or taste) and what to harden next.

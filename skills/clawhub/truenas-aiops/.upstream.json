@@ -3,8 +3,8 @@
   "url": "https://clawhub.ai/skills/truenas-aiops",
   "slug": "truenas-aiops",
   "ownerHandle": null,
-  "version": "0.6.0",
-  "updatedAt": 1784635295013,
-  "contentHash": "4bfd391442335c0f92cb820c14525fc2a4ce58ecaad240d6700df0774d0c3653",
-  "fetchedAt": "2026-07-26T18:09:04.596Z"
+  "version": "0.14.4",
+  "updatedAt": 1798684470444,
+  "contentHash": "852667a3c2ed78add86e38f53037902e4c35ae1b3267c1fb56ca0d9db26c3a39",
+  "fetchedAt": "2027-01-01T15:56:44.567Z"
 }
