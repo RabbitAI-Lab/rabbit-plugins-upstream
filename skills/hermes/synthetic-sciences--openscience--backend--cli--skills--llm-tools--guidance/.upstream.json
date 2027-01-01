@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/guidance",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/guidance",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/guidance",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "b69742ec596271d9966c911d3592267d52b62f32970c9393be9780b94f1bdb56",
+  "fetchedAt": "2027-01-01T15:53:54.669Z"
+}

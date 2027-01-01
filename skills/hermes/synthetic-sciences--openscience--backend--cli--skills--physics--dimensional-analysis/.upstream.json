@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/physics/dimensional-analysis",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/physics/dimensional-analysis",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/physics/dimensional-analysis",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "17130d726970a1399e15374fcee526f6f3857a7b7bd42ad24f50afa28229d6eb",
+  "fetchedAt": "2027-01-01T15:53:54.634Z"
+}

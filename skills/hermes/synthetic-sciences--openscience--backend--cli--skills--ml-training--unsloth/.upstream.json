@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/unsloth",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/unsloth",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/unsloth",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "5cd05e294cb0989554469774c33b5bf768f8b024e1a818399872b54720a1c4d0",
+  "fetchedAt": "2027-01-01T15:53:54.836Z"
+}

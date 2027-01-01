@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/transformers",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/transformers",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/transformers",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "12aab1cb084f66157f67fc95f03fba4aa27698a915ae55f96343dcd3ffc5dfaf",
+  "fetchedAt": "2027-01-01T15:53:54.828Z"
+}

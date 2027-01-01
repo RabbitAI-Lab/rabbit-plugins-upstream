@@ -5,13 +5,13 @@
 """Prepare local cad-to-simready dependencies and write a preflight manifest.
 
 Usage:
-    python3 scripts/preflight.py [--check-only]
+    python3 scripts/preflight.py [--check-only | --install]
     python3 scripts/preflight.py --report preflight.json --env-file preflight.env
 
 Arguments:
-    --check-only              Verify local readiness without cloning, installing, or deploying.
-    --skip-content-agents     Do not verify or deploy Content Agents services.
-    --skip-deploy             Verify Content Agents endpoints but do not start services.
+    --check-only              Check local readiness (default).
+    --install                 Approve downloads and package changes. Provision Content Agents tooling separately.
+    --skip-content-agents     Skip upstream agentic tooling when no Content Agents capability is needed.
     --report PATH             Write the preflight manifest JSON.
     --env-file PATH           Write shell exports for downstream references.
     --powershell-env-file PATH
@@ -19,15 +19,14 @@ Arguments:
     --markdown-report PATH    Write a human-readable readiness report.
 
 Exit codes:
-    0 - dependencies and services are ready or explicitly skipped
-    1 - one or more dependencies or services are blocked
+    0 - dependency tooling is ready or explicitly skipped; domain readiness is separate
+    1 - one or more selected dependency tooling is blocked
     2 - unexpected error (crash or malformed input)
 """
 
 from __future__ import annotations
 
 import argparse
-import base64
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import json
@@ -35,126 +34,113 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 from typing import Any
-from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse, urlunparse
-from urllib.request import Request, urlopen
+
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "shared"))
 
-from script_utils import tail_text
-from usd_convert_cad_diagnostics import summarize_usd_convert_cad_validation_failure
+from script_utils import (
+    ASSET_VALIDATOR_TOOL,
+    ASSET_VALIDATOR_LEGACY_TOOL,
+    ASSET_VALIDATOR_MODULE,
+    ASSET_VALIDATOR_LEGACY_MODULE,
+    find_cli, tail_text, venv_python, venv_scripts_dir, windows_arm64_cad_limitation,
+)
+from upstream_versions import (
+    UPSTREAM_VERSION_MANIFEST_PATH,
+    expected_versions,
+    compatible_version,
+    compatible_range,
+    git_upstreams,
+    package_requirement,
+    package_version,
+    runtime_package_names,
+    runtime_requirements,
+    runtime_version_mismatches,
+    version_mismatches,
+    version_probe_code,
+)
 
 
 SKILL = "cad-to-simready-preflight"
 SCHEMA_VERSION = "1.0"
-DEFAULT_TARGETS = ("conversion", "validation", "content-agents")
+GIT_IDLE_SECONDS = 60
+DEFAULT_TARGETS = ("conversion", "validation", "foundation-tools", "content-agents")
 SECRET_NAME_PARTS = ("KEY", "TOKEN", "SECRET", "PASSWORD")
-DEFAULT_SERVICE_URLS = {
-    "ovrtx": "http://localhost:8001",
-    "material": "http://localhost:8100",
-    "physics": "http://localhost:8200",
-    "texture": "http://localhost:8300",
-}
-SMOKE_CAMERA_TRANSLATE_X = 3
-SMOKE_CAMERA_TRANSLATE_Y = 3
-SMOKE_CAMERA_TRANSLATE_Z = 3
-SMOKE_CAMERA_ROTATE_X = -30
-SMOKE_CAMERA_ROTATE_Y = 45
-SMOKE_CAMERA_ROTATE_Z = 0
-SMOKE_LIGHT_ROTATE_X = -45
-SMOKE_LIGHT_ROTATE_Y = 30
-SMOKE_LIGHT_ROTATE_Z = 0
-SMOKE_CAMERA_TRANSLATE = f"{SMOKE_CAMERA_TRANSLATE_X}, {SMOKE_CAMERA_TRANSLATE_Y}, {SMOKE_CAMERA_TRANSLATE_Z}"
-SMOKE_CAMERA_ROTATE = f"{SMOKE_CAMERA_ROTATE_X}, {SMOKE_CAMERA_ROTATE_Y}, {SMOKE_CAMERA_ROTATE_Z}"
-SMOKE_LIGHT_ROTATE = f"{SMOKE_LIGHT_ROTATE_X}, {SMOKE_LIGHT_ROTATE_Y}, {SMOKE_LIGHT_ROTATE_Z}"
-OVRTX_RENDER_SMOKE_USDA_TEMPLATE = """#usda 1.0
-(
-    defaultPrim = "World"
-    metersPerUnit = 1
-    upAxis = "Y"
-)
-
-def Xform "World"
-{
-    def Cube "Cube"
-    {
-        double size = 1
-    }
-
-    def Camera "Camera"
-    {
-        float focalLength = 35
-        float horizontalAperture = 36
-        float verticalAperture = 36
-        float2 clippingRange = (0.1, 1000)
-        double3 xformOp:translate = (__SMOKE_CAMERA_TRANSLATE__)
-        float3 xformOp:rotateXYZ = (__SMOKE_CAMERA_ROTATE__)
-        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
-    }
-
-    def DistantLight "KeyLight"
-    {
-        float intensity = 5000
-        float3 xformOp:rotateXYZ = (__SMOKE_LIGHT_ROTATE__)
-        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
-    }
-}
-"""
-OVRTX_RENDER_SMOKE_USDA = (
-    OVRTX_RENDER_SMOKE_USDA_TEMPLATE.replace("__SMOKE_CAMERA_TRANSLATE__", SMOKE_CAMERA_TRANSLATE)
-    .replace("__SMOKE_CAMERA_ROTATE__", SMOKE_CAMERA_ROTATE)
-    .replace("__SMOKE_LIGHT_ROTATE__", SMOKE_LIGHT_ROTATE)
-)
-CONTENT_AGENTS_SECRET_ENV_NAMES = (
-    "NVIDIA_API_KEY",
-    "NGC_API_KEY",
-    "NVCF_API_KEY",
-    "NSTORAGE_API_KEY",
-    "INFERENCE_NVIDIA_API_KEY",
-    "OPENAI_API_KEY",
-    "ANTHROPIC_API_KEY",
-    "GOOGLE_API_KEY",
-    "GEMINI_API_KEY",
-    "MA_NVIDIA_API_KEY",
-    "MA_NSTORAGE_API_KEY",
-    "MA_IMAGE_GEN_API_KEY",
-    "MA_CLUSTER_EMBEDDING_API_KEY",
-    "MA_NIM_API_KEY",
-    "PA_NVIDIA_API_KEY",
-    "PA_NSTORAGE_API_KEY",
-    "PA_NIM_API_KEY",
-    "TA_IMAGE_GEN_API_KEY",
-)
-SIMREADY_RUNTIME_EXTRA_REQUIREMENTS = ("numpy>=1.24,<3",)
-DEFAULT_SIMREADY_VALIDATE_REQUIREMENT = "simready-validate>=2026.4.8"
-USD_EXCHANGE_SDK_FALLBACK_REQUIREMENTS = (
-    "usd-exchange>=2.3.0",
-    "omniverse-asset-validator",
-    "omniverse-usd-profiles>=1.10.22",
+SIMREADY_RUNTIME_REQUIREMENTS = runtime_requirements("simready_validate")
+SIMREADY_NO_DEPS_REQUIREMENTS = runtime_requirements("simready_validate", no_deps=True)
+SIMREADY_RUNTIME_PACKAGE_NAMES = (
+    *runtime_package_names("simready_validate"),
+    *runtime_package_names("simready_validate", no_deps=True),
 )
 DEFAULT_CONVERSION_TOOLS = {
     "repo-python",
+    "usd-convert-asset",
     "usd-convert-cad",
     "usd-convert-gsplat",
 }
 UV_INSTALL_HINT = "Install uv with: curl -LsSf https://astral.sh/uv/install.sh | sh"
 OPENUSD_IMPORT_CHECK = "from pxr import Usd, UsdGeom, UsdPhysics; print(Usd.GetVersion())"
-ASSET_VALIDATOR_IMPORT_CHECK = "import omni.asset_validator"
+USD_CONVERT_CAD_PYTHON_ENV = "USD_CONVERT_CAD_PYTHON"
+USD_CONVERT_ASSET_PYTHON_ENV = "USD_CONVERT_ASSET_PYTHON"
+USD_CONVERT_ASSET_VERSION = package_version("usd-convert-asset")
+USD_CONVERT_ASSET_IMPORT_CHECK = "import usd_convert_asset as m; print(m.__version__)"
+USD_CONVERT_ASSET_INSTALL_HINT = (
+    f"Install {package_requirement('usd-convert-asset')} into an isolated Python 3.12 (3.12.4 or later) environment and expose "
+    f"that interpreter via {USD_CONVERT_ASSET_PYTHON_ENV}."
+)
+USD_CONVERT_GSPLAT_VERSION = package_version("usd-convert-gsplat")
+USD_CONVERT_GSPLAT_IMPORT_CHECK = "import usd_convert_gsplat"
+USD_CONVERT_GSPLAT_INSTALL_HINT = (
+    f"Run uv sync with the manifest-pinned usd-convert-gsplat=={USD_CONVERT_GSPLAT_VERSION} package."
+)
+USD_CONVERT_CAD_PIP_PACKAGE = package_requirement("usd-convert-cad")
+USD_CONVERT_CAD_VERSION = package_version("usd-convert-cad")
+USD_CONVERT_CAD_IMPORT_CHECK = (
+    "import usd_convert_cad as m; "
+    "print(getattr(m, '__version__', None) or "
+    "(m.get_version() if hasattr(m, 'get_version') else 'unknown'))"
+)
+USD_CONVERT_CAD_INSTALL_HINT = (
+    "usd-convert-cad is a self-contained wheel. Install the manifest-pinned version into an isolated Python 3.12 "
+    f"environment and expose that interpreter via {USD_CONVERT_CAD_PYTHON_ENV}: "
+    'python3.12 -m venv "$HOME/.omniverse-cad-to-simready/venvs/usd-convert-cad" '
+    '&& "$HOME/.omniverse-cad-to-simready/venvs/usd-convert-cad/bin/python" -m pip install '
+    f"'{USD_CONVERT_CAD_PIP_PACKAGE}' --extra-index-url https://pypi.nvidia.com "
+    f'&& export {USD_CONVERT_CAD_PYTHON_ENV}="$HOME/.omniverse-cad-to-simready/venvs/usd-convert-cad/bin/python"'
+)
+if platform.system() == "Windows":
+    USD_CONVERT_CAD_INSTALL_HINT = (
+        "In PowerShell, create the isolated interpreter and install the supported wheel:\n"
+        'py -3.12 -m venv "$HOME/.omniverse-cad-to-simready/venvs/usd-convert-cad"\n'
+        '$env:USD_CONVERT_CAD_PYTHON = "$HOME/.omniverse-cad-to-simready/venvs/usd-convert-cad/Scripts/python.exe"\n'
+        f'& $env:USD_CONVERT_CAD_PYTHON -m pip install "{USD_CONVERT_CAD_PIP_PACKAGE}" --extra-index-url https://pypi.nvidia.com'
+    )
+ASSET_VALIDATOR_IMPORT_CHECK = f"import {ASSET_VALIDATOR_MODULE}"
 USD_SUFFIXES = {".usd", ".usda", ".usdc", ".usdz"}
 REPO_PYTHON_SOURCE_FORMATS = {"urdf", "mjcf", "mujoco"}
+# Source suffixes usd-convert-cad advertises in its Supported Formats table
+# (`.agents/skills/usd-convert-cad/SKILL.md`). PLY selection uses the same
+# Gaussian-splat header signature as the converter references.
 CAD_SOURCE_SUFFIXES = {
     ".3dm",
     ".3ds",
+    ".3dxml",
     ".3mf",
     ".asm",
     ".catpart",
     ".catproduct",
+    ".cgr",
     ".dae",
     ".dgn",
+    ".dwg",
+    ".dxf",
     ".fbx",
     ".glb",
     ".gltf",
@@ -166,44 +152,33 @@ CAD_SOURCE_SUFFIXES = {
     ".ipt",
     ".jt",
     ".obj",
-    ".ply",
+    ".par",
     ".prt",
+    ".psm",
+    ".pwd",
+    ".rfa",
+    ".rvt",
+    ".sab",
+    ".sat",
     ".sldasm",
     ".sldprt",
     ".step",
     ".stl",
     ".stp",
+    ".x_b",
     ".x_t",
+    ".xmt",
+    ".xmt_txt",
 }
-GSPLAT_SOURCE_SUFFIXES = {".ply", ".splat", ".ksplat"}
-LOCAL_RENDER_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
-CONTAINER_RENDER_ENV_KEYS = ("RENDER_ENDPOINT", "OVRTX_RENDER_ENDPOINT", "CONTENT_AGENTS_RENDER_BASE_URL")
-UPSTREAMS = {
-    "usd_convert_cad": {
-        "url": "https://github.com/NVIDIA-Omniverse/usd-convert-cad",
-        "branch": None,
-        "checkout": "usd-convert-cad",
-        "env": "USD_CONVERT_CAD_ROOT",
-    },
-    "usd_convert_gsplat": {
-        "url": "https://github.com/NVIDIA-Omniverse/usd-convert-gsplat",
-        "branch": None,
-        "checkout": "usd-convert-gsplat",
-        "env": "USD_CONVERT_GSPLAT_ROOT",
-    },
-    "simready_foundation": {
-        "url": "https://github.com/NVIDIA/simready-foundation",
-        "branch": "main",
-        "checkout": "simready-foundation",
-        "env": "SIMREADY_FOUNDATION_ROOT",
-    },
-    "content_agents": {
-        "url": "https://github.com/nvidia-omniverse/content-agents",
-        "branch": "main",
-        "checkout": "content-agents",
-        "env": "CONTENT_AGENTS_UPSTREAM_ROOT",
-    },
-}
+ASSET_SOURCE_SUFFIXES = {".fbx", ".obj", ".gltf", ".glb", ".stl"}
+GSPLAT_SOURCE_SUFFIXES = {".spz"}
+GSPLAT_PLY_PROPERTIES = {"scale_0", "rot_0", "opacity", "f_dc_0"}
+# usd-convert-cad conversion runs from the manifest-pinned self-contained pip wheel (see
+# `_check_usd_convert_cad`). This checkout is cloned only as the capability and
+# agent-guidance source: `usd-convert-cad`'s SKILL.md holds the authoritative
+# Supported Formats table and conversion workflow guidance. It is not used as a
+# conversion runtime.
+UPSTREAMS = git_upstreams()
 
 
 @dataclass
@@ -239,19 +214,19 @@ def _checkout_name_from_repo_url(repo_url: str) -> str:
 
 
 def _default_home() -> Path:
-    return Path(os.environ.get("PHYSICAL_AI_SKILL_HUB_HOME", "~/.physical-ai-skill-hub")).expanduser()
+    return Path(os.environ.get("OMNIVERSE_CAD_TO_SIMREADY_HOME", "~/.omniverse-cad-to-simready")).expanduser()
 
 
 def _default_state_root(home: Path) -> Path:
-    return Path(os.environ.get("PHYSICAL_AI_SKILL_HUB_STATE", home / "state")).expanduser()
+    return Path(os.environ.get("OMNIVERSE_CAD_TO_SIMREADY_STATE", home / "state")).expanduser()
 
 
 def _default_upstream_root(home: Path) -> Path:
-    return Path(os.environ.get("PHYSICAL_AI_SKILL_HUB_UPSTREAM_ROOT", home / "upstreams")).expanduser()
+    return Path(os.environ.get("PHYSICAL_AI_SKILL_HUB_UPSTREAM_ROOT") or os.environ.get("OMNIVERSE_CAD_TO_SIMREADY_UPSTREAM_ROOT") or "~/.physical-ai-skill-hub/upstreams").expanduser()
 
 
 def _default_venv_root(home: Path) -> Path:
-    return Path(os.environ.get("PHYSICAL_AI_SKILL_HUB_VENV_ROOT", home / "venvs")).expanduser()
+    return Path(os.environ.get("OMNIVERSE_CAD_TO_SIMREADY_VENV_ROOT", home / "venvs")).expanduser()
 
 
 def _is_secret_name(name: str) -> bool:
@@ -270,26 +245,68 @@ def _redact(text: str, secrets: list[str]) -> str:
     return redacted
 
 
+def _git_transfer(command: list[str], env: dict[str, str], timeout: int) -> subprocess.CompletedProcess[str]:
+    """Bound silent transfers, including a proxy that never answers CONNECT."""
+    # Git's HTTP helper inherits the pipes. Killing just the parent can leave
+    # communicate() blocked on Windows, with the helper still holding the clone.
+    with tempfile.TemporaryFile() as log, subprocess.Popen(
+        command, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=os.name == "posix",
+    ) as child:
+        deadline = time.monotonic() + timeout
+        last_progress = time.monotonic()
+        while child.poll() is None:
+            before = os.fstat(log.fileno()).st_size
+            try:
+                child.wait(timeout=min(2, GIT_IDLE_SECONDS, max(0, deadline - time.monotonic())))
+            except subprocess.TimeoutExpired:
+                now = time.monotonic()
+                if os.fstat(log.fileno()).st_size > before:
+                    last_progress = now
+                if now < deadline and now - last_progress < GIT_IDLE_SECONDS:
+                    continue
+                if child.poll() is None:
+                    try:
+                        if os.name == "nt":
+                            # Only the tree rooted at this newly launched Git process.
+                            taskkill = Path(os.environ["SystemRoot"]) / "System32" / "taskkill.exe"
+                            subprocess.run([str(taskkill), "/PID", str(child.pid), "/T", "/F"],
+                                           capture_output=True, timeout=10, check=False)
+                        else:
+                            os.killpg(child.pid, signal.SIGKILL)
+                    finally:
+                        child.kill()
+                raise
+        log.seek(0)
+        return subprocess.CompletedProcess(command, child.returncode, "", log.read().decode(errors="replace"))
+
+
 def _run(
     command: list[str],
     *,
     cwd: Path | None = None,
     env: dict[str, str] | None = None,
     timeout: int = 900,
+    transfer: str | None = None,
 ) -> Step:
     command_env = env or os.environ.copy()
     secrets = _redaction_values(command_env)
     try:
-        completed = subprocess.run(
-            command,
-            cwd=str(cwd) if cwd else None,
-            env=command_env,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            check=False,
-        )
+        if transfer:
+            print(f"Running {transfer} (idle limit {GIT_IDLE_SECONDS}s)", file=sys.stderr, flush=True)
+            completed = _git_transfer(command, command_env, timeout)
+        else:
+            completed = subprocess.run(
+                command,
+                cwd=str(cwd) if cwd else None,
+                env=command_env,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                check=False,
+            )
     except (OSError, subprocess.TimeoutExpired) as exc:
+        if transfer and isinstance(exc, subprocess.TimeoutExpired):
+            return Step(transfer, "blocked", f"{transfer} timed out. Check connectivity and proxy settings.", command)
         return Step(
             name=Path(command[0]).name,
             status="blocked",
@@ -300,7 +317,7 @@ def _run(
     return Step(
         name=Path(command[0]).name,
         status=status,
-        message="command completed" if completed.returncode == 0 else f"command failed with exit {completed.returncode}",
+        message="command completed" if completed.returncode == 0 else f"{transfer or 'command'} failed with exit {completed.returncode}",
         command=command,
         returncode=completed.returncode,
         stdout_tail=tail_text(_redact(completed.stdout or "", secrets)),
@@ -308,28 +325,35 @@ def _run(
     )
 
 
-def _container_reachable_render_endpoint(value: str) -> str:
-    parsed = urlparse(value)
-    if parsed.scheme not in {"http", "https"} or parsed.hostname not in LOCAL_RENDER_HOSTS:
-        return value
-    host = "host.docker.internal"
-    if parsed.port:
-        host = f"{host}:{parsed.port}"
-    return urlunparse(parsed._replace(netloc=host))
-
-
-def _content_agents_deploy_env() -> dict[str, str]:
-    """Translate host-local renderer URLs for agent containers during deploy."""
-    env = os.environ.copy()
-    for key in CONTAINER_RENDER_ENV_KEYS:
-        if env.get(key):
-            env[key] = _container_reachable_render_endpoint(env[key])
-    if not env.get("RENDER_ENDPOINT"):
-        for key in ("OVRTX_RENDER_ENDPOINT", "CONTENT_AGENTS_RENDER_BASE_URL"):
-            if env.get(key):
-                env["RENDER_ENDPOINT"] = _container_reachable_render_endpoint(env[key])
-                break
-    return env
+def _package_versions_step(
+    python: Path,
+    package_names: tuple[str, ...],
+    *,
+    name: str,
+    import_check: str = "",
+    runtime: str | None = None,
+) -> tuple[Step, dict[str, str | None]]:
+    code = version_probe_code(package_names)
+    if import_check:
+        code = f"{import_check}; {code}"
+    step = _run([str(python), "-c", code], timeout=120)
+    step.name = name
+    if step.status == "blocked":
+        step.message = f"could not verify pinned Python runtime: {step.stderr_tail or step.message}"
+        return step, {}
+    try:
+        installed = json.loads(step.stdout_tail.strip().splitlines()[-1])
+    except (IndexError, json.JSONDecodeError) as exc:
+        step.status = "blocked"
+        step.message = f"Python version probe did not return JSON: {exc}"
+        return step, {}
+    mismatches = runtime_version_mismatches(runtime, installed) if runtime else version_mismatches(expected_versions(package_names), installed)
+    if mismatches:
+        step.status = "blocked"
+        step.message = "; ".join(mismatches)
+    else:
+        step.message = "Python package versions satisfy the runtime version policy"
+    return step, installed
 
 
 def _path_entries(*entries: Path | None) -> list[str]:
@@ -390,6 +414,21 @@ def _selected_targets(raw: str, *, skip_content_agents: bool) -> tuple[str, ...]
     return selected
 
 
+def _looks_like_gsplat_ply(source_asset: Path) -> bool:
+    try:
+        with source_asset.open("rb") as stream:
+            header = stream.read(64 * 1024).decode("ascii", errors="ignore").lower()
+    except OSError:
+        return False
+    header = header.split("end_header", 1)[0]
+    properties = {
+        line.split()[-1]
+        for line in header.splitlines()
+        if line.strip().startswith("property ") and line.split()
+    }
+    return GSPLAT_PLY_PROPERTIES.issubset(properties)
+
+
 def _normalized_source_format(source_asset: Path | None, source_format: str) -> str:
     if source_format:
         return source_format.strip().lower().lstrip(".")
@@ -404,6 +443,10 @@ def _normalized_source_format(source_asset: Path | None, source_format: str) -> 
         return "mujoco"
     if suffix in GSPLAT_SOURCE_SUFFIXES:
         return "gsplat"
+    if suffix == ".ply":
+        return "gsplat" if _looks_like_gsplat_ply(source_asset) else "ply"
+    if suffix in ASSET_SOURCE_SUFFIXES:
+        return "asset"
     if suffix in CAD_SOURCE_SUFFIXES:
         return "cad"
     return suffix.lstrip(".")
@@ -416,9 +459,13 @@ def _inferred_conversion_tools(source_format: str) -> set[str] | None:
         return set()
     if source_format in REPO_PYTHON_SOURCE_FORMATS:
         return {"repo-python"}
-    if source_format in {"cad", "mesh", "scene", "obj", "stl", "dae", "gltf", "glb", "fbx", "step", "stp"}:
+    if source_format in {"asset", "mesh", "scene", "obj", "stl", "gltf", "glb", "fbx"}:
+        return {"usd-convert-asset"}
+    if source_format == "ply":
+        return {"usd-convert-asset"}
+    if source_format in {"cad", "dae", "step", "stp"}:
         return {"usd-convert-cad"}
-    if source_format in {"gsplat", "splat", "ksplat"}:
+    if source_format in {"gsplat", "spz"}:
         return {"usd-convert-gsplat"}
     return None
 
@@ -461,13 +508,13 @@ def _project_venv_python(project_root: Path | None) -> Path | None:
     venv_bin = _project_venv_bin(project_root)
     if venv_bin is None:
         return None
-    python = venv_bin / ("python.exe" if os.name == "nt" else "python")
+    python = venv_python(venv_bin.parent)
     return python if python.exists() else None
 
 
 def _find_executable(name: str, *, project_root: Path | None = None) -> str | None:
     extra_dirs = _path_entries(_project_venv_bin(project_root))
-    return _which(name, extra_dirs=extra_dirs)
+    return find_cli(name) or _which(name, extra_dirs=extra_dirs)
 
 
 def _find_project_root(explicit: Path | None) -> Path | None:
@@ -508,10 +555,23 @@ def _git_dirty(path: Path) -> bool:
     return bool(completed.stdout.strip()) if completed.returncode == 0 else False
 
 
+def _compatible_checkout_tag(path: Path, minimum: str) -> str | None:
+    if not path.exists():
+        return None
+    result = subprocess.run(["git", "-C", str(path), "tag", "--points-at", "HEAD"],
+                            capture_output=True, text=True, check=False)
+    if result.returncode:
+        return None
+    return next((tag for tag in result.stdout.splitlines()
+                 if compatible_version(minimum, tag)), None)
+
+
 def _ensure_upstream(name: str, upstream_root: Path, *, check_only: bool, no_update: bool) -> tuple[dict[str, Any], list[Step]]:
     spec = UPSTREAMS[name]
     path = _upstream_path(name, upstream_root)
-    branch = spec["branch"]
+    expected_ref = str(spec["ref"])
+    expected_commit = str(spec["commit"])
+    explicitly_overridden = bool(os.environ.get(str(spec["env"])))
     steps: list[Step] = []
     if not path.exists():
         if check_only:
@@ -520,37 +580,88 @@ def _ensure_upstream(name: str, upstream_root: Path, *, check_only: bool, no_upd
                     "status": "blocked",
                     "path": str(path),
                     "url": spec["url"],
-                    "branch": branch,
-                    "message": f"checkout is missing: {path}",
+                    "ref": expected_ref,
+                    "expected_commit": expected_commit,
+                    "version_manifest": str(UPSTREAM_VERSION_MANIFEST_PATH),
+                    "message": f"checkout is missing: {path}; requires {expected_ref} ({expected_commit})",
                 },
                 steps,
             )
         path.parent.mkdir(parents=True, exist_ok=True)
-        command = ["git", "clone", str(spec["url"]), str(path)]
-        if branch:
-            command = ["git", "clone", "--branch", str(branch), str(spec["url"]), str(path)]
-        steps.append(_run(command, timeout=1800))
+        clone_env = os.environ.copy()
+        clone_env["GIT_LFS_SKIP_SMUDGE"] = "1"
+        command = [
+            "git",
+            "clone",
+            "--progress",
+            "--filter=blob:none",
+            "--depth",
+            "1",
+            "--single-branch",
+            "--branch",
+            expected_ref,
+            str(spec["url"]),
+        ]
+        # A timed-out clone can leave a partial .git directory that blocks a
+        # clean retry and turns optional guidance into a broken checkout.
+        with tempfile.TemporaryDirectory(dir=path.parent, ignore_cleanup_errors=True) as temporary:
+            checkout = Path(temporary) / "checkout"
+            step = _run([*command, str(checkout)], env=clone_env, timeout=1800, transfer="git clone")
+            steps.append(step)
+            if step.status == "ready":
+                try:
+                    checkout.rename(path)
+                except OSError as exc:
+                    step.status = "blocked"
+                    step.message = f"git clone could not install checkout: {exc}"
     elif (path / ".git").exists() and not check_only and not no_update:
-        if _git_dirty(path):
+        if explicitly_overridden:
+            steps.append(
+                Step(
+                    name=f"{name}_update",
+                    status="skipped",
+                    message="explicit upstream override is never mutated; verifying its pinned commit",
+                )
+            )
+        elif _compatible_checkout_tag(path, expected_ref):
+            steps.append(Step(name=f"{name}_update", status="skipped", message="compatible release retained"))
+        elif _git_dirty(path):
             steps.append(Step(name=f"{name}_update", status="skipped", message="checkout has local changes; skipped automatic update"))
         else:
-            if branch:
-                steps.append(_run(["git", "-C", str(path), "fetch", "origin", str(branch)], timeout=600))
-                steps.append(_run(["git", "-C", str(path), "checkout", str(branch)], timeout=120))
-            steps.append(_run(["git", "-C", str(path), "pull", "--ff-only"], timeout=600))
+            steps.append(_run(["git", "-C", str(path), "fetch", "--progress", "--depth", "1", "origin", expected_ref],
+                              timeout=600, transfer="git fetch"))
+            if steps[-1].status != "blocked":
+                steps.append(_run(["git", "-C", str(path), "checkout", "--detach", expected_commit], timeout=120))
 
     present = path.exists()
-    status = "present" if present else "blocked"
-    if any(step.status == "blocked" for step in steps):
+    actual_commit = _git_commit(path)
+    actual_ref = _compatible_checkout_tag(path, expected_ref)
+    matches_pin = actual_commit == expected_commit or (actual_ref is not None and actual_ref.lstrip("v") != expected_ref.lstrip("v"))
+    status = "ready" if present and matches_pin else "blocked"
+    if any(step.status == "blocked" for step in steps) or not (path / ".git").exists():
         status = "blocked"
+    if steps and steps[-1].status == "blocked":
+        message = steps[-1].message
+    elif not present:
+        message = f"checkout is missing: {path}; requires {expected_ref} ({expected_commit})"
+    elif actual_commit is None:
+        message = f"checkout at {path} is not a Git worktree; requires {expected_ref} ({expected_commit})"
+    elif not matches_pin:
+        message = f"requires {expected_ref} ({expected_commit}), found {actual_commit} at {path}"
+    else:
+        message = f"checkout accepts {actual_ref or expected_ref} ({actual_commit}); baseline {expected_ref}"
     return (
         {
             "status": status,
             "path": str(path),
             "url": spec["url"],
-            "branch": branch,
-            "commit": _git_commit(path),
-            "message": "checkout is present" if present else f"checkout is missing: {path}",
+            "ref": expected_ref,
+            "expected_commit": expected_commit,
+            "commit": actual_commit,
+            "actual_ref": actual_ref,
+            "accepted_versions": compatible_range(expected_ref),
+            "version_manifest": str(UPSTREAM_VERSION_MANIFEST_PATH),
+            "message": message,
         },
         steps,
     )
@@ -562,11 +673,71 @@ def _runtime_entry(status: str, message: str, **extra: Any) -> dict[str, Any]:
     return payload
 
 
+def _manifest_blockers(
+    upstreams: dict[str, dict[str, Any]],
+    runtimes: dict[str, dict[str, Any]],
+    services: dict[str, dict[str, Any]],
+) -> list[str]:
+    blockers: list[str] = []
+    for category, entries in (
+        ("upstream", upstreams),
+        ("runtime", runtimes),
+        ("service", services),
+    ):
+        for name, entry in sorted(entries.items()):
+            if entry.get("status") == "blocked":
+                message = f"{category} {name}: {entry.get('message')}"
+                if category == "upstream" and name in UPSTREAMS:
+                    pin = UPSTREAMS[name]
+                    if pin["commit"] not in message:
+                        message += f" (requires {pin['ref']} at {pin['commit']})"
+                blockers.append(message)
+    return blockers
+
+
 def _nearest_existing_parent(path: Path) -> Path:
     current = path
     while not current.exists() and current.parent != current:
         current = current.parent
     return current
+
+
+def _ensure_guidance_upstream(name: str, upstream_root: Path, *, check_only: bool, no_update: bool) -> tuple[dict[str, Any], list[Step]]:
+    """Prepare an optional converter guidance checkout without gating conversion.
+
+    The converter wrappers read the Supported Formats table from this checkout
+    when it is present and fall back to their pinned built-in snapshot when it
+    is not, so a missing checkout (offline, `--check-only`, failed clone) is
+    reported as skipped rather than blocked. A present checkout is still held
+    to the pin like any other upstream.
+    """
+    path = _upstream_path(name, upstream_root)
+    if path.exists() or not check_only:
+        entry, steps = _ensure_upstream(name, upstream_root, check_only=check_only, no_update=no_update)
+        if path.exists():
+            return entry, steps
+        for step in steps:  # A failed clone is advisory for a guidance checkout.
+            if step.status == "blocked":
+                step.status = "skipped"
+    else:
+        steps = []
+    spec = UPSTREAMS[name]
+    return (
+        {
+            "status": "skipped",
+            "optional": True,
+            "path": str(path),
+            "url": spec["url"],
+            "ref": str(spec["ref"]),
+            "expected_commit": str(spec["commit"]),
+            "version_manifest": str(UPSTREAM_VERSION_MANIFEST_PATH),
+            "message": (
+                f"optional guidance checkout is not present at {path}; the converter wrapper uses its pinned "
+                f"built-in Supported Formats snapshot (clone {spec['url']} at {spec['ref']} for the live table)"
+            ),
+        },
+        steps,
+    )
 
 
 def _check_request_inputs(source_asset: Path | None, output_root: Path | None, *, check_only: bool) -> dict[str, Any]:
@@ -659,23 +830,31 @@ def _check_repo_python(project_root: Path | None, *, check_only: bool, skip_uv_s
     ), steps
 
 
-def _check_openusd_python(project_root: Path | None) -> tuple[dict[str, Any], list[Step]]:
-    python = str(_project_venv_python(project_root) or Path(sys.executable))
+def _check_openusd_python(project_root: Path | None, *, validation_python: Path | None = None) -> tuple[dict[str, Any], list[Step]]:
+    python = str(validation_python or _project_venv_python(project_root) or Path(sys.executable))
     step = _run([python, "-c", OPENUSD_IMPORT_CHECK], env=_env_with_extra_path(_project_venv_bin(project_root)), timeout=60)
     status = "ready" if step.status == "ready" else "blocked"
     message = "OpenUSD Python APIs are importable" if status == "ready" else "OpenUSD Python APIs are not importable"
     return _runtime_entry(status, message, executable=python), [step]
 
 
-def _check_asset_validator(project_root: Path | None) -> tuple[dict[str, Any], list[Step]]:
-    executable = _find_executable("omni_asset_validate", project_root=project_root)
-    if executable:
-        return _runtime_entry("ready", "omni_asset_validate CLI is on PATH", executable=executable), []
-    python = str(_project_venv_python(project_root) or Path(sys.executable))
-    step = _run([python, "-c", ASSET_VALIDATOR_IMPORT_CHECK], env=_env_with_extra_path(_project_venv_bin(project_root)), timeout=60)
-    status = "ready" if step.status == "ready" else "blocked"
-    message = "omni.asset_validator Python module is importable" if status == "ready" else "omni_asset_validate CLI and omni.asset_validator module are unavailable"
-    return _runtime_entry(status, message, executable=python), [step]
+def _check_asset_validator(project_root: Path | None, *, validation_python: Path | None = None) -> tuple[dict[str, Any], list[Step]]:
+    if validation_python is None:
+        for tool in (ASSET_VALIDATOR_TOOL, ASSET_VALIDATOR_LEGACY_TOOL):
+            executable = _find_executable(tool, project_root=project_root)
+            if executable:
+                return _runtime_entry("ready", f"{tool} CLI is on PATH", executable=executable), []
+    python = str(validation_python or _project_venv_python(project_root) or Path(sys.executable))
+    steps = []
+    for module in (ASSET_VALIDATOR_MODULE, ASSET_VALIDATOR_LEGACY_MODULE):
+        step = _run([python, "-c", f"import {module}"], env=_env_with_extra_path(_project_venv_bin(project_root)), timeout=60)
+        if step.status == "ready":
+            # A failed preferred-module probe is diagnostic, not a readiness gate
+            # when the supported legacy fallback succeeds.
+            return _runtime_entry("ready", f"{module} Python module is importable", executable=python), [step]
+        steps.append(step)
+    message = f"{ASSET_VALIDATOR_TOOL} / {ASSET_VALIDATOR_LEGACY_TOOL} CLI and Python modules are unavailable"
+    return _runtime_entry("blocked", message, executable=python), steps
 
 
 def _check_git_lfs(*, install_lfs: bool, check_only: bool) -> tuple[dict[str, Any], list[Step]]:
@@ -690,67 +869,152 @@ def _check_git_lfs(*, install_lfs: bool, check_only: bool) -> tuple[dict[str, An
     return _runtime_entry(status, "Git LFS is available", executable=git_lfs), steps
 
 
-def _check_usd_convert_cad(root: Path, *, project_root: Path | None, check_only: bool) -> tuple[dict[str, Any], list[Step]]:
+def _resolve_usd_convert_cad_python(project_root: Path | None) -> Path:
+    """Resolve the interpreter expected to hold the usd-convert-cad wheel.
+
+    The wheel bundles its own ``pxr`` runtime, so it belongs in a dedicated
+    interpreter. Order: ``USD_CONVERT_CAD_PYTHON`` env -> the project ``.venv``
+    -> the current interpreter.
+    """
+    env_python = os.environ.get(USD_CONVERT_CAD_PYTHON_ENV)
+    if env_python:
+        # Do not call Path.resolve(): venv/bin/python is commonly a symlink to
+        # the base interpreter, and dereferencing it loses the venv package
+        # context when that target is executed directly.
+        return Path(os.path.abspath(os.fspath(Path(env_python).expanduser())))
+    return _project_venv_python(project_root) or Path(sys.executable)
+
+
+def _usd_convert_cad_skill_md(skill_source: dict[str, Any] | None) -> str | None:
+    """Locate the SKILL.md inside a cloned usd-convert-cad checkout, if present."""
+    if not skill_source:
+        return None
+    root = skill_source.get("path")
+    if not root:
+        return None
+    checkout = Path(str(root))
+    candidates = [
+        checkout / "skills" / "omniverse-cad-to-usd" / "SKILL.md",
+        checkout / ".agents" / "skills" / "usd-convert-cad" / "SKILL.md",
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    if checkout.exists():
+        matches = sorted(checkout.glob("**/SKILL.md"))
+        if matches:
+            return str(matches[0])
+    return None
+
+
+def _check_usd_convert_cad(
+    *,
+    project_root: Path | None,
+    check_only: bool,
+    skill_source: dict[str, Any] | None = None,
+) -> tuple[dict[str, Any], list[Step]]:
+    limitation = windows_arm64_cad_limitation()
+    if limitation:
+        return _runtime_entry("blocked", limitation), []
+
     steps: list[Step] = []
-    install_py = root / "install.py"
-    validate_py = root / "validate.py"
-    convert_py = root / "convert.py"
-    if not root.exists():
-        return _runtime_entry("blocked", "usd-convert-cad checkout is missing", root=str(root)), steps
-    if not convert_py.is_file() or not validate_py.is_file():
-        return _runtime_entry("blocked", "usd-convert-cad convert.py or validate.py is missing", root=str(root)), steps
-    env = os.environ.copy()
-    env.setdefault("OMNI_KIT_ACCEPT_EULA", "yes")
-    if not check_only:
-        python = str(_project_venv_python(project_root) or Path(sys.executable))
-        command_env = env.copy()
-        extra_path = _env_with_extra_path(_project_venv_bin(project_root)).get("PATH")
-        if extra_path:
-            command_env["PATH"] = extra_path
-        validate = _run([python, str(validate_py)], cwd=root, env=command_env, timeout=900)
-        steps.append(validate)
-        if validate.status == "blocked" and install_py.is_file():
-            install = _run([python, str(install_py)], cwd=root, env=command_env, timeout=3600)
-            steps.append(install)
-            validate = _run([python, str(validate_py)], cwd=root, env=command_env, timeout=900)
-            steps.append(validate)
-    status = "ready" if check_only or (steps and steps[-1].status == "ready") else "blocked"
-    message = "usd-convert-cad is installed and validated" if status == "ready" else "usd-convert-cad install or validation failed"
-    if check_only:
-        message = "usd-convert-cad files are present; runtime validation was not run"
-    runtime = _runtime_entry(status, message, root=str(root), executable=str(convert_py))
-    if status == "blocked":
-        final_validate = next(
-            (
-                step
-                for step in reversed(steps)
-                if len(step.command) > 1 and Path(step.command[1]).name == "validate.py"
-            ),
-            None,
+    python = _resolve_usd_convert_cad_python(project_root)
+    skill_md = _usd_convert_cad_skill_md(skill_source)
+    if not python.exists():
+        runtime = _runtime_entry(
+            "blocked",
+            f"usd-convert-cad interpreter was not found: {python}. {USD_CONVERT_CAD_INSTALL_HINT}",
+            executable=str(python),
+            skill_md=skill_md,
         )
-        if final_validate is not None:
-            output = "\n".join(part for part in (final_validate.stdout_tail, final_validate.stderr_tail) if part)
-            diagnostic = summarize_usd_convert_cad_validation_failure(output, final_validate.returncode)
-            if diagnostic:
-                runtime["message"] = f"{message}: {diagnostic['summary']} {diagnostic['recovery_hint']}"
-                runtime["diagnostics"] = [diagnostic]
+        return runtime, steps
+
+    # A self-contained wheel is "ready" when it imports in the resolved
+    # interpreter. This is a fast check, so run it even in --check-only mode;
+    # preflight never pip-installs the wheel implicitly (see the install hint).
+    import_step = _run([str(python), "-c", USD_CONVERT_CAD_IMPORT_CHECK], timeout=120)
+    steps.append(import_step)
+    installed_versions: dict[str, str | None] = {}
+    if import_step.status == "ready":
+        version_step, installed_versions = _package_versions_step(
+            python,
+            ("usd-convert-cad",),
+            name="usd_convert_cad_version_gate",
+        )
+        steps.append(version_step)
+    status = "ready" if steps[-1].status == "ready" else "blocked"
+    if status == "ready":
+        version = installed_versions["usd-convert-cad"]
+        message = f"usd-convert-cad wheel matches pinned version {version}"
+        if skill_md:
+            message = f"{message}; capability/guidance SKILL.md: {skill_md}"
+    elif import_step.status == "ready":
+        message = steps[-1].message
+    else:
+        detail = "\n".join(part for part in (import_step.stdout_tail, import_step.stderr_tail) if part)
+        message = (
+            f"usd-convert-cad wheel is not importable with {python}. {USD_CONVERT_CAD_INSTALL_HINT}"
+        )
+        if detail:
+            message = f"{message} Output: {tail_text(detail)}"
+    runtime = _runtime_entry(
+        status,
+        message,
+        executable=str(python),
+        skill_md=skill_md,
+        version=installed_versions.get("usd-convert-cad"),
+        required_version=USD_CONVERT_CAD_VERSION,
+        version_manifest=str(UPSTREAM_VERSION_MANIFEST_PATH),
+    )
+    if status == "blocked":
+        runtime["install_hint"] = USD_CONVERT_CAD_INSTALL_HINT
     return runtime, steps
 
 
 def _check_usd_convert_gsplat(root: Path, *, project_root: Path | None) -> tuple[dict[str, Any], list[Step]]:
-    executable = _find_executable("gsplat2USD", project_root=project_root)
+    executable = _find_executable("usd-convert-gsplat", project_root=project_root)
     cli_source = root / "source" / "python" / "usd_convert_gsplat" / "cli.py"
     if not root.exists():
         return _runtime_entry("blocked", "usd-convert-gsplat checkout is missing", root=str(root), executable=executable), []
     if not cli_source.is_file():
         return _runtime_entry("blocked", "usd-convert-gsplat CLI source is missing", root=str(root), executable=executable), []
     if executable is None:
-        return _runtime_entry("blocked", "gsplat2USD CLI is not on PATH", root=str(root)), []
-    return _runtime_entry("ready", "gsplat2USD CLI and upstream capability source are available", root=str(root), executable=executable), []
+        return _runtime_entry(
+            "blocked",
+            f"usd-convert-gsplat CLI is not on PATH. {USD_CONVERT_GSPLAT_INSTALL_HINT}",
+            root=str(root),
+        ), []
+
+    python = _project_venv_python(project_root) or Path(sys.executable)
+    version_step, installed_versions = _package_versions_step(
+        python,
+        ("usd-convert-gsplat",),
+        name="usd_convert_gsplat_version_gate",
+        import_check=USD_CONVERT_GSPLAT_IMPORT_CHECK,
+    )
+    status = "ready" if version_step.status == "ready" else "blocked"
+    version = installed_versions.get("usd-convert-gsplat")
+    message = (
+        f"usd-convert-gsplat wheel matches pinned version {version}; upstream capability source is available"
+        if status == "ready"
+        else version_step.message
+    )
+    runtime = _runtime_entry(
+        status,
+        message,
+        root=str(root),
+        executable=executable,
+        version=version,
+        required_version=USD_CONVERT_GSPLAT_VERSION,
+        version_manifest=str(UPSTREAM_VERSION_MANIFEST_PATH),
+    )
+    if status == "blocked":
+        runtime["install_hint"] = USD_CONVERT_GSPLAT_INSTALL_HINT
+    return runtime, [version_step]
 
 
 def _venv_bin_dir(venv_dir: Path) -> Path:
-    return venv_dir / ("Scripts" if os.name == "nt" else "bin")
+    return venv_scripts_dir(venv_dir)
 
 
 def _simready_executable(venv_dir: Path) -> Path:
@@ -758,58 +1022,16 @@ def _simready_executable(venv_dir: Path) -> Path:
     return _venv_bin_dir(venv_dir) / f"simready-validate{suffix}"
 
 
-def _simready_runtime_import_check(venv_dir: Path) -> Step:
+def _simready_runtime_import_check(venv_dir: Path, *, runtime: str = "simready_validate") -> Step:
     python = _venv_bin_dir(venv_dir) / ("python.exe" if os.name == "nt" else "python")
-    return _run([str(python), "-c", "import numpy"], timeout=60)
-
-
-def _foundation_requirements_path(root: Path) -> Path:
-    candidates = [
-        root / "requirements.txt",
-        root / "nv_core" / "validator_sample" / "requirements.txt",
-    ]
-    return next((path for path in candidates if path.is_file()), candidates[0])
-
-
-def _dedupe_requirements(requirements: list[str]) -> list[str]:
-    seen: set[str] = set()
-    deduped: list[str] = []
-    for requirement in requirements:
-        key = requirement.strip().lower()
-        if not key or key in seen:
-            continue
-        seen.add(key)
-        deduped.append(requirement)
-    return deduped
-
-
-def _foundation_simready_requirements(requirements_path: Path) -> tuple[list[str], list[str]]:
-    simready_requirements: list[str] = []
-    other_requirements: list[str] = []
-    for raw_line in requirements_path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.split("#", 1)[0].strip()
-        if not line:
-            continue
-        if line.lower().startswith("simready-validate"):
-            simready_requirements.append(line)
-        elif not line.lower().startswith("usd-core"):
-            other_requirements.append(line)
-    return simready_requirements or [DEFAULT_SIMREADY_VALIDATE_REQUIREMENT], other_requirements
-
-
-def _is_aarch64() -> bool:
-    return platform.machine().lower() in {"aarch64", "arm64"}
-
-
-def _simready_install_detail(step: Step) -> str:
-    return "\n".join(part for part in (step.stdout_tail, step.stderr_tail, step.message) if part)
-
-
-def _should_try_simready_usd_exchange_fallback(step: Step) -> bool:
-    if step.status != "blocked" or not _is_aarch64():
-        return False
-    lowered = _simready_install_detail(step).lower()
-    return "usd-core" in lowered or "no matching distribution" in lowered or "resolutionimpossible" in lowered
+    step, _ = _package_versions_step(
+        python,
+        (*runtime_package_names(runtime), *runtime_package_names(runtime, no_deps=True)),
+        name=f"{runtime}_runtime_check",
+        runtime=runtime,
+        import_check=f"import numpy; import {ASSET_VALIDATOR_MODULE}; from pxr import Usd" + ("; import simready.foundation.tier_core" if runtime == "simready_validate" else "; import importlib.util; assert importlib.util.find_spec('simready') is None, 'Base validator must exclude Foundation plugins'"),
+    )
+    return step
 
 
 def _simready_pip_install_command(python: Path, requirements: list[str], *, uv: str | None) -> list[str]:
@@ -822,32 +1044,33 @@ def _simready_pip_install_step(python: Path, requirements: list[str], *, uv: str
     return _run(_simready_pip_install_command(python, requirements, uv=uv), timeout=1800)
 
 
-def _install_simready_with_usd_exchange_sdk_runtime(python: Path, requirements_path: Path, *, uv: str | None) -> list[Step]:
-    simready_requirements, other_requirements = _foundation_simready_requirements(requirements_path)
-    runtime_requirements = _dedupe_requirements(
-        [*USD_EXCHANGE_SDK_FALLBACK_REQUIREMENTS, *other_requirements, *SIMREADY_RUNTIME_EXTRA_REQUIREMENTS]
-    )
-    steps = [_simready_pip_install_step(python, runtime_requirements, uv=uv)]
-    if steps[-1].status != "blocked":
-        steps.append(_simready_pip_install_step(python, ["--no-deps", *simready_requirements], uv=uv))
+def _install_simready_locked_runtime(python: Path, *, uv: str | None, runtime: str = "simready_validate") -> list[Step]:
+    steps = [_simready_pip_install_step(python, list(runtime_requirements(runtime)), uv=uv)]
+    no_deps = runtime_requirements(runtime, no_deps=True)
+    if steps[-1].status != "blocked" and no_deps:
+        steps.append(_simready_pip_install_step(python, ["--no-deps", *no_deps], uv=uv))
     return steps
 
 
-def _check_simready(root: Path, venv_root: Path, *, project_root: Path | None, check_only: bool) -> tuple[dict[str, Any], list[Step]]:
-    requirements = _foundation_requirements_path(root)
-    executable = _which("simready-validate")
-    if executable:
-        return _runtime_entry("ready", "simready-validate executable is on PATH", root=str(root), executable=executable), []
-    if not root.exists():
-        return _runtime_entry("blocked", "SimReady Foundation checkout is missing", root=str(root)), []
-    if not requirements.is_file():
-        return _runtime_entry("blocked", "SimReady Foundation requirements.txt is missing", root=str(root)), []
+def _check_simready(root: Path | None, venv_root: Path, *, project_root: Path | None, check_only: bool, runtime: str = "simready_validate") -> tuple[dict[str, Any], list[Step]]:
     steps: list[Step] = []
-    venv_dir = venv_root / "simready-validate"
-    venv_executable = _simready_executable(venv_dir)
+    label = "simready-validate" if runtime == "simready_validate" else "asset-validator"
+    packages = (*runtime_package_names(runtime), *runtime_package_names(runtime, no_deps=True))
+    venv_dir = venv_root / label
+    venv_executable = _simready_executable(venv_dir) if runtime == "simready_validate" else _venv_bin_dir(venv_dir) / (ASSET_VALIDATOR_TOOL + (".exe" if os.name == "nt" else ""))
     if venv_executable.is_file():
-        import_check = _simready_runtime_import_check(venv_dir)
+        import_check = _simready_runtime_import_check(venv_dir, runtime=runtime)
         if import_check.status == "blocked":
+            if check_only:
+                return _runtime_entry(
+                    "blocked",
+                    f"existing {label} runtime does not match the pinned package set: {import_check.message}",
+                    root=str(root) if root else None,
+                    executable=str(venv_executable),
+                    venv=str(venv_dir),
+                    required_versions=expected_versions(packages),
+                    version_manifest=str(UPSTREAM_VERSION_MANIFEST_PATH),
+                ), [import_check]
             steps.append(
                 Step(
                     name="simready_validate_runtime_check",
@@ -860,13 +1083,22 @@ def _check_simready(root: Path, venv_root: Path, *, project_root: Path | None, c
             steps.append(import_check)
             return _runtime_entry(
                 "ready",
-                "simready-validate executable is available from the preflight venv",
-                root=str(root),
+                f"{label} pinned runtime is available from the preflight venv",
+                root=str(root) if root else None,
                 executable=str(venv_executable),
                 venv=str(venv_dir),
+                required_versions=expected_versions(packages),
+                version_manifest=str(UPSTREAM_VERSION_MANIFEST_PATH),
             ), steps
     if check_only:
-        return _runtime_entry("blocked", "simready-validate is installable from Foundation requirements but was not installed in check-only mode", root=str(root)), []
+        return _runtime_entry(
+            "blocked",
+            f"the pinned {label} runtime was not installed in check-only mode. Required packages: "
+            + ", ".join((*runtime_requirements(runtime), *runtime_requirements(runtime, no_deps=True))),
+            root=str(root) if root else None,
+            required_versions=expected_versions(packages),
+            version_manifest=str(UPSTREAM_VERSION_MANIFEST_PATH),
+        ), []
     uv = _which("uv")
     if uv:
         venv_command = [uv, "venv", "--python", "3.12"]
@@ -877,430 +1109,83 @@ def _check_simready(root: Path, venv_root: Path, *, project_root: Path | None, c
         steps = [_run([sys.executable, "-m", "venv", str(venv_dir)], env=_env_with_extra_path(_project_venv_bin(project_root)), timeout=300)]
     python = _venv_bin_dir(venv_dir) / ("python.exe" if os.name == "nt" else "python")
     if steps[-1].status != "blocked":
-        steps.append(_simready_pip_install_step(python, ["-r", str(requirements), *SIMREADY_RUNTIME_EXTRA_REQUIREMENTS], uv=uv))
-        if _should_try_simready_usd_exchange_fallback(steps[-1]):
-            steps.extend(_install_simready_with_usd_exchange_sdk_runtime(python, requirements, uv=uv))
+        steps.extend(_install_simready_locked_runtime(python, uv=uv, runtime=runtime))
     if steps[-1].status != "blocked":
-        steps.append(_simready_runtime_import_check(venv_dir))
+        steps.append(_simready_runtime_import_check(venv_dir, runtime=runtime))
     status = "ready" if venv_executable.is_file() and steps[-1].status != "blocked" else "blocked"
     return _runtime_entry(
         status,
-        "simready-validate was installed into the preflight venv" if status == "ready" else "simready-validate install failed",
-        root=str(root),
+        f"{label} was installed into the preflight venv" if status == "ready" else f"{label} install failed",
+        root=str(root) if root else None,
         executable=str(venv_executable) if venv_executable.exists() else "",
         venv=str(venv_dir),
+        required_versions=expected_versions(packages),
+        version_manifest=str(UPSTREAM_VERSION_MANIFEST_PATH),
     ), steps
 
 
-SERVICE_ENV_BY_SERVICE = {
-    "ovrtx": ("RENDER_ENDPOINT", "OVRTX_RENDER_ENDPOINT", "CONTENT_AGENTS_RENDER_BASE_URL"),
-    "material": ("CONTENT_AGENTS_MATERIAL_AGENT_BASE_URL", "MATERIAL_AGENT_BASE_URL"),
-    "physics": ("CONTENT_AGENTS_PHYSICS_AGENT_BASE_URL", "PHYSICS_AGENT_BASE_URL"),
-    "texture": ("CONTENT_AGENTS_TEXTURE_AGENT_BASE_URL", "TEXTURE_AGENT_BASE_URL"),
-}
+USERNS_SYSCTL = Path("/proc/sys/kernel")
 
 
-def _service_env_url(service: str) -> str:
-    for name in SERVICE_ENV_BY_SERVICE[service]:
-        value = os.environ.get(name)
-        if value:
-            return value.rstrip("/")
-    return DEFAULT_SERVICE_URLS[service]
-
-
-def _service_url_was_provided(service: str) -> bool:
-    return any(bool(os.environ.get(name)) for name in SERVICE_ENV_BY_SERVICE[service])
-
-
-def _health_urls(base_url: str) -> list[str]:
-    clean = base_url.rstrip("/")
-    return [f"{clean}/health", f"{clean}/v2/health/ready"]
-
-
-def _is_remote_or_invocation_endpoint(base_url: str) -> bool:
-    lowered = base_url.lower()
-    return lowered.startswith("https://") or "nvcf" in lowered or "invocation" in lowered
-
-
-def _render_url(base_url: str) -> str:
-    clean = base_url.rstrip("/")
-    return clean if clean.endswith("/render") else f"{clean}/render"
-
-
-def _ovrtx_render_smoke_timeout() -> int:
-    raw = os.environ.get("OVRTX_PREFLIGHT_SMOKE_TIMEOUT_SECONDS", "120")
-    try:
-        timeout = int(raw)
-    except ValueError:
-        timeout = 120
-    return max(5, timeout)
-
-
-def _iter_render_image_candidates(value: Any, parent_key: str | None = None, in_images: bool = False) -> Any:
-    candidate_keys = {"image", "png", "image_data", "output_image", "render", "rendered_image", "images", "rgb"}
-    if isinstance(value, str) and (in_images or parent_key in candidate_keys):
-        yield value
-        return
-    if isinstance(value, list):
-        for item in value:
-            yield from _iter_render_image_candidates(item, parent_key, in_images)
-        return
-    if isinstance(value, dict):
-        nested_in_images = in_images or parent_key == "images"
-        for key, item in value.items():
-            yield from _iter_render_image_candidates(item, key, nested_in_images)
-
-
-def _render_response_has_png(body: bytes) -> tuple[bool, str]:
-    if body.startswith(b"\x89PNG\r\n\x1a\n"):
-        return True, "render smoke returned PNG bytes"
-    try:
-        payload = json.loads(body.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        return False, f"render smoke response was not PNG or JSON: {exc}"
-    if isinstance(payload, dict) and payload.get("status") == "exception":
-        return False, f"render smoke reported exception: {payload.get('error') or 'unknown error'}"
-    for candidate in _iter_render_image_candidates(payload):
-        data = candidate.split(",", 1)[1] if candidate.startswith("data:image") and "," in candidate else candidate
-        try:
-            decoded = base64.b64decode(data, validate=True)
-        except (ValueError, TypeError):
-            continue
-        if decoded.startswith(b"\x89PNG\r\n\x1a\n"):
-            return True, "render smoke returned base64 PNG"
-    if isinstance(payload, dict) and payload.get("images") == {}:
-        return False, "render smoke returned success with empty images"
-    return False, "render smoke did not return PNG bytes or a base64 PNG field"
-
-
-def _probe_ovrtx_render_smoke(base_url: str) -> dict[str, Any]:
-    payload = {
-        "url": "data:application/octet-stream;base64,"
-        + base64.b64encode(OVRTX_RENDER_SMOKE_USDA.encode("utf-8")).decode("ascii"),
-        "force_render": True,
-        "render_settings": {
-            "camera_paths": ["/World/Camera"],
-            "frame_range": {"start": 0, "end": 0},
-            "camera_parameters": {"width": 64, "height": 64},
-            "sensors": None,
-            "apply_background_mask": False,
-            "num_sensor_updates": 1,
-        },
-    }
-    url = _render_url(base_url)
-    request = Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urlopen(request, timeout=_ovrtx_render_smoke_timeout()) as response:
-            body = response.read()
-            passed, message = _render_response_has_png(body)
-            status = "ready" if passed else "blocked"
-            return {
-                "status": status,
-                "render_url": url,
-                "message": message,
-                "response_status": response.status,
-                "response_content_type": response.headers.get("Content-Type", ""),
-                "response_bytes": len(body),
-            }
-    except HTTPError as exc:
-        body = exc.read(4096).decode("utf-8", errors="replace")
-        return {
-            "status": "blocked",
-            "render_url": url,
-            "message": f"render smoke HTTP {exc.code}: {body}",
-        }
-    except URLError as exc:
-        return {
-            "status": "blocked",
-            "render_url": url,
-            "message": f"render smoke could not reach endpoint: {exc.reason}",
-        }
-    except TimeoutError:
-        return {
-            "status": "blocked",
-            "render_url": url,
-            "message": "render smoke timed out",
-        }
-    except OSError as exc:
-        return {
-            "status": "blocked",
-            "render_url": url,
-            "message": f"render smoke failed: {exc}",
-        }
-
-
-def _probe_service(service: str, base_url: str, timeout: int = 8) -> dict[str, Any]:
-    if _is_remote_or_invocation_endpoint(base_url):
-        return {
-            "status": "ready",
-            "base_url": base_url.rstrip("/"),
-            "message": f"{service} remote/provided endpoint accepted; generic unauthenticated health probe skipped",
-        }
-    deadline = time.monotonic() + timeout
-    errors: list[str] = []
-    while True:
-        errors = []
-        for url in _health_urls(base_url):
-            request = Request(url, method="GET")
-            request_timeout = max(1.0, min(5.0, deadline - time.monotonic()))
-            try:
-                with urlopen(request, timeout=request_timeout) as response:
-                    body = response.read(4096).decode("utf-8", errors="replace")
-                    try:
-                        health_payload = json.loads(body)
-                    except json.JSONDecodeError:
-                        health_payload = {}
-                    if service == "ovrtx":
-                        ovrtx_ready = (
-                            health_payload.get("status") == "healthy"
-                            and health_payload.get("gpu_initialized", True) is not False
-                            and health_payload.get("renderer_initialized", True) is not False
-                        )
-                        if not ovrtx_ready:
-                            errors.append(f"{url}: OVRTX renderer is not ready: {body}")
-                            continue
-                        smoke = _probe_ovrtx_render_smoke(base_url)
-                        if smoke["status"] != "ready":
-                            return {
-                                "status": "blocked",
-                                "base_url": base_url.rstrip("/"),
-                                "health_url": url,
-                                "message": f"ovrtx health endpoint responded but render smoke failed: {smoke['message']}",
-                                "health_response": body,
-                                "render_smoke": smoke,
-                            }
-                        return {
-                            "status": "ready",
-                            "base_url": base_url.rstrip("/"),
-                            "health_url": url,
-                            "message": f"{service} health endpoint and render smoke responded with HTTP {response.status}",
-                            "health_response": body,
-                            "render_smoke": smoke,
-                        }
-                    if service in {"material", "physics", "texture"} and health_payload.get("api_keys_configured") is False:
-                        return {
-                            "status": "blocked",
-                            "base_url": base_url.rstrip("/"),
-                            "health_url": url,
-                            "message": f"{service} health endpoint responded but API keys are not configured",
-                            "health_response": body,
-                        }
-                    return {
-                        "status": "ready",
-                        "base_url": base_url.rstrip("/"),
-                        "health_url": url,
-                        "message": f"{service} health endpoint responded with HTTP {response.status}",
-                        "health_response": body,
-                    }
-            except HTTPError as exc:
-                errors.append(f"{url}: HTTP {exc.code}")
-            except URLError as exc:
-                errors.append(f"{url}: {exc.reason}")
-            except TimeoutError:
-                errors.append(f"{url}: timed out")
-            except OSError as exc:
-                errors.append(f"{url}: {exc}")
-        if time.monotonic() >= deadline:
-            break
-        time.sleep(min(2.0, max(0.1, deadline - time.monotonic())))
-    return {
-        "status": "blocked",
-        "base_url": base_url.rstrip("/"),
-        "message": f"{service} health endpoint did not respond",
-        "errors": errors,
-    }
-
-
-def _deploy_ovrtx(world_root: Path) -> Step:
-    compose_file = world_root / "apps" / "ovrtx_rendering_api" / "docker-compose.yml"
-    if not compose_file.is_file():
-        return Step(
-            name="ovrtx_deploy",
-            status="blocked",
-            message="upstream OVRTX Docker Compose file was not found",
-            command=["docker", "compose", "-f", str(compose_file), "up", "-d", "--build"],
-        )
-    env = os.environ.copy()
-    env.setdefault("OVRTX_RENDER_MODE", "pt")
-    return _run(
-        ["docker", "compose", "-f", str(compose_file), "up", "-d", "--build"],
-        cwd=world_root,
-        env=env,
-        timeout=3600,
-    )
-
-
-def _check_content_agents_deployment_host() -> dict[str, Any]:
-    checks: list[dict[str, Any]] = []
-    blockers: list[str] = []
-
-    nvidia_smi = _which("nvidia-smi")
-    if nvidia_smi is None:
-        message = "nvidia-smi was not found on PATH"
-        checks.append({"name": "nvidia_smi", "status": "blocked", "message": message})
-        blockers.append(message)
-    else:
-        step = _run([nvidia_smi, "-L"], timeout=30)
-        status = "ready" if step.status == "ready" else "blocked"
-        message = "nvidia-smi reported at least one GPU" if status == "ready" else "nvidia-smi could not query GPUs"
-        checks.append({"name": "nvidia_smi", "status": status, "message": message, "executable": nvidia_smi})
-        if status == "blocked":
-            blockers.append(message)
-
-    docker = _which("docker")
-    if docker is None:
-        message = "docker was not found on PATH"
-        checks.append({"name": "docker", "status": "blocked", "message": message})
-        blockers.append(message)
-    else:
-        info = _run([docker, "info", "--format", "{{json .ServerVersion}}"], timeout=30)
-        info_status = "ready" if info.status == "ready" else "blocked"
-        info_message = "Docker daemon is reachable" if info_status == "ready" else "Docker daemon is not reachable"
-        checks.append({"name": "docker_daemon", "status": info_status, "message": info_message, "executable": docker})
-        if info_status == "blocked":
-            blockers.append(info_message)
-        compose = _run([docker, "compose", "version"], timeout=30)
-        compose_status = "ready" if compose.status == "ready" else "blocked"
-        compose_message = "Docker Compose v2 is available" if compose_status == "ready" else "Docker Compose v2 is not available"
-        checks.append({"name": "docker_compose_v2", "status": compose_status, "message": compose_message, "executable": docker})
-        if compose_status == "blocked":
-            blockers.append(compose_message)
-
-    status = "ready" if not blockers else "blocked"
-    return _runtime_entry(
-        status,
-        "local Content Agents deployment host is ready" if status == "ready" else "; ".join(blockers),
-        checks=checks,
-    )
-
-
-def _should_check_content_agents_deployment_host(service_reports: dict[str, Any], *, will_deploy: bool) -> bool:
-    if will_deploy:
-        return True
-    return any(report.get("status") == "blocked" and not _service_url_was_provided(service) for service, report in service_reports.items())
-
-
-def _check_content_agents(
-    world_root: Path,
-    *,
-    include_texture: bool,
-    check_only: bool,
-    skip_deploy: bool,
-) -> tuple[dict[str, Any], dict[str, Any], list[Step]]:
-    services = ("ovrtx", "material", "physics", "texture") if include_texture else ("ovrtx", "material", "physics")
-    service_reports = {service: _probe_service(service, _service_env_url(service)) for service in services}
-    if all(report["status"] == "ready" for report in service_reports.values()):
-        return _runtime_entry("ready", "Content Agents services are already healthy", root=str(world_root)), service_reports, []
-
+def _check_content_agents(root: Path, *, check_only: bool) -> tuple[dict[str, Any], list[Step]]:
+    """Check operator-provisioned agentic tooling; domain skills own execution readiness."""
     steps: list[Step] = []
-    if _should_check_content_agents_deployment_host(service_reports, will_deploy=not (check_only or skip_deploy)):
-        deployment_host = _check_content_agents_deployment_host()
-    else:
-        deployment_host = _runtime_entry(
-            "skipped",
-            "explicit Content Agents endpoints were provided; local deployment host diagnostics were not needed",
-        )
-    if check_only or skip_deploy:
-        return (
-            _runtime_entry(
-                "blocked",
-                "Content Agents services are not healthy and deployment was not requested",
-                root=str(world_root),
-                deployment_host=deployment_host,
-            ),
-            service_reports,
-            steps,
-        )
-    if not world_root.exists():
-        return _runtime_entry("blocked", "content-agents checkout is missing", root=str(world_root)), service_reports, steps
-    if os.name == "nt":
-        return (
-            _runtime_entry(
-                "blocked",
-                "Content Agents deployment requires a Linux Docker/GPU host; use WSL2/Linux Docker or provide healthy endpoints",
-                root=str(world_root),
-            ),
-            service_reports,
-            steps,
-        )
-    if _which("docker") is None:
-        return _runtime_entry("blocked", "docker was not found on PATH", root=str(world_root), deployment_host=deployment_host), service_reports, steps
-    if deployment_host.get("status") == "blocked":
-        return _runtime_entry("blocked", "Content Agents local deployment host is not ready", root=str(world_root), deployment_host=deployment_host), service_reports, steps
-    if not os.environ.get("NVIDIA_API_KEY"):
-        return _runtime_entry("blocked", "NVIDIA_API_KEY is required for managed local Content Agents deployment", root=str(world_root), deployment_host=deployment_host), service_reports, steps
-
-    steps.append(_ensure_content_agents_secret_env(world_root))
-    if steps[-1].status == "blocked":
-        return _runtime_entry("blocked", "failed to prepare upstream Content Agents credential environment", root=str(world_root)), service_reports, steps
-
-    targets = ["ovrtx", "material", "physics"]
-    if include_texture:
-        targets.append("texture")
-
-    # Keep deployment ownership upstream. Prefer the collection deploy wrapper
-    # when available; fall back to older script-shaped deploy references.
-    deploy_commands: list[tuple[Path, list[str]]] = []
-    for path in (
-        world_root / ".agents" / "skills" / "deploy-collection" / "scripts" / "deploy_collection.sh",
-        world_root / ".codex" / "skills" / "deploy-collection" / "scripts" / "deploy_collection.sh",
-    ):
-        command = [str(path), "up"] if os.access(path, os.X_OK) else ["bash", str(path), "up"]
-        deploy_commands.append((path, command))
-    for path in (
-        world_root / ".agents" / "skills" / "deploy-content-agents" / "scripts" / "run.py",
-        world_root / ".codex" / "skills" / "deploy-content-agents" / "scripts" / "run.py",
-        world_root / "scripts" / "deploy_content_agents.py",
-    ):
-        deploy_commands.append((path, [sys.executable, str(path), "--targets", ",".join(targets)]))
-
-    deploy_script, deploy_command = next(((path, command) for path, command in deploy_commands if path.is_file()), (None, []))
-    if deploy_script is None:
-        return (
-            _runtime_entry(
-                "blocked",
-                "content-agents checkout is present, but no upstream Content Agents deployment script was found; run the upstream deployment skills or provide healthy endpoints",
-                root=str(world_root),
-            ),
-            service_reports,
-            steps,
-        )
-    steps.append(_run(deploy_command, cwd=world_root, env=_content_agents_deploy_env(), timeout=3600))
-    service_reports = {service: _probe_service(service, _service_env_url(service), timeout=30) for service in services}
-    if steps[-1].status != "blocked" and service_reports.get("ovrtx", {}).get("status") != "ready":
-        # The upstream collection helper starts agent services, while the
-        # renderer remains owned by the upstream standalone OVRTX deployment.
-        # Invoke that upstream Compose entrypoint as the second managed
-        # deployment step when the renderer was not already healthy.
-        steps.append(_deploy_ovrtx(world_root))
-        service_reports = {
-            service: _probe_service(
-                service,
-                _service_env_url(service),
-                timeout=300 if service == "ovrtx" else 30,
-            )
-            for service in services
-        }
-    status = "ready" if all(report["status"] == "ready" for report in service_reports.values()) else "blocked"
-    return _runtime_entry(status, "Content Agents services are healthy" if status == "ready" else "Content Agents deployment did not produce healthy endpoints", root=str(world_root)), service_reports, steps
+    skill_names = ("content-workflow-material", "content-workflow-physics", "content-workflow-texture", "usd-cli")
+    missing = [name for name in skill_names if not (root / ".agents" / "skills" / name / "SKILL.md").is_file()]
+    if missing:
+        return _runtime_entry("blocked", "Missing upstream skills: " + ", ".join(missing), root=str(root)), steps
+    if platform.system() != "Linux":
+        return _runtime_entry("blocked", "Content Agents v0.6 requires native Linux or WSL2", root=str(root)), steps
+    kernel = USERNS_SYSCTL
+    try:
+        restricted = kernel / "apparmor_restrict_unprivileged_userns"
+        clone = kernel / "unprivileged_userns_clone"
+        if ((restricted.is_file() and restricted.read_text().strip() == "1")
+                or (clone.is_file() and clone.read_text().strip() == "0")):
+            return _runtime_entry(
+                "blocked", "User namespaces restricted. Check kernel.apparmor_restrict_unprivileged_userns "
+                "and kernel.unprivileged_userns_clone. Ask the host administrator for an approved "
+                "sandbox profile or a provisioned host before launch. Do not retry or disable host policy.",
+                root=str(root),
+            ), steps
+    except OSError as exc:
+        return _runtime_entry("blocked", f"Cannot check user namespace policy: {exc}", root=str(root)), steps
+    bin_dir = root / ".venv" / "bin"
+    workflow_cli = bin_dir / "content-workflow-cli"
+    usd_cli = bin_dir / "usd-cli"
+    if not all(path.is_file() and os.access(path, os.X_OK) for path in (workflow_cli, usd_cli)):
+        return _runtime_entry(
+            "blocked",
+            f"Content Agents entry points are missing in {root}. "
+            "Have the operator complete the pinned Content Agents Quickstart on Linux or WSL2, "
+            "then rerun preflight --check-only.",
+            root=str(root),
+        ), steps
+    for executable in (workflow_cli, usd_cli):
+        probe = _run([str(executable), "--help"], cwd=root, timeout=120)
+        probe.name = "agentic_" + executable.name
+        steps.append(probe)
+        if probe.status != "ready":
+            return _runtime_entry("blocked", f"Agentic tool unavailable: {executable.name}", root=str(root)), steps
+    return _runtime_entry(
+        "ready", "Agentic tooling ready; domain auth/render/simulation checks remain required",
+        root=str(root), executable=str(workflow_cli), usd_cli_executable=str(usd_cli),
+        readiness_scope="tooling-only", workflow="agentic", skills=list(skill_names),
+        required_stage_checks=["selected runner authentication", "usd-cli OVRTX render-probe", "Physics runtime preflight when selected", "Texture generator and scope when selected"],
+    ), steps
 
 
 def _env_payload(manifest_path: Path, manifest: dict[str, Any]) -> dict[str, str]:
     env: dict[str, str] = {
         "PHYSICAL_AI_PREFLIGHT_MANIFEST": str(manifest_path),
         "PHYSICAL_AI_REQUIRE_PREFLIGHT": "1",
-        "PHYSICAL_AI_SKILL_HUB_HOME": manifest["paths"]["home"],
-        "PHYSICAL_AI_SKILL_HUB_UPSTREAM_ROOT": manifest["paths"]["upstream_root"],
-        "PHYSICAL_AI_SKILL_HUB_STATE": manifest["paths"]["state_root"],
+        "OMNIVERSE_CAD_TO_SIMREADY_HOME": manifest["paths"]["home"],
+        "OMNIVERSE_CAD_TO_SIMREADY_UPSTREAM_ROOT": manifest["paths"]["upstream_root"],
+        "OMNIVERSE_CAD_TO_SIMREADY_STATE": manifest["paths"]["state_root"],
     }
     for name, entry in manifest.get("upstreams", {}).items():
         env_name = UPSTREAMS.get(name, {}).get("env")
-        if env_name and entry.get("path"):
+        if env_name and entry.get("path") and entry.get("status") != "skipped":
             env[str(env_name)] = str(entry["path"])
     simready = manifest.get("runtimes", {}).get("simready_validate", {})
     if simready.get("venv"):
@@ -1310,6 +1195,9 @@ def _env_payload(manifest_path: Path, manifest: dict[str, Any]) -> dict[str, str
         path_value = _path_env_with_entries(_venv_bin_dir(Path(str(repo_python["venv"]))))
         if path_value:
             env["PATH"] = path_value
+    if simready.get("status") == "ready" and simready.get("venv"):
+        validation_bin = _venv_bin_dir(Path(str(simready["venv"])))
+        env["PATH"] = os.pathsep.join([str(validation_bin), env.get("PATH", os.environ.get("PATH", ""))])
     for key, value in manifest.get("env", {}).items():
         env[key] = str(value)
     return env
@@ -1335,88 +1223,6 @@ def _write_powershell_env_file(path: Path, env: dict[str, str]) -> None:
         lines.append(f"$env:{key} = '{value}'")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def _dotenv_line_key(raw_line: str) -> str | None:
-    line = raw_line.strip()
-    if not line or line.startswith("#") or "=" not in line:
-        return None
-    key = line.split("=", 1)[0].strip()
-    if key.startswith("export "):
-        key = key.removeprefix("export ").strip()
-    return key or None
-
-
-def _read_dotenv_lines(path: Path) -> list[str]:
-    return path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
-
-
-def _content_agents_secret_line(name: str, value: str) -> str:
-    return f"{name}={value.replace(chr(10), '')}"
-
-
-def _content_agents_secret_env() -> dict[str, str]:
-    available = {
-        name: os.environ[name]
-        for name in CONTENT_AGENTS_SECRET_ENV_NAMES
-        if os.environ.get(name)
-    }
-    if "NGC_API_KEY" not in available and os.environ.get("NVIDIA_API_KEY"):
-        # The upstream local collection uses host.docker.internal for the local
-        # renderer, while Material/Physics readiness treats non-local render
-        # hostnames as requiring the render usage key. Keep the public managed
-        # deployment contract to NVIDIA_API_KEY by mirroring it into the
-        # upstream private .env only when the explicit key is absent.
-        available["NGC_API_KEY"] = os.environ["NVIDIA_API_KEY"]
-    return available
-
-
-def _ensure_content_agents_secret_env(world_root: Path) -> Step:
-    """Mirror known deployment secrets from the process env into upstream .env."""
-    env_path = world_root / ".env"
-    available = _content_agents_secret_env()
-    if not available:
-        return Step(
-            name="content_agents_secret_env",
-            status="skipped",
-            message="no known Content Agents credential environment variables were set",
-        )
-    lines = _read_dotenv_lines(env_path)
-    existing_keys: set[str] = set()
-    changed = False
-    for index, raw_line in enumerate(lines):
-        key = _dotenv_line_key(raw_line)
-        if not key:
-            continue
-        existing_keys.add(key)
-        if key in available:
-            replacement = _content_agents_secret_line(key, available[key])
-            if lines[index] != replacement:
-                lines[index] = replacement
-                changed = True
-    appended: list[str] = []
-    for name in CONTENT_AGENTS_SECRET_ENV_NAMES:
-        if name in available and name not in existing_keys:
-            appended.append(_content_agents_secret_line(name, available[name]))
-    if appended:
-        if lines and lines[-1].strip():
-            lines.append("")
-        lines.extend(appended)
-        changed = True
-    if changed:
-        env_path.parent.mkdir(parents=True, exist_ok=True)
-        env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    try:
-        env_path.chmod(0o600)
-    except OSError:
-        pass
-    action = "updated" if changed else "already contains"
-    count = len([name for name in CONTENT_AGENTS_SECRET_ENV_NAMES if name in available])
-    return Step(
-        name="content_agents_secret_env",
-        status="ready",
-        message=f"upstream Content Agents .env {action} {count} deployment credential name(s)",
-    )
 
 
 def _write_markdown(path: Path, manifest: dict[str, Any]) -> None:
@@ -1481,22 +1287,50 @@ def build_manifest(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, 
     steps.extend(git_lfs_steps)
 
     if "conversion" in targets:
+        # The usd-convert-cad and usd-convert-asset wheels are the runtimes;
+        # their checkouts are optional capability/guidance sources and never
+        # gate conversion. usd-convert-gsplat is a git-checkout runtime.
         upstreams_by_tool = {
-            "usd-convert-cad": "usd_convert_cad",
-            "usd-convert-gsplat": "usd_convert_gsplat",
+            "usd-convert-asset": ("usd_convert_asset", _ensure_guidance_upstream),
+            "usd-convert-gsplat": ("usd_convert_gsplat", _ensure_upstream),
         }
+        if not windows_arm64_cad_limitation():
+            upstreams_by_tool["usd-convert-cad"] = ("usd_convert_cad", _ensure_guidance_upstream)
         for tool_name in sorted(conversion_tools & set(upstreams_by_tool)):
-            upstream_name = upstreams_by_tool[tool_name]
-            upstreams[upstream_name], upstream_steps = _ensure_upstream(upstream_name, upstream_root, check_only=args.check_only, no_update=args.no_update)
+            upstream_name, ensure = upstreams_by_tool[tool_name]
+            upstreams[upstream_name], upstream_steps = ensure(upstream_name, upstream_root, check_only=args.check_only, no_update=args.no_update)
             steps.extend(upstream_steps)
         if "usd-convert-cad" in conversion_tools:
             cad_runtime, cad_steps = _check_usd_convert_cad(
-                Path(upstreams["usd_convert_cad"]["path"]),
                 project_root=project_root,
                 check_only=args.check_only,
+                skill_source=upstreams.get("usd_convert_cad"),
             )
             runtimes["usd_convert_cad"] = cad_runtime
             steps.extend(cad_steps)
+        if "usd-convert-asset" in conversion_tools:
+            asset_python = Path(os.environ.get(USD_CONVERT_ASSET_PYTHON_ENV, sys.executable))
+            asset_import = _run([str(asset_python), "-c", USD_CONVERT_ASSET_IMPORT_CHECK], timeout=120)
+            steps.append(asset_import)
+            asset_versions: dict[str, str | None] = {}
+            asset_version_ready = False
+            if asset_import.status == "ready":
+                asset_version_step, asset_versions = _package_versions_step(
+                    asset_python,
+                    ("usd-convert-asset",),
+                    name="usd_convert_asset_version_gate",
+                )
+                steps.append(asset_version_step)
+                asset_version_ready = asset_version_step.status == "ready"
+            asset_cli = asset_python.parent / ("usd-convert-asset.exe" if os.name == "nt" else "usd-convert-asset")
+            asset_ready = asset_import.status == "ready" and asset_version_ready and asset_cli.is_file()
+            runtimes["usd_convert_asset"] = _runtime_entry(
+                "ready" if asset_ready else "blocked",
+                f"usd-convert-asset wheel matches pinned version {asset_versions.get('usd-convert-asset')}" if asset_ready else USD_CONVERT_ASSET_INSTALL_HINT,
+                executable=str(asset_cli),
+                version=asset_versions.get("usd-convert-asset"),
+                required_version=USD_CONVERT_ASSET_VERSION,
+            )
         if "usd-convert-gsplat" in conversion_tools:
             runtimes["usd_convert_gsplat"], gsplat_steps = _check_usd_convert_gsplat(Path(upstreams["usd_convert_gsplat"]["path"]), project_root=project_root)
             steps.extend(gsplat_steps)
@@ -1507,52 +1341,48 @@ def build_manifest(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, 
                 project_root=str(project_root) if project_root else "",
             )
 
-    if "validation" in targets:
-        openusd_runtime, openusd_steps = _check_openusd_python(project_root)
-        runtimes["openusd_python"] = openusd_runtime
-        steps.extend(openusd_steps)
-        asset_validator_runtime, asset_validator_steps = _check_asset_validator(project_root)
-        runtimes["asset_validator"] = asset_validator_runtime
-        steps.extend(asset_validator_steps)
+    if "foundation-tools" in targets:
         upstreams["simready_foundation"], simready_upstream_steps = _ensure_upstream("simready_foundation", upstream_root, check_only=args.check_only, no_update=args.no_update)
         steps.extend(simready_upstream_steps)
+    if "validation" in targets:
         simready_runtime, simready_steps = _check_simready(
-            Path(upstreams["simready_foundation"]["path"]),
+            Path(upstreams["simready_foundation"]["path"]) if "simready_foundation" in upstreams else None,
             venv_root,
             project_root=project_root,
             check_only=args.check_only,
         )
         runtimes["simready_validate"] = simready_runtime
         steps.extend(simready_steps)
+        # Installed skills have no project venv. Probe the locked validation
+        # environment after preparing it, rather than the system interpreter.
+        validation_python = None
+        if simready_runtime.get("status") == "ready" and simready_runtime.get("venv"):
+            validation_python = _venv_bin_dir(Path(simready_runtime["venv"])) / ("python.exe" if os.name == "nt" else "python")
+        openusd_runtime, openusd_steps = _check_openusd_python(project_root, validation_python=validation_python)
+        runtimes["openusd_python"] = openusd_runtime
+        steps.extend(openusd_steps)
+        asset_validator_runtime, asset_validator_steps = _check_simready(
+            None, venv_root, project_root=project_root, check_only=args.check_only, runtime="asset_validator"
+        )
+        runtimes["asset_validator"] = asset_validator_runtime
+        steps.extend(asset_validator_steps)
 
     if "content-agents" in targets:
         upstreams["content_agents"], world_steps = _ensure_upstream("content_agents", upstream_root, check_only=args.check_only, no_update=args.no_update)
         steps.extend(world_steps)
-        content_runtime, services, content_steps = _check_content_agents(
-            Path(upstreams["content_agents"]["path"]),
-            include_texture=args.include_texture,
-            check_only=args.check_only,
-            skip_deploy=args.skip_deploy,
-        )
+        if upstreams["content_agents"]["status"] in {"ready", "present"}:
+            content_runtime, content_steps = _check_content_agents(
+                Path(upstreams["content_agents"]["path"]), check_only=args.check_only,
+            )
+            steps.extend(content_steps)
+        else:
+            content_runtime = _runtime_entry("blocked", "Pinned Content Agents checkout is not ready")
         runtimes["content_agents"] = content_runtime
-        steps.extend(content_steps)
-        if services.get("material", {}).get("status") == "ready":
-            env["CONTENT_AGENTS_MATERIAL_AGENT_BASE_URL"] = services["material"]["base_url"]
-        if services.get("physics", {}).get("status") == "ready":
-            env["CONTENT_AGENTS_PHYSICS_AGENT_BASE_URL"] = services["physics"]["base_url"]
-        if services.get("texture", {}).get("status") == "ready":
-            env["CONTENT_AGENTS_TEXTURE_AGENT_BASE_URL"] = services["texture"]["base_url"]
-        if services.get("ovrtx", {}).get("status") == "ready":
-            env["RENDER_ENDPOINT"] = services["ovrtx"]["base_url"]
-            env["OVRTX_RENDER_ENDPOINT"] = services["ovrtx"]["base_url"]
+        if content_runtime.get("status") == "ready":
+            env["CONTENT_WORKFLOW_CLI"] = content_runtime["executable"]
+            env["USD_CLI"] = content_runtime["usd_cli_executable"]
 
-    blockers: list[str] = []
-    for name, entry in sorted(runtimes.items()):
-        if entry.get("status") == "blocked":
-            blockers.append(f"{name}: {entry.get('message')}")
-    for name, entry in sorted(services.items()):
-        if entry.get("status") == "blocked":
-            blockers.append(f"{name}: {entry.get('message')}")
+    blockers = _manifest_blockers(upstreams, runtimes, services)
     status = "ready" if not blockers else "blocked"
     if args.skip_content_agents and "content-agents" not in targets:
         runtimes["content_agents"] = _runtime_entry("skipped", "Content Agents preflight was explicitly skipped")
@@ -1564,7 +1394,10 @@ def build_manifest(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, 
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "manifest_path": str(manifest_path),
         "preflight_mode": "route-aware-dependency-bootstrap",
+        "install_requested": not args.check_only,
         "dependency_policy": "selected-target-dependencies",
+        "upstream_version_policy": "stable-patches-within-minor",
+        "upstream_version_manifest": str(UPSTREAM_VERSION_MANIFEST_PATH),
         "platform": {
             "system": platform.system().lower(),
             "machine": platform.machine(),
@@ -1593,8 +1426,11 @@ def build_manifest(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, 
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Install cad-to-simready dependencies, deploy/verify services, and write a preflight manifest.")
-    parser.add_argument("--targets", default="", help="Comma-separated targets to prepare: conversion, validation, content-agents.")
+    parser = argparse.ArgumentParser(
+        description="Check local readiness. Dependency setup requires --install.",
+        allow_abbrev=False,
+    )
+    parser.add_argument("--targets", default="", help="Comma-separated targets to prepare: conversion, validation, foundation-tools, content-agents.")
     parser.add_argument("--home", type=Path)
     parser.add_argument("--state-root", type=Path)
     parser.add_argument("--upstream-root", type=Path)
@@ -1603,20 +1439,31 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--source-asset", type=Path, help="Optional source asset used to infer the conversion route.")
     parser.add_argument("--output-root", type=Path, help="Optional output root to verify or create before downstream stages.")
     parser.add_argument("--source-format", default="", help="Optional source format used to infer the conversion route when no source asset is available.")
-    parser.add_argument("--conversion-tools", default="", help="Comma-separated conversion tools to prepare: repo-python, usd-convert-cad, usd-convert-gsplat.")
+    parser.add_argument("--conversion-tools", default="", help="Comma-separated conversion tools to prepare: repo-python, usd-convert-asset, usd-convert-cad, usd-convert-gsplat.")
     parser.add_argument("--report", type=Path)
     parser.add_argument("--env-file", type=Path)
     parser.add_argument("--powershell-env-file", type=Path)
     parser.add_argument("--markdown-report", type=Path)
-    parser.add_argument("--check-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check-only", dest="check_only", action="store_true",
+                      help="Check dependencies and write readiness reports (default).")
+    mode.add_argument("--install", dest="check_only", action="store_false",
+                      help="Confirm operator approval to download code over the network, update checkouts, "
+                           "install packages for selected targets. Content Agents setup requires the operator.")
+    parser.set_defaults(check_only=True)
     parser.add_argument("--skip-uv-sync", action="store_true")
     parser.add_argument("--skip-content-agents", action="store_true")
-    parser.add_argument("--skip-deploy", action="store_true")
-    parser.add_argument("--include-texture", action="store_true")
-    parser.add_argument("--lfs", action="store_true", help="Run git lfs install and git lfs pull for repo fixtures.")
+    parser.add_argument("--lfs", action="store_true", help="With --install, set up Git LFS and pull repo fixtures.")
     parser.add_argument("--no-update", action="store_true", help="Do not update existing upstream checkouts.")
     args = parser.parse_args(argv)
 
+    if not args.check_only:
+        print(
+            "WARNING: --install confirms operator approval for network downloads, checkout updates, "
+            "package installation and upstream scripts that may modify the local environment.",
+            file=sys.stderr,
+            flush=True,
+        )
     manifest, env = build_manifest(args)
     manifest_path = Path(manifest["manifest_path"])
     manifest_path.parent.mkdir(parents=True, exist_ok=True)

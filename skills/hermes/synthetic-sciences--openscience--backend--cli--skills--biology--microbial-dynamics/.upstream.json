@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/microbial-dynamics",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/microbial-dynamics",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/microbial-dynamics",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "c539a9ce9baa2f0aeb2e3db6c7d658998de37f6344db70514e432096f0270329",
+  "fetchedAt": "2027-01-01T15:53:54.712Z"
+}

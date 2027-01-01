@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/treatment-plans",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/treatment-plans",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/treatment-plans",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "bbb8432f2e1590ac270e159267de248381a6dfbf065a39ac0ddd7dac5cdae83d",
+  "fetchedAt": "2027-01-01T15:53:54.830Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-inference/vllm",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-inference/vllm",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-inference/vllm",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "4cd9db287dea76c25b70901a67134c38574c36c3e0fe00cdf9b6d4822ef8c2e3",
+  "fetchedAt": "2027-01-01T15:53:54.799Z"
+}

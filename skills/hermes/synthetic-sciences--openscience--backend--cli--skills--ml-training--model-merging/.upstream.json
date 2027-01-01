@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/model-merging",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/model-merging",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/model-merging",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "b042c883a8f0a5e79490f43861ddec2f3d9a16f398797a87c3fdde5ac0e15986",
+  "fetchedAt": "2027-01-01T15:53:54.714Z"
+}

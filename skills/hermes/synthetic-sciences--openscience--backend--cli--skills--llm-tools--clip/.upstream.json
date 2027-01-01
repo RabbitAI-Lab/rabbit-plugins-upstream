@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/clip",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/clip",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/clip",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "d756b7207eca1f62cece790025c7fe2be3118b3c5e12eb9511982f2f6007a48a",
+  "fetchedAt": "2027-01-01T15:53:54.615Z"
+}

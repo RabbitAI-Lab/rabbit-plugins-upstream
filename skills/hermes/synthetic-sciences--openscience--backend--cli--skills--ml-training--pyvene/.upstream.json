@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/pyvene",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/pyvene",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/pyvene",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "ba66a7b00019c1e23a7c1dcf011297f76be6ff2b522a82ec3fb894478b4b9b35",
+  "fetchedAt": "2027-01-01T15:53:54.780Z"
+}

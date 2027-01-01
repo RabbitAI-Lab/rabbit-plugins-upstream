@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/outlines",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/outlines",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/outlines",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "33afd2b96cccd797f128f4059e4e7e858063f2a3dd0cdd4c8d92762bb85a408d",
+  "fetchedAt": "2027-01-01T15:53:54.740Z"
+}

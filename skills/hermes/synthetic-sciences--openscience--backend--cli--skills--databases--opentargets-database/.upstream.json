@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/opentargets-database",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/opentargets-database",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/opentargets-database",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "ae947ee3b4f564a8ffbd5e231e0fa3c504ca4718e14fb11d42454cf04dcf6df4",
+  "fetchedAt": "2027-01-01T15:53:54.736Z"
+}

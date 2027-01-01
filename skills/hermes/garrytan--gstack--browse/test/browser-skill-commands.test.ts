@@ -79,6 +79,13 @@ describe('parseSkillRunArgs', () => {
   });
 });
 
+/** Allow a project skill the way a person does: read the hash the command prints, then pass it back. */
+async function allowSkill(name: string, ...flags: string[]) {
+  const shown = await handleSkillCommand(['allow', name], { port: 9999, tiers });
+  const hash = shown.match(/--sha256 ([0-9a-f]{64})/)![1]!;
+  return handleSkillCommand(['allow', name, '--sha256', hash, ...flags], { port: 9999, tiers });
+}
+
 describe('handleSkillCommand: list', () => {
   it('shows empty message when no skills', async () => {
     const result = await handleSkillCommand(['list'], { port: 9999, tiers });
@@ -99,6 +106,7 @@ describe('handleSkillCommand: list', () => {
   it('prints project tier when same name in multiple tiers', async () => {
     makeSkillDir(tiers.bundled, 'shared', 'name: shared\nhost: bundled.com');
     makeSkillDir(tiers.project!, 'shared', 'name: shared\nhost: project.com');
+    await allowSkill('shared');
     const result = await handleSkillCommand(['list'], { port: 9999, tiers });
     expect(result).toContain('project');
     expect(result).toContain('project.com');
@@ -121,6 +129,40 @@ describe('handleSkillCommand: show', () => {
 
   it('throws when name omitted', async () => {
     await expect(handleSkillCommand(['show'], { port: 9999, tiers })).rejects.toThrow(/Usage/);
+  });
+});
+
+describe('handleSkillCommand: allow', () => {
+  it('names the project skills that need a yes, also one a global skill hides', async () => {
+    makeSkillDir(tiers.global, 'shared', 'name: shared\nhost: global.com');
+    makeSkillDir(tiers.project!, 'shared', 'name: shared\nhost: project.com');
+    makeSkillDir(tiers.project!, 'mine', 'name: mine\nhost: project.com');
+    const list = await handleSkillCommand(['list'], { port: 9999, tiers });
+    expect(list).toContain('global.com');
+    expect(list).toMatch(/until the user allows them: mine, shared/);
+    await allowSkill('mine');
+    expect(await handleSkillCommand(['list'], { port: 9999, tiers })).toMatch(/until the user allows them: shared\./);
+  });
+
+  it('looking at a skill allows nothing, and neither does a wrong hash', async () => {
+    makeSkillDir(tiers.project!, 'mine', 'name: mine\nhost: project.com');
+    const ctx = { port: 9999, tiers };
+    expect(await handleSkillCommand(['allow', 'mine'], ctx)).toContain('Not allowed yet.');
+    await expect(handleSkillCommand(['allow', 'mine', '--sha256', 'a'.repeat(64)], ctx)).rejects.toThrow(/nothing was allowed/);
+    await expect(handleSkillCommand(['allow', 'mine', '--full-env'], ctx)).rejects.toThrow(/Usage/);
+    for (const sub of ['run', 'test']) await expect(handleSkillCommand([sub, 'mine'], ctx)).rejects.toThrow(/skill allow mine/);
+    expect(await handleSkillCommand(['show', 'mine'], ctx)).toContain('skill allow mine');
+  });
+
+  it('needs no permission for the skills of the user and of gstack', async () => {
+    makeSkillDir(tiers.bundled, 'foo', 'name: foo\nhost: a.com');
+    await expect(handleSkillCommand(['allow', 'foo'], { port: 9999, tiers })).rejects.toThrow(/needs no permission/);
+  });
+
+  it("doesn't allow a folder whose contents can change behind it", async () => {
+    const dir = makeSkillDir(tiers.project!, 'mine', 'name: mine\nhost: project.com');
+    fs.symlinkSync(os.tmpdir(), path.join(dir, 'data'), 'junction');
+    await expect(handleSkillCommand(['allow', 'mine'], { port: 9999, tiers })).rejects.toThrow(/can't be allowed: data is a link/);
   });
 });
 
@@ -342,8 +384,15 @@ describe.skipIf(SKIP_SPAWN)('spawnSkill: lifecycle', () => {
   it('timeout fires, exit code 124, token revoked', async () => {
     const dir = makeSkillDir(tiers.bundled, 'sleeper',
       'name: sleeper\nhost: x.com\ntrusted: true',
-      // Sleep longer than the test timeout; the spawn should kill us.
-      `await new Promise(r => setTimeout(r, 30000)); console.log("done");`,
+      // The child's self-lifetime is a bound, not a wait — the test blocks
+      // only for the 1s spawn timeout that kills it. 8s is sized to be far
+      // above that 1s (the kill always lands first) but below this test's
+      // 10s ceiling: if the timeout-kill ever regresses, the child completes,
+      // prints "done", and the assertions below fail cleanly in-budget
+      // instead of the test opaquely timing out while the child lingers.
+      // (runToFiles gives skill children no stdin pipe, so a parent-death
+      // EOF lifetime isn't available here — self-timing is required.)
+      `await new Promise(r => setTimeout(r, 8000)); console.log("done");`,
     );
     const skill = readBrowserSkill('sleeper', tiers)!;
     const result = await spawnSkill({
@@ -351,6 +400,9 @@ describe.skipIf(SKIP_SPAWN)('spawnSkill: lifecycle', () => {
     });
     expect(result.timedOut).toBe(true);
     expect(result.exitCode).toBe(124);
+    // The kill must land before the script completes — "done" ever appearing
+    // means the child outlived its timeout.
+    expect(result.stdout).not.toContain('done');
     expect(listTokens().filter(t => t.clientId.startsWith('skill:sleeper:'))).toEqual([]);
   }, 10_000);
 
@@ -381,4 +433,70 @@ describe.skipIf(SKIP_SPAWN)('spawnSkill: lifecycle', () => {
     expect(result.truncated).toBe(true);
     expect(result.stdout.length).toBeLessThanOrEqual(1024 * 1024);
   }, 10_000);
+});
+
+describe.skipIf(SKIP_SPAWN)("a project's skill, once allowed", () => {
+  const probe = 'console.log(JSON.stringify({ dir: import.meta.dir, cwd: process.cwd(), args: process.argv.slice(2), home: process.env.HOME ?? null }));';
+
+  it('runs from its own copy, which is gone afterwards, with the environment the user chose', async () => {
+    const dir = makeSkillDir(tiers.project!, 'mine', 'name: mine\nhost: x.com\ntrusted: true', probe);
+    await allowSkill('mine');
+    const run = async () => JSON.parse(await handleSkillCommand(['run', 'mine', '--arg', 'a=b c'], { port: 9999, tiers }));
+    const first = await run();
+    expect(first.dir).not.toBe(fs.realpathSync(dir));
+    expect(first.cwd).toBe(first.dir);
+    expect(path.basename(first.dir)).toBe('mine');
+    expect(first.args).toContain('a=b c');
+    expect(first.home).toBeNull();
+    expect(fs.existsSync(first.dir)).toBe(false);
+    await allowSkill('mine', '--full-env');
+    expect((await run()).home).toBe(process.env.HOME ?? null);
+  });
+
+  it('runs its test the same way', async () => {
+    const dir = makeSkillDir(tiers.project!, 'mine', 'name: mine\nhost: x.com', 'export const n = 1;');
+    fs.writeFileSync(path.join(dir, 'script.test.ts'),
+      "import { expect, test } from 'bun:test'; import { n } from './script'; test('n', () => { expect(n).toBe(1); expect(process.env.HOME).toBeUndefined(); });");
+    await allowSkill('mine');
+    expect(await handleSkillCommand(['test', 'mine'], { port: 9999, tiers })).toContain('1 pass');
+  });
+});
+
+describe('subprocess capture goes through temp files, not pipes', () => {
+  // Tripwire. Capturing a child's output through `stdout: 'pipe'` is lossy
+  // here: under a loaded parent, the first piped spawn in the process
+  // intermittently yields an empty stderr even though the child wrote it and
+  // exited 0. Neither draining before awaiting exit nor a manual getReader()
+  // loop avoids it — both were measured losing the same bytes. It flaked
+  // `$B skill test` (a dropped stderr left only bun's banner) and would blank
+  // a skill's JSON result on `$B skill run` while still reporting success.
+  //
+  // runToFiles() points the child's fds at temp files instead, so the kernel
+  // has flushed everything by the time the child exits. This test fails if a
+  // refactor reintroduces pipe capture in this module.
+  //
+  // Comments are stripped first, so the module's own prose — which names the
+  // banned pattern in order to explain it — doesn't trip checks meant for code.
+  const src = fs.readFileSync(
+    path.join(import.meta.dir, '..', 'src', 'browser-skill-commands.ts'), 'utf-8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+
+  it("does not spawn with stdout/stderr: 'pipe'", () => {
+    expect(src).not.toMatch(/std(out|err):\s*'pipe'/);
+  });
+
+  it('does not read child output via Response(proc.stdout/stderr) or getReader', () => {
+    expect(src).not.toMatch(/new Response\(\s*proc\.(stdout|stderr)/);
+    expect(src).not.toMatch(/proc\.(stdout|stderr)[\s\S]{0,40}getReader\(/);
+  });
+
+  it('every spawn site routes through runToFiles', () => {
+    // The structural invariant: runToFiles owns the module's only Bun.spawn,
+    // so any present or future spawn site inherits the file-based capture.
+    // Counted rather than name-checked so adding a spawn site that bypasses
+    // the helper fails here instead of silently reintroducing the bug.
+    expect(src.match(/Bun\.spawn\(/g) ?? []).toHaveLength(1);
+    expect((src.match(/await runToFiles\(/g) ?? []).length).toBeGreaterThanOrEqual(2);
+  });
 });

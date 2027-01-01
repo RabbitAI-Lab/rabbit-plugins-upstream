@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/physics/pymatgen",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/physics/pymatgen",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/physics/pymatgen",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "9cbc72bdd559dc040b4df4df051b59c408613b8606a1b47770270c4038653219",
+  "fetchedAt": "2027-01-01T15:53:54.773Z"
+}

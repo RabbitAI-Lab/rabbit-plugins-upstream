@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/lamindb",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/lamindb",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/lamindb",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "566ec9fe07ab69fac6b329384b1447497acbb78ac96a25071de25ae4b2c05eb8",
+  "fetchedAt": "2027-01-01T15:53:54.694Z"
+}

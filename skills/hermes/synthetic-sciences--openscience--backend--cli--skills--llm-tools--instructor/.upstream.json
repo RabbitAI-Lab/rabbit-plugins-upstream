@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/instructor",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/instructor",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/instructor",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "6f0b26fa4a1fd7ae30fc283818bddaef97f824583c7f74cc5a415a4569df833d",
+  "fetchedAt": "2027-01-01T15:53:54.686Z"
+}

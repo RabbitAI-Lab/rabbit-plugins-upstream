@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/neurokit2",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/neurokit2",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/neurokit2",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "4745add2aa0e23a9fc1d9045d283b73e773f5f5d2ad5ab47ee865d7ca5d3f478",
+  "fetchedAt": "2027-01-01T15:53:54.725Z"
+}

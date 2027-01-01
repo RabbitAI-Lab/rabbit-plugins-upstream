@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/histolab",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/histolab",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/histolab",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "fe68f40e3f62d997d3db80c1a906e21dfc3822090b0e447bfd1e7bc4e37909a8",
+  "fetchedAt": "2027-01-01T15:53:54.671Z"
+}

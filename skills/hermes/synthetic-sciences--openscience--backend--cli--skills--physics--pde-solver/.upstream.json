@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/physics/pde-solver",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/physics/pde-solver",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/physics/pde-solver",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "78d798e213fcf0a59cd757e643692445d73272b4caa977116d523378d7cfd251",
+  "fetchedAt": "2027-01-01T15:53:54.746Z"
+}
