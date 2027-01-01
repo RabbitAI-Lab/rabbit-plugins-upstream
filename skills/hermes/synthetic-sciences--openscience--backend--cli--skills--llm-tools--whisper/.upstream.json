@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/whisper",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/whisper",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/whisper",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "4163d34d4cec8b2eacb222f07f28842eb417afc1d7bc970c2c2d203960862dfb",
+  "fetchedAt": "2027-01-01T15:53:54.842Z"
+}

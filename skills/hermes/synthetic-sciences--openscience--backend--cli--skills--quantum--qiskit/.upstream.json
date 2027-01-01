@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/quantum/qiskit",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/quantum/qiskit",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/quantum/qiskit",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "00bf824df90c36a0d69bb5495baf7d2fa38ebd59a41af5c9197f3e0552b97d74",
+  "fetchedAt": "2027-01-01T15:53:54.782Z"
+}

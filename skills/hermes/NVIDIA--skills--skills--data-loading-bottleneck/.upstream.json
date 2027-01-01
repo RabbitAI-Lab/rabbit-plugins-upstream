@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/data-loading-bottleneck",
+  "identifier": "NVIDIA/skills/skills/data-loading-bottleneck",
+  "repo": "NVIDIA/skills",
+  "path": "skills/data-loading-bottleneck",
+  "branch": "main",
+  "pushedAt": "2026-12-31T18:39:16Z",
+  "contentHash": "61732d3a70cfe88f9f49537f517f01de100c1a4d71c1393148225224a9612480",
+  "fetchedAt": "2027-01-01T15:54:02.072Z"
+}

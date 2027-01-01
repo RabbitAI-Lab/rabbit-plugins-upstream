@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/pinecone",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/pinecone",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/pinecone",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "7bdc2b913d21447cc3b95fcedb2bfe2cf84e5cadccbd226cb1c0752e32fe06b8",
+  "fetchedAt": "2027-01-01T15:53:54.752Z"
+}

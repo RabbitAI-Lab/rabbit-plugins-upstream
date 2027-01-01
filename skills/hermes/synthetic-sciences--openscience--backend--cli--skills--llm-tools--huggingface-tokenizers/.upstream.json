@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/huggingface-tokenizers",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/huggingface-tokenizers",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/huggingface-tokenizers",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "a1f209fc68c86df5461e93326b85e0c11516236382c8e8657e0c4ee4c3c5a434",
+  "fetchedAt": "2027-01-01T15:53:54.681Z"
+}

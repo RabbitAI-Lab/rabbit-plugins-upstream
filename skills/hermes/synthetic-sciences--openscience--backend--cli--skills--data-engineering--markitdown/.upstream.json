@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/data-engineering/markitdown",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/data-engineering/markitdown",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/data-engineering/markitdown",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "5cffeb1b6f44fb0e1e6be5e576485ccff7ee323ff6633f161796472f55a24e9d",
+  "fetchedAt": "2027-01-01T15:53:54.707Z"
+}

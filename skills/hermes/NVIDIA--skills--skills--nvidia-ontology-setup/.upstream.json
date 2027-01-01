@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/nvidia-ontology-setup",
+  "identifier": "NVIDIA/skills/skills/nvidia-ontology-setup",
+  "repo": "NVIDIA/skills",
+  "path": "skills/nvidia-ontology-setup",
+  "branch": "main",
+  "pushedAt": "2026-12-31T18:39:16Z",
+  "contentHash": "8875bd9dc5cd9fc19d9b2731974c5bc9737ea2261cdff2609f9eb0e66dffab57",
+  "fetchedAt": "2027-01-01T15:54:02.417Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/nemo-evaluator",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/nemo-evaluator",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/nemo-evaluator",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "71fba0931d666c64872d5cdc4e896a5570a36c78076065b255fd48f21a61e3b5",
+  "fetchedAt": "2027-01-01T15:53:54.722Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NousResearch/hermes-agent/tree/main/optional-skills/devops/setup-wizard-generator",
+  "identifier": "official/devops/setup-wizard-generator",
+  "repo": "NousResearch/hermes-agent",
+  "path": "optional-skills/devops/setup-wizard-generator",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:43:13Z",
+  "contentHash": "8ee2105e297a0b056b6b78a1a34e98ed034a55e2145ac9f8a9881b1821054a11",
+  "fetchedAt": "2027-01-01T15:54:12.674Z"
+}

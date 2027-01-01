@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/transformer-lens",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/transformer-lens",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/transformer-lens",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "d8848188d7bc349bb813e4104e7798d91999df06311ed127f6c39d4e3c2a72f1",
+  "fetchedAt": "2027-01-01T15:53:54.827Z"
+}

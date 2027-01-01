@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/weights-and-biases",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/weights-and-biases",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/weights-and-biases",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "0e948b0b87ee6731887a0ddc8b8b447e4d00a4c370a37a919eefbf9b645db497",
+  "fetchedAt": "2027-01-01T15:53:54.841Z"
+}

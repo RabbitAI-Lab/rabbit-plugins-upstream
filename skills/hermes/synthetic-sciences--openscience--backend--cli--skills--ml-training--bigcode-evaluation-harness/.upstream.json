@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/bigcode-evaluation-harness",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/bigcode-evaluation-harness",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/bigcode-evaluation-harness",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "944906530a5dd182598559f5adf576ec6d75f9357ab55416276eecff5c83dfef",
+  "fetchedAt": "2027-01-01T15:53:54.648Z"
+}

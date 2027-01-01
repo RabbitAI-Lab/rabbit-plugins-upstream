@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/smiles-validation",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/smiles-validation",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/smiles-validation",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "921f97a12716da6228cba3d6a2a4bc2e7c01b633add53b103857085e7c3af53d",
+  "fetchedAt": "2027-01-01T15:53:54.803Z"
+}

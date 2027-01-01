@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/visualization/dna-visualization",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/visualization/dna-visualization",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/visualization/dna-visualization",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "1829c0d5a59fd26adc27888db2258627cf21170320efab351cd720af0855ac52",
+  "fetchedAt": "2027-01-01T15:53:54.635Z"
+}

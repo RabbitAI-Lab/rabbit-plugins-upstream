@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NousResearch/hermes-agent/tree/main/optional-skills/creative/auteur",
+  "identifier": "official/creative/auteur",
+  "repo": "NousResearch/hermes-agent",
+  "path": "optional-skills/creative/auteur",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:43:13Z",
+  "contentHash": "b548a6fa37d141940b64d0ba0439cae4ad736997419d2e3787d41720530b467e",
+  "fetchedAt": "2027-01-01T15:54:12.581Z"
+}

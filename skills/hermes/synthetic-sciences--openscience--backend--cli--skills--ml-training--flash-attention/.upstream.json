@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/flash-attention",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/flash-attention",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/flash-attention",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "2e7e4110027ff6785098c264da425a0da000118d9d174ae4902ff22660f56866",
+  "fetchedAt": "2027-01-01T15:53:54.739Z"
+}

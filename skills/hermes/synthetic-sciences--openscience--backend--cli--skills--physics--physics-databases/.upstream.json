@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/physics/physics-databases",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/physics/physics-databases",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/physics/physics-databases",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "13de8001d24c1f5b4366dbd8cc4c38ce7d40a784d9c8739339ad3dd6b4f5199c",
+  "fetchedAt": "2027-01-01T15:53:54.751Z"
+}

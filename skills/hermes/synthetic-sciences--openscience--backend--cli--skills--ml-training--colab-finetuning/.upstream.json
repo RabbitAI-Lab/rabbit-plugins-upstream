@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/colab-finetuning",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/colab-finetuning",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/colab-finetuning",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "21c0731974d553c138712f7bcec015dcda58f5b020322c4d39a5c931a880aaac",
+  "fetchedAt": "2027-01-01T15:53:54.616Z"
+}

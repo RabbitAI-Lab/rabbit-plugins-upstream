@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/molecular-optimization",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/molecular-optimization",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/molecular-optimization",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "537af88150f01bf3d8d8ac060cdf00dc91fcd1bad18530f79b5768c92346ae18",
+  "fetchedAt": "2027-01-01T15:53:54.718Z"
+}

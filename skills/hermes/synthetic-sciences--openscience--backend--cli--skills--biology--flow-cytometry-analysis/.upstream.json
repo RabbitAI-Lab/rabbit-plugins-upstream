@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/flow-cytometry-analysis",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/flow-cytometry-analysis",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/flow-cytometry-analysis",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "b0ddfb4c97cda8d6df2ede3e0494abd37c0ae13baec4b953ebbda96729a239cd",
+  "fetchedAt": "2027-01-01T15:53:54.653Z"
+}

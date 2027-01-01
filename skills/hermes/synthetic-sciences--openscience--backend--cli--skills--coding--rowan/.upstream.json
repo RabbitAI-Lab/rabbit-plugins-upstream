@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/coding/rowan",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/coding/rowan",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/coding/rowan",
+  "branch": "main",
+  "pushedAt": "2027-01-01T15:28:44Z",
+  "contentHash": "609511028ba38313a2c0a51cd1bc8dde832e16dfb65253614deaf020fe8656dd",
+  "fetchedAt": "2027-01-01T15:53:54.790Z"
+}
