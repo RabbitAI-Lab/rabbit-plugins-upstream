@@ -1,0 +1,12 @@
+{
+  "name": "linux-skill-tools",
+  "version": "2.3.9",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-linux.mjs --json",
+    "check:strict": "node scripts/check-linux.mjs --strict",
+    "check:schema": "node scripts/check-linux.mjs --schema"
+  }
+}

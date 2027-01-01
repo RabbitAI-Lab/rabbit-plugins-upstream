@@ -1,0 +1,12 @@
+{
+  "name": "rust-skill-tools",
+  "version": "1.2.6",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-rust.mjs --json",
+    "check:strict": "node scripts/check-rust.mjs --strict",
+    "check:schema": "node scripts/check-rust.mjs --schema"
+  }
+}

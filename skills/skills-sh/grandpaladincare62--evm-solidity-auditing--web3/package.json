@@ -1,0 +1,12 @@
+{
+  "name": "web3-skill-tools",
+  "version": "1.8.4",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-web3.mjs --json",
+    "check:strict": "node scripts/check-web3.mjs --strict",
+    "check:schema": "node scripts/check-web3.mjs --schema"
+  }
+}

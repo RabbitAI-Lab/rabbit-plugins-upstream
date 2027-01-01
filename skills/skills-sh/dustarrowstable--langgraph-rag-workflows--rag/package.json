@@ -1,0 +1,12 @@
+{
+  "name": "rag-skill-tools",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-rag.mjs --json",
+    "check:strict": "node scripts/check-rag.mjs --strict",
+    "check:schema": "node scripts/check-rag.mjs --schema"
+  }
+}

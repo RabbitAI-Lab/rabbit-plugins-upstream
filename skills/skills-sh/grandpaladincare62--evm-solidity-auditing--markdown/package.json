@@ -1,0 +1,12 @@
+{
+  "name": "markdown-skill-tools",
+  "version": "1.8.4",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-markdown.mjs --json",
+    "check:strict": "node scripts/check-markdown.mjs --strict",
+    "check:schema": "node scripts/check-markdown.mjs --schema"
+  }
+}

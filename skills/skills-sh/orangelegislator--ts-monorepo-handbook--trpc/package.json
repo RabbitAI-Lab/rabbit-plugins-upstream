@@ -1,0 +1,12 @@
+{
+  "name": "trpc-skill-tools",
+  "version": "1.4.2",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-trpc.mjs --json",
+    "check:strict": "node scripts/check-trpc.mjs --strict",
+    "check:schema": "node scripts/check-trpc.mjs --schema"
+  }
+}
