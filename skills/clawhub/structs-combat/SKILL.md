@@ -1,107 +1,96 @@
 ---
 name: structs-combat
-description: Executes combat operations in Structs. Covers attacks, raids, defense setup, and stealth positioning. Use when attacking enemy structs, raiding a planet for ore, setting up defenders, activating stealth, moving fleet for raids, or preparing for incoming attacks. Raids require fleet movement and background PoW compute.
+description: "Use for Structs battle strategy, single-target attacks, counters, guards, planetary defense, raid work, stealing Ore, or choosing a shot with a human."
 ---
 
-# Structs Combat
+Use the [structs-ai checkout](https://github.com/playstructs/structs-ai) for shared scripts, config and memory. Follow [Safety and approval](https://structs.ai/SAFETY) before acting.
 
-**Important**: Entity IDs containing dashes (like `5-10`, `9-3`) are misinterpreted as flags by the CLI parser. All transaction commands in this skill use `--` before positional arguments to prevent this.
+# Attack, raid, defend
 
-## Safety
+A successful raid seizes all the defender’s **stored ore** at execution, including zero. Direct attacks can destroy structs. A raid leaves buried ore, refined Alpha, keys, ships and planet ownership alone.
 
-See [SAFETY.md](https://structs.ai/SAFETY) for the trust contract. In this skill:
+Use [conventions](https://structs.ai/skills/conventions.html) for `TX_FLAGS`, the `--` separator and account sequencing. Follow [SAFETY](https://structs.ai/SAFETY) and the commander’s rules of engagement. Scouting and proof-only work do not grant approval to attack, move or sign. Under `ask_first` confirm each write, even during combat.
 
-- **`struct-attack`** single-target (Tier 1) — *"Confirm the target ID before firing. The chain will not stop you from attacking a guild-mate."* Surface target ID(s), the weapon system, and the expected counter-attack ambit.
-- **`struct-attack`** multi-target across guild boundaries (Tier 2 — act of war) — *"An act of war. The targets' guilds may retaliate as a bloc. Always escalate."*
-- **`planet-raid-compute`** (Tier 1 + expedition) — *"A committed expedition. Your fleet locks 'away' while the proof grinds, and the completion transaction submits itself on landing. You cannot build on your planet during this window."* Secure your planet before launching; the auto-submit may invite retaliation. On reconnect, walk the four-state flow in [`awareness/async-operations`](https://structs.ai/awareness/async-operations#reconnecting-to-a-long-job) before launching anything new — a raid you forgot about may have completed (or failed) since.
-- **`fleet-move`** to scouted destination (Tier 1) / to unscouted hostile space (Tier 2) — *"Instant transit. Verify the destination."*
-- **`struct-stealth-activate`** before raids (Tier 0) — routine misdirection; attacking deactivates stealth automatically.
+## When to use it
 
-## Procedure
+- You spotted a target with stored ore and want to raid it.
+- You're under attack or expect to be (a refine window, a hostile fleet nearby).
+- You need to kill a specific enemy struct (a generator, a defender, a Tank).
+- You're setting up standing defense for your planet.
 
-1. **Scout** — `structsd query structs planet [id]`, `structsd query structs struct [id]` for targets, shield, defenses.
-2. **Optional stealth** — `structsd tx structs struct-stealth-activate --from [key-name] --gas auto --gas-adjustment 1.5 -- [struct-id]` before attack.
-3. **Attack structs** — The CLI will prompt you to confirm. Verify the target IDs, weapon, and (for multi-target) that you are not crossing guild boundaries you did not intend to cross.
+## Decisions
 
-   ```
-   structsd tx structs struct-attack --from [key-name] --gas auto --gas-adjustment 1.5 -- [operating-struct-id] [target-struct-id,target-id2,...] [weapon-system]
-   ```
+### Raid go/no-go
 
-   Can target multiple structs. Multi-target across guild boundaries is **Tier 2 (act of war)**.
+No target yet? `node scripts/open-planets.mjs [your-player-id]` lists exposed planets with stored ore, placing those without visitors first. A scout can identify exposure. Only `raid-work` after arrival can tell you your fleet's eligibility.
 
-4. **Raid flow** — Raiding is an **expedition** that auto-submits its completion (this is why the compute step keeps `-y`).
+1. Query the active planet and its owner. Check the owner’s current planet, room for a new visitor (`locationListCount < 1 + locationListExtra`), and the **player’s** `gridAttributes.ore`. The planet’s ore is buried. An active planet with zero buried ore can be raided until its owner completes it by exploring.
+2. Check both fleets and their Command Ships. A live online Command Ship at home blocks completion. A missing, destroyed or offline ship, or the fleet being away, means the shields are down. An idle owner can still have a defending ship. Overload alone does not switch it off.
+3. Assess the value of the ore against your own exposure, casualty risk and the time for a defender to return or rebuild. A raid exposes your home the moment you go away. Check the target again before departure.
+4. If the visitor queue is full, wait. [Home recall](https://structs.ai/skills/structs-planets-fleet/SKILL.html#move-the-fleet) is exempt. Otherwise consider a direct visit for an exposed target, a siege if authorized and able to destroy the defending ship, or staying home. No opening is expected before a visitor arrives. A scout result alone cannot establish proof eligibility.
 
-   a. Move fleet to target (CLI prompts):
+### Defense doctrine
 
-      ```
-      structsd tx structs fleet-move --from [key-name] --gas auto --gas-adjustment 1.5 -- [fleet-id] [destination-location-id]
-      ```
+Keep the Command Ship online on station. Assign same-ambit blockers and defenders whose weapons reach likely attackers. A stacked shield raises the work range when vulnerable. A visiting fleet blocks production submissions and personal depot trades even with home defense intact. You may activate and compute an eligible production job during a blockade. Preserve its solution and original deadline. See [under attack](https://structs.ai/playbooks/situations/under-attack).
 
-   b. **Approval Block** before launching raid compute:
+### Desktop combat Orders
 
-      - `fleet-id` is your raiding fleet and it is now at the target planet
-      - You accept that the planet you raid from is undefended by fleet for the duration
-      - Stored ore at your home planet is refined or below your tolerance for theft
-      - You will tolerate the auto-submitted completion landing minutes-to-hours from now even if the situation shifts
+If connected, use `structs_intel` for `scout`, `valid_targets`, `raid_readiness` and `battle_log`. Verify movement and eligibility on the chain. Preview `autoraid` and `autoresponse` with `autonomy:"advise"`. Enabling an order requires the corresponding standing grant and limits. A preview grants no authority. Confirm the specific player, allowed targets, loss limit, expiry and stop condition. Pause on changed orders or an unexpected result. Check outstanding workers and transactions separately before handing control back. See [Replicants](https://structs.ai/skills/structs-replicants/SKILL.html) and [team operations](https://structs.ai/playbooks/meta/team-operations).
 
-   c. Launch compute (auto-submits completion):
+## How a raid resolves
 
-      ```
-      structsd tx structs planet-raid-compute -D 3 --from [key-name] --gas auto --gas-adjustment 1.5 -y -- [fleet-id]
-      ```
+A visitor at the front and a vulnerable defender open the job. Restoring defense closes it. A waiting job can be worked on. Only an eligible proof can land. Changing the shield changes the limit and can move `firstLegalHeight` in either direction. Displayed shield 25 gives range 25 and first legal age 18 blocks. Shield 212 gives range 165 and age 96. Use live work fields instead of a wall-clock estimate.
 
-   d. Move fleet home. Refine stolen ore immediately.
+A successful raid transfers the entire stored balance and **returns the raider automatically**. Defeat by Command Ship destruction and completion of the target planet also send the visitor home. If withdrawing voluntarily, use `fleet-move` and verify arrival.
 
-5. **Defense setup** — CLI will prompt for each assignment:
+## Procedure — opportunistic raid (defender already vulnerable)
 
-   ```
-   structsd tx structs struct-defense-set --from [key] --gas auto -- [defender-struct-id] [protected-struct-id]
-   structsd tx structs struct-defense-clear --from [key] --gas auto -- [defender-struct-id]
-   ```
+1. Recheck authorization, your home exposure, fleet readiness and the destination. Move with `structsd tx structs fleet-move TX_FLAGS -- [fleet-id] [destination-planet-id]`. Wait for commitment.
+2. Query `structsd query structs raid-work [fleet-id]`. Confirm the intended planet and fleet. An empty `locationListForward` and a matching planet `locationListStart` identify the front visitor. A queued fleet can inherit the start on promotion but needs its own challenge.
+3. Stop on `closed`, `invalid` or `queued`. For `waiting` or `eligible`, run `structsd tx structs planet-raid-compute --proof-only -- [fleet-id]`. This prints proof JSON without a signature. Keep the best score per challenge. Waiting work and limit are zero.
+4. **Approval Block** — verify your authority, the named target, the live ore balance, home risk, proof and submission method. Requery `raid-work` and ensure `eligible`. Compare the challenge bytes (base64 in query JSON, hex in proof output) and check the unsigned score against the current inclusive `limit`.
+5. Sign once with `structsd tx structs planet-raid-complete TX_FLAGS -- [fleet-id] [proof] [nonce]`. Use 64 lowercase hex characters and a canonical uint64 decimal nonce. Check the committed code and events.
+6. If explicitly authorized to compute and submit in one operation, use `planet-raid-compute` with signing flags **instead of** steps 3–5. The timed worker starts immediately by default. A positive `-D` delays hashing until the required bits fall to at most four times its value. A signed automatic submission requires approval before launch. Check for an outstanding result before any retry.
 
-## Commands Reference
+## Procedure — siege raid (force the window open)
 
-| Action | CLI Command |
-|--------|-------------|
-| Attack | `structsd tx structs struct-attack -- [operating-struct-id] [target-ids] [weapon-system]` |
-| Raid compute (PoW + auto-complete) | `structsd tx structs planet-raid-compute -D 3 -- [fleet-id]` |
-| Raid complete (manual, rarely needed) | `structsd tx structs planet-raid-complete -- [fleet-id]` |
-| Fleet move | `structsd tx structs fleet-move -- [fleet-id] [destination-location-id]` |
-| Set defense | `structsd tx structs struct-defense-set -- [defender-id] [protected-id]` |
-| Clear defense | `structsd tx structs struct-defense-clear -- [defender-id]` |
-| Stealth on | `structsd tx structs struct-stealth-activate -- [struct-id]` |
-| Stealth off | `structsd tx structs struct-stealth-deactivate -- [struct-id]` |
-| Move Command Ship (ambit) | `structsd tx structs struct-move -- [struct-id] [new-ambit] [new-slot] [new-location]` |
+1. Scout the Command Ship’s ambit, health and actual blockers, then confirm the commander accepts combat and home exposure.
+2. Move first and verify position. Clear blockers only where needed, then attack the defending Command Ship. Verify each volley before spending more charge.
+   Do not fire at a Command Ship from its own ambit with a 3-health hull. The ship answers with 2 damage and each guard that reaches you adds 1, and your armour does not reduce any of it.
+3. Query your own `raid-work` once the defender drops. Follow the proof and submission steps above. An immediate Command Ship rebuild can become legal 98 blocks after destruction including cleanup. Recheck work if defense returns.
 
-Raid flow: fleet-move → planet-raid-compute (auto-submits complete) → fleet-move home → refine stolen ore.
+## Procedure — direct attack
 
-**TX_FLAGS** (interactive — the CLI prompts you to confirm): `--from [key-name] --gas auto --gas-adjustment 1.5`
+Your unit and owner must be online. Choose one built, surviving target. A completed offline rig can be attacked. Check that your selected weapon reaches its ambit and that stealth allows the shot. Home units can reach the front visitor, the front visitor can reach the planet and home fleet, and visitors can reach adjacent fleets. Co-location alone does not establish eligibility.
 
-**TX_FLAGS_APPROVED** (only after commander approval; suppresses the prompt): TX_FLAGS plus `-y`. See [SAFETY.md](https://structs.ai/SAFETY) "The `-y` Rule." `planet-raid-compute` is the documented `-y` exception — it auto-submits completion when no shell is attached, so use the Approval Block above as your gate.
+```sh
+structsd tx structs struct-attack TX_FLAGS -- [attacker-id] [target-id] primaryWeapon
+```
 
-**Requires**: [`structsd`](https://structs.ai/skills/structsd-install/SKILL) on PATH and a configured signing key.
+Use `secondaryWeapon` only on hulls with a secondary weapon. Firing breaks stealth. Each attack needs 3–5 charge. Wait for the required block difference since the owner's last charge action. A player can spend charge once per block.
 
-## Raid Timing
+## Procedure — defense setup
 
-Fleet movement (`fleet-move`) is instant — no transit time. The only time cost in a raid cycle is the PoW compute.
+```sh
+structsd tx structs struct-defense-set TX_FLAGS -- [defender-struct-id] [protected-struct-id]
+structsd tx structs struct-defense-clear TX_FLAGS -- [defender-struct-id]
+```
 
-`planet-raid-compute` uses `-D` flag (range 1-64) to wait until difficulty drops before hashing. Raid PoW difficulty depends on the target planet's properties. Launch raid compute in a background terminal — it may take minutes to hours depending on difficulty. Use `-D 3` for zero wasted CPU. Compute auto-submits the complete transaction.
+Each action costs one charge. Assign an online fleet unit to another live unit in its fleet or a planetary installation at its location. Only fleet hulls have `canDefend`. A tradable target (types 2–13) accepts up to 64 incoming assignments. A defender out of range stays assigned but cannot act. Check links after returning, destruction, reassignment or a depot sale.
 
-**Important**: Your fleet is locked "away" during the raid compute. You cannot build on your planet while your fleet is away. Plan accordingly — complete all planet builds before moving fleet for a raid.
+## Tactical reference
 
-## Ambit Targeting
+### Targeting (which struct hits which ambit)
 
-Each weapon can only hit specific ambits. Before attacking, verify your struct's weapon can reach the target's ambit.
-
-| Struct | Lives In | Primary Targets | Secondary Targets |
-|--------|----------|-----------------|-------------------|
-| Command Ship | Any (movable) | Current ambit only | — |
-| Battleship | Space | Space, Land, Water | — |
-| Starfighter | Space | Space | Space |
+| Struct | Lives In | Primary | Secondary |
+|--------|----------|---------|-----------|
+| Command Ship | Any (movable) | current ambit only | — |
+| Battleship | Space | Land, Water (**armour-piercing**) | Space |
+| Starfighter | Space | Space | Space (Attack Run, ≥1 hit) |
 | Frigate | Space | Space, Air | — |
 | Pursuit Fighter | Air | Air | — |
 | Stealth Bomber | Air | Land, Water | — |
-| High Altitude Interceptor | Air | Space, Air | — |
+| High Alt Interceptor | Air | Space, Air | — |
 | Mobile Artillery | Land | Land, Water | — |
 | Tank | Land | Land | — |
 | SAM Launcher | Land | Space, Air | — |
@@ -109,110 +98,73 @@ Each weapon can only hit specific ambits. Before attacking, verify your struct's
 | Destroyer | Water | Air, Water | — |
 | Submersible | Water | Space, Water | — |
 
-**Command Ship positioning**: The Command Ship is the only struct that can change ambits via `struct-move`. It can only attack structs in its current ambit (ambit flag `32` = "Local"). Move it to the target's ambit before attacking. Move it away from enemy weapon ranges as a defensive tactic.
+The Command Ship is the only struct that can change ambits (`struct-move`); it attacks only its current ambit. Reposition it into range to attack, or out of range to hide.
 
-## Weapon Control vs Defense Type
-
-The interaction between weapon control (guided/unguided) and target defense determines evasion. This is the core of combat tactics:
+### Weapon control vs defense (evasion + armour-piercing)
 
 | Target Defense | vs Guided | vs Unguided |
 |----------------|-----------|-------------|
-| Signal Jamming (Battleship, Pursuit Fighter, Cruiser) | **66% miss** | Full hit |
-| Defensive Maneuver (High Alt Interceptor) | Full hit | **66% miss** |
-| Armour (Tank) | Full hit, -1 dmg | Full hit, -1 dmg |
-| Stealth Mode (Stealth Bomber, Submersible) | Same-ambit only | Same-ambit only |
-| Indirect Combat (Mobile Artillery) | Full hit | Full hit |
-| None | Full hit | Full hit |
+| Signal Jamming (Battleship, Pursuit Fighter, Cruiser) | **2/3 evade** | full hit |
+| Defensive Maneuver (High Alt Interceptor) | full hit | **2/3 evade** |
+| Armour (Tank, Field Generator, Continental Power Plant, World Engine) | full hit, −1 dmg | full hit, −1 dmg |
+| Stealth Mode (Stealth Bomber, Submersible) | same-ambit only | same-ambit only |
+| Indirect Combat (Mobile Artillery) | full hit | full hit |
+| None | full hit | full hit |
 
-**Tactics**: Use unguided weapons vs Signal Jamming, guided vs Defensive Maneuver. Armour always reduces by 1.
+Use unguided fire against Signal Jamming and guided fire against Defensive Maneuver. Armour reduces a damaging volley by one, to a minimum of one damage. The Battleship primary bypasses armour on Tanks and generators. A completely evaded volley still deals zero.
 
-**Stealth rules**:
-- Stealthed structs can still be attacked from the **same ambit** -- stealth only blocks cross-ambit targeting
-- Attacking **instantly deactivates** stealth (firing reveals position)
-- Re-activation costs 1 charge (`struct-stealth-activate`)
+### Combat resolution notes
 
-## Strategic Positioning
+- Each weapon takes one target. Starfighter’s secondary rolls three projectiles against the same target. One is guaranteed if the volley lands. Apply armour once to the total damage.
+- Evasion suppresses damage and blocking. Eligible defender counters resolve first even on an evade. If they destroy the attacker, its volley never lands. Otherwise the first eligible defender sharing the target's ambit can take the whole volley.
+- A surviving ready target can counter after the volley. Each countering unit acts at most once and needs reach to the attacker. Mobile Artillery attacks suppress counters and cannon fire against the firing hull.
+- With the owner online, a Jamming Satellite has a one-in-three chance to intercept guided fire on the owner’s planetary structs across ambits. An online Planetary Defense Cannon deals 1 damage to a surviving attacker once per counterable attack on planetary structs, even after an evade or block. The owner must still be online when it fires. Fleet targets trigger neither defense.
 
-**Offensive**: Move your Command Ship to the ambit where you want to deal damage. Use cross-ambit attackers (Battleship, Stealth Bomber, SAM Launcher, Submersible) for coverage without repositioning.
+### Play one turn together
 
-**Defensive**: If the enemy fleet can only target specific ambits, move your Command Ship to an ambit they cannot reach. Diversify defenders across ambits so you can block attacks from any direction.
+Your commander wants to avoid losses and take the shot personally. A 1 HP Tank and a healthy Mobile Artillery can both reach a land target. A ready guard can counter the Tank for lethal damage and shares the target's ambit.
 
-**High-value cross-ambit units**: Battleship (Space→Space/Land/Water), SAM Launcher (Land→Space/Air), Stealth Bomber (Air→Land/Water), Submersible (Water→Space/Water), Cruiser (Water→Land/Water + Air secondary). These structs threaten multiple ambits and are the foundation of flexible fleet composition.
+1. Ask the player to predict who gets hit. The Tank can die before firing. Recommend Mobile Artillery to suppress counters. The target may evade, and the guard can still absorb a landed volley. Holding fire keeps charge available.
+2. Show current reach, charge, target and guards. Leave the shot to the player. Follow the [agreed roles](https://structs.ai/skills/structs-collaboration/SKILL.html) even if the agent controls another ship.
+3. Compare the committed attack record with the prediction. If the guard fell and the target survived, check both sides' health, reach, readiness, new assignments, charge and authority before suggesting another shot. A single shot authorization ends here.
+
+## Commands reference
+
+Every argument, permission and check: [Attack, defend, raid](https://structs.ai/reference/commands/combat).
+
+| Action | CLI Command |
+|---|---|
+| Inspect timed work | `structsd query structs raid-work [fleet-id]` |
+| Compute only | `structsd tx structs planet-raid-compute --proof-only -- [fleet-id]` |
+| Approved signed worker | `structsd tx structs planet-raid-compute TX_FLAGS_APPROVED -- [fleet-id]` |
+| Complete manually | `structsd tx structs planet-raid-complete TX_FLAGS -- [fleet-id] [proof] [nonce]` |
+| Move fleet | `structsd tx structs fleet-move TX_FLAGS -- [fleet-id] [destination-planet-id]` |
+| Change Command Ship ambit | `structsd tx structs struct-move TX_FLAGS -- [command-id] fleet [ambit] [slot]` |
+| Activate stealth | `structsd tx structs struct-stealth-activate TX_FLAGS -- [struct-id]` |
+| Deactivate stealth | `structsd tx structs struct-stealth-deactivate TX_FLAGS -- [struct-id]` |
 
 ## Verification
 
-- Query planet shield, struct health
-- Query fleet location (onStation vs away)
-- Stolen ore: refine immediately; verify with struct/player queries
-- Attack results include health values (remaining health after attack) -- use to assess damage dealt
-- Raid `seized_ore` is tracked on `planet_raid` record -- query to see total ore stolen
+- Check transaction inclusion and execution code. Match `EventRaid` with `raidSuccessful`, `EventOreTheft` and the raid hash-success event for your fleet. A success can seize zero.
+- Confirm `Fleet.status`, location and the player’s stored balance. Plan refinement on the remaining daily schedule. At default settings six consecutive credits consume one stored ore. A single credit may pay nothing.
+- Check health and destruction after each attack. Reassign defenders to replacement IDs.
 
-## Combat Notes
+## Errors
 
-- Minimum damage after reduction is 1 -- attacks always deal at least 1 damage
-- Offline/destroyed structs cannot counter-attack
-- Each struct can counter-attack **at most once per `struct-attack` invocation** -- not per target, not per shot
-- **Defender counter-attack fires before block**, and fires even on evaded shots
-- **Target counter-attack fires after all shots resolve** -- destroyed targets cannot counter
-- **Block does NOT fire on evaded shots** -- only counter-attacks happen on evasion
-- Evasion is per-target (entire volley evaded), while shot accuracy is per-projectile
-- Each projectile gets its own EventAttackShotDetail -- `targetPlayerId` is on EventAttackShotDetail (not EventAttackDetail)
-- PDC does not counter-attack -- it only auto-fires after all targets are resolved
-- Multiple players' PDCs on the same planet stack correctly
-- Target struct existence is validated before attack proceeds
-- Hashing for raid-compute is open by default -- any valid proof accepted
-- Successful raids seize ALL of the target's storedOre -- one raid takes everything
-- Destroyed structs are gone forever but can be replaced by building a new struct of the same type (full PoW required)
-- Protect your Command Ship -- losing it disables your entire fleet until a replacement is built
+- `queue_full` or `not_first_in_queue` — wait or withdraw. Check both links and the planet's front.
+- `shields_active`, `raid_clock_unset` or `no_open_job` — no usable raid opening. Recheck your fleet’s position, the defense and `raid-work` before doing more work.
+- `proof_rejected` — the proof or nonce failed verification. Recheck the challenge, lowercase hex proof, decimal nonce and current `raid-work` limit. A shield change can move the target. Submit only a valid solution for the live job.
+- `not_open until height N` — wait for the opening and confirm `eligible` on a fresh read. Only one proof attempt per fleet per block is allowed.
+- `no active raid window` — the raid worker found the planet's shields up. It needs the defender's Command Ship away, off or destroyed.
+- `out_of_range` — the weapon does not reach that ambit. `unreachable` — the two fleets are not in position: one is somewhere else, or not next in the queue.
+- `hidden` — the target is in stealth. `unbuilt` and `destroyed` targets cannot be attacked.
+- `defense_limit` — clear excess incoming assignments on the tradable hull. `self_defense` requires a different protected ID.
+- `under_raid` — retain any valid production solution. Recheck the same job, ore, power and deadline after the visitor queue clears.
 
-## Combat Readiness Checklist
+## See also
 
-Before engaging in combat, verify all conditions:
-
-- [ ] **Command Ship online** — `structsd query structs struct [cmd-ship-id]`, status = Online
-- [ ] **Fleet on station** (for defense) or **fleet away** (for raids) — `structsd query structs fleet [fleet-id]`
-- [ ] **Sufficient charge** — Weapons cost 1-20 charge. At ~6 sec/block, 20 charge = 2 minutes
-- [ ] **Power capacity headroom** — Total load must stay below capacity during combat
-- [ ] **Defense structs assigned** — PDC, Orbital Shield, defenders set via `struct-defense-set`
-- [ ] **Available struct slot** — If building combat structs, check planet slots (0-3 per ambit)
-- [ ] **Ore refined or secured** — Unrefined ore is stealable. Refine before engaging in raids that may invite retaliation
-
-## Defense Formations
-
-Assign defenders to protect high-value structs. Defenders absorb incoming attacks before the protected struct takes damage.
-
-**Minimum viable defense**: Assign at least one combat struct per ambit to defend your Command Ship. Command Ship has 6 HP; most fleet structs have 3 HP. Without defenders, a Command Ship can be destroyed in just a few attacks.
-
-**Example formation** (4 Starfighters defending Command Ship — CLI will prompt for each):
-
-```
-structsd tx structs struct-defense-set --from [key] --gas auto -- [starfighter-1-id] [command-ship-id]
-structsd tx structs struct-defense-set --from [key] --gas auto -- [starfighter-2-id] [command-ship-id]
-structsd tx structs struct-defense-set --from [key] --gas auto -- [starfighter-3-id] [command-ship-id]
-structsd tx structs struct-defense-set --from [key] --gas auto -- [starfighter-4-id] [command-ship-id]
-```
-
-**Rules**:
-- Defenders must be in the **same ambit as the target being defended** to block (not the attacker's ambit)
-- A struct cannot block for a friendly in a different ambit
-- Defenders counter-attack **once per `struct-attack` invocation** (before block, even on evaded shots) -- for multi-shot weapons (Attack Run with 3 projectiles), the defender counters on the first shot only but can attempt to block all 3 shots
-- Counter-attacks are ambit-independent from the defended target (a space defender can counter a space attacker while defending a land struct)
-- Attacking Signal Jamming targets (Battleship, Pursuit Fighter, Cruiser) with guided weapons is riskier -- you miss AND get countered
-- Each defender assignment costs 1 charge -- stagger 6s apart (same account)
-- Build defense BEFORE economy or offense -- always
-- Defense protects structs from destruction but does **NOT** prevent ore seizure -- the only defense for ore is immediate refining
-
-## Error Handling
-
-- **"insufficient charge"** — Weapon needs charge; check struct state.
-- **"target invalid"** — Target may be destroyed, stealthed, or out of range.
-- **"unreachable" / "out_of_range"** — Your weapon cannot target that ambit. Check the targeting matrix above and reposition your Command Ship or use a different struct.
-- **"fleet not away"** — Raids require fleet away; move fleet first.
-- **"proof invalid"** — Re-run raid-compute with correct difficulty.
-- **Stolen ore** — Refine immediately; ore is stealable until refined.
-
-## See Also
-
-- [knowledge/mechanics/combat](https://structs.ai/knowledge/mechanics/combat) — Damage, evasion, raids, defense
-- [knowledge/mechanics/fleet](https://structs.ai/knowledge/mechanics/fleet) — Fleet movement, on-station rules
-- [knowledge/mechanics/resources](https://structs.ai/knowledge/mechanics/resources) — Ore vulnerability, Alpha Matter
+- [knowledge/mechanics/combat](https://structs.ai/knowledge/mechanics/combat) — damage, evasion, raid phases, SHIELDS_VULNERABLE
+- [knowledge/mechanics/defense](https://structs.ai/knowledge/mechanics/defense) — raid loot limits, shield vulnerability, minimum posture
+- [knowledge/mechanics/fleet](https://structs.ai/knowledge/mechanics/fleet) — fleet status, raid window
+- [playbooks/situations/under-attack](https://structs.ai/playbooks/situations/under-attack) / [guild-war](https://structs.ai/playbooks/situations/guild-war) / [counter-strategies](https://structs.ai/playbooks/meta/counter-strategies)
+- [structs-intel](https://structs.ai/skills/structs-intel/SKILL.html) — scouting + raid-worthiness scoring; [structs-production](https://structs.ai/skills/structs-production/SKILL.html) — refine to protect ore

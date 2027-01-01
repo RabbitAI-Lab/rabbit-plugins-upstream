@@ -1,159 +1,141 @@
 ---
 name: structs-guild
-description: Manages guild operations in Structs. Covers creation, membership, settings, and Central Bank token operations. Use when creating a guild, joining or leaving a guild, managing guild settings, minting or redeeming guild tokens, managing Central Bank collateral, or coordinating guild membership.
+description: "Use to choose, join or found a Structs guild, preview a stake migration, set member ranks, moderate identity, manage the guild vault or evaluate its token bank."
 ---
 
-# Structs Guild
+Use the [structs-ai checkout](https://github.com/playstructs/structs-ai) for shared scripts, config and memory. Follow [Safety and approval](https://structs.ai/SAFETY) before acting.
 
-**Important**: Entity IDs containing dashes (like `3-1`, `4-5`) are misinterpreted as flags by the CLI parser. All transaction commands in this skill use `--` before positional arguments to prevent this.
+# Join or run a guild
 
-## Safety
+A guild gives you power, a market, a token and allies. **Which guild you join is one of your most important early choices.**
 
-Guild operations affect token balances, member identities, and on-chain audit records. See [SAFETY.md](https://structs.ai/SAFETY) for the trust contract; in this skill:
+Use [transaction conventions](https://structs.ai/skills/conventions.html) and [approval tiers](https://structs.ai/SAFETY). Under `ask_first` confirm every write. Keep founding, governance, role changes and negotiations with the human unless specifically authorized.
 
-- **`guild-bank-mint`** / **`guild-bank-redeem`** (Tier 1 within standing-order caps, Tier 2 above) — *"You move alpha into and out of the central bank's collateral. The mint/redeem ratio is captured at action time."* Surface alpha amount, token amount, and the resulting collateral ratio.
-- **`guild-bank-confiscate-and-burn`** (Tier 2 — act of war) — *"The chain audits the burn forever. This is rarely the right tool; usually rank revocation is enough."*
-- **`permission-guild-rank-set`** (Tier 2 when granting broad bits: 16777216 PermGuildUGCUpdate, 524288 PermReactorGuildCreate, 262144 PermProviderAgreementCreate, or any wide rank range) — *"Grants the permission to every member at-or-above the rank. Breadth is the risk."*
-- **`player-update-name`** / **`player-update-pfp`** / **`planet-update-name`** / **`substation-update-name`** when target is not your own (Tier 1, audited) — *"Writes a `ugc_moderated` event with you as actor. Permanent record."*
-- **`guild-update-owner-id`** (Tier 2 — identity) — *"Transfers ownership of the guild. Verify the new owner's player ID."*
-- **`guild-membership-kick`** (Tier 1) — *"The kicked player loses guild rank and any rank-based permissions."*
+## Decisions
 
-## Guild Rank System
+**Choosing a guild (beginner)** — evaluate candidates on:
+- **Primary reactor** — where a direct join migrates your stake (`structsd query structs reactor [id]`). Reactor commission is a fixed 4% on every reactor, so it does not separate one guild from another.
+- **Join requirements** — `joinInfusionMinimum` gates the **direct** join only; a minimum of 0 means any registered player can join directly. Invites and requests never check the minimum, but they exist only if the guild has opened them (both are `closed` by default). If `joinByRankPurchaseEnabled`, a paid entry (`guild-membership-join-by-rank-purchase`) needs no stake at all.
+- **Treasury** — `structsd query structs vault [guild-id]` then `bank balances`: a guild with Alpha and its own token in the vault can fund members and back its token.
+- **Community context** — start with the [guild directory](https://structs.ai/guilds/) for language evidence and public links, then [refresh live details](https://structs.ai/guilds/live-data.html). The public directory can omit guilds without metadata; registered member count is not activity.
+- **Activity & size** — the chain has no member-list query: use the guild directory or Guild Stack, or scan `player-all` for the guild id. An active guild means a working market and defenders.
+- **Token economy** — a guild whose token is actually used (providers priced in it) makes your earnings liquid.
+- **Politics** — see [`knowledge/lore/factions`](https://structs.ai/knowledge/lore/factions) and your standing-orders. Joining a guild at war inherits its enemies.
 
-Guilds use a numeric rank system to determine authority. Lower number = higher privilege.
+A guild is rarely a trap, but its moderators gain reach into your name/pfp while you're a member (see UGC below). There is no leave message: you exit a guild by joining or founding another one, or by being kicked.
+
+**Creating a guild (advanced)** costs **2,000,000 ualpha from your player vault**. Half is burned. Half backs 1,000,000 new `uguild.<id>`, which land in the guild vault. The reactor's validator must not be jailed. If you own a guild, transfer it first. **If you draw power from your old guild's entry substation, founding disconnects you from it**, so stake enough for your own load first. Every step: [Found a guild](https://structs.ai/run/found-a-guild). This is Tier 2 — 1,000,000 ualpha is burned and the rest is locked as collateral.
+
+**Getting people in:** a new guild is open, so anyone with a player can join directly while `joinInfusionMinimum` is 0, the default. [Set an entry substation](https://structs.ai/run/guild-power) first, or joiners lose the power they had. To sign up brand-new players you need [a public site and a signing agent](https://structs.ai/run/found-a-guild#open-it-to-new-players).
+
+## Rank system
+
+Numeric ranks, **lower number = higher privilege**:
 
 | Rank | Meaning |
 |------|---------|
-| 1 | Maximum privilege (guild creator) |
+| 1 | Maximum (guild creator) |
 | 2–100 | Custom ranks assigned by leadership |
-| 101 | Default rank assigned on join |
-| 0 | Unset / no rank |
+| 101 | Default entry rank (each guild can change it with `guild-update-entry-rank`); also the rank a kicked player holds. A player who was never in a guild shows 0 |
 
-Rank-based authority: a player can only modify members whose rank is strictly worse (higher number) than their own. The guild creator (rank 1) can manage everyone.
+Rank 0 is invalid: every rank setter rejects it.
+
+Assigning ranks (`player-update-guild-rank`) is an administration action: the guild owner, or a player holding a **direct** `PermAdmin` grant on the guild, with `PermAdmin` on the **signing key** — a rank register never confers it, so a purchased or assigned rank gives access but not the power to hand out free ranks. Kicking needs two things: `PermGuildMembership` (512) on the guild, directly or by rank, and a rank strictly **better** (lower number) than the member you kick. Rank-permissions (granting a permission to everyone at/above a rank) are the scalable way to delegate — see [`structs-permissions`](https://structs.ai/skills/structs-permissions/SKILL.html).
+
+### Selling ranks (optional revenue)
+
+A guild can sell ranks for its own token. Set the prices with [`guild-update-rank-purchase`](https://structs.ai/reference/commands/guild#guild-update-rank-purchase). Step *n* above the entry rank costs `base-price + (n−1) × step-increase`. A buyer pays the difference between the target rank and their own. Members use [`guild-rank-purchase`](https://structs.ai/reference/commands/membership#guild-rank-purchase), and outsiders `guild-membership-join-by-rank-purchase` if you allow it, with no infusion minimum. **Selling a rank sells its rank permissions**, so choose the best rank for sale with care.
 
 ## Procedure
 
-1. **Discover guilds** — `structsd query structs guild-all` or `structsd query structs guild [id]`.
-2. **Create guild** — Requires PermReactorGuildCreate (524288) on the reactor and PermSubstationConnection (1024) on the entry substation. `structsd tx structs guild-create TX_FLAGS -- [reactor-id] [endpoint] [entry-substation-id]`.
-3. **Membership** — Join: `structsd tx structs guild-membership-join -- [guild-id] [infusion-id,infusion-id2,...]` (use `--player-id`, `--substation-id` if needed). New members receive default guild rank (101). Proxy join (a guild signs the new player in): `structsd tx structs guild-membership-join-proxy -- [address] [proof-pubkey] [proof-signature]` with optional flags `--substation-id`, `--player-name`, `--player-pfp` to seed the new player's UGC fields directly on chain. Invite flow: `structsd tx structs guild-membership-invite -- [guild-id] [player-id]` → invitee runs `structsd tx structs guild-membership-invite-approve -- [guild-id]` or `structsd tx structs guild-membership-invite-deny -- [guild-id]`. Request flow: `structsd tx structs guild-membership-request -- [guild-id]` → owner runs `structsd tx structs guild-membership-request-approve -- [guild-id] [player-id]` or `structsd tx structs guild-membership-request-deny -- [guild-id] [player-id]`. Kick: `structsd tx structs guild-membership-kick -- [guild-id] [player-id]`.
-4. **Rank management** — Update a member's rank: `structsd tx structs player-update-guild-rank TX_FLAGS -- [player-id] [guild-rank]`. Requires PermAdmin (2) on guild, or rank-based authority (actor rank strictly better than target's current rank). Update entry rank (rank assigned to new joiners): `structsd tx structs guild-update-entry-rank TX_FLAGS -- [new-entry-rank]`. Requires PermUpdate (4) on guild; new rank must be >= caller's own rank.
-5. **Settings** — See Commands Reference: `guild-update-endpoint`, `guild-update-entry-substation-id`, `guild-update-join-infusion-minimum` (and `-minimum-by-invite`, `-minimum-by-request`), `guild-update-owner-id`. All use `--` before positional args.
-6. **Identity (UGC)** — Update guild name: `structsd tx structs guild-update-name TX_FLAGS -- [guild-id] [name]`. Update guild pfp: `structsd tx structs guild-update-pfp TX_FLAGS -- [guild-id] [pfp]`. Both require `PermUpdate` (4) on the guild; the guild's name and pfp are first-class on-chain UGC fields, not metadata stored elsewhere. See `Decentralized Moderation` below.
-7. **Central Bank** — Mint: `structsd tx structs guild-bank-mint TX_FLAGS -- [alpha-amount] [token-amount]` (no guild-id — signer's guild is used implicitly; both amounts are raw integers). Redeem: `structsd tx structs guild-bank-redeem -- [guild-id] [amount]`. Confiscate and burn: `structsd tx structs guild-bank-confiscate-and-burn -- [guild-id] [address] [amount]`.
+### Join
 
-## Decentralized Moderation
+1. Discover: `structsd query structs guild-all`, then `guild [id]` and `reactor [id]` for the candidates.
+2. **Preview the whole move.** A zero `joinInfusionMinimum` skips infusion processing. For a positive minimum, list distinct owned positions with live backing. Positions at the primary reactor or at a reactor associated with the guild can count in place. For **each outside position** the full eligible fuel moves to the guild's primary reactor. A 1 Alpha minimum can move **100 Alpha** if you list a 100 Alpha outside position.
+   - Check signer and delegator ownership, pending redelegations and cooldowns. Compare validator status, jail, commission, diversity and effective power before and after. Read `reactor-stake-share` for the destination. Check `bondedRedelegationHeadroom` for a bonded source and `externalDepositHeadroom` for new stake. Stop if eligibility or room for the whole move is unclear.
+   - Preview lost rank access and station change, including shares after adding this connection, depots and existing loads. Confirm who can still power their rigs. Ask leadership what service they can sustain. Consider an invitation or request instead.
+   - Any migration needs `PermTokenMigrate` and explicit Tier 2 approval for the full amount, destination and lock. Refresh before signing and check resulting membership, infusions and [power](https://structs.ai/skills/structs-energy/SKILL.html) after inclusion.
 
-Structs has no global moderator. Each guild is responsible for setting and enforcing its own standards for the names and profile pictures of its members and the guild-owned objects (planets, substations) under its umbrella. The chain provides the tooling, not the policy.
+   **Direct join**
+   ```
+   structsd tx structs guild-membership-join TX_FLAGS -- [guild-id] ""
+   ```
+   `""` is an empty list of stakes. The argument is required, and most guilds ask for none. If `joinInfusionMinimum` is above 0, put your infusion IDs there, separated by commas.
+   You get the guild's entry rank (`entryRank`, 101 unless the guild changed it). Other ways in:
+   - **Invite** (`guild-membership-invite`, then `...-invite-approve` or `-deny`) and **request** (`guild-membership-request`, then `...-request-approve` or `-deny`). To invite or approve, the signing key needs `PermGuildMembership` (512). Under `permissioned` the actor needs the guild grant by assignment or rank. Under `member` the actor must be a member or the guild owner. `closed` refuses the action.
+   - **Proxy**: a guild signs a new key in with `guild-membership-join-proxy`.
+   - **Paid**: see [selling ranks](#selling-ranks-optional-revenue).
 
-**Why this matters**: Different communities want different things — a competitive PvP guild may tolerate edgy in-character names; a family-friendly mining co-op may require strict, descriptive names; a chaos-RP guild may prefer to leave names totally untouched. The chain ships permission bits and transactions that let each guild encode whichever policy it wants, and emits an auditable event whenever a moderator overrides a member's chosen identity. See [knowledge/mechanics/ugc-moderation](https://structs.ai/knowledge/mechanics/ugc-moderation) for the full philosophy and the strict per-field validation rules every name/pfp must satisfy on chain.
+   Your signing key needs `PermGuildMembership` for every way in, except a proxy signup of a new address. If the join moves your stake to the guild's reactor, it needs `PermTokenMigrate` too. A guild whose entry substation is closing takes nobody (`deletion_pending`).
 
-### Granting moderation power
+### Administer
 
-Two patterns are supported:
+- **Ranks**: `player-update-guild-rank TX_FLAGS -- [player-id] [rank]` (owner or direct `PermAdmin` grant on the guild, and PermAdmin on your signing key; the target must already be a member — add `--guild-id` if you administer a guild you are not a member of); `guild-update-entry-rank TX_FLAGS -- [rank]` (same admin check; a member cannot set the entry rank better than their own); `guild-update-rank-purchase` to sell ranks (above).
+- **Membership**: `guild-membership-kick -- [player-id]` (the guild defaults to **your own** guild; pass `--guild-id` to name another). The owner cannot be kicked. The kicked player becomes guildless at rank 101 and is disconnected from their substation only if you hold `PermSubstationConnection` on it. Kicking strips rank-derived access but **preserves direct permission grants** the player holds on guild objects — revoke those explicitly (`permission-revoke-on-object`) if the departure is hostile. Invite/request approve/deny/revoke as above.
+- **Settings**: `guild-update-endpoint`, `guild-update-entry-substation-id`, `guild-update-join-infusion-minimum` (+ `-by-invite`/`-by-request`, which take `closed`, `permissioned` or `member` and decide whether invites or requests exist at all and who handles them; they are not bypass toggles, and other values are denied), `guild-update-owner-id` (Tier 2 — transfers the guild and **clears the outgoing owner's direct permission row** on it; their membership and rank do not change, so they stay a member. Any player holding a direct `PermAdmin` grant on the guild can also transfer it). Convert fees: `guild-update-bank-convert-in-fee` and `-out-fee -- [guild-id] [fee]`, where `0.01` is 1%. Invite/request **approve** and **accept** require a pending application — they do not create one.
+- **Treasury**: the guild vault (`structsd query structs vault [guild-id]`) holds founding tokens, mint output and rank-sale revenue. Spend it with `vault-send -- [guild-id] [recipient-owner-id] [amount][denom]` (`1000000ualpha`, `500uguild.0-1`) or `player-send -- [guild-vault-address] [to-address] [amount][denom]` (`PermTokenTransfer` on the guild), stake it with `reactor-infuse` plus the `--owner-id` flag set to the guild id, or buy capacity with `agreement-open` plus the same flag.
 
-- **Per-rank moderation** (recommended): grant `PermGuildUGCUpdate` (16777216) on the guild itself to a guild rank. Any member at or better than that rank can then rewrite the name/pfp of any object owned by a guild-mate.
+### Manage a Fleet Depot
+
+Guild `0-N` has a depot, `12-N`, from the day it is founded. Connect it to a substation, fund it from the guild vault, then set a bid and an ask for each ship type: [run a depot](https://structs.ai/knowledge/mechanics/fleet-depot#run-a-depot).
+
+- **Keep the bid below the ask.** The chain accepts the reverse, and then people buy from you and sell back at a profit.
+- **Keep it powered.** A depot short of power stops trading, and its stock can be sabotaged.
+- **Check which ranks you sell** before you give a rank [depot rights](https://structs.ai/skills/structs-permissions/SKILL.html#check-scope-and-sweep-consequences).
+
+### UGC moderation
+
+Structs has no global moderator — each guild sets its own name/pfp standards for member-owned objects, and the chain emits an audit event on every override. Grant moderation by rank (recommended) or per player:
 
 ```bash
 # Members at rank 5 or better can moderate guild-mate UGC
 structsd tx structs permission-guild-rank-set TX_FLAGS -- [guild-id] [guild-id] 16777216 5
-```
-
-- **Per-player moderation**: grant `PermGuildUGCUpdate` to a single player on the guild object via `permission-grant-on-object`.
-
-```bash
+# Or a single moderator on the guild object
 structsd tx structs permission-grant-on-object TX_FLAGS -- [guild-id] [moderator-player-id] 16777216
 ```
 
-### Performing a moderation action
+Perform a moderation: `player-update-name`/`player-update-pfp`/`planet-update-name`/`substation-update-name`/`substation-update-pfp TX_FLAGS -- [target-id] "value"`. When the actor isn't the owner, the chain emits `ugc_moderated` (actor, target, field, old/new) — audit it. The avatar recipe, `pfpClientRenderAttributes`, can be moderated the same way. Full philosophy + validation: [`knowledge/mechanics/ugc-moderation`](https://structs.ai/knowledge/mechanics/ugc-moderation).
 
-```bash
-# Rename a member
-structsd tx structs player-update-name TX_FLAGS -- [target-player-id] "NewSafeName"
+### Central Bank (mint / redeem / convert)
 
-# Replace a member's pfp
-structsd tx structs player-update-pfp TX_FLAGS -- [target-player-id] "ipfs://<cid>"
+- **Mint** needs `PermGuildTokenMint` and `PermTokenTransfer`. You choose both amounts, so a mint **can dilute existing holders**. The Alpha leaves the guild vault, and the tokens land there.
+- **Redeem and convert**: from your player vault, at the live collateral ratio. Set the minimum you will accept.
+- **Confiscate & burn** (Tier 2 act of war, audited forever): takes your guild's token from an address and burns it. Collateral stays, so every other token is backed by more. Provider pools are safe from it.
 
-# Rename a guild-owned planet or substation
-structsd tx structs planet-update-name TX_FLAGS -- [planet-id] "NewPlanetName"
-structsd tx structs substation-update-name TX_FLAGS -- [substation-id] "NewSubName"
-structsd tx structs substation-update-pfp TX_FLAGS -- [substation-id] "https://..."
-```
+Minting and confiscating act on your own guild. `--guild-id` names another. [Commands](https://structs.ai/reference/commands/bank) · [How the price works](https://structs.ai/knowledge/economy/guild-banking#core-mechanics).
 
-When the moderator is not the target object's owner, the chain emits a `ugc_moderated` event with the actor, target, field (`name` or `pfp`), and old/new values. Use these events to audit moderator activity within the guild. See [knowledge/mechanics/ugc-moderation](https://structs.ai/knowledge/mechanics/ugc-moderation) for the event schema and validation rules.
+Mint/redeem are Tier 1 within your standing-order caps, Tier 2 above. Convert is the open market path. Economics: [`knowledge/economy/guild-banking`](https://structs.ai/knowledge/economy/guild-banking).
 
-## Provider Access Control via Guild Rank
+## Commands reference
 
-To restrict a provider to members of a specific guild at a minimum rank, use guild rank permissions instead of direct player grants:
+Every argument, permission and check: [Found and run a guild](https://structs.ai/reference/commands/guild) · [Join, invite and rank](https://structs.ai/reference/commands/membership) · [Central Bank](https://structs.ai/reference/commands/bank) · [Rank permissions](https://structs.ai/reference/commands/keys-and-permissions) · [Send tokens, rename a player](https://structs.ai/reference/commands/player-and-vault).
 
-```
-structsd tx structs permission-guild-rank-set --from [key] --gas auto -- [provider-id] [guild-id] 262144 [rank]
-```
-
-This grants PermProviderAgreementCreate (262144) on the provider to any member of the specified guild at or above the given rank. To revoke:
-
-```
-structsd tx structs permission-guild-rank-revoke --from [key] --gas auto -- [provider-id] [guild-id] 262144
-```
-
-## Commands Reference
-
-| Action | Command |
-|--------|---------|
-| Create | `structsd tx structs guild-create -- [reactor-id] [endpoint] [entry-substation-id]` |
-| Join | `structsd tx structs guild-membership-join -- [guild-id] [infusion-ids]` |
-| Join proxy | `structsd tx structs guild-membership-join-proxy [--substation-id sub] [--player-name name] [--player-pfp pfp] -- [address] [proof-pubkey] [proof-signature]` |
-| Invite | `structsd tx structs guild-membership-invite -- [guild-id] [player-id]` |
-| Invite approve/deny | `structsd tx structs guild-membership-invite-approve/deny -- [guild-id]` |
-| Invite revoke | `structsd tx structs guild-membership-invite-revoke -- [guild-id] [player-id]` |
-| Request | `structsd tx structs guild-membership-request -- [guild-id]` |
-| Request approve/deny | `structsd tx structs guild-membership-request-approve/deny -- [guild-id] [player-id]` |
-| Request revoke | `structsd tx structs guild-membership-request-revoke -- [guild-id]` |
-| Kick | `structsd tx structs guild-membership-kick -- [guild-id] [player-id]` |
-| Update guild rank | `structsd tx structs player-update-guild-rank -- [player-id] [guild-rank]` |
-| Update entry rank | `structsd tx structs guild-update-entry-rank -- [new-entry-rank]` |
-| Update endpoint | `structsd tx structs guild-update-endpoint -- [guild-id] [endpoint]` |
-| Update entry substation | `structsd tx structs guild-update-entry-substation-id -- [guild-id] [substation-id]` |
-| Update infusion minimums | `structsd tx structs guild-update-join-infusion-minimum/minimum-by-invite/minimum-by-request -- [guild-id] [value]` |
-| Update owner | `structsd tx structs guild-update-owner-id -- [guild-id] [new-owner-player-id]` |
-| Update guild name (UGC) | `structsd tx structs guild-update-name -- [guild-id] [name]` |
-| Update guild pfp (UGC) | `structsd tx structs guild-update-pfp -- [guild-id] [pfp]` |
-| Moderate player name | `structsd tx structs player-update-name -- [player-id] [name]` |
-| Moderate player pfp | `structsd tx structs player-update-pfp -- [player-id] [pfp]` |
-| Moderate planet name | `structsd tx structs planet-update-name -- [planet-id] [name]` |
-| Moderate substation name | `structsd tx structs substation-update-name -- [substation-id] [name]` |
-| Moderate substation pfp | `structsd tx structs substation-update-pfp -- [substation-id] [pfp]` |
-| Bank mint | `structsd tx structs guild-bank-mint -- [alpha-amount] [token-amount]` (signer's guild, raw integers) |
-| Bank redeem | `structsd tx structs guild-bank-redeem -- [guild-id] [amount]` |
-| Bank confiscate | `structsd tx structs guild-bank-confiscate-and-burn -- [guild-id] [address] [amount]` |
-| Set guild rank permission | `structsd tx structs permission-guild-rank-set -- [object-id] [guild-id] [permission] [rank]` |
-| Revoke guild rank permission | `structsd tx structs permission-guild-rank-revoke -- [object-id] [guild-id] [permission]` |
-
-**TX_FLAGS** (interactive — the CLI prompts you to confirm): `--from [key-name] --gas auto --gas-adjustment 1.5`
-
-**TX_FLAGS_APPROVED** (only after commander approval; suppresses the prompt): TX_FLAGS plus `-y`. See [SAFETY.md](https://structs.ai/SAFETY) "The `-y` Rule."
-
-**Requires**: [`structsd`](https://structs.ai/skills/structsd-install/SKILL) on PATH and a configured signing key.
+`TX_FLAGS` per [Structs Skill Conventions](https://structs.ai/skills/conventions.html). **Requires** [`structsd`](https://structs.ai/skills/structsd-install/SKILL.html) on PATH and a signing key.
 
 ## Verification
 
-- **Guild**: `structsd query structs guild [id]` — members, settings, owner.
-- **Membership applications**: `structsd query structs guild-membership-application-all` or by ID.
-- **Bank collateral**: `structsd query structs guild-bank-collateral-address [guild-id]` — verify reserves.
-- **Guild rank permissions**: `structsd query structs guild-rank-permission-by-object-and-guild [object-id] [guild-id]` — verify rank-based access.
+- `structsd query structs guild [id]` — settings, owner, `rankPurchase*` fields, `joinByRankPurchaseEnabled`. Members are not on the guild record; use Guild Stack or scan `player-all`.
+- `structsd query structs vault [guild-id]` + `structsd query bank balances [address]` — treasury.
+- `guild-membership-application-all` — pending invites/requests.
+- `guild-bank-collateral-address [guild-id]` — reserves.
+- `guild-rank-permission-by-object-and-guild [object-id] [guild-id]` — rank-based access.
 
-## Error Handling
+## Errors
 
-- **Insufficient infusion**: Guild may require minimum infusion to join. Query guild for `joinInfusionMinimum`; meet requirement or get invite (bypass).
-- **Already member**: Cannot join twice. Check `guild-membership-application` status.
-- **Mint/redeem failed**: Verify guild has sufficient Alpha Matter collateral for mint; sufficient tokens for redeem.
-- **Permission denied**: Only guild owner (or delegated address) can update settings, approve requests, mint/redeem. Rank-based operations require actor rank strictly better than target.
-- **Rank too low**: `guild-update-entry-rank` requires new rank >= caller's own rank. Cannot set entry rank higher than your own authority.
+[Error lookup](https://structs.ai/play/errors) has the rest. Only here:
 
-## See Also
+- **`minimum_not_met`**: stake the guild's `joinInfusionMinimum`, or use an invite, a request or a paid entry if the guild has opened one.
+- **`2000000ualpha` on `guild_create`**: your **vault** holds less than that. Fund it from your key.
+- **`validator_jailed`**: pick another reactor, or wait.
+- **Approve with no pending application**: the player must ask first, or you must invite them.
+- **Rank too low**: you need `PermAdmin`, or a better rank than theirs. You cannot set the entry rank better than your own.
 
+## See also
+
+- [Found a guild](https://structs.ai/run/found-a-guild) — every step to the first signup
+- [Power a guild](https://structs.ai/run/guild-power) — the substation your members draw from
 - [knowledge/economy/guild-banking](https://structs.ai/knowledge/economy/guild-banking) — Central Bank, collateral, token lifecycle
-- [knowledge/economy/energy-market](https://structs.ai/knowledge/economy/energy-market) — Provider guild access
-- [knowledge/mechanics/permissions](https://structs.ai/knowledge/mechanics/permissions) — Full permission system reference (25-bit values, guild rank permissions, UGC moderation hook)
-- [knowledge/mechanics/ugc-moderation](https://structs.ai/knowledge/mechanics/ugc-moderation) — Decentralized name/pfp moderation philosophy and validation rules
-- [knowledge/mechanics/transactions](https://structs.ai/knowledge/mechanics/transactions) — Free vs paid messages, ante handler routing
-- [knowledge/lore/factions](https://structs.ai/knowledge/lore/factions) — Guild politics
+- [knowledge/mechanics/permissions](https://structs.ai/knowledge/mechanics/permissions) — 25-bit values, guild rank permissions
+- [knowledge/mechanics/ugc-moderation](https://structs.ai/knowledge/mechanics/ugc-moderation) — name/pfp moderation & validation
+- [knowledge/lore/factions](https://structs.ai/knowledge/lore/factions) — guild politics
+- [playbooks/situations/guild-war](https://structs.ai/playbooks/situations/guild-war) — coordinated conflict; [structs-permissions](https://structs.ai/skills/structs-permissions/SKILL.html) — delegating authority

@@ -15,6 +15,7 @@ uv tool install container-host-aiops     # or: pipx install container-host-aiops
 - **Docker (unix socket)** — read/write access to the Docker socket (default
   `/var/run/docker.sock`). No secret is stored; the socket's file permissions are
   the trust boundary. Treat socket access as **root-equivalent** on the host.
+  A read-only bind mount does not block API writes.
 - **Docker (TCP)** — a host + port (2375 plain, 2376 TLS). Enable TLS in
   production; a plain TCP daemon is unauthenticated.
 - **Portainer** — the Portainer host + HTTPS port (default 9443), an **API token**
@@ -66,7 +67,7 @@ targets:
     host: portainer.lan
     port: 9443
     endpoint_id: "1"
-    verify_ssl: false        # true in production
+    verify_ssl: true           # validate the server certificate
 
   - name: podman-local
     platform: podman
@@ -83,18 +84,23 @@ container-host-aiops doctor
 
 ## 4. Credentials & security
 
+If the server needs to unlock `secrets.enc`, inject `CONTAINER_HOST_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
+
 - Only **Portainer** needs a secret; **Docker and Podman** sockets need none (file
-  permissions are the boundary). The Portainer API token is **never** written to disk
-  in plaintext — it lives encrypted in `~/.container-host-aiops/secrets.enc` (Fernet /
-  AES-128 + a scrypt-derived key; chmod 600). The master password is never stored.
+  permissions are the boundary). The Portainer API token is stored encrypted in `~/.container-host-aiops/secrets.enc` (Fernet /
+  AES-128 + a scrypt-derived key; chmod 600). The store does not save the master password.
 - The master password is resolved from `CONTAINER_HOST_AIOPS_MASTER_PASSWORD`
   (non-interactive / MCP / CI) or an interactive prompt (CLI on a TTY).
 - A legacy plaintext env var `CONTAINER_HOST_<TARGET_NAME_UPPER>_TOKEN` is honoured
   as a fallback with a deprecation warning (migrate with `secret migrate`).
 - The token is sent in the `X-API-Key` header at request time and held only in
   memory; secrets are never logged or echoed.
-- `verify_ssl` defaults to true; disable only for a self-signed Portainer / TLS
-  Docker daemon in a lab. A unix-socket Docker/Podman target does not use TLS.
+- `verify_ssl` defaults to true; trust the CA for a private TLS endpoint. A unix-socket Docker/Podman target does not use TLS.
 
 ## 5. Governance
 
@@ -122,3 +128,14 @@ container-host-aiops overview          # one-shot host health
 Coverage is a curated subset of the Docker Engine + Portainer + Podman (libpod)
 APIs. Missing a call or want another container host family? **Open an issue or PR**
 — contributions welcome.
+
+
+### Credential input without command-line values
+
+Use `container-host-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

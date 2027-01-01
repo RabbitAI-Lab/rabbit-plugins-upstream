@@ -1,0 +1,66 @@
+{
+ "files": {
+  "references/changelog.md": {
+   "bytes": 37627,
+   "sha256": "efffd876820c6ef3798d6fff3cb2dfc933cd0c360348c1e895959e4f1c0ef9b3"
+  },
+  "references/faq.md": {
+   "bytes": 16765,
+   "sha256": "3ef1f11e8befa3d901a309cd4e17c29aec7f5a20d035c15852766c134973a893"
+  },
+  "references/typography.md": {
+   "bytes": 2281,
+   "sha256": "3e92d2f8cc9c49d249cd4a2a5cf921fedf71d10b12bf86806a3110816cea7696"
+  },
+  "references/cheatsheet.md": {
+   "bytes": 8365,
+   "sha256": "2e91b3713fd402f38c4e42e173b8982999b24dc6779fb9d1b7ba7e21efd1085e"
+  },
+  "references/limits.md": {
+   "bytes": 19765,
+   "sha256": "967ee9571e5fcccf2cae416a66276d3b5a341712fd45ee2cb4a1855a0c331ff6"
+  },
+  "references/pitfalls.md": {
+   "bytes": 22868,
+   "sha256": "abaae3db6a1ca1c66e57841b2a60bc7b7d05cccebbea38108f6f52a3f1c42713"
+  },
+  "references/quickstart.md": {
+   "bytes": 5300,
+   "sha256": "7dca06ad2a0dbbe9b41e88bf070b68fa5a8b3d98cc1deaf528d8532c3f1aa1c5"
+  },
+  "references/color-guide.md": {
+   "bytes": 9021,
+   "sha256": "b1a3ac91987d3f8b14cee09fb3d283d9fdaf0a68d4d9a907adbd5624ee6027a3"
+  },
+  "references/layout-guide.md": {
+   "bytes": 2591,
+   "sha256": "4796a22a3f61e440e1c4c517a16d6914a39c5599c316c89880101847861082b2"
+  },
+  "references/antipatterns.md": {
+   "bytes": 5180,
+   "sha256": "c36e81eaf56fe0229f4bf2fa69291b7dcb0cb4d46672b9bd602f7e57ab01a48a"
+  },
+  "references/case-gallery.md": {
+   "bytes": 60782,
+   "sha256": "3f023e322461c9d986cc875d61e41de6a344555d5d0f29014cb20fe6d8065e67"
+  },
+  "references/python-api.md": {
+   "bytes": 6003,
+   "sha256": "9b418f2bad75ed63c9afe95768615fa6029c46cea601eddd851ec14e76780a17"
+  },
+  "references/composite-layouts.md": {
+   "bytes": 7884,
+   "sha256": "d76dbbec0883da2fe407daafccf616d7b96511dac793896501b04a472a2ce3e8"
+  },
+  "references/chart-types.md": {
+   "bytes": 17540,
+   "sha256": "1784cfe36265e1ca6d2c81a2de1f2a68ab58ce07337a6939422beacd7a0e071c"
+  },
+  "references/data-formats.md": {
+   "bytes": 29743,
+   "sha256": "df7efa63bd699302641cfa5eeffb14902b2d6b551ac5848c82b1a6544b94f8b3"
+  }
+ },
+ "generated_by": "pkg_dual_lang.sh claw-slim",
+ "scope": "data/ + references/ only (v7.9.0 semantic lock)"
+}

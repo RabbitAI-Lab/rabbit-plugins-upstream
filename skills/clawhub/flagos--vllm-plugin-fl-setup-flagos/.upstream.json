@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/vllm-plugin-fl-setup-flagos",
+  "slug": "vllm-plugin-fl-setup-flagos",
+  "ownerHandle": "flagos",
+  "version": "1.1.0",
+  "updatedAt": 1798765314749,
+  "contentHash": "ab7f61f8ef47831d6069b194418c5255a00ca971b01087b506d586dd93cdf398",
+  "fetchedAt": "2027-01-01T15:55:09.455Z"
+}

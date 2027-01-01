@@ -26,7 +26,7 @@ devices:
     host: 10.0.0.1
     username: admin
     optional_args:            # passed verbatim to NAPALM (optional)
-      secret: enable-pw       # enable/secret
+      # Keep enable passwords out of this file. Use a pre-authorized account.
       port: 443
   - name: edge-rtr
     driver: ios
@@ -40,7 +40,7 @@ netbox:
 ### Secrets — encrypted store (never in config.yaml)
 
 Secrets are stored **encrypted** in `~/.network-aiops/secrets.enc` (Fernet/AES +
-scrypt-derived key; chmod 600) — never in config.yaml or a plaintext `.env`.
+scrypt-derived key; chmod 600). Keep credentials out of config.yaml.
 Device login passwords are keyed by the device name; the NetBox API token uses
 the reserved name `netbox-token`. The fastest path is `network-aiops init`, or
 set them individually:
@@ -52,11 +52,14 @@ network-aiops secret set netbox-token   # the NetBox API token
 network-aiops secret list               # names only — values are never printed
 ```
 
-Unlock the store non-interactively by exporting the master password (used by the
-MCP server, cron, CI):
+If the server needs to unlock `secrets.enc`, inject `NETWORK_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
 
 ```bash
-export NETWORK_AIOPS_MASTER_PASSWORD='your-master-password'
 chmod 700 ~/.network-aiops
 ```
 
@@ -113,22 +116,33 @@ under `~/.network-aiops/` (override with `NETWORK_AIOPS_HOME`):
 
 ## MCP client config
 
-```jsonc
+```json
 {
   "command": "network-aiops",
-  "args": ["mcp"],
-  "env": {
-    "NETWORK_AIOPS_CONFIG": "~/.network-aiops/config.yaml",
-    "NETWORK_AIOPS_MASTER_PASSWORD": "…"
-  }
+  "args": [
+    "mcp"
+  ]
 }
 ```
 
-Fallback (no `uv tool install`): `uvx --from network-aiops network-aiops-mcp`.
+Use the protected launcher described above. Pass `NETWORK_AIOPS_CONFIG` if the configuration is outside the default location.
+
+Fallback (no `uv tool install`): `uvx --from network-aiops==0.15.6 network-aiops-mcp`.
 Prefer the installed entry point — it does not re-resolve PyPI at launch.
 
 ## Static analysis
 
 ```bash
-uvx bandit -r network_aiops/ mcp_server/
+uvx bandit -r network_aiops/
 ```
+
+
+### Credential input without command-line values
+
+Use `network-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

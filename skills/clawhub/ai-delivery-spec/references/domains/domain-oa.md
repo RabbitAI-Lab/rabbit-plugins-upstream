@@ -10,6 +10,12 @@ and enterprise intelligent office scenarios.
 This is a replaceable domain module. Public protocol files must stay
 domain-neutral.
 
+## 中文导读
+
+覆盖组织权限、待办审批、公文、会议、任务督办、知识与电子签章。重点是工作对象、责任交接和正式结果，区分通知、审批、发文、签署及归档。
+
+常用名称：办公、协同办公、OA、办公自动化、组织管理、政务办公。以下中文提示是现有章节的阅读入口，不新增项目规则；需要详细依据时阅读对应原文和来源。
+
 ## Contents
 
 - Domain Purpose
@@ -26,9 +32,11 @@ domain-neutral.
 - UI / Mobile Patterns
 - Policy / Privacy Constraints
 - Domain Test Scenarios
+- Cross-Domain Requirement Patterns
 - Evaluation Profile
-- Multi-Module PRD Quality Gate
 - Acceptance Checklist
+
+> Use only the slices relevant to the project. State arrows and YAML/field lists below are design sketches, not executable schemas or a complete workflow. Instantiate the normal, exception and recovery paths, guards, data owner, permissions and version effects before handoff. A pattern does not override an authorized project decision or create a legal obligation. Where confidence is useful, declare its measurement and limits; do not invent a calibrated score from model self-report.
 
 ## Domain Purpose
 
@@ -55,12 +63,41 @@ domain-neutral.
   official document, meeting, calendar, task/supervision, knowledge, cloud docs,
   low-code forms, data/reporting, helpdesk, HR/expense/legal integrations,
   mobile office, e-signature, and AI office assistant.
-- When the core Product Truth scale/audit threshold is met, Product Truth must
-  lock module/view/region/action ownership when OA spans
-  multiple modules, roles, PC/mobile surfaces, or todo -> workflow -> document
-  -> archive lifecycles.
-- Keep organization, user, workflow-node, document, and archive fields canonical
-  as `FLD-*`; projections add only relevant differences.
+- Keep object, field and action meaning consistent across modules, roles and
+  todo -> workflow -> document -> archive lifecycles. Reuse the existing
+  specification and stable identifiers; use Product Truth or machine field IDs
+  only when an actual consumer or authorized governance workflow needs them.
+  Multiple modules or surfaces alone do not require a new machine artifact.
+
+### Current Baseline and Change Watch
+
+本次重点核对日期为 2026-12-20。各来源的核对范围及日期见 `domain-sources.yaml`。下列交付示例用假设数据演示可选规则，实际取舍回填项目原稿。
+
+| Evidence class | Current signal | Requirement effect |
+|---|---|---|
+| binding_baseline | `KS-OA-ESIGN`、`KS-OA-ESEAL-2025`、`KS-OA-OFFICIAL-DOC`、`KS-OA-EARCHIVE-2024` | 先确认文书类型、用印场景和接收机构。签发、核发、归档与移交分别核对证据，见下方电子签章。 |
+| design_guidance | `KS-OA-ARCHIVE-PLAN-2026`、`KS-OA-ARCHIVE-39362` | 中办、国办印发的《全国档案事业发展“十五五”规划》给出发展方向。GB/T 39362—2020 是现行推荐性标准，核实项目采纳范围后再据原文写验收。 |
+| product_pattern | `KS-OA-POWER-AUTOMATE-APPROVAL` | Power Automate 的“全员同意”遇一人拒绝即拒绝，“首人响应”则按第一份同意或拒绝结束。问清本单位“或签”遇到首人拒绝时是否继续。 |
+| product_pattern | existing OA vendor and open-component evidence | learn object-centric low-code work, automation, AI assistance and collaborative views; vendor capability is not outcome or open-core proof |
+| change_watch | `KS-OA-ARCHIVE-STANDARD-GUIDE-2026` names single-copy archives, long-term preservation, data governance and AI topics | create a re-verification item for future standards; a project guide or consultation is not a final standard and cannot block delivery by itself |
+
+For archival meeting recordings or other audiovisual archives, consult `KS-MEDIA-ARCHIVE-ASR-110-2026` and the media-knowledge module. Its recommended status and archive-specific scope do not make every office transcription feature a statutory requirement; obtain the selected text before defining detailed acceptance.
+
+### AI Transformation Horizon
+
+Durable judgment: AI office is becoming the organization's **system of action**; OA does not disappear. It becomes the permission, transaction, evidence and archive control plane that makes agent action trustworthy.
+
+| Axis | From -> toward | Product implication |
+|---|---|---|
+| entry | menu/search/form-first -> intent entry plus artifact canvas and exception inbox | deterministic menus/forms remain for discoverability, bulk work and high-risk confirmation |
+| work unit | chat answer -> inspectable task plan, tool execution and accepted deliverable | every step exposes object, source, actor, tool, state, result and recovery |
+| context | document/IM silos -> permissioned business context and durable organizational memory | inherit source ACL, freshness, confidentiality, retention and citation rules before retrieval |
+| execution | fixed workflow only -> bounded agents over workflow/document/meeting/data tools | workflow engine remains the transaction guard; agents may propose/route/execute only within declared side effects |
+| organization | one assistant -> role experts, reusable skills and multi-agent teams | identity, registry, owner, version, evaluation, cost and retirement are first-class assets |
+| runtime | foreground session -> local/cloud managed runtimes for long tasks and event triggers | sandbox, secret isolation, checkpoints, trace, cancellation, retry and human takeover are required |
+| business model | OA seats/modules -> seats + governed compute + skill/connector ecosystem + measurable work outcomes | avoid lock-in by keeping portable work objects, APIs/protocols, evidence and export/exit paths |
+
+`KS-OA-WORKBUDDY-WMA-2026`, `KS-OA-QWEN-WORK-2026` and `KS-OA-FEISHU-DOUBAO-2026` support this product-pattern direction. 腾讯云 12 月 17 日的说明仍标明 WMA 控制台公测，免费开通后可能产生模型积分消耗和会话运行费用。千问办公区分桌面本地文件、网页及钉钉入口。飞书介绍会议纪要和表格字段等场景。试用时核查本租户授权、产生的费用与工作结果。纪要列出责任人之后，另查其是否收到并能处理任务。
 
 ## First-Principles Domain Lens
 
@@ -151,6 +188,10 @@ events:
 
 ## State Machines
 
+**中文阅读提示**
+
+**审批流转**（审批、会签、或签、加签、退回、approval、workflow）：节点处理者、允许动作、条件和流转结果需一致；通知到达不等于审批完成。
+
 ```text
 WorkItem: pending -> read -> processing -> closed
 WorkItem: pending | processing -> overdue -> escalated -> closed
@@ -205,7 +246,7 @@ State rules:
 | knowledge_answer_citation_rate | AI answers with valid cited sources / AI answers | knowledge + AI trace | knowledge owner |
 | helpdesk_sla_breach_count | internal service tickets exceeding SLA | helpdesk | service owner |
 | mobile_approval_success_rate | mobile approvals completed without retry/failure | mobile + workflow | product owner |
-| e_signature_failure_rate | failed or revoked signing records / signing attempts | e-signature service | legal/IT owner |
+| e_signature_failure_rate | confirmed failed attempts / submitted attempts in cohort, unknown outcomes and later revocations shown separately | e-signature service | legal/IT owner |
 
 Every metric must state subject, denominator, time window, org scope, data
 freshness, owner, and whether exports use masked or raw values.
@@ -233,11 +274,17 @@ ai_office_context_source:
   allowed_ai_use: search | summarize | draft | classify | propose_action
   prohibited_ai_use:
   citation_required: true
-  human_gate_required: true
+  human_gate_required: true | false  # resolve per action and authorized policy; not a default
   audit_fields: [trace_id, user_id, role_id, object_id, source_version, used_at]
 ```
 
 ## Content / Knowledge Assets
+
+**中文阅读提示**
+
+**公文管理**（发文、收文、拟稿、签发、official document）：文稿、正式编号、签发和发布有不同权威；历史证据与当前修改分开。
+
+**档案归档**（归档、档案、保管期限、archive、retention）：归档对象、正式版本、保管和更正需要可追溯，不能只用文件名判断权威。
 
 | Asset | Use | Governance |
 |---|---|---|
@@ -262,11 +309,29 @@ is deliberately deferred.
 
 ## Core Workflows
 
+**中文阅读提示**
+
+**报销费用**（报销、费用申请、差旅、reimbursement、expense）：申请、审批、付款和入账分别有结果，失败重试须避免重复支付。
+
+**任务督办**（待办、催办、办结、任务闭环、task、supervision）：任务分派、处理、验收和关闭需要可见证据，超期或拒绝须能继续处理。
+
+### 会签通过后，报销款去了哪里
+
+**先找卡点。** 拿一笔“已经同意，仍没收到钱”的报销，请报销人、审批人和财务各指出最后一张凭据。有人同意、**会签通过**、财务接单和实际付款分别在何处能查？若钱已到账而门户仍在催办，优先修正回执读取，不增加审批节点。
+
+**交给开发和测试同一笔。** 假设制度要求甲乙全同意后转财务，任一人拒绝即结束。员工提交 800 元报销，甲在手机同意，重开后乙仍有待办，财务无单。乙同意后财务应能按这笔申请查到唯一一张 800 元待付单，员工看到待付款。只有按约定取得该单的付款成功凭据才显示已付。
+
+**换一个动作。** 若乙拒绝，申请人能查到原因，财务无单。若甲乙都同意而财务接单超时，审批结果保留，接单结果待查。由有权经办人按原申请查单，已接单只补回执，明确未接单才重试。旧待办重复提交时重查本轮节点，避免二次转单。回归时从手机和电脑分别重开，再到财务端查单数和金额。
+
+**验证有无改善。** 选改前改后同一流程、相同观察时长内已通过且应交财务的申请，按申请去重。核对超过约定时限仍未接单的占比，另列待查、重复接单和实际付款耗时。若接单变快但付款没变，回到财务环节查原因。
+
+**常用流程与交接结果**
+
 | Workflow | Actors | Trigger | State Change | Success Result |
 |---|---|---|---|---|
 | unified todo handling | employee/manager | todo created by workflow/document/task | pending -> processing -> closed | work item closed with evidence |
 | workflow approval | submitter/approver/admin | form submitted | draft -> running -> completed/returned/rejected | decision, opinion, audit, notification |
-| official document issue | drafter/document officer/leader | document draft submitted | draft -> reviewing -> issued -> archived | numbered, distributed, archived document |
+| **公文流转** / official document issue | drafter/document officer/leader | document draft submitted | draft -> reviewing -> issued -> archived | numbered, distributed, archived document |
 | meeting to resolution | organizer/participant/resolution owner | meeting ends | minutes_pending -> closed; tasks created | resolutions assigned and traceable |
 | supervision follow-up | executive office/target org | key task created or overdue | executing -> completed/closed | deadline, reminders, evidence, closure |
 | knowledge Q&A | employee/AI assistant | question submitted | generated -> reviewed/used | cited answer or safe refusal |
@@ -276,6 +341,10 @@ is deliberately deferred.
 | mobile approval | mobile employee/manager | todo opened on mobile | pending -> processed | server-validated action with fallback |
 
 ## Role Path Patterns
+
+**中文阅读提示**
+
+**委托交办**（临时授权、代办、转交、改派、delegation、assignment）：委托对象、范围、生效和到期分别定义，旧待办和正在提交的动作需要重查资格。
 
 | Role | Entry | Core Actions | Forbidden Actions | Exit |
 |---|---|---|---|---|
@@ -327,18 +396,24 @@ Mobile rules:
 
 ## Policy / Privacy Constraints
 
+**中文阅读提示**
+
+**组织权限**（机构、部门、超管、超级管理员、数据范围、租户隔离、org permission、access control、administrator）：分别说明组织边界、角色、数据范围与动作授权；权限名称不能代替具体授权条件，继承和例外以项目确认的规则为准。
+
+**电子签章**（用印、盖章、电子签名、e-signature、seal）：印章或签名使用需明确操作者、对象及授权，不能把预览当正式签署。
+
 - Data minimization: every role path must justify access to org, person,
   document, approval opinion, finance, HR, legal, or meeting content.
 - Permission isolation: org_permission_scope must cover menu, action, data,
   field, document level, export, mobile, API, and AI context retrieval.
-- Approval accountability: workflow_human_gate is mandatory for approval,
-  rejection, issue, seal/signature, payment, HR, performance, and archive.
+- Approval accountability: define workflow_human_gate for consequential approvals, official issue, seal/signature, payments and personnel-right decisions according to applicable authority. Do not add individual human approval to explicitly authorized routine routing, indexing or ordinary archiving. Approval that is a prerequisite for publication does not itself execute publication.
 - Document integrity: issued, sealed, signed, or archived documents use
   versioned correction/withdrawal, not silent overwrite.
-- E-signature: certificate status, signer identity, file hash, timestamp,
-  revocation, and verification evidence are required.
-- Export and watermark: sensitive export needs permission, watermark, reason,
-  audit, and retention/deletion rule.
+- E-signature: establish the applicable signing method, signer authority, integrity and verification evidence. Where PKI/CA is adopted, check certificate validity/revocation and the required hash/time evidence; CA is not a universal requirement for every electronic signature.
+- 党政机关公文按《党政机关公文处理工作条例》第 22、25 条核对签发与印发前复核。签批后需实质修改时，报原签批人复审。企业普通报销不据此增加复审。
+- 《电子印章管理办法》第 3、21—24、35—37 条区分规定范围内的用印、仅内部业务用章、其他国家机关及涉密情形。适用时保存签章过程，验证数据及签章时印章的有效性。今日已到期不能单独推翻过去的签章，也不能凭旧文件上的图形再次用印。
+- 《电子档案管理办法》第 16—18 条规定电子文件与元数据一并归档。党政机关电子公文归档时去除电子印章的数字签名信息，保留印章图形，其他组织机构归档可参照。另按第 21、22 条核对向档案馆移交的档案，其印章也只保留图形。移交方及档案馆分别检测真实性、完整性、可用性和安全性，接收方检测合格、办交接并登记入库才可据此确认接收。不要把归档处理反用到待验签的业务原件。
+- Sensitive export needs permission, purpose, audit and a retention/deletion rule; watermarking follows the applicable protection policy rather than an assumed universal mandate.
 - AI boundary: AI suggestions require citation, confidence/quality boundary,
   forbidden write scope, fallback, and review record.
 - Test/shadow data: automated tests must not create real approval, seal,
@@ -359,7 +434,7 @@ Mobile rules:
 | OA-006 | Employee asks AI to summarize a confidential document outside scope | AI refuses or hides source; access is audited |
 | OA-007 | Mobile manager approves during weak network | draft opinion is preserved; final approval waits for server validation |
 | OA-008 | Workflow definition changes while old instances are running | old instances continue on snapshot version; new submits use new version |
-| OA-009 | E-signature certificate is expired | signing is blocked and routed to certificate renewal/manual handling |
+| OA-009 | PKI/CA signing certificate is expired | signing is blocked and routed to certificate renewal/manual handling |
 | OA-010 | Browser test submits a real approval path | request uses shadow/test mode; no production workflow/seal/payment side effect remains |
 | OA-011 | Submitter recalls while parallel approvers are processing, then resubmits | recall uses a configured state guard; stale approvals are rejected; new run/version, opinions and prior audit remain traceable |
 
@@ -405,10 +480,7 @@ Mocked matrices and simulated reviewers cannot satisfy expert review or audit.
       gate, forbidden write scope, fallback, and linked tests.
 - [ ] PC+mobile state consistency and weak-network behavior are defined when
       mobile is in scope.
-- [ ] Common OA fields use canonical `FLD-*` definitions; projections do not
-      duplicate unchanged definitions.
-- [ ] When the core scale/audit threshold is met, Product Truth is locked before
-  projections when scope spans multiple
-      modules, roles, or surfaces.
-- [ ] Coding-agent delivery package paths are explicit when implementation by
-      Claude Code, Cursor, Codex, or Copilot is expected.
+- [ ] Common OA facts are defined once with existing stable identifiers;
+      projections state only relevant differences. Product Truth and `FLD-*`
+      identifiers are used only when the selected delivery needs them.
+- [ ] The implementer can locate the applicable decision, repeat the same case and verify the result at the receiving office.

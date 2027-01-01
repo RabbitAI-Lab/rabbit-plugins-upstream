@@ -1,0 +1,14 @@
+{
+  "slug": "mind",
+  "version": "1.0.5",
+  "compiler_release": "0.10.9",
+  "publisher": "star-ga",
+  "author": "STARGA Inc.",
+  "changelog": "For mindc v0.10.9: new examples for both backends, traits, generics and closures with the MLIR backend, current commands and limits.",
+  "files": [
+    "SKILL.md",
+    "README.md",
+    "metadata.json"
+  ],
+  "compiler_license": "Apache-2.0"
+}
