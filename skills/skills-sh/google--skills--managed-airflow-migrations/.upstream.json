@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/google/skills/managed-airflow-migrations",
+  "repo": "google/skills",
+  "skillId": "managed-airflow-migrations",
+  "branch": "main",
+  "pushedAt": "2026-12-31T00:07:53Z",
+  "contentHash": "7cbea14374317464db4eb8bd0738135416ad5e65d69485233c232c4e686b0ac6",
+  "fetchedAt": "2027-01-02T14:39:34.447Z"
+}

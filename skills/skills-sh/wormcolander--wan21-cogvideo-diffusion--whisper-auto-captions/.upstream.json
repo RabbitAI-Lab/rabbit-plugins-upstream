@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/wormcolander/wan21-cogvideo-diffusion/whisper-auto-captions",
+  "repo": "wormcolander/wan21-cogvideo-diffusion",
+  "skillId": "whisper-auto-captions",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:11Z",
+  "contentHash": "ebfa0874d2011120aa294389d4cfdb9e7b004efc30a11fa972162aefcbcc91a9",
+  "fetchedAt": "2027-01-02T14:39:03.003Z"
+}

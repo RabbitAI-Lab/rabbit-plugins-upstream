@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/operativegascalm/ai-agent-tool-calling/llm",
+  "repo": "operativegascalm/ai-agent-tool-calling",
+  "skillId": "llm",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:09Z",
+  "contentHash": "53cb0a28bb7f858fc5375af69f5eac065d1baac1859eb382de17f08e3336dee2",
+  "fetchedAt": "2027-01-02T14:38:49.051Z"
+}

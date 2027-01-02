@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/agentcarriertrolley/flux-prompt-cinema-lab/flux-image-generation",
+  "repo": "agentcarriertrolley/flux-prompt-cinema-lab",
+  "skillId": "flux-image-generation",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:07Z",
+  "contentHash": "e7b7a8f2793cee50a20eff902b0599239278ae76b03e0da130d40aaf36f334fd",
+  "fetchedAt": "2027-01-02T14:39:01.295Z"
+}

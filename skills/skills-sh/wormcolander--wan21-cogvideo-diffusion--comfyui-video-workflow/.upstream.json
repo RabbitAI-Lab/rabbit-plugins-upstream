@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/wormcolander/wan21-cogvideo-diffusion/comfyui-video-workflow",
+  "repo": "wormcolander/wan21-cogvideo-diffusion",
+  "skillId": "comfyui-video-workflow",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:11Z",
+  "contentHash": "b7eb3662d18365b0140f6eca25eb20d66cfb3a47883b635e806634494e6b784d",
+  "fetchedAt": "2027-01-02T14:39:02.998Z"
+}

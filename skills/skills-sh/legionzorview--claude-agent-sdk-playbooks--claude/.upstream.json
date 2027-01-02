@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/legionzorview/claude-agent-sdk-playbooks/claude",
+  "repo": "legionzorview/claude-agent-sdk-playbooks",
+  "skillId": "claude",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:12Z",
+  "contentHash": "2cb9423fe4c5c27dcb11a9fb114dc4014095c8ff3ecdcc1783fc3bfa6c4dc42c",
+  "fetchedAt": "2027-01-02T14:39:08.556Z"
+}

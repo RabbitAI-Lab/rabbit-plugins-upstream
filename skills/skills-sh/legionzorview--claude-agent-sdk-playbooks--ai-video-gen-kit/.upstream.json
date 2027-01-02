@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/legionzorview/claude-agent-sdk-playbooks/ai-video-gen-kit",
+  "repo": "legionzorview/claude-agent-sdk-playbooks",
+  "skillId": "ai-video-gen-kit",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:12Z",
+  "contentHash": "264e0ae253f1b4ac49b820bdd6951c4c3101033cc02188eea2fffc597194a237",
+  "fetchedAt": "2027-01-02T14:39:08.560Z"
+}

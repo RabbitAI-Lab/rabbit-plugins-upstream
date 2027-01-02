@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/operativegascalm/ai-agent-tool-calling/openai",
+  "repo": "operativegascalm/ai-agent-tool-calling",
+  "skillId": "openai",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:09Z",
+  "contentHash": "47dfd7d4d86cdacaf63755d2b70030b4d04c163a89bfde68657520c49f3be692",
+  "fetchedAt": "2027-01-02T14:38:49.052Z"
+}

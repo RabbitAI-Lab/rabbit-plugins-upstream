@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/operativegascalm/ai-agent-tool-calling/rag",
+  "repo": "operativegascalm/ai-agent-tool-calling",
+  "skillId": "rag",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:09Z",
+  "contentHash": "dcc518a3081fd9e080bafa58a09c4bf79bd87ca601a5ce2260328bfbdf29156d",
+  "fetchedAt": "2027-01-02T14:38:49.057Z"
+}

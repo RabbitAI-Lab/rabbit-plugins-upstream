@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/shieldpikemanclamp/vllm-langgraph-agent-mesh/llm",
+  "repo": "shieldpikemanclamp/vllm-langgraph-agent-mesh",
+  "skillId": "llm",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:14Z",
+  "contentHash": "c38d1f7bf182a95894dd68fb5cd6713e08ab59bd1c0588ffc5a66a54a29fa8c0",
+  "fetchedAt": "2027-01-02T14:38:50.494Z"
+}

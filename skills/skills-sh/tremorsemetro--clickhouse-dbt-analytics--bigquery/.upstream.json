@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/tremorsemetro/clickhouse-dbt-analytics/bigquery",
+  "repo": "tremorsemetro/clickhouse-dbt-analytics",
+  "skillId": "bigquery",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:06Z",
+  "contentHash": "2d84f26fa0785005e12678f1011499b5bab1f293b0e3f342fbc20bd5ec061d90",
+  "fetchedAt": "2027-01-02T14:39:00.455Z"
+}

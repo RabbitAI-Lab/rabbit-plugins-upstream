@@ -1,0 +1,148 @@
+# Refurbish Runner
+
+Use the standard runner for route selection, fidelity checks and publication binding. Review visuals yourself.
+
+## Non-skippable contract
+
+- Treat the source PPTX as read-only content truth.
+- Preserve slide ownership, visible content, notes, links, and editable semantics unless explicitly approved.
+- Apply the requested DeckKit visibly. A light chrome-only change is not a completed refurbishment.
+- Never preserve content by inserting source-slide screenshots or opaque page overlays.
+- Preserve visible proof objects under [shared object integrity](../review/object-integrity.md);
+  unchanged object counts or labels cannot excuse disappearing silhouettes.
+- Use a separate review copy even with `--overwrite`. Publish through the reviewed delivery command below.
+
+## Target design before execution
+
+Apply the [design floor](../review/design-floor.md): inspect source/target and judge composition,
+proof scale, typography and rhythm. Named-kit or kit-native goals use [design-led refurbishment](refurbish-design-led.md)
+for source/design mapping, representative-page review and independent content equivalence; recoloring alone is unfinished.
+
+## Standard command
+
+Check that the requested final path does not already exist, then run:
+
+```bash
+node <skill-root>/scripts/cli/refurbish/run.mjs --deckkit <id> --source source.pptx \
+  --output review-bundle.pptx \
+  --prompt-text "<original user request>" --json
+```
+
+Add `--explicit` only for a user-selected non-production/non-default DeckKit, and `--review-policy` only
+for an exact source-hash-bound finding. `--prompt-text` (or `--prompt-file`) archives the request for the
+feedback gate. Compare parts render concurrently (`--compare-concurrency`, default 3). `--route fallback`
+makes the saved plan, commands, gates, and references consistently describe fallback execution. `auto`
+normally tries declared native support first; `native` never recovers through fallback.
+
+For source-bound `--authoring-patch` (plus `--assets`) and unchanged-evidence `--multi-column-review`, follow the [design-led handoff](refurbish-design-led.md#5-return-authored-composition-to-the-runner). Keep all gates.
+For protected proof shapes/tables, pass `--proof-map <path>` from outside the fresh run directory; see the [source-bound proof guard](../review/object-integrity.md#source-bound-proof-guard) for archival and publication checks.
+
+Do not add `--contact-diff` for ordinary full-deck review. The alias reuses mandatory comparison evidence.
+
+## Agent-facing output
+
+`--json` prints a compact `pptx-nova-refurbish-result/v1` document containing only the decision surface:
+
+- status, run directory, output path, and human-review requirement;
+- `agentSummary` with gate results and artifact pointers;
+- `agentSummary.routeDecision`, `operationAudit`, and executable review/feedback/recovery commands;
+- shadow Finding Analysis with `effectiveStatus=not-applied`;
+- `artifactBytesByRole` and `agentContextRisk` for JSON files at least 128 KiB; tokens are not estimated;
+- `performance` with total time, render share, top phases, budget, and Finding Analysis overhead;
+- the terminal error when the run fails.
+
+Compact artifact paths are relative to `runDir`; published files remain absolute. `--json-full` retains full fields/paths.
+
+After preflight, consult `<run-dir>/refurbish-run-summary.json` only for warnings, failures, unsupported regions or diagnosis. Reserve `--json-full` for complete phase history.
+
+Progress defaults to `<run-dir>/progress.jsonl`; `--progress-file` overrides it, `none` disables it. Stderr carries phase summaries.
+
+## Progressive failure routing
+
+Follow `refurbish-plan.json.requiredReferences[]` for route-specific reading beyond shared object integrity:
+
+- Native route with production/default readiness normally requires no deeper route-specific reference.
+- Fallback loads the named Refurbish section from `../create/reference-create.md`.
+- A readiness exception or missing DeckKit loads the named selection section from `../create/deckkit-mode.md`.
+- Load `inspect-and-edit.md` only for a page-local repair with ambiguous selectors.
+- Load `../review/export-and-check.md` only for a nonstandard export or compatibility investigation.
+
+Do not preload broad references. The runner enforces isolation, collision safety, capability probing, audits, comparison coverage and publication binding.
+
+`auto` retains the failed native report and recovers only for `UnsupportedComplexity`, or a valid failed
+native report with passed audit/remap, no new high or worsened blocker, and only consistently counted new
+`low-contrast-text` medium issues. Other failures stop; inspect `agentSummary.recovery.checks`.
+
+## Canonical evidence flow
+
+```text
+plan and readiness -> capability probe and source inspect
+  -> native skin or generated fallback patch -> vision-diff and refurbish-audit
+  -> layout snapshots -> semantic diff -> one review-policy evaluation
+  -> Finding Analysis shadow -> fidelity gate -> candidate preview
+  -> one cached high-DPI comparison plus low-DPI Agent review -> publication gate
+```
+
+High-DPI comparison is visual truth; low-DPI Agent parts reuse its page cache. Do not rerender aliases.
+
+`finding-analysis.json` is calibration evidence. Never treat `effectiveStatus=not-applied` as a pass or
+use it to weaken fidelity, comparison, publication, or human-review requirements.
+
+## Review and delivery
+
+At `needs-human-review`, rerun in a fresh directory if `previewBinding` is missing or stale.
+
+- Always open the candidate contact sheet end to end; it is the candidate-only full-coverage overview.
+- Open every Agent review part for the full overview; published high-DPI parts remain delivery evidence.
+- Open actionable full-size previews and suspicious pages. `deltaStatus` distinguishes inherited
+  (`unchanged`) from introduced/mixed findings; inherited findings need review but are not regressions.
+- Open full high-DPI parts for actionable/suspicious slides, then spot-check the first and last parts.
+  Do not load every high-DPI part after all Agent review parts have been inspected.
+- When thumbnails are too small, render a focused high-resolution excerpt:
+
+  ```bash
+  node <skill-root>/scripts/cli/review/compare.mjs \
+    --source source.pptx --candidate candidate.pptx \
+    --run-dir . --kind refurbish --slides <n>[,<n>...] \
+    --output focused-review.png --report focused-review.json --overwrite --json
+  ```
+
+  Run it from the run directory or use `focusedReviewCommand`; it reuses cached pages and does not
+  replace published comparison evidence.
+
+### Visual checks
+
+- the target DeckKit is visually apparent across the deck;
+- inspect inherited layout/master artwork and native table-cell styles when old chrome survives;
+  slide-local remapping is insufficient. Repair the scoped objects and renew candidate-bound evidence;
+- the requested display/body font roles are actually applied: inspect the visible title and subtitle
+  `fontFacts`, not only the theme fonts. For Cartesian, verify regular Playfair Display headlines and
+  Inter supporting text. A successful skin report does not establish this visual identity;
+- native chart recoloring preserves distinctions between series, categories and value bands; a pie
+  or surface that collapses into one uniform fill needs a scoped palette repair and renewed evidence;
+- titles, body text, tables, charts, diagrams, and assets remain legible;
+- no source content disappeared or became a screenshot substitute;
+- no new overlap, clipping, weak contrast, placeholder residue, or broken page chrome is visible.
+
+Run `visualReviewCommand`; it supplies all 11 checks including `targetDeckkitApplied`. A captured prompt
+also exposes `feedbackGateCommand`; write `skill-feedback.md` first. On failure use `recoveryCommand`,
+which points at `<new-empty-run-dir>`; never retry in a failed/historical run.
+
+Use a fresh path for the final reviewed bundle. Run the following after recording the review:
+
+```bash
+node <skill-root>/scripts/cli/review/deliver.mjs --workflow refurbish \
+  --run-dir <run-dir> --review <run-dir>/visual_review.json \
+  --output out.pptx --report <run-dir>/delivery.json --json
+```
+
+Require a passing compare receipt with `refurbishAcceptance`, matching SHA-256 and all sibling PNGs.
+PowerPoint rendering of ChartEx remains unverified unless independently checked. When requested,
+pass the candidate-bound PDF render report to `<skill-root>/scripts/cli/review/finalize-evidence.mjs`
+using `--powerpoint-native-render`. Missing requested evidence or invalid evidence blocks that check.
+
+If extra repair passes ran after the standard runner, the canonical evidence still describes the earlier
+candidate. Before delivery, regenerate `final-inspect.json`, re-run `<skill-root>/scripts/cli/review/finalize-evidence.mjs --mode refurbish --candidate <published-pptx>` with bound PowerPoint-native evidence when explicitly required, and verify SHA-256.
+Refresh stale `visual_review.json`/content-audit paths; never hand-edit evidence JSON to swap paths.
+
+Deliver only after compare and binding pass; list only key outputs, gates, evidence, and risks.

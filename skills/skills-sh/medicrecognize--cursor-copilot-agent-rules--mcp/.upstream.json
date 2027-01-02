@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/medicrecognize/cursor-copilot-agent-rules/mcp",
+  "repo": "medicrecognize/cursor-copilot-agent-rules",
+  "skillId": "mcp",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:14Z",
+  "contentHash": "3f24469db48ad270b600356e4f208609f0ae02fbd6ad0673c38af798e39db27e",
+  "fetchedAt": "2027-01-02T14:38:48.461Z"
+}

@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "pptx-nova-example-summary/v1",
+  "deckkit": "amber-ledger",
+  "caseId": "amber-ledger.golden-operations",
+  "kind": "golden",
+  "title": "Annual operations report",
+  "source": {
+    "content": "pptx-nova/assets/deckkits/amber-ledger/examples/content.json",
+    "build": "pptx-nova/assets/deckkits/amber-ledger/examples/build.mjs",
+    "expected": "pptx-nova/benchmarks/visual/cases/amber-ledger/golden-operations/expected.json",
+    "benchmarkIndex": "pptx-nova/benchmarks/visual/index.json"
+  },
+  "validation": {
+    "valid": true,
+    "errors": 0,
+    "warnings": 0,
+    "fitDiagnostics": 0,
+    "blockingFitDiagnostics": 0
+  },
+  "patch": {
+    "schemaVersion": "pptx-patch/v1",
+    "ops": 858
+  },
+  "dryRun": {
+    "status": "success",
+    "warnings": 0,
+    "changedParts": 32,
+    "opResults": 858,
+    "visualRisks": {
+      "high": 0,
+      "medium": 0,
+      "low": 3,
+      "total": 3
+    }
+  },
+  "apply": {
+    "status": "success",
+    "warnings": 0,
+    "changedParts": 32,
+    "opResults": 858,
+    "visualRisks": {
+      "high": 0,
+      "medium": 0,
+      "low": 3,
+      "total": 3
+    }
+  },
+  "vision": {
+    "status": "success",
+    "slideCount": 8,
+    "issueCount": 0,
+    "autoFixable": 0,
+    "bySeverity": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "lowBuckets": {
+      "total": 0,
+      "styleAllowed": 0,
+      "baselineKnown": 0,
+      "new": 0,
+      "changed": 0,
+      "resolved": 0,
+      "reviewable": 0,
+      "baselineUnavailable": false,
+      "baselineUpdated": false
+    },
+    "lowByFamily": {},
+    "newLowByFamily": {},
+    "changedLowByFamily": {},
+    "baseline": {
+      "schemaVersion": "pptx-nova-vision-baseline/v1",
+      "fingerprintVersion": "pptx-nova-vision-fingerprint/v1",
+      "path": "pptx-nova/benchmarks/visual/baselines/amber-ledger.golden-operations.vision-baseline.json",
+      "available": true,
+      "issueCount": 0
+    },
+    "stylePolicy": {
+      "schemaVersion": "pptx-nova-vision-style-policy/v1",
+      "source": "catalog.qualityProfile",
+      "minFontPt": 10.5,
+      "labelFontPt": 10.5,
+      "sourceFontPt": 10.5,
+      "note": "Contract-driven typography with a 10.5pt floor; actual render review remains required."
+    },
+    "newLowSamples": [],
+    "changedLowSamples": [],
+    "resolvedLowSamples": []
+  },
+  "contactSheet": {
+    "format": "webp",
+    "quality": 85,
+    "encoder": {
+      "tool": "cwebp",
+      "command": "cwebp -quiet -q 85 -m 6 <png> -o <webp>"
+    },
+    "sourcePng": {
+      "bytes": 207965,
+      "sha256": "a313051534c40b3ca8c66426a1b6872457f0e4934ca602a5a8dae59b7237a3cd"
+    },
+    "webp": {
+      "bytes": 121346,
+      "sha256": "b1461c0132a04ec668beeb0e444866fb2e1181d4750d95189df9b89c8b1a27f6"
+    }
+  }
+}
