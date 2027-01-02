@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/pyhealth",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/pyhealth",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/pyhealth",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "8f59bad215636b4426cfd41de6599cb36a8ad07887625b522c6375bdc77a4c25",
+  "fetchedAt": "2027-01-02T14:38:48.457Z"
+}

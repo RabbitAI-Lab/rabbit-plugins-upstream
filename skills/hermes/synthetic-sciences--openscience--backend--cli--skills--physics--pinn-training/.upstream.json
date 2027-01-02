@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/physics/pinn-training",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/physics/pinn-training",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/physics/pinn-training",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "bd302f04bff9befce72cfd7f60c233645ee64bf03af044ac5498385963043474",
+  "fetchedAt": "2027-01-02T14:38:48.442Z"
+}

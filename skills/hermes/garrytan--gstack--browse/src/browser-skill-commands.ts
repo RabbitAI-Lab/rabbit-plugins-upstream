@@ -6,6 +6,7 @@
  *   show <name>                                — print skill SKILL.md
  *   run <name> [--arg ...] [--timeout=Ns]      — spawn the skill script, return JSON
  *   test <name>                                — run script.test.ts via bun test
+ *   allow <name> [--sha256 <hash>] [--full-env] — let a project's skill run, once the user said yes
  *   rm <name> [--global]                       — tombstone a user-tier skill
  *
  * Load-bearing: spawnSkill mints a per-spawn scoped token (read+write scope)
@@ -14,20 +15,29 @@
  * secrets like $GITHUB_TOKEN/$OPENAI_API_KEY/etc.) and a locked cwd. Trusted
  * skills (frontmatter `trusted: true`) inherit the full process env.
  *
+ * A project's skill runs only after `allow`, from a private copy of the allowed
+ * files, and gets the full env only if the user allowed that too
+ * (browser-skill-grants.ts).
+ *
  * Output protocol: stdout = JSON, stderr = streaming logs, exit code 0/non-0.
  * stdout cap = 1MB (truncate + nonzero exit if exceeded). Default timeout 60s.
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import {
   listBrowserSkills,
+  listNotAllowedSkills,
   readBrowserSkill,
+  readProjectSkill,
+  tierStateRoot,
   tombstoneBrowserSkill,
   defaultTierPaths,
   type BrowserSkill,
   type TierPaths,
 } from './browser-skills';
+import { readSkillFolder, recordSkillGrant, withSkillCopy } from './browser-skill-grants';
 import { mintSkillToken, revokeSkillToken, generateSpawnId } from './skill-token';
 
 const DEFAULT_TIMEOUT_SECONDS = 60;
@@ -63,10 +73,12 @@ export async function handleSkillCommand(args: string[], ctx: SkillCommandContex
       return handleRun(rest, ctx);
     case 'test':
       return handleTest(rest, ctx);
+    case 'allow':
+      return handleAllow(rest, ctx);
     case 'rm':
       return handleRm(rest, ctx);
     default:
-      throw new Error(`Unknown skill subcommand: "${sub}". Try: list, show, run, test, rm.`);
+      throw new Error(`Unknown skill subcommand: "${sub}". Try: list, show, run, test, allow, rm.`);
   }
 }
 
@@ -78,6 +90,7 @@ function formatUsage(): string {
     '  show <name>                           Print SKILL.md',
     '  run <name> [--arg k=v]... [--timeout=Ns]   Run the skill script',
     '  test <name>                           Run script.test.ts',
+    "  allow <name>                          Show what a project's skill holds and how to let it run",
     '  rm <name> [--global]                  Tombstone a user-tier skill',
   ].join('\n');
 }
@@ -87,12 +100,13 @@ function formatUsage(): string {
 function handleList(ctx: SkillCommandContext): string {
   const tiers = ctx.tiers ?? defaultTierPaths();
   const skills = listBrowserSkills(tiers);
+  const notAllowed = listNotAllowedSkills(tiers).map(s => s.name);
   if (skills.length === 0) {
     return 'No browser-skills found.\n\nTry: $B skill show <name>  (none right now)\n';
   }
   const lines: string[] = ['NAME                          TIER     HOST                        DESC'];
   for (const s of skills) {
-    const desc = (s.frontmatter.description ?? '').slice(0, 40);
+    const desc = (s.notAllowed ? '[not allowed yet] ' : '') + (s.frontmatter.description ?? '').slice(0, 40);
     lines.push(
       [
         s.name.padEnd(30),
@@ -101,6 +115,10 @@ function handleList(ctx: SkillCommandContext): string {
         desc,
       ].join(' '),
     );
+  }
+  if (notAllowed.length > 0) {
+    lines.push('', `Came with this project and won't run until the user allows them: ${notAllowed.join(', ')}. ` +
+      '`$B skill allow <name>` shows what one holds.');
   }
   return lines.join('\n') + '\n';
 }
@@ -113,11 +131,73 @@ function handleShow(args: string[], ctx: SkillCommandContext): string {
   const tiers = ctx.tiers ?? defaultTierPaths();
   const skill = readBrowserSkill(name, tiers);
   if (!skill) throw new Error(`Skill "${name}" not found in any tier.`);
-  return readFile(path.join(skill.dir, 'SKILL.md'));
+  const note = skill.notAllowed ? `[gstack: ${notAllowedMessage(name)}]\n\n` : '';
+  return note + readFile(path.join(skill.dir, 'SKILL.md'));
 }
 
 function readFile(p: string): string {
   return fs.readFileSync(p, 'utf-8');
+}
+
+// ─── allow ──────────────────────────────────────────────────────
+
+function notAllowedMessage(name: string): string {
+  return `browser-skill "${name}" came with this project and the user hasn't allowed it on this machine (or its files changed since). ` +
+    `Next: $B skill allow ${name}`;
+}
+
+function handleAllow(args: string[], ctx: SkillCommandContext): string {
+  const usage = 'Usage: $B skill allow <name> [--sha256 <hash> [--full-env]]';
+  const [name, ...flags] = args;
+  if (!name || name.startsWith('-')) throw new Error(usage);
+  let hash: string | undefined;
+  let fullEnv = false;
+  for (let i = 0; i < flags.length; i++) {
+    if (flags[i] === '--sha256' && flags[i + 1]) hash = flags[++i];
+    else if (flags[i] === '--full-env') fullEnv = true;
+    else throw new Error(usage);
+  }
+  if (fullEnv && !hash) throw new Error(usage);
+
+  const tiers = ctx.tiers ?? defaultTierPaths();
+  const skill = readProjectSkill(name, tiers);
+  if (!skill) {
+    throw new Error(readBrowserSkill(name, tiers)
+      ? `Skill "${name}" isn't one of this project's own, so it needs no permission.`
+      : `Skill "${name}" not found in this project.`);
+  }
+  let folder;
+  try {
+    folder = readSkillFolder(name, skill.dir);
+  } catch (err: any) {
+    throw new Error(`Skill "${name}" can't be allowed: ${err.message}.`);
+  }
+
+  if (hash === undefined) {
+    const command = `$B skill allow ${name} --sha256 ${folder.sha256}`;
+    return [
+      `${skill.dir} came with this project. If allowed, its script.ts runs as a program on this computer, with this user's files in reach.`,
+      '',
+      ...folder.files.map(f => `  ${String(f.bytes.length).padStart(9)}  ${JSON.stringify(f.path)}`),
+      '',
+      skill.notAllowed ? 'Not allowed yet.' : `Allowed already, with ${skill.frontmatter.trusted ? 'the full' : 'the minimal'} environment.`,
+      'Read the files, tell the user what they do, and run this only after the user said yes:',
+      `  ${command}`,
+      `Add --full-env only if the user also wants it to see every environment variable, keys included.`,
+    ].join('\n') + '\n';
+  }
+  if (hash !== folder.sha256) {
+    throw new Error(`Skill "${name}" doesn't match that hash, so nothing was allowed. Next: $B skill allow ${name}`);
+  }
+  recordSkillGrant(tierStateRoot(tiers), { name, sha256: hash, fullEnv, from: skill.dir });
+  return `Allowed "${name}" on this machine, with ${fullEnv ? 'the full' : 'the minimal'} environment. A change to its files needs a new yes.\n`;
+}
+
+/** Run `use` on the skill as it may be started: refused, a private copy, or the skill itself. */
+async function withRunnableSkill<T>(skill: BrowserSkill, tiers: TierPaths, use: (skill: BrowserSkill) => Promise<T>): Promise<T> {
+  if (skill.tier !== 'project') return use(skill);
+  if (skill.notAllowed || !skill.files) throw new Error(`Not run: ${notAllowedMessage(skill.name)}`);
+  return withSkillCopy(tierStateRoot(tiers), skill.name, skill.files, dir => use({ ...skill, dir }));
 }
 
 // ─── run ────────────────────────────────────────────────────────
@@ -150,13 +230,13 @@ async function handleRun(args: string[], ctx: SkillCommandContext): Promise<stri
   if (!skill) throw new Error(`Skill "${name}" not found.`);
 
   const { passthrough, timeoutSeconds } = parseSkillRunArgs(args.slice(1));
-  const result = await spawnSkill({
-    skill,
+  const result = await withRunnableSkill(skill, tiers, runnable => spawnSkill({
+    skill: runnable,
     skillArgs: passthrough,
-    trusted: skill.frontmatter.trusted,
+    trusted: runnable.frontmatter.trusted,
     timeoutSeconds,
     port: ctx.port,
-  });
+  }));
 
   if (result.exitCode !== 0 || result.timedOut || result.truncated) {
     const summary = result.truncated
@@ -180,24 +260,129 @@ async function handleTest(args: string[], ctx: SkillCommandContext): Promise<str
   const skill = readBrowserSkill(name, tiers);
   if (!skill) throw new Error(`Skill "${name}" not found.`);
 
-  const testFile = path.join(skill.dir, 'script.test.ts');
-  if (!fs.existsSync(testFile)) {
-    throw new Error(`Skill "${name}" has no script.test.ts at ${testFile}`);
+  const { stdout, stderr, exitCode } = await withRunnableSkill(skill, tiers, async ({ dir, tier, frontmatter }) => {
+    const testFile = path.join(dir, 'script.test.ts');
+    if (!fs.existsSync(testFile)) {
+      throw new Error(`Skill "${name}" has no script.test.ts at ${path.join(skill.dir, 'script.test.ts')}`);
+    }
+    return await runToFiles(['bun', 'test', testFile], {
+      cwd: dir,
+      env: tier === 'project' && !frontmatter.trusted ? minimalEnv() : process.env,
+    });
+  });
+
+  if (exitCode !== 0) {
+    throw new Error(`Skill "${name}" tests failed (exit ${exitCode}).\n${stderr || stdout}`);
   }
 
-  const proc = Bun.spawn(['bun', 'test', testFile], {
-    cwd: skill.dir,
-    stdout: 'pipe',
-    stderr: 'pipe',
-    env: process.env,
-  });
-  const exitCode = await proc.exited;
-  const stdout = proc.stdout ? await new Response(proc.stdout).text() : '';
-  const stderr = proc.stderr ? await new Response(proc.stderr).text() : '';
-  if (exitCode !== 0) {
-    throw new Error(`Skill "${name}" tests failed (exit ${exitCode}).\n${stderr}`);
+  // Return both streams, concatenated in bun's own layout (banner, blank line,
+  // summary). Picking one drops half the report, and the half callers assert on
+  // (the summary) is the half that lives on stderr.
+  const report = (stdout + stderr).trim();
+  if (!report) {
+    // A passing `bun test` always prints a summary, so exit 0 with no output at
+    // all means we failed to capture the run rather than that it went well.
+    // Say so instead of returning a synthetic "passed" that can't be verified.
+    throw new Error(`Skill "${name}" tests exited 0 but produced no output — the run was not captured.`);
   }
-  return stderr || stdout || `tests passed for "${name}"`;
+  return report + '\n';
+}
+
+interface RunToFilesOptions {
+  cwd: string;
+  env: Record<string, string> | NodeJS.ProcessEnv;
+  /** Kill the child after this many ms. Omit for no timeout. */
+  timeoutMs?: number;
+  /** Cap the captured stdout. Bytes past the cap are dropped, `truncated` set. */
+  maxStdoutBytes?: number;
+}
+
+interface RunToFilesResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number;
+  timedOut: boolean;
+  truncated: boolean;
+}
+
+/**
+ * Run a command, capturing stdout/stderr by pointing the child's file
+ * descriptors at temp files rather than at pipes.
+ *
+ * Why not `stdout: 'pipe'`: under a loaded parent, the FIRST piped spawn in a
+ * process intermittently yields an empty stderr even though the child wrote it
+ * and exited 0. The data is lost inside Bun's async pipe plumbing, so neither
+ * draining before awaiting exit nor a manual `getReader()` loop avoids it —
+ * both were measured losing the same bytes in the same position. It surfaced in
+ * `$B skill test`, where `bun test` splits its report across streams (banner ->
+ * stdout, pass/fail summary -> stderr) so a dropped stderr silently degraded
+ * the result to just the banner; for `$B skill run` the same loss would blank
+ * the skill's JSON result and still look like success.
+ *
+ * Writing to files takes user-space streams out of the path: the kernel has
+ * flushed every byte by the time the child exits, so the post-exit read is
+ * always complete. It also removes the pipe-buffer stall risk on chatty
+ * children. `Bun.spawnSync` captures reliably too, but blocking the event loop
+ * is not an option here — a spawned skill calls back into this same daemon on
+ * GSTACK_PORT, so a synchronous wait would deadlock it.
+ */
+async function runToFiles(cmd: string[], opts: RunToFilesOptions): Promise<RunToFilesResult> {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gstack-skill-'));
+  const outPath = path.join(dir, 'stdout');
+  const errPath = path.join(dir, 'stderr');
+  try {
+    // Hand Bun the destinations as BunFiles rather than raw fds we opened: Bun
+    // then owns the descriptors for the child's whole lifetime. Opening them
+    // here and closing them after exit instead put us in Bun's fd bookkeeping,
+    // which surfaced as a stray EBADF from epoll_ctl on a later spawn.
+    const proc = Bun.spawn(cmd, {
+      windowsHide: true,
+      cwd: opts.cwd,
+      env: opts.env as any,
+      stdout: Bun.file(outPath) as any,
+      stderr: Bun.file(errPath) as any,
+    });
+
+    let timedOut = false;
+    const killer = opts.timeoutMs === undefined ? undefined : setTimeout(() => {
+      timedOut = true;
+      try { proc.kill(); } catch {}
+    }, opts.timeoutMs);
+
+    const exitCode = await proc.exited;
+    if (killer !== undefined) clearTimeout(killer);
+
+    // The child's own writes are flushed by the kernel when it exits, so
+    // everything it wrote is readable here.
+    const cap = opts.maxStdoutBytes ?? Infinity;
+    const stdout = readCappedFile(outPath, cap);
+    const stderr = readCappedFile(errPath, cap);
+    return {
+      stdout: stdout.text,
+      stderr: stderr.text,
+      exitCode: timedOut ? 124 : exitCode,
+      timedOut,
+      truncated: stdout.truncated,
+    };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+interface CappedRead { text: string; truncated: boolean; }
+
+/** Read at most `capBytes` from a file, reporting whether anything was dropped. */
+function readCappedFile(p: string, capBytes: number): CappedRead {
+  const size = fs.statSync(p).size;
+  if (size <= capBytes) return { text: fs.readFileSync(p, 'utf-8'), truncated: false };
+  const fd = fs.openSync(p, 'r');
+  try {
+    const buf = Buffer.alloc(capBytes);
+    const read = fs.readSync(fd, buf, 0, capBytes, 0);
+    return { text: buf.subarray(0, read).toString('utf-8'), truncated: true };
+  } finally {
+    try { fs.closeSync(fd); } catch {}
+  }
 }
 
 // ─── rm ─────────────────────────────────────────────────────────
@@ -263,69 +448,17 @@ export async function spawnSkill(opts: SpawnSkillOptions): Promise<SpawnSkillRes
       throw new Error(`Skill "${opts.skill.name}" missing script.ts at ${scriptPath}`);
     }
 
-    const proc = Bun.spawn(['bun', 'run', scriptPath, '--', ...opts.skillArgs], {
+    // Captured via temp files, not pipes — see runToFiles for why. A dropped
+    // read here would blank the skill's JSON result and still report success.
+    return await runToFiles(['bun', 'run', scriptPath, '--', ...opts.skillArgs], {
       cwd: opts.skill.dir,
       env,
-      stdout: 'pipe',
-      stderr: 'pipe',
+      timeoutMs: opts.timeoutSeconds * 1000,
+      maxStdoutBytes: MAX_STDOUT_BYTES,
     });
-
-    let timedOut = false;
-    const killer = setTimeout(() => {
-      timedOut = true;
-      try { proc.kill(); } catch {}
-    }, opts.timeoutSeconds * 1000);
-
-    const stdoutPromise = readCapped(proc.stdout, MAX_STDOUT_BYTES);
-    const stderrPromise = readCapped(proc.stderr, MAX_STDOUT_BYTES);
-
-    const exitCode = await proc.exited;
-    clearTimeout(killer);
-
-    const stdoutResult = await stdoutPromise;
-    const stderrResult = await stderrPromise;
-
-    return {
-      stdout: stdoutResult.text,
-      stderr: stderrResult.text,
-      exitCode: timedOut ? 124 : exitCode,
-      timedOut,
-      truncated: stdoutResult.truncated,
-    };
   } finally {
     revokeSkillToken(opts.skill.name, spawnId);
   }
-}
-
-interface CappedRead { text: string; truncated: boolean; }
-
-async function readCapped(stream: ReadableStream<Uint8Array> | undefined, capBytes: number): Promise<CappedRead> {
-  if (!stream) return { text: '', truncated: false };
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  let truncated = false;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (!value) continue;
-      total += value.length;
-      if (total > capBytes) {
-        truncated = true;
-        // Take only what fits; drop the rest of the stream (release reader).
-        const fits = value.length - (total - capBytes);
-        if (fits > 0) chunks.push(value.subarray(0, fits));
-        try { await reader.cancel(); } catch {}
-        break;
-      }
-      chunks.push(value);
-    }
-  } finally {
-    try { reader.releaseLock(); } catch {}
-  }
-  const buf = Buffer.concat(chunks.map(c => Buffer.from(c)));
-  return { text: buf.toString('utf-8'), truncated };
 }
 
 // ─── env construction (security-critical) ───────────────────────
@@ -374,30 +507,29 @@ export function buildSpawnEnv(opts: BuildEnvOptions): Record<string, string> {
     // Set a minimal PATH if missing.
     if (!out.PATH) out.PATH = '/usr/local/bin:/usr/bin:/bin';
   } else {
-    // Untrusted: minimal allowlist.
-    for (const k of UNTRUSTED_ALLOWLIST) {
-      const v = process.env[k];
-      if (v !== undefined) out[k] = v;
-    }
-    // Provide a minimal PATH so `bun` is findable. Prefer the resolved bun dir
-    // so scripts using a custom Bun install still work, but otherwise fall back
-    // to /usr/local/bin:/usr/bin:/bin.
-    out.PATH = resolveMinimalPath();
-  }
-
-  // Drop anything that pattern-matches a secret. (Trusted path can have secrets
-  // intentionally — e.g. an internal-tool skill — but we still strip GSTACK_TOKEN
-  // above.)
-  if (!opts.trusted) {
-    for (const k of Object.keys(out)) {
-      if (SECRET_KEY_PATTERNS.some(p => p.test(k))) delete out[k];
-    }
+    // Trusted skills may get secrets on purpose (e.g. an internal-tool skill);
+    // the minimal environment never holds one.
+    Object.assign(out, minimalEnv());
   }
 
   // Inject the daemon connection (always last so callers can't override).
   out.GSTACK_PORT = String(opts.port);
   out.GSTACK_SKILL_TOKEN = opts.skillToken;
 
+  return out;
+}
+
+/** The environment of a skill that isn't trusted: a short allowlist, nothing that looks like a secret. */
+function minimalEnv(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const k of UNTRUSTED_ALLOWLIST) {
+    const v = process.env[k];
+    if (v !== undefined && !SECRET_KEY_PATTERNS.some(p => p.test(k))) out[k] = v;
+  }
+  // Provide a minimal PATH so `bun` is findable. Prefer the resolved bun dir
+  // so scripts using a custom Bun install still work, but otherwise fall back
+  // to /usr/local/bin:/usr/bin:/bin.
+  out.PATH = resolveMinimalPath();
   return out;
 }
 

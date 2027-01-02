@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/ensembl-database",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/ensembl-database",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/ensembl-database",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "c9d4967911485de11d073d88ced85fa381501a61f0255013928f4928f454bc5d",
+  "fetchedAt": "2027-01-02T14:38:48.356Z"
+}

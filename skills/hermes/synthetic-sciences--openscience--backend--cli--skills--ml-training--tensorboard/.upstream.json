@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/tensorboard",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/tensorboard",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/tensorboard",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "06bbfa9957792c571f096f16dc14c1c67d69a81e395f9a09e9b3083ea3089306",
+  "fetchedAt": "2027-01-02T14:38:48.491Z"
+}

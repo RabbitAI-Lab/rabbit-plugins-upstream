@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/coding/denario",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/coding/denario",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/coding/denario",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "ca4621631770cd99410ba4000205eca753642360799c8dad55bd6936686668ef",
+  "fetchedAt": "2027-01-02T14:38:48.344Z"
+}

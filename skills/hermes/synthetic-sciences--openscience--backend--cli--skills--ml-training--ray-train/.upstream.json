@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/ray-train",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/ray-train",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/ray-train",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "25a0f7afe0c1c1c2eae68044d523a0c99d1e245a451b0c1aa9ae98b25e120df0",
+  "fetchedAt": "2027-01-02T14:38:48.467Z"
+}

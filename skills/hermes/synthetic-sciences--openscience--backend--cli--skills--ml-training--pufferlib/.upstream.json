@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/pufferlib",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/pufferlib",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/pufferlib",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "4f58ba2e1fc3bf146fdb6f8175bf44538add05a7224d942542b546e680488ef3",
+  "fetchedAt": "2027-01-02T14:38:48.455Z"
+}

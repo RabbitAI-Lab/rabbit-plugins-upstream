@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/clinpgx-database",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/clinpgx-database",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/clinpgx-database",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "1064852474857b716a427b88442fdc908cd47bb4b4fd91073c8446935f4421c3",
+  "fetchedAt": "2027-01-02T14:38:48.329Z"
+}

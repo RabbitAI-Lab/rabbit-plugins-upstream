@@ -3,7 +3,7 @@ name: tao-train-foundation-stereo
 description: Stereo depth estimation using FoundationStereo. Predicts disparity maps from stereo image pairs for 3D
   reconstruction. Use when training, evaluating, exporting, or running inference for a TAO FoundationStereo model. Trigger
   phrases include "train stereo depth", "FoundationStereo", "stereo disparity estimation", "3D reconstruction from stereo".
-license: Apache-2.0
+license: Apache-2.0 AND CC-BY-4.0
 compatibility: Requires docker + nvidia-container-toolkit.
 metadata:
   version: "0.1.0"
@@ -17,6 +17,8 @@ tags:
 
 # Depth Net Stereo
 
+> **Standalone install?** If this session was not initialized by the TAO skill bank plugin, run the `tao-setup` skill first (host preflight, credentials, cross-skill discovery).
+
 Stereo depth estimation using FoundationStereo architecture. Predicts disparity maps from stereo image pairs for 3D reconstruction.
 
 Uses pretrained Depth Anything v2 and EdgeNeXt encoders. Set `model.stereo_backbone.depth_anything_v2_pretrained_path` and `model.stereo_backbone.edgenext_pretrained_path`.
@@ -29,7 +31,7 @@ For TAO Deploy TensorRT actions (`gen_trt_engine`, TensorRT `evaluate`, and Tens
 
 ## Train Action Policy
 
-This model is AutoML-enabled at the model layer. Before handling any train-stage request, read `references/skill_info.yaml` and resolve the run override from either an explicit `automl_policy` value or the user's workflow request. Use `automl_policy: on` by default and only expose `on` / `off` in new launch prompts. Treat phrases like "turn off AutoML", "disable AutoML", "no HPO", or "plain training" as `automl_policy: off` for this run only. When `automl_policy: on`, `automl_enabled: true`, and both `schemas/train.schema.json` and `references/spec_template_train.yaml` are packaged, route the train action through `tao-skill-bank:tao-run-automl` by default with this model's `skill_dir`. Preserve workflow/application overrides for datasets, specs, output directories, GPU/platform settings, parent checkpoints, and `automl_policy`. Use direct model training only when `automl_policy: off` or the packaged train schema/template is missing; in the missing-schema case, report that AutoML is enabled but not runnable for this model until schemas are generated.
+This model is AutoML-enabled at the model layer. Before handling any train-stage request, read `references/skill_info.yaml` and resolve the run override from either an explicit `automl_policy` value or the user's workflow request. Use `automl_policy: on` by default and only expose `on` / `off` in new launch prompts. Treat phrases like "turn off AutoML", "disable AutoML", "no HPO", or "plain training" as `automl_policy: off` for this run only. When `automl_policy: on`, `automl_enabled: true`, and both `schemas/train.schema.json` and `references/spec_template_train.yaml` are packaged, route the train action through `nvidia-tao-toolkit:tao-run-automl` by default with this model's `skill_dir`. Preserve workflow/application overrides for datasets, specs, output directories, GPU/platform settings, parent checkpoints, and `automl_policy`. Use direct model training only when `automl_policy: off` or the packaged train schema/template is missing; in the missing-schema case, report that AutoML is enabled but not runnable for this model until schemas are generated.
 
 Non-train actions such as `evaluate`, `inference`, `export`, and deploy flows stay in this model skill. The per-run `automl_policy` override does not change model metadata.
 
@@ -115,7 +117,7 @@ Data source overrides are **mandatory for every action**. Each `data_sources` en
 ### Step 4 — Run
 
 Create writable home/cache directories inside the mounted output path before using
-`--user`. Some TAO containers do not have an `/etc/passwd` entry for the host UID,
+`--user`. Some TAO containers do not have a passwd entry for the host UID,
 and PyTorch / matplotlib need writable cache paths when running as that UID.
 
 ```bash
@@ -126,7 +128,7 @@ mkdir -p <output_dir>/home \
 ```
 
 ```
-docker run --gpus 'device=0' --shm-size 16G --ipc=host \
+docker run --gpus 'device=0' --shm-size 16G --shm-size=8g \
   --user "$(id -u):$(id -g)" \
   -e USER="$(id -un)" \
   -e LOGNAME="$(id -un)" \
@@ -154,7 +156,18 @@ For TAO Deploy TensorRT actions (`gen_trt_engine`, TensorRT `evaluate`, and Tens
 
 ## Training Requirements
 
-- **Monitoring metric:** val/loss
+- **AutoML metric contract:** when recommendations are scored with the packaged `evaluate` action, use `val/epe` with minimize direction.
+- **Training monitoring metric:** `val/loss`
+  Use this only for live training-loss monitoring.
+- **AutoML/evaluation KPI:** `val/epe`, minimized. The packaged `evaluate`
+  action writes this key to `status.json`; using `val/loss` as the AutoML
+  objective makes trial metric extraction fail. Its Lightning console table
+  labels the same evaluator output `test/epe`, so compare AutoML's recorded
+  `val/epe` value with the console's `test/epe` value when verifying a run.
+- **Recommended AutoML train parameters:** `train.optim.lr` and
+  `train.optim.weight_decay`. Do not search validation/test/inference
+  augmentation fields, and do not search `model.volume_dim` because the current
+  implementation does not consume it.
 - **Eval dataset:** optional. Val dataset configured via `dataset.val_dataset.data_sources` (each entry needs `data_file` and `dataset_name`).
 
 See `references/spec-overrides-foundation-stereo.md` for the per-action dataset-requirements table and every action's mandatory data-source override block.

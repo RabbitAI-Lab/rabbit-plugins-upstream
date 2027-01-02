@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/cellxgene-census",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/cellxgene-census",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/cellxgene-census",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "07370f4d381cd33434eda0dc0b8cc8ae206807b77299d08c88f6869982e99c8b",
+  "fetchedAt": "2027-01-02T14:38:48.322Z"
+}

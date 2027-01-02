@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/clinical-decision-support",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/clinical-decision-support",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/clinical-decision-support",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "3703a67b5d2cba4693cd58bdbb644e480fe2b3b1a79be22509f45730589c0bdb",
+  "fetchedAt": "2027-01-02T14:38:48.325Z"
+}

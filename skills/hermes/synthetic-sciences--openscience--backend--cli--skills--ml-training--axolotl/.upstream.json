@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/axolotl",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/axolotl",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/axolotl",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "10a85bf2d2a05b13a0a7e3f993f5c7c47cb55c272847b5b444b896ad7e57812c",
+  "fetchedAt": "2027-01-02T14:38:48.312Z"
+}

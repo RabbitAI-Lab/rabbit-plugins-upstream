@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/synthetic-biology",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/synthetic-biology",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/synthetic-biology",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "1f918e2748e5fd8274a9e8264af7f0cfa174fd31347303cd9347a2ac329408f8",
+  "fetchedAt": "2027-01-02T14:38:48.490Z"
+}

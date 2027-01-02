@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/data-engineering/aeon",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/data-engineering/aeon",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/data-engineering/aeon",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "62b215ef3e53b77751b6eb2ab6f03f5159a6ac4f8d89ffeee1f278e11e3cc7d8",
+  "fetchedAt": "2027-01-02T14:38:48.306Z"
+}

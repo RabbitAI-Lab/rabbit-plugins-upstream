@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/ml-benchmark-evaluation",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/ml-benchmark-evaluation",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/ml-benchmark-evaluation",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "cd6e754367f922685ab51d3c1add79468ac93a9dcfead783a73548b4aaf9bc10",
+  "fetchedAt": "2027-01-02T14:38:48.409Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/deepchem",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/deepchem",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/deepchem",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "dcf35aed8c1badf87853b3a4030f3bd7b06e63dfff31ceed974bc9273ac54f22",
+  "fetchedAt": "2027-01-02T14:38:48.340Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/tiledbvcf",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/tiledbvcf",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/tiledbvcf",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "7ee3483dbd1624ac635e2c1eeca23d9432b7ea160c15a02ccc82d0a3fd377109",
+  "fetchedAt": "2027-01-02T14:38:48.492Z"
+}

@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/biorxiv-database",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/biorxiv-database",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/biorxiv-database",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "f7827bee2e48df56737e830d4c9251f365552290e5c4202eeaa2554450c8a860",
+  "fetchedAt": "2027-01-02T14:38:48.318Z"
+}

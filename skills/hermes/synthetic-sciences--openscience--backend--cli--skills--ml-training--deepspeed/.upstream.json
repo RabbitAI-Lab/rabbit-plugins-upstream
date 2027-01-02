@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/deepspeed",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/deepspeed",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/deepspeed",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "7760190db7d40caca44fb47b67669b897107c14c477958cd47dac87985e39a43",
+  "fetchedAt": "2027-01-02T14:38:48.342Z"
+}

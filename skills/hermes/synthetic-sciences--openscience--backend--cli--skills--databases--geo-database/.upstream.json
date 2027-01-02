@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/geo-database",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/geo-database",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/geo-database",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "9e520b36ae73d5e4c0de6ecf739c4920843f4824da8fe7973fed460a66f6d1a5",
+  "fetchedAt": "2027-01-02T14:38:48.367Z"
+}
