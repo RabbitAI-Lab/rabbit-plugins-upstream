@@ -17,9 +17,21 @@ exist:
 
 ```bash
 ceph mgr module enable dashboard
-ceph dashboard ac-user-create <username> -i <password-file> administrator
+# Start read-only. This tool does not decide whether a write is allowed — the
+# Dashboard role does — so the role you pick here IS the authorization boundary.
+ceph dashboard ac-user-create <username> -i <password-file> read-only
 # find the URL/port: ceph mgr services   → e.g. https://<host>:8443/
 ```
+
+Grant `administrator` only if you intend the agent to perform writes (set flags,
+reweight/mark-out/purge OSDs, scrub, pool and RBD create/delete), and prefer a
+dedicated account for it rather than reusing a human's.
+
+> **Which Dashboard role each endpoint needs has not been verified per endpoint
+> against a live cluster** — only that the role, not this tool, is what decides.
+> If a read is refused under `read-only`, that is Ceph's role boundary doing its
+> job: widen the role deliberately, or report the endpoint on the issue tracker
+> so this note can be replaced with a measured list.
 
 ceph-aiops authenticates by exchanging the **username + password** for a
 short-lived **JWT** at `POST /api/auth`; the token is cached in memory and used
@@ -40,8 +52,8 @@ targets:
   - name: ceph1
     host: 10.0.0.30
     port: 8443
-    username: admin
-    verify_ssl: false          # self-signed lab certs only
+    username: ceph-aiops       # the read-only Dashboard user created above
+    verify_ssl: true
 ```
 
 The `username` lives in the config file (it is not a secret); the password never
@@ -49,20 +61,18 @@ does.
 
 ## 4. Non-interactive use (MCP server / CI / cron)
 
-Export the master password so the encrypted store can be unlocked without a
-prompt:
-
-```bash
-export CEPH_AIOPS_MASTER_PASSWORD='your-master-password'
-```
+If the server needs to unlock `secrets.enc`, inject `CEPH_AIOPS_MASTER_PASSWORD`
+at launch from a secret manager or a protected launcher. Check that the MCP
+client passes it to the server. Keep the value out of client JSON, shell
+history and logs. Restrict access to the process environment and its children.
+Client settings, legacy files and backups can contain plaintext even when
+the store is encrypted. Rotate exposed credentials and secure or remove old copies.
 
 ## Credential security
 
-- The Dashboard password is **never** written to disk in plaintext. It lives only
-  in `~/.ceph-aiops/secrets.enc`, encrypted with Fernet (AES-128-CBC + HMAC), the
-  key derived from your master password via scrypt. Only a per-store random salt
-  and the ciphertext are on disk (chmod 600); the master password itself is never
-  stored.
+- The Dashboard password is stored in `~/.ceph-aiops/secrets.enc`, encrypted with Fernet (AES-128-CBC + HMAC), the
+  key derived from your master password via scrypt. The store holds only a per-store random salt
+  and the ciphertext (chmod 600); the store does not save the master password.
 - A legacy plaintext env var `CEPH_<TARGET_NAME_UPPER>_PASSWORD` is still honoured
   as a fallback with a deprecation warning — migrate with
   `ceph-aiops secret migrate` (it imports then renames the old `.env`).
@@ -123,3 +133,14 @@ ceph-aiops doctor
 `doctor` checks the config file, the encrypted store and its permissions, that a
 password is present per target, and (unless `--skip-auth`) connectivity by
 performing the JWT login against the mgr Dashboard.
+
+
+### Credential input without command-line values
+
+Use `ceph-aiops secret set <target>` for a hidden terminal prompt, or add `--stdin`
+for redirected credential input. Supply the store master password through the
+existing runtime environment mechanism for noninteractive use. The stdin value
+is limited to 65,536 characters; one final LF/CRLF is removed, while other
+whitespace and embedded newlines are preserved. Protect any source file and
+manage its cleanup separately; the encrypted store does not erase other copies.
+Python text-stream decoding can normalize source line endings.

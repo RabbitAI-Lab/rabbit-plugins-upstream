@@ -1,0 +1,13 @@
+✨ Softbody Playground — interactive visual playground & soft-body physics Agent Skill — Spring-mass + verlet soft-body physics packaged as an Agent Skill
+
+One command. Your repo, as a movie trailer. 🎬
+Made locally with Showreel: 15s vertical reel + animated README hero + share card. Zero API keys, zero dependencies.
+#Showreel #AgentSkills #ClaudeCode #Cursor #Codex #OpenSource #BuildInPublic
+
+—
+
+✨ Softbody Playground — interactive visual playground & soft-body physics Agent Skill —— Spring-mass + verlet soft-body physics packaged as an Agent Skill
+
+一条命令，把你的仓库做成电影预告片 🎬
+用 Showreel 本地生成：15 秒竖屏视频 + README 动态首图 + 分享卡。零 API Key、零依赖。
+#Showreel #AgentSkills #开源 #独立开发 #AI工具

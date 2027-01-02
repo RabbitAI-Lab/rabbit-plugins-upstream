@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """
 Magazine PPT Generator - Unified Entry
-Author: WuWenBin-BeiJing-ST
-Version: 1.0.0
+Author: wuwenbin
+Version: 2.1.0
 
 统一入口：支持 HTML 和 PPTX 双格式输出
 """
@@ -20,7 +20,7 @@ script_dir = Path(__file__).parent
 sys.path.insert(0, str(script_dir))
 
 from generate_html import generate_full_html, THEMES as HTML_THEMES
-from generate_pptx import generate_pptx, THEMES as PPTX_THEMES
+
 
 
 def generate_ppt(
@@ -45,7 +45,13 @@ def generate_ppt(
     """
     # 创建输出目录
     output_path = Path(output_dir)
-    output_path.mkdir(parents=True, exist_ok=True)
+    if output_format in ('pptx','both'):
+        from generate_pptx import generate_pptx
+    if outline_data is not None:
+        slides=outline_data.get('slides',[])
+        if not 1<=len(slides)<=100 or any(not isinstance(x,dict) or x.get('image') for x in slides):
+            raise ValueError('只支持 1–100 页本地文字大纲，不加载图片')
+    output_path.mkdir(mode=0o700,exist_ok=False)
 
     # 时间戳
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -71,7 +77,7 @@ def generate_ppt(
 
     # 保存大纲
     outline_file = output_path / f"outline_{timestamp}.json"
-    with open(outline_file, "w", encoding="utf-8") as f:
+    with open(outline_file, "x", encoding="utf-8") as f:
         json.dump(outline_data, f, ensure_ascii=False, indent=2)
 
     results = {"outline": str(outline_file), "html": None, "pptx": None}
@@ -122,6 +128,9 @@ def main():
     # 加载大纲（如果提供）
     outline_data = None
     if args.outline:
+        src=Path(args.outline)
+        if src.is_symlink() or not src.is_file() or src.stat().st_size>2000000:
+            parser.error('请选择本地小型 JSON 大纲')
         with open(args.outline, "r", encoding="utf-8") as f:
             outline_data = json.load(f)
 
@@ -133,14 +142,6 @@ def main():
         output_dir=args.output_dir,
         outline_data=outline_data,
     )
-
-    # 自动打开（macOS）
-    if sys.platform == "darwin":
-        if results["html"]:
-            os.system(f'open "{results["html"]}"')
-        elif results["pptx"]:
-            os.system(f'open "{results["pptx"]}"')
-
 
 if __name__ == "__main__":
     main()

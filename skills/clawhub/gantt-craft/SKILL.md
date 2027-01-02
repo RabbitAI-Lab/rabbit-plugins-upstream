@@ -2,7 +2,7 @@
 name: gantt-craft
 version: 1.0.0
 description: 任务列表转可交互甘特图HTML，支持进度追踪和依赖关系
-author: wuwenbin-beijing-st
+author: wuwenbin
 homepage: https://github.com/wwbwin/clawhub-skills
 tags: [visualization, html, tool]
 ---
@@ -19,7 +19,7 @@ tags: [visualization, html, tool]
 
 > 将项目任务列表转化为可交互的甘特图 HTML，支持进度追踪和依赖关系展示。
 >
-> 作者：wuwenbin-beijing-st
+> 作者：wuwenbin
 
 ## 使用说明
 

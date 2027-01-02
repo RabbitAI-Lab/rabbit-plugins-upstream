@@ -1,7 +1,7 @@
 ---
 name: queue-aiops
 slug: queue-aiops
-displayName: "Queue AIops"
+displayName: "Redis / RabbitMQ Operations"
 summary: "Governed redis + rabbitmq ops: memory/latency/backlog/churn RCA, policies. 28 tools."
 license: MIT
 homepage: https://github.com/AIops-tools/Queue-AIops
@@ -17,11 +17,11 @@ installer:
 argument-hint: "[a queue/key/client id, or describe your cache/broker task]"
 allowed-tools:
   - Bash
-metadata: {"openclaw":{"requires":{"env":["QUEUE_AIOPS_CONFIG"],"bins":["queue-aiops"],"config":["~/.queue-aiops/config.yaml","~/.queue-aiops/secrets.enc"]},"optional":{"env":["QUEUE_AIOPS_MASTER_PASSWORD"]},"primaryEnv":"QUEUE_AIOPS_CONFIG","homepage":"https://github.com/AIops-tools/Queue-AIops","emoji":"📬","os":["macos","linux"]}}
+metadata: {"openclaw":{"requires":{"anyBins":["queue-aiops","uvx"]},"optional":{"env":["QUEUE_AIOPS_CONFIG","QUEUE_AIOPS_MASTER_PASSWORD"]},"homepage":"https://github.com/AIops-tools/Queue-AIops","emoji":"📬","os":["macos","linux"]}}
 compatibility: >
   Standalone, self-governed broker operations across redis (RESP wire protocol via the redis Python client; password optional — auth-less lab instances are supported — TLS optional) and rabbitmq (management HTTP API /api/..., HTTP Basic auth with a monitoring/management-tagged user). Each target in the config names its own platform, and a name-keyed platform registry selects the protocol shape, so one config can span a mixed estate. The governance harness (audit, policy, token/runaway budget, undo, risk-tiers) is bundled in the package — no external skill-family dependency.
   All write operations are audited to a local SQLite DB under ~/.queue-aiops/ (relocatable via QUEUE_AIOPS_HOME).
-  Credentials: the redis password (optional) or the rabbitmq management password is stored ENCRYPTED in ~/.queue-aiops/secrets.enc (Fernet/AES-128 + scrypt-derived key) — never plaintext on disk. Run 'queue-aiops init' to onboard (it asks for the platform), or 'queue-aiops secret set <target>' to add one. The store is unlocked by a master password from QUEUE_AIOPS_MASTER_PASSWORD (non-interactive/MCP/CI) or an interactive prompt (CLI on a TTY). A legacy plaintext env var QUEUE_<TARGET_NAME_UPPER>_SECRET is still honoured as a fallback with a deprecation warning (migrate with 'queue-aiops secret migrate'). The secret is presented as AUTH at connect time (redis) or HTTP Basic auth (rabbitmq) and held only in memory; secrets are never logged or echoed.
+  Credentials: the redis password (optional) or the rabbitmq management password is stored ENCRYPTED in ~/.queue-aiops/secrets.enc (Fernet/AES-128 + scrypt-derived key). Run 'queue-aiops init' to onboard (it asks for the platform), or 'queue-aiops secret set <target>' to add one. The store is unlocked by a master password from QUEUE_AIOPS_MASTER_PASSWORD (non-interactive/MCP/CI) or an interactive prompt (CLI on a TTY). A legacy plaintext env var QUEUE_<TARGET_NAME_UPPER>_SECRET is still honoured as a fallback with a deprecation warning (migrate with 'queue-aiops secret migrate'). The secret is presented as AUTH at connect time (redis) or HTTP Basic auth (rabbitmq) and held only in memory; secrets are never logged or echoed.
   State-changing operations pass through the @governed_tool decorator (budget guard + audit + risk-tier labelling). purge_queue and delete_queue are risk=high with dry_run + double confirmation at the CLI; purge is irreversible (priorState = the message count about to be destroyed), and delete_queue's undo re-declares the captured queue definition — the messages are NOT restored. Reversible writes (redis_config_set, set_policy, delete_policy, declare_queue) capture the real fetched before-state and record an inverse undo descriptor.
   Safety: the redis surface is a typed command allow-list (no generic passthrough) and big-key sampling is SCAN-based under a hard budget — never KEYS *. rabbitmq path segments (queue/policy names and the default vhost '/') are percent-encoded centrally.
   Webhooks: none — no outbound network calls beyond the configured redis instances / rabbitmq management API.
@@ -29,6 +29,8 @@ compatibility: >
 ---
 
 # Queue AIops
+
+> **Audit availability:** Real writes require a durable audit intent. Reads and previews can continue if audit storage fails; check the warning and audit health before relying on their audit trail.
 
 > **Disclaimer**: Community-maintained open-source project, **not affiliated with, endorsed by, or sponsored by the Redis or RabbitMQ projects or their respective owners.** Redis and RabbitMQ are trademarks of their respective owners. Source at [github.com/AIops-tools/Queue-AIops](https://github.com/AIops-tools/Queue-AIops) under the MIT license.
 
@@ -39,7 +41,7 @@ policy engine, token/runaway budget guard, undo-token recording, and
 descriptive risk tiers. A per-target `platform` field selects the
 protocol shape, so one config can span a mixed estate. The redis password /
 rabbitmq management password is stored **encrypted**
-(`~/.queue-aiops/secrets.enc`, Fernet + scrypt) — never plaintext on disk.
+(`~/.queue-aiops/secrets.enc`, Fernet + scrypt).
 
 > **Standalone**: the governance harness is bundled in the package
 > (`queue_aiops.governance`) — no external skill-family dependency. Behaviour is
@@ -74,6 +76,15 @@ uv tool install queue-aiops
 queue-aiops init       # wizard: pick platform (redis/rabbitmq) + encrypted secret
 queue-aiops doctor
 ```
+
+Or as an OpenClaw plugin, which installs this skill and its MCP server together:
+
+```bash
+openclaw plugins install clawhub:@zw008/queue-aiops
+openclaw skills info queue-aiops          # expect: Visible to model: yes
+```
+
+Needs `uvx` on `PATH`: the MCP server is fetched with uv, pinned to this release.
 
 ## When to Use This Skill
 
@@ -112,8 +123,8 @@ skill.
    works before you read numbers off it.
 2. `queue-aiops redis memory` → used vs `maxmemory`, the eviction policy in force, and
    the fragmentation ratio, straight from `INFO memory`.
-3. `queue-aiops analyze memory --used-pct 85` → ranked findings, each citing its measured
-   number: **noeviction near the limit** (the dangerous one — writes will start failing
+3. `queue-aiops analyze memory --used-pct 85` → findings in check order, each citing its measured
+   number (order is not severity — weigh them all): **noeviction near the limit** (the dangerous one — writes will start failing
    with OOM rather than evicting), active eviction in progress, fragmentation versus real
    swapping, and oversized keys.
 4. `queue-aiops redis bigkeys --count 500` → a SCAN-budgeted sample of the largest keys,
@@ -210,7 +221,7 @@ gate.
 
 - **Audit is the guarantee, and it is not bypassable.** Every operation — MCP
   and CLI alike — is logged to `~/.queue-aiops/audit.db` (relocatable via
-  `QUEUE_AIOPS_HOME`): params (secrets redacted), result, status, duration, and
+  `QUEUE_AIOPS_HOME`): params (secrets redacted), outcome summary, status, duration, and
   the risk tier. The CLI writes the same row the MCP path does.
 - `QUEUE_AUDIT_APPROVED_BY` / `QUEUE_AUDIT_RATIONALE` are optional annotations
   recorded on the audit row (who/why); they are never required and never block.
@@ -231,3 +242,14 @@ gate.
 - `references/capabilities.md` — full tool + platform + API/command reference
 - `references/cli-reference.md` — CLI command reference
 - `references/setup-guide.md` — onboarding, credentials, and connectivity
+
+
+### Sensitive credential input
+
+Prefer `queue-aiops secret set <target>` on a terminal or
+`queue-aiops secret set <target> --stdin` with an approved redirected source.
+Inject the existing master-password environment variable at runtime; do not
+embed credential values in shell commands or client configuration. Legacy
+`--value` remains documented for compatibility and warns on stderr. Encryption
+protects `secrets.enc`; legacy files, client configuration and backups need
+separate access control and retention handling.

@@ -1,0 +1,15 @@
+{
+  "name": "jelly",
+  "type": "jelly",
+  "description": "Squashy slime / jelly blob: spring-mass ring with area (pressure) preservation.",
+  "physics": {
+    "stiffness": 0.55,
+    "damping": 0.04,
+    "gravity": 9.8,
+    "wind": 0.0,
+    "iterations": 8,
+    "segments": 24,
+    "pressure": 1.2,
+    "segment_length": 0.18
+  }
+}

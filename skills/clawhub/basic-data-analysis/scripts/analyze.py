@@ -9,7 +9,8 @@
 import sys
 import os
 import json
-import argparse
+import argparse, hashlib
+from pathlib import Path
 import warnings
 warnings.filterwarnings("ignore")
 
@@ -51,17 +52,18 @@ def setup_chinese_font():
 FONT = setup_chinese_font()
 
 # ── 数据加载 ──────────────────────────────────────────────────────────────────
-def load_data(path: str) -> pd.DataFrame:
+def load_data(path: str, key='') -> pd.DataFrame:
+    if not os.path.isfile(path): raise ValueError("请选择本地文件")
     ext = os.path.splitext(path)[1].lower()
     if ext == ".csv":
         for enc in ["utf-8", "utf-8-sig", "gbk", "gb2312"]:
             try:
-                return pd.read_csv(path, encoding=enc)
+                return pd.read_csv(path, encoding=enc, dtype={key:str} if key else None, keep_default_na=False, na_values=[""], skip_blank_lines=False)
             except UnicodeDecodeError:
                 continue
         raise ValueError("CSV 编码无法识别")
     elif ext in (".xlsx", ".xls"):
-        return pd.read_excel(path)
+        return pd.read_excel(path,dtype={key:str} if key else None,keep_default_na=False,na_values=[""])
     elif ext == ".json":
         with open(path, "r", encoding="utf-8") as f:
             raw = json.load(f)
@@ -105,38 +107,9 @@ def eda(df: pd.DataFrame) -> dict:
 
 # ── 数据清洗 ──────────────────────────────────────────────────────────────────
 def clean_data(df: pd.DataFrame) -> tuple[pd.DataFrame, list]:
-    log = []
-    original_shape = df.shape
-
-    # 删除全空行/列
-    df = df.dropna(how="all")
-    df = df.dropna(axis=1, how="all")
-
-    # 删除重复行
-    dup_count = df.duplicated().sum()
-    if dup_count > 0:
-        df = df.drop_duplicates()
-        log.append(f"删除重复行: {dup_count} 行")
-
-    # 数值列填充缺失值（中位数）
-    numeric_cols = df.select_dtypes(include=[np.number]).columns
-    for col in numeric_cols:
-        n_missing = df[col].isnull().sum()
-        if n_missing > 0:
-            median_val = df[col].median()
-            df[col] = df[col].fillna(median_val)
-            log.append(f"列 '{col}' 缺失值 {n_missing} 个，用中位数 {median_val:.4g} 填充")
-
-    # 字符串列填充缺失值
-    cat_cols = df.select_dtypes(include=["object"]).columns
-    for col in cat_cols:
-        n_missing = df[col].isnull().sum()
-        if n_missing > 0:
-            df[col] = df[col].fillna("未知")
-            log.append(f"列 '{col}' 缺失值 {n_missing} 个，用 '未知' 填充")
-
-    log.append(f"清洗完成: {original_shape} → {df.shape}")
-    return df, log
+    n = int(df.duplicated().sum())
+    missing = int(df.isna().sum().sum())
+    return df.copy(), [f"重复候选 {n} 行（不计首行），缺失 {missing} 格。保留原记录，未填补。"]
 
 # ── 图表生成 ──────────────────────────────────────────────────────────────────
 COLORS = ["#4C72B0", "#DD8452", "#55A868", "#C44E52", "#8172B2",
@@ -150,7 +123,7 @@ def _save(fig, path):
 
 def plot_bar(df, col, output_dir, top_n=15):
     """柱状图：数值列分布 or 分类列频次"""
-    path = os.path.join(output_dir, f"bar_{col}.png")
+    path = os.path.join(output_dir, f"bar_{df.columns.get_loc(col)}.png")
     fig, ax = plt.subplots(figsize=(10, 5))
 
     if df[col].dtype in [np.float64, np.int64, float, int]:
@@ -180,7 +153,7 @@ def plot_bar(df, col, output_dir, top_n=15):
 
 def plot_pie(df, col, output_dir, top_n=8):
     """饼状图：分类列占比"""
-    path = os.path.join(output_dir, f"pie_{col}.png")
+    path = os.path.join(output_dir, f"pie_{df.columns.get_loc(col)}.png")
     vc = df[col].value_counts().head(top_n)
     if len(vc) < 2:
         return None
@@ -198,7 +171,7 @@ def plot_pie(df, col, output_dir, top_n=8):
 
 def plot_line(df, col, output_dir):
     """带数据标记的折线图：数值列按索引趋势"""
-    path = os.path.join(output_dir, f"line_{col}.png")
+    path = os.path.join(output_dir, f"line_{df.columns.get_loc(col)}.png")
     series = df[col].dropna().reset_index(drop=True)
     if len(series) < 2:
         return None
@@ -230,7 +203,7 @@ def plot_line(df, col, output_dir):
 
 def plot_barh(df, col, output_dir, top_n=15):
     """条形图（水平）：分类列频次排名"""
-    path = os.path.join(output_dir, f"barh_{col}.png")
+    path = os.path.join(output_dir, f"barh_{df.columns.get_loc(col)}.png")
     vc = df[col].value_counts().head(top_n).sort_values()
     if len(vc) < 2:
         return None
@@ -249,6 +222,8 @@ def plot_barh(df, col, output_dir, top_n=15):
 def generate_charts(df: pd.DataFrame, output_dir: str) -> list:
     """自动为合适的列生成四类图表"""
     os.makedirs(output_dir, exist_ok=True)
+    df = df.loc[:,df.notna().any()].copy()
+    if df.empty: return []
     charts = []
     numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
     cat_cols = df.select_dtypes(include=["object", "category"]).columns.tolist()
@@ -289,18 +264,33 @@ def main():
     parser = argparse.ArgumentParser(description="数据分析脚本")
     parser.add_argument("file", help="数据文件路径（CSV/Excel/JSON）")
     parser.add_argument("--output-dir", default="./analysis_output", help="输出目录")
+    for option in ('grain','key','amount','date','confirm'):
+        parser.add_argument('--'+option,default='')
+    parser.add_argument('--word',action='store_true')
     args = parser.parse_args()
+    from decision import review
+    if not Path(args.file).is_file(): parser.error('请选择本地文件')
+    digest=hashlib.sha256(Path(args.file).read_bytes()).hexdigest()
 
+    if os.path.exists(args.output_dir) and os.listdir(args.output_dir): parser.error("请选择新的空目录")
     os.makedirs(args.output_dir, exist_ok=True)
     print(f"[1/5] 加载数据: {args.file}")
-    df = load_data(args.file)
+    df = load_data(args.file,args.key)
+    if hashlib.sha256(Path(args.file).read_bytes()).hexdigest()!=digest: parser.error('文件已变化')
+    df.columns=df.columns.map(str)
+    if df.empty or not df.columns.is_unique: parser.error('请检查空表及列名')
+    if df.isin([np.inf,-np.inf]).any().any(): parser.error('请先核实无穷值')
     print(f"      → 形状: {df.shape}")
 
     print("[2/5] EDA 探索性分析...")
-    eda_result = eda(df)
+    baseline = eda(df)
 
     print("[3/5] 数据清洗...")
-    df_clean, clean_log = clean_data(df)
+    try:
+        df_clean, clean_log, decision = review(df,args,digest)
+    except ValueError as exc:
+        parser.error(str(exc))
+    eda_result = eda(df_clean)
     for msg in clean_log:
         print(f"      → {msg}")
 
@@ -312,16 +302,26 @@ def main():
     # 保存摘要 JSON
     result = {
         "file": args.file,
+        "decision": decision,
+        "baseline": baseline,
         "eda": eda_result,
         "clean_log": clean_log,
         "charts": charts,
     }
     summary_path = os.path.join(args.output_dir, "summary.json")
     with open(summary_path, "w", encoding="utf-8") as f:
-        json.dump(result, f, ensure_ascii=False, indent=2, default=str)
+        def safe(value):
+            if isinstance(value,dict): return {str(k):safe(v) for k,v in value.items()}
+            if isinstance(value,list): return [safe(v) for v in value]
+            if isinstance(value,float) and not np.isfinite(value): return None
+            return value
+        json.dump(safe(result),f,ensure_ascii=False,indent=2,default=str,allow_nan=False)
 
     print(f"[5/5] 完成！摘要已保存至: {summary_path}")
-    print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
+    if args.word:
+        from export_report import generate_report
+        generate_report(summary_path,clean_log[-1],str(Path(args.output_dir)/'report.docx'))
+    print(Path(args.output_dir)/'quality.html',Path(args.output_dir)/'impact.html')
 
 if __name__ == "__main__":
     main()

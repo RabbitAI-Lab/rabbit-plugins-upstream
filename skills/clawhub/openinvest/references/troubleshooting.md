@@ -1,5 +1,24 @@
 # Troubleshooting (read when doctor is all green but things still fail)
 
+## Hermes keeps an older openInvest plugin
+
+Check `hermes --version` and the plugin's `requires_hermes` field. The
+[SDK](https://hermes-agent.nousresearch.com/docs/developer-guide/plugins/sdk-guide/)
+entry needs Hermes 1.1.0 or later. Older hosts can keep their existing plugin.
+After upgrading Hermes, retry `hermes plugins update openinvest` if the catalog
+has a newer compatible release. Keep the existing connection and ledger.
+The MCP server can still be used independently of the plugin.
+
+## The local Hermes digest is missing on Windows
+
+The optional digest runs only in a local CLI session with local mode selected
+and digest injection enabled. Check that the Windows host can find `uvx.exe`
+and a native Bash on its PATH. A standard Git for Windows installation with
+its `cmd` directory on PATH also works. The hook skips the Windows Subsystem
+for Linux launchers in system directories because they use a different path
+format. If no native Bash is available, the session continues without the
+digest. Remote sessions never launch this local command.
+
 ## `status` succeeds but live prices are 0 or missing
 
 **Cause**: yfinance is rate-limited, or the asset's market is closed and the DB cache fallback
@@ -13,13 +32,12 @@ Try again in a few minutes, or check whether `db/market_data.db` is being update
 
 ## `prepare_committee X` returns `{"error": "asset X not in strategy.target_assets"}`
 
-`prepare_committee` only works on assets in `strategy.target_assets`. If the user wants to
-analyze an untracked symbol:
-
-1. First add it to `target_assets` via CLI `run.sh buy` (when there's a real position) or
-   `POST /api/strategy/asset` — see `references/adding-assets.md`
-2. Or add it as a tracking-only holding via `POST /api/holdings` (`is_tracking_only: true`) —
-   same effect, without touching strategy
+`prepare_committee` only works on assets in `strategy.target_assets`. To analyze an untracked
+symbol, add it with `run.sh track_asset --symbol X --max-single-invest-cny N` (MCP `track_asset`)
+— see `references/adding-assets.md`. A holding row does not do this: neither `buy` nor a
+tracking-only `POST /api/holdings` touches `target_assets`. If the user holds X but `run.sh status`
+doesn't list it, also record it with `buy ... --existing-position` (no cash deducted); if `status`
+already lists it, don't — that would count it twice.
 
 The committee can analyze an asset whether or not it's held, but it needs the `target_assets`
 config (cap / fee / channel info).
@@ -69,15 +87,9 @@ one and present it to the user. Only rerun if the user explicitly wants the Clau
 
 ## `.env` has a DeepSeek key but `daily_report` still returns 401
 
-The key is most likely mistyped or revoked. Test it directly:
-
-```bash
-curl -H "Authorization: Bearer $DEEPSEEK_API_KEY" \
-  https://api.deepseek.com/v1/models
-```
-
-200 = key valid, 401 = key invalid. Have the user reissue one at
-https://platform.deepseek.com/api_keys.
+The key is most likely mistyped or revoked. Have the user check it on
+https://platform.deepseek.com/api_keys (the key list shows whether it is still active) and
+reissue one if needed, then put the new key in `.env`.
 
 ## Deeper failures
 

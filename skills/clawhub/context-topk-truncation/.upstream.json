@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/context-topk-truncation",
+  "slug": "context-topk-truncation",
+  "ownerHandle": null,
+  "version": "1.0.0",
+  "updatedAt": 1798532800588,
+  "contentHash": "e4404a065032bce55e97098aead4bf206c935fc276168db2aa725ac3a9303c3b",
+  "fetchedAt": "2027-01-02T14:46:11.668Z"
+}

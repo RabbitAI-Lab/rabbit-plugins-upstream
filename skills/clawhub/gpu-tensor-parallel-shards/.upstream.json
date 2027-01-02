@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/gpu-tensor-parallel-shards",
+  "slug": "gpu-tensor-parallel-shards",
+  "ownerHandle": null,
+  "version": "1.0.0",
+  "updatedAt": 1798625423197,
+  "contentHash": "15b89ca219e17deb522b97eb21f2a04dcbc81754a6e3dd589a1dd6bb350070d7",
+  "fetchedAt": "2027-01-02T14:43:21.748Z"
+}

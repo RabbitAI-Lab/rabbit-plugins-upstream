@@ -1,0 +1,102 @@
+{
+  "id": "甲",
+  "sha256": "5409796188c5d9335b379f689c55b3c756b15d76e1c8e6367f26f3ba7422b0e2",
+  "facts": {
+    "issuer": {
+      "state": "已录入",
+      "value": "虚构机构甲",
+      "page": 1,
+      "quote": "保险人：虚构机构甲。"
+    },
+    "product": {
+      "state": "已录入",
+      "value": "演示险甲",
+      "page": 1,
+      "quote": "产品：演示险甲。"
+    },
+    "version": {
+      "state": "已录入",
+      "value": "演示版01",
+      "page": 1,
+      "quote": "版本：演示版01。"
+    },
+    "term": {
+      "state": "已录入",
+      "value": "20年",
+      "page": 1,
+      "quote": "保险期间：20年。"
+    },
+    "pay": {
+      "state": "已录入",
+      "value": "10年",
+      "page": 1,
+      "quote": "缴费期间：10年。"
+    },
+    "age": {
+      "state": "已录入",
+      "value": "18至40周岁",
+      "page": 1,
+      "quote": "投保年龄：18至40周岁。"
+    },
+    "benefit": {
+      "state": "已录入",
+      "value": "首次重疾金",
+      "page": 1,
+      "quote": "保障责任：首次重疾金。"
+    },
+    "trigger": {
+      "state": "已录入",
+      "value": "首次符合示例病Z定义",
+      "page": 1,
+      "quote": "给付触发：首次符合示例病Z定义。"
+    },
+    "definition": {
+      "state": "已录入",
+      "value": "示例病Z须同时满足条件一和条件二",
+      "page": 1,
+      "quote": "疾病定义：示例病Z须同时满足条件一和条件二。"
+    },
+    "wait": {
+      "state": "已录入",
+      "value": 90,
+      "page": 2,
+      "quote": "等待期天数：90。"
+    },
+    "start": {
+      "state": "已录入",
+      "value": "生效日与最后复效日中较晚者",
+      "page": 2,
+      "quote": "起算事件：生效日与最后复效日中较晚者。"
+    },
+    "exception": {
+      "state": "已录入",
+      "value": "示例意外情形不适用等待期",
+      "page": 2,
+      "quote": "等待期例外：示例意外情形不适用等待期。"
+    },
+    "amount": {
+      "state": "已录入",
+      "value": "基本保额的100%",
+      "page": 2,
+      "quote": "给付基数及比例：基本保额的100%。"
+    },
+    "count": {
+      "state": "已录入",
+      "value": 1,
+      "page": 2,
+      "quote": "给付上限次数：1。"
+    },
+    "interval": {
+      "state": "未定位"
+    },
+    "exclusion": {
+      "state": "已录入",
+      "value": "情形X",
+      "page": 2,
+      "quote": "责任免除：情形X。"
+    },
+    "rider": {
+      "state": "待复核"
+    }
+  }
+}

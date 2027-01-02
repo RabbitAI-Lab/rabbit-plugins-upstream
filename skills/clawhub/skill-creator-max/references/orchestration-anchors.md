@@ -37,17 +37,21 @@ second-order spot-checks on the artifact's most-gameable fields (empty `rejected
 it is a hypothesis, recorded in the Decision Record, and **voided + corrected** if the repair there
 doesn't clear the failure (the router is itself audited, P5).
 
+This table is consulted only AFTER the stop check and H4 order in SKILL.md §3 (the stop signatures
+live there alone — none are restated here). Read the rows top-down; the first row is checked first.
+
 | Failure symptom | Most likely smallest term | Route to |
 |---|---|---|
+| audit readings do not converge / a D-plane check cannot discriminate a judgment whose information is not in the string | the judgment sits in the wrong plane (P13/S14), not a weak threshold | re-plane (owner/gate ruling; fresh context) |
 | eval red concentrated in an under-specified area | spec has high Unknowns density / blank field | composer |
 | skill can't be built as specified (unbuildable design) | structure over/under-decomposed, wrong altitude | guidance |
-| green suite that never went red / evaluator can't discriminate | Evidence Dossier: red-light or evaluator-calibration missing | engineer |
+| green suite that never went red / evaluator lacks red-light or calibration (the judgment itself is in the right plane) | Evidence Dossier: red-light or evaluator-calibration missing | engineer |
 | behavior degrades only under context pressure | E-L3 pressure sentinel absent | engineer |
 | token bloat / always-loaded body too heavy | Compression Report never ran or gate-1 failed | zipper |
 | trigger fires wrong / sibling over-trigger | spec.trigger_tests weak (no near-miss negatives / neighbors) | composer |
 | a "green but visibly wrong" output slipped a gate | battery independence too low (instance-tier where model needed) | conductor/battery |
 
-Anchors: [PLT-定理1][SELF-debugloop].
+Anchors: [PLT-定理1][SELF-debugloop]; re-plane row: P13, S14, H4, [SELF-caoliao军备赛].
 
 ---
 
@@ -76,7 +80,11 @@ O-L4  fully auto + periodic human spot-check
 ```
 
 Upgrade conditions are **pre-registered** (e.g. O-L1→O-L2: routine checklist N consecutive rounds
-zero disagreement with the human). Any serious incident **auto-demotes one level** (rollback before
+zero disagreement with the human). Between O-L0 and O-L1 sits **standing delegation** (O7/K4/T12②):
+written `standing_delegation` (`granted_by`, `scope`, `expires`, `revocable: true`,
+`ratified_by_owner`) lets O-L0 gates record `adjudicator: "conductor"` (never `"machine"`, never
+impersonating `"human"`), capping `effective_verdict` below `industrial` until owner ratification.
+Any serious incident **auto-demotes one level** (rollback before
 autonomy, PLT-原则24); a demotion records its recovery condition (same pre-registration as upgrade).
 Autonomy is bought by the Evidence Dossier, not by demo polish. Anchors: [PLT-定理5/宪法14/原则24][OAI-粒度表].
 
@@ -89,7 +97,11 @@ semver + staging→canary→prod + a CI eval gate (core regression subset must p
 (small session share on the new version) + "metric regression ⇒ roll back to last-known-good."
 For **low-frequency skills** (few triggers/month), the canary degrades to **shadow-run** (new+old in
 parallel, record-only) with a longer window, not a traffic ratio. Never rsync-overwrite two live
-installs in one step (that was the perl-rewriter double-install incident). Anchors: [WEB-CanaryPrompt][PLT-原则24][SELF-制品雏形].
+installs in one step (that was the perl-rewriter double-install incident). **Public registry publish
+three-gate rule (A39/[SELF-publish-多端回执验真]):** a platform `ok: true` receipt is `V1` dispatch,
+not `V3` truth — package strictly from a `git ls-files` whitelist (no symlinks/traversal), scan for
+plaintext/base64 credentials and local machine paths, and verify per-file SHA-256 against the
+anonymous public API endpoint after publish. Anchors: [WEB-CanaryPrompt][PLT-原则24][SELF-制品雏形][SELF-publish-多端回执验真].
 
 ---
 
@@ -106,10 +118,12 @@ diff-checkable write:
 
 ## 7. Cross-cutting conventions (library-level L0, S7)
 
-- **Install / naming.** Repo keeps the **bare** name (`skills/skill-creator-max/`, SKILL.md
-  `name: skill-creator-max`). Installs carry the `vince-` prefix in BOTH `~/.claude/skills/` and
-  `~/.agents/skills/` (name + trigger prefixed). Use a SAFE targeted name-fixer (exact string,
-  `[ \t]` not `\s`) — the global perl rewriter has mangled common-word names before.
+- **Install / naming (multi-root `V3` sync, A39/[SELF-deploy-多根漂移]).** Repo keeps the **bare**
+  name (`skills/skill-creator-max/`, SKILL.md `name: skill-creator-max`). Local installs carry the
+  `vince-` prefix across ALL active host roots (`~/.agents/skills/`, `~/.claude/skills/`,
+  `~/.codex/skills/`, `~/.qoder/skills/`) and verify per-file SHA-256 across every target root on
+  deploy so no root silently lags behind. Use a SAFE targeted name-fixer (exact string, `[ \t]` not
+  `\s`) — the global perl rewriter has mangled common-word names before.
 - **Description limits.** Portable hard limit 1024 chars (Kimi red line [CN-Kimi限制]); 320-char
   target. **Trigger precision beats the 320 target** for an expensive skill — spend chars on
   anti-triggers before trimming. Head prefix zero-dynamic (Z6 cache).

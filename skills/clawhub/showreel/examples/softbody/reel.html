@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>✨ Softbody Playground — interactive visual playground &amp; soft-body physics Agent Skill — Showreel</title>
+<style>body{margin:0;background:#111;display:flex;flex-direction:column;align-items:center;gap:12px;font-family:system-ui,sans-serif;color:#eee;padding:16px}
+canvas{width:min(92vw,405px);aspect-ratio:9/16;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+button{background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:10px 16px;cursor:pointer;font-size:15px}
+button:hover{background:#333}</style></head>
+<body>
+<canvas id="c" width="720" height="1280"></canvas>
+<div><button id="rec">⏺ Record WebM (15s)</button> <button id="shot">📷 PNG poster</button></div>
+<p style="opacity:.7;font-size:13px">Generated locally by Showreel · zero dependencies · no API key</p>
+<script>
+"use strict";
+const TITLE="✨ Softbody Playground — interactive visual playground & soft-body physics Agent Skill", SUB="Spring-mass + verlet soft-body physics packaged as an Agent Skill", THEME={"label": "Sakura 樱花", "bg1": "#2a0f1e", "bg2": "#5c1f3d", "accent": "#ff8fb8", "accent2": "#ffd1e3", "text": "#fff5f9", "muted": "#ffc7da", "particle": "#ffb7d1"};
+const cv=document.getElementById("c"), ctx=cv.getContext("2d");
+const W=720,H=1280,t0=performance.now();
+const P=[];for(let i=0;i<140;i++)P.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*3.2,s:.25+Math.random()*1.1,o:Math.random()*6.28});
+function wrap(text,max){const words=text.split(/\s+/),lines=[];let cur="";
+for(const w of words){if((cur+" "+w).trim().length>max&&cur){lines.push(cur);cur=w}else cur=(cur+" "+w).trim()}
+if(cur)lines.push(cur);return lines.slice(0,4)}
+function draw(now){
+const t=((now-t0)/1000)%15;
+const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,THEME.bg1);g.addColorStop(1,THEME.bg2);
+ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+// rim light sweep
+const sx=((t/5)%1)* (W+500)-250;
+const rg=ctx.createLinearGradient(sx-160,0,sx+160,0);
+rg.addColorStop(0,"rgba(0,0,0,0)");rg.addColorStop(.5,THEME.accent+"55");rg.addColorStop(1,"rgba(0,0,0,0)");
+ctx.fillStyle=rg;ctx.fillRect(0,0,W,H);
+// particles
+for(const p of P){p.y-=p.s;if(p.y<-6){p.y=H+6;p.x=Math.random()*W}
+ctx.globalAlpha=.35+.45*Math.abs(Math.sin(t*1.4+p.o));ctx.fillStyle=THEME.particle;
+ctx.beginPath();ctx.arc(p.x+Math.sin(t+p.o)*14,p.y,p.r,0,6.29);ctx.fill()}
+ctx.globalAlpha=1;
+// kinetic typography: title lines slide/stagger in first 2.5s, hold, subtitle fades
+const lines=wrap(TITLE,16);ctx.textAlign="center";
+lines.forEach((line,i)=>{
+const lt=Math.max(0,Math.min(1,(t-.35*i)/.8));const ease=1-Math.pow(1-lt,3);
+ctx.globalAlpha=ease;ctx.fillStyle=THEME.text;
+ctx.font="800 74px system-ui,sans-serif";
+ctx.fillText(line,W/2,470+i*92+(1-ease)*70);});
+const st=Math.max(0,Math.min(1,(t-1.6)/1));
+ctx.globalAlpha=st;ctx.fillStyle=THEME.muted;ctx.font="400 34px system-ui,sans-serif";
+wrap(SUB,30).forEach((line,i)=>ctx.fillText(line,W/2,470+lines.length*92+54+i*46));
+ctx.globalAlpha=1;
+// accent bar grows
+const bw=Math.min(1,t/1.2)*260;ctx.fillStyle=THEME.accent;
+ctx.fillRect(W/2-bw/2,330,Math.max(6,bw),8);
+// progress + footer
+ctx.fillStyle=THEME.accent2;ctx.fillRect(0,H-10,W*(t/15),10);
+ctx.fillStyle=THEME.muted;ctx.font="600 22px system-ui,sans-serif";
+ctx.fillText("MADE WITH SHOWREEL",W/2,H-52);
+requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+document.getElementById("shot").onclick=()=>{const a=document.createElement("a");
+a.download="showreel-poster.png";a.href=cv.toDataURL("image/png");a.click()};
+document.getElementById("rec").onclick=e=>{
+const stream=cv.captureStream(30);const rec=new MediaRecorder(stream,{mimeType:"video/webm"});
+const chunks=[];rec.ondataavailable=ev=>chunks.push(ev.data);
+rec.onstop=()=>{const a=document.createElement("a");a.download="showreel.webm";
+a.href=URL.createObjectURL(new Blob(chunks,{type:"video/webm"}));a.click();e.target.textContent="⏺ Record WebM (15s)"};
+rec.start();e.target.textContent="⏺ Recording… 15s";setTimeout(()=>rec.stop(),15000)};
+</script></body></html>

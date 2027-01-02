@@ -1,0 +1,12 @@
+# Optional: if you use the pre-commit framework (https://pre-commit.com),
+# merge this into your .pre-commit-config.yaml:
+#
+# repos:
+#   - repo: local
+#     hooks:
+#       - id: agent-secret-guard
+#         name: agent-secret-guard (staged secret scan)
+#         entry: python3 agent_secret_guard.py scan . --staged
+#         language: system
+#         pass_filenames: false
+#         always_run: true

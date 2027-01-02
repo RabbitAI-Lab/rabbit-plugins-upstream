@@ -1,0 +1,72 @@
+<!-- Avalonia 窗口骨架（11.3.x / 12.x，net8.0 或 net10.0）
+     编译绑定：根节点必须声明 x:DataType + x:CompileBindings；无 x:DataType 会退化为反射绑定（AOT 下失效）。 -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:MyApp.Client.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="640"
+        x:Class="MyApp.Desktop.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        x:CompileBindings="True"
+        Title="订单管理" Width="1000" Height="640"
+        MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <!-- 语义化画刷：主题相关色值放 ThemeDictionaries，用 DynamicResource 引用 -->
+        <SolidColorBrush x:Key="ErrorBrush" Color="#C62828" />
+    </Window.Resources>
+
+    <Window.Styles>
+        <!-- 状态样式：用 Classes 绑定驱动，而不是 WPF 的 DataTrigger -->
+        <Style Selector="TextBlock.error">
+            <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="16" RowDefinitions="Auto,Auto,*">
+
+        <DockPanel Grid.Row="0" LastChildFill="False">
+            <TextBlock Text="订单列表" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Button DockPanel.Dock="Right"
+                    Content="刷新"
+                    Padding="16,6"
+                    Command="{Binding LoadCommand}"
+                    AutomationProperties.Name="刷新订单列表" />
+        </DockPanel>
+
+        <StackPanel Grid.Row="1" Spacing="8" Margin="0,12,0,0">
+            <ProgressBar Height="4" IsIndeterminate="True" IsVisible="{Binding IsLoading}" />
+            <TextBlock Text="{Binding ErrorMessage}" Classes="error"
+                       IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+
+        <!-- 虚拟化：ListBox 使用 VirtualizingStackPanel；大数据集（>1 万行）改用 ItemsRepeater -->
+        <ListBox Grid.Row="2"
+                 Margin="0,12,0,0"
+                 ItemsSource="{Binding Orders}"
+                 AutomationProperties.Name="订单列表"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:OrderItemViewModel">
+                    <Grid ColumnDefinitions="160,*,120,Auto" Margin="8,6">
+                        <TextBlock Grid.Column="0" Text="{Binding OrderNo}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Text="{Binding CustomerName}" Margin="8,0" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" Text="{Binding AmountText}" HorizontalAlignment="Right" />
+                        <Button Grid.Column="3" Content="删除" Margin="12,0,0,0" Padding="10,2"
+                                Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).DeleteCommand}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding DeleteAutomationName}" />
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </Grid>
+</Window>

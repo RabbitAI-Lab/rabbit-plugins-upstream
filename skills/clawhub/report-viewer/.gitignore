@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.comments/
+logs/
+backups/
+reports/
+uploads/
+results/
+*.log
+.env
+.openclaw/
+_meta.json
+.clawhub/

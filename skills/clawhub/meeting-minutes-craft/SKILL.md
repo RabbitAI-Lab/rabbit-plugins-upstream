@@ -2,7 +2,7 @@
 name: meeting-minutes-craft
 version: 1.0.0
 description: 将杂乱会议记录转化为结构化、可搜索、带7种模板的格式化HTML纪要
-author: wuwenbin-beijing-st
+author: wuwenbin
 homepage: https://github.com/wwbwin/clawhub-skills
 tags: [visualization, html, tool]
 ---
@@ -19,7 +19,7 @@ tags: [visualization, html, tool]
 
 > 将杂乱的会议记录转化为结构清晰、易于归档和分享的格式化会议纪要 HTML。
 >
-> 作者：wuwenbin-beijing-st
+> 作者：wuwenbin
 
 ## 使用说明
 

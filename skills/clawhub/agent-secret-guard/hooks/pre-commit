@@ -1,0 +1,12 @@
+#!/bin/sh
+# agent-secret-guard pre-commit hook: block commits that stage secrets.
+# Installed by: python agent_secret_guard.py install-hook
+set -eu
+if [ -f agent_secret_guard.py ]; then
+  exec python3 agent_secret_guard.py scan . --staged
+elif command -v agent-secret-guard >/dev/null 2>&1; then
+  exec agent-secret-guard scan . --staged
+else
+  echo "agent-secret-guard not found; skipping secret scan" >&2
+  exit 0
+fi

@@ -204,7 +204,7 @@ def generate_report(summary_path: str, insight: str, output_path: str):
         doc.add_paragraph("未生成图表（数据列不足）。")
 
     # ── 5. AI 洞察 ────────────────────────────────────────────────────────────
-    add_heading(doc, "五、AI 数据洞察", 1)
+    add_heading(doc, "五、复核说明", 1)
     if insight:
         for line in insight.strip().split("\n"):
             doc.add_paragraph(line)
@@ -213,7 +213,7 @@ def generate_report(summary_path: str, insight: str, output_path: str):
 
     # ── 6. 结论与建议 ─────────────────────────────────────────────────────────
     add_heading(doc, "六、结论与建议", 1)
-    doc.add_paragraph("本报告由数据分析 Skill 自动生成，包含完整的 EDA、清洗记录、统计分析、可视化图表及 AI 洞察。")
+    doc.add_paragraph("本报告由数据分析 Skill 自动生成，包含完整的 EDA、清洗记录、统计分析、可视化图表及复核说明。")
     doc.add_paragraph("建议结合业务背景对以上洞察进行深入解读，并针对异常值、趋势变化制定相应的业务策略。")
 
     doc.save(output_path)
@@ -228,6 +228,8 @@ def main():
     parser.add_argument("--output", default="./analysis_report.docx", help="输出 Word 文件路径")
     args = parser.parse_args()
 
+    import os
+    if os.path.lexists(args.output): parser.error("请选择新的输出文件")
     generate_report(args.summary, args.insight, args.output)
 
 

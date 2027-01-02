@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>新年学霸实验室 · EduSpark — 鸡兔同笼 / 古诗剧场 / 亲子PK</title>
+<meta name="description" content="免下载、免注册、纯前端的中小学生互动学习实验室：数学难题可视化、古诗沉浸剧场、亲子口算英语PK与新年奖状生成。">
+<style>
+:root{
+  --red:#c81e1e;--red2:#8f1212;--gold:#f5b921;--gold2:#ffe29a;--cream:#fff8ec;
+  --ink:#2b1a12;--muted:#7a5c4a;--card:#ffffff;--line:#f3ddba;--green:#1d9e75;--blue:#2f6fed;
+  --shadow:0 10px 30px rgba(143,18,18,.14);--radius:20px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  background:linear-gradient(180deg,#7f0d0d 0,#a31616 340px,#fff3df 341px,#fff8ec 100%);color:var(--ink);overflow-x:hidden}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:620px;margin:0 auto;padding:0 14px 96px}
+header{color:#fff;text-align:center;padding:26px 4px 18px;position:relative}
+.lanterns{display:flex;justify-content:space-between;font-size:30px;line-height:1;padding:0 6px}
+.lanterns span{display:inline-block;animation:sway 2.6s ease-in-out infinite alternate;transform-origin:top center}
+.lanterns span:nth-child(2){animation-delay:.5s}.lanterns span:nth-child(3){animation-delay:1s}
+@keyframes sway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.badge{display:inline-block;background:rgba(255,226,154,.18);border:1px solid rgba(255,226,154,.65);color:var(--gold2);
+  padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:.06em}
+h1{margin:12px 0 6px;font-size:clamp(32px,9vw,46px);line-height:1.12;letter-spacing:.02em}
+h1 .gold{color:var(--gold2)}
+.sub{margin:0 auto;max-width:460px;color:#ffe9c9;font-size:15.5px;line-height:1.65}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.chips span{background:#fff;color:var(--red2);font-weight:800;font-size:13px;padding:7px 12px;border-radius:999px}
+.hero-cta{margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:800;border-radius:999px;padding:13px 20px;min-height:48px;
+  background:linear-gradient(135deg,var(--gold),#ff8a00);color:#5b2600;box-shadow:0 6px 18px rgba(0,0,0,.25);transition:transform .15s}
+.btn:active{transform:scale(.96)}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.7);box-shadow:none}
+.btn.red{background:linear-gradient(135deg,#e33224,var(--red2));color:#fff}
+.btn.green{background:linear-gradient(135deg,#25c48d,#12805c);color:#fff}
+.btn.blue{background:linear-gradient(135deg,#4a86ff,#2456c4);color:#fff}
+.btn.small{padding:9px 15px;min-height:42px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+nav.tabs{position:sticky;top:8px;z-index:20;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+  background:rgba(255,248,236,.94);backdrop-filter:blur(8px);border:1.5px solid var(--line);border-radius:999px;padding:6px;box-shadow:var(--shadow)}
+nav.tabs button{appearance:none;border:0;background:transparent;font:inherit;font-weight:800;font-size:14.5px;color:var(--muted);
+  padding:11px 2px;border-radius:999px;cursor:pointer;min-height:46px;white-space:nowrap}
+nav.tabs button.on{background:linear-gradient(135deg,#e33224,var(--red2));color:#fff;box-shadow:0 4px 12px rgba(200,30,30,.35)}
+section.panel{display:none;margin-top:16px}
+section.panel.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 16px;margin-bottom:14px}
+.card h2{margin:0 0 4px;font-size:21px}
+.card h3{margin:0 0 6px;font-size:17px}
+.lead{color:var(--muted);font-size:14.5px;line-height:1.65;margin:0 0 12px}
+.pain{display:flex;gap:10px;background:#fff6e5;border:1px dashed #eec27a;border-radius:14px;padding:11px 12px;font-size:14px;line-height:1.6;margin-bottom:14px}
+.pain b{color:var(--red2)}
+.slider-row{margin:14px 0}
+.slider-row label{display:flex;justify-content:space-between;font-weight:800;font-size:15px;margin-bottom:6px}
+.slider-row label output{color:var(--red);font-size:18px}
+input[type=range]{width:100%;height:34px;accent-color:var(--red);cursor:pointer}
+.animals{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;background:linear-gradient(180deg,#fff6e5,#ffeecb);
+  border-radius:16px;padding:14px 8px;min-height:92px;align-content:center}
+.animals span{font-size:30px;line-height:1.15;animation:pop .3s ease both}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.legend{display:flex;gap:14px;justify-content:center;font-weight:800;margin-top:10px;font-size:15px;flex-wrap:wrap}
+.answer{text-align:center;font-size:17px;font-weight:900;color:var(--red2);background:#fff1f1;border-radius:14px;padding:12px;margin-top:12px;line-height:1.6}
+.steps{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.steps li{background:#f7fbff;border-left:5px solid var(--blue);border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.65;display:none}
+.steps li.show{display:block;animation:fade .3s ease}
+.steps li b{color:var(--blue)}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.row .btn{flex:1 1 auto}
+.quizbox{margin-top:14px;background:#f4fff9;border:1.5px solid #bdeeda;border-radius:16px;padding:13px}
+.quizbox p{margin:0 0 9px;font-weight:800}
+.inline{display:flex;gap:8px}
+.inline input{flex:1;min-width:0;font:inherit;font-size:17px;padding:11px 12px;border:1.5px solid #cfd8dc;border-radius:12px}
+.msg{min-height:22px;font-weight:800;margin-top:9px;font-size:15px}
+.msg.ok{color:var(--green)}.msg.bad{color:var(--red)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f3e7d3;border-radius:999px;padding:5px;margin-bottom:6px}
+.seg button{appearance:none;border:0;background:transparent;font:inherit;font-weight:800;padding:10px;border-radius:999px;cursor:pointer;color:var(--muted);min-height:44px}
+.seg button.on{background:#fff;color:var(--red2);box-shadow:0 3px 10px rgba(0,0,0,.12)}
+.track{position:relative;height:104px;border-radius:16px;overflow:hidden;margin-top:12px;
+  background:linear-gradient(180deg,#bfe3ff 0 52%,#8fd18b 52% 68%,#4a4a52 68% 100%)}
+.track::after{content:"";position:absolute;left:0;right:0;top:83%;border-top:4px dashed #fff;opacity:.85}
+.flag{position:absolute;right:8px;top:26%;font-size:26px}
+.car{position:absolute;font-size:36px;line-height:1;transform:translateX(-50%);transition:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.3))}
+#carA{top:44%}#carB{top:66%}
+.car small{display:block;font-size:11px;font-weight:900;text-align:center;background:#fff;border-radius:99px;padding:1px 6px}
+.gapwrap{height:12px;background:#eee;border-radius:99px;overflow:hidden;margin-top:10px}
+#gapBar{height:100%;width:100%;background:linear-gradient(90deg,var(--gold),#e33224);border-radius:99px;transition:width .1s linear}
+.formula{text-align:center;font-size:16.5px;font-weight:900;background:#fff6e5;border-radius:14px;padding:12px;margin-top:12px;line-height:1.7}
+.poem-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.poem-chips button{appearance:none;font:inherit;font-weight:800;cursor:pointer;border:1.5px solid var(--line);background:#fff;
+  padding:10px 14px;border-radius:999px;min-height:44px}
+.poem-chips button.on{background:var(--red);border-color:var(--red);color:#fff}
+.scene{position:relative;height:150px;border-radius:18px;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  font-size:64px;color:#fff;text-align:center;transition:background .5s}
+.scene .scene-emoji{animation:floaty 3s ease-in-out infinite alternate;text-shadow:0 8px 24px rgba(0,0,0,.35)}
+@keyframes floaty{from{transform:translateY(-5px)}to{transform:translateY(7px)}}
+.scene .scene-cap{position:absolute;bottom:10px;left:0;right:0;font-size:13.5px;font-weight:700;color:rgba(255,255,255,.94);text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.poem-title{text-align:center;margin:16px 0 2px;font-size:24px;letter-spacing:.14em}
+.poem-author{text-align:center;color:var(--muted);margin:0 0 12px;font-size:14px}
+.poem-lines{display:grid;gap:8px}
+.poem-lines button{appearance:none;font:inherit;cursor:pointer;background:#fffdf7;border:1.5px solid var(--line);border-radius:14px;
+  padding:13px 10px;font-size:clamp(19px,5.6vw,23px);letter-spacing:.12em;font-weight:700;color:var(--ink);min-height:54px}
+.poem-lines button.on{border-color:var(--gold);background:#fff3d6;box-shadow:0 4px 14px rgba(245,185,33,.35)}
+.note{background:#f7fbff;border-left:5px solid var(--gold);border-radius:10px;padding:12px;font-size:15px;line-height:1.75;margin-top:12px}
+.note b{color:var(--red2)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.opts button{appearance:none;font:inherit;font-weight:800;font-size:17px;cursor:pointer;background:#fff;border:2px solid var(--line);
+  border-radius:14px;padding:14px 8px;min-height:56px;transition:transform .12s}
+.opts button:active{transform:scale(.96)}
+.opts button.right{background:#e6f9f0;border-color:var(--green);color:#0b6b4a}
+.opts button.wrong{background:#ffecec;border-color:#f2a3a3;color:var(--red2)}
+.stars{font-size:20px;letter-spacing:.2em}
+.pk-head{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center;margin:12px 0}
+.player{background:#fff6e5;border:2px solid var(--line);border-radius:16px;padding:10px 4px}
+.player.turn{border-color:var(--gold);background:#fff0c9;box-shadow:0 0 0 3px rgba(245,185,33,.35)}
+.player .nm{font-weight:900;font-size:15px;word-break:break-all}
+.player .sc{font-size:30px;font-weight:900;color:var(--red)}
+.timer{font-size:26px;font-weight:900;background:var(--ink);color:var(--gold2);border-radius:14px;padding:8px 12px;min-width:76px}
+.timer.low{background:var(--red);color:#fff;animation:pulse .6s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+.pk-q{text-align:center;font-size:clamp(26px,8vw,36px);font-weight:900;margin:14px 0 4px;line-height:1.35}
+.pk-q small{display:block;font-size:15px;color:var(--muted);font-weight:700}
+.field{margin:10px 0}
+.field label{display:block;font-weight:800;font-size:14.5px;margin-bottom:6px}
+.field input,.field select{width:100%;font:inherit;font-size:16px;padding:12px;border:1.5px solid #e3cf9f;border-radius:12px;background:#fffdf7}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#certCanvas{width:100%;height:auto;display:block;border-radius:14px;border:1.5px solid var(--line);background:#fff8ec}
+.tips{display:grid;gap:10px}
+.tip{display:flex;gap:11px;align-items:flex-start;background:#fffdf7;border:1.5px solid var(--line);border-radius:16px;padding:13px}
+.tip .ic{font-size:26px;line-height:1}
+.tip b{display:block;margin-bottom:2px}
+.tip p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+footer{text-align:center;color:var(--muted);font-size:13.5px;line-height:1.8;padding:8px 10px 0}
+.sound-fab{position:fixed;right:14px;bottom:16px;z-index:30;width:52px;height:52px;border-radius:50%;border:0;cursor:pointer;
+  background:#fff;box-shadow:0 8px 22px rgba(0,0,0,.25);font-size:23px}
+@media (max-width:380px){.opts{grid-template-columns:1fr 1fr}.animals span{font-size:26px}nav.tabs button{font-size:13.5px}}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="wrap">
+<header>
+  <div class="lanterns" aria-hidden="true"><span>🏮</span><span>🧨</span><span>🏮</span></div>
+  <span class="badge">2027 春节家庭演示 · 免下载免注册</span>
+  <h1>新年<span class="gold">学霸实验室</span> 🧧</h1>
+  <p class="sub">把孩子最头疼的数学题、必背古诗、口算单词，变成能拖、能听、能 PK 的小游戏。长辈陪着玩，孩子自己就学进去了。</p>
+  <div class="chips"><span>🐔 鸡兔同笼秒懂</span><span>📜 古诗会朗读</span><span>🏆 奖状一键生成</span></div>
+  <div class="hero-cta">
+    <button class="btn" data-goto="math">▶ 开始闯关</button>
+    <button class="btn ghost" id="fireBtn">🎆 放个烟花</button>
+    <a class="btn ghost" href="lab.html" style="text-decoration:none">📸 拍照变实验室</a>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="实验室模块">
+  <button class="on" data-tab="math">🧮 数学实验室</button>
+  <button data-tab="poem">📜 古诗剧场</button>
+  <button data-tab="pk">🏆 亲子PK</button>
+</nav>
+
+<!-- ============ 模块一 · 数学 ============ -->
+<section class="panel on" id="panel-math">
+  <div class="card">
+    <h2>🐔🐰 鸡兔同笼可视化</h2>
+    <p class="lead">小学经典难题，背公式没用——拖动滑块，亲眼看小鸡小兔怎么变，原理一秒看懂。</p>
+    <div class="pain"><span>💡</span><p style="margin:0"><b>家长痛点：</b>讲十遍孩子还是懵。这里用「先假设全是鸡」一步步拆，孩子能自己复述出来，才是真学会。</p></div>
+    <div class="slider-row">
+      <label for="heads">一共有几只头？ <output id="headsVal">10 只</output></label>
+      <input type="range" id="heads" min="4" max="24" step="1" value="10">
+    </div>
+    <div class="slider-row">
+      <label for="feet">一共有几只脚？ <output id="feetVal">28 只</output></label>
+      <input type="range" id="feet" min="20" max="40" step="2" value="28">
+    </div>
+    <div class="animals" id="animalGrid" aria-live="polite"></div>
+    <div class="legend"><span id="chickenCount">🐔 鸡 × 6</span><span id="rabbitCount">🐰 兔 × 4</span></div>
+    <div class="answer" id="crAnswer"></div>
+    <ol class="steps" id="crSteps"></ol>
+    <div class="row">
+      <button class="btn red" id="crStepBtn">👣 一步步拆解</button>
+      <button class="btn blue" id="crRandom">🎲 换一题</button>
+    </div>
+    <div class="quizbox">
+      <p>🎯 轮到孩子答：兔子有几只？（先别看上面答案）</p>
+      <div class="inline">
+        <input id="crQuizInput" type="number" inputmode="numeric" placeholder="输入数字" aria-label="兔子只数">
+        <button class="btn green small" id="crQuizBtn">提交</button>
+      </div>
+      <div class="msg" id="crQuizMsg"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🚗💨 行程问题：相遇与追及</h2>
+    <p class="lead">应用题第二大拦路虎。拖速度、按播放，看两辆车怎么相遇、怎么追上，公式自己长出来。</p>
+    <div class="seg" role="tablist" aria-label="行程模式">
+      <button class="on" data-mode="meet">🤝 相向相遇</button>
+      <button data-mode="chase">🏃 同向追及</button>
+    </div>
+    <div class="slider-row"><label for="dist">两地距离 <output id="distVal">300 km</output></label>
+      <input type="range" id="dist" min="100" max="600" step="20" value="300"></div>
+    <div class="slider-row"><label for="v1">🚗 红车速度 <output id="v1Val">60 km/h</output></label>
+      <input type="range" id="v1" min="20" max="120" step="5" value="60"></div>
+    <div class="slider-row"><label for="v2">🚙 蓝车速度 <output id="v2Val">40 km/h</output></label>
+      <input type="range" id="v2" min="20" max="120" step="5" value="40"></div>
+    <div class="track" aria-hidden="true">
+      <span class="flag">🏁</span>
+      <span class="car" id="carA">🚗<small>红车</small></span>
+      <span class="car" id="carB">🚙<small>蓝车</small></span>
+    </div>
+    <div class="gapwrap"><div id="gapBar"></div></div>
+    <div class="slider-row"><label for="tScrub">⏱ 时间进度 <output id="timeLabel">0 小时</output></label>
+      <input type="range" id="tScrub" min="0" max="1000" step="1" value="0"></div>
+    <div class="formula" id="travelInfo"></div>
+    <div class="row">
+      <button class="btn red" id="playBtn">▶ 播放动画</button>
+      <button class="btn blue" id="resetTravel">↺ 重置</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 模块二 · 古诗 ============ -->
+<section class="panel" id="panel-poem">
+  <div class="card">
+    <h2>📜 古诗沉浸剧场</h2>
+    <p class="lead">过年必背名篇：点每一句看白话讲解，听朗读跟读，再用填空闯关检验背诵。</p>
+    <div class="poem-chips" id="poemChips"></div>
+    <div class="scene" id="poemScene"><span class="scene-emoji" id="sceneEmoji">🧨</span><span class="scene-cap" id="sceneCap"></span></div>
+    <h3 class="poem-title" id="poemTitle"></h3>
+    <p class="poem-author" id="poemAuthor"></p>
+    <div class="poem-lines" id="poemLines"></div>
+    <div class="note" id="poemNote">👆 点任意一句，这里会出现白话讲解和关键词。</div>
+    <div class="row">
+      <button class="btn red" id="readBtn">🔊 朗读全诗</button>
+      <button class="btn blue" id="hideBtn">🙈 遮字背诵</button>
+      <button class="btn green" id="stopReadBtn">⏹ 停止</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>🎯 填空闯关 <span class="stars" id="poemStars">☆☆☆</span></h3>
+    <p class="lead" id="quizQ"></p>
+    <div class="opts" id="quizOpts"></div>
+    <div class="msg" id="quizMsg"></div>
+    <div class="row"><button class="btn small blue" id="nextQuiz">下一题 →</button></div>
+  </div>
+</section>
+
+<!-- ============ 模块三 · PK + 奖状 ============ -->
+<section class="panel" id="panel-pk">
+  <div class="card">
+    <h2>🏆 亲子 PK 大挑战</h2>
+    <p class="lead">60 秒轮流答题：爷爷奶奶和孩子同屏对决。口算练速度，英语练单词，输赢都有奖状。</p>
+    <div class="two">
+      <div class="field"><label for="p1Name">👧 选手一（孩子）</label><input id="p1Name" value="小明" maxlength="8"></div>
+      <div class="field"><label for="p2Name">👵 选手二（长辈）</label><input id="p2Name" value="奶奶" maxlength="8"></div>
+    </div>
+    <div class="two">
+      <div class="field"><label for="pkMode">挑战类型</label>
+        <select id="pkMode"><option value="math">🧮 口算挑战</option><option value="english">🔤 英语单词</option></select></div>
+      <div class="field"><label for="pkLevel">难度</label>
+        <select id="pkLevel"><option value="1">小学低年级</option><option value="2" selected>小学高年级</option><option value="3">初中挑战</option></select></div>
+    </div>
+    <div class="pk-head">
+      <div class="player" id="player1"><div class="nm" id="name1">小明</div><div class="sc" id="score1">0</div></div>
+      <div class="timer" id="pkTimer">60</div>
+      <div class="player" id="player2"><div class="nm" id="name2">奶奶</div><div class="sc" id="score2">0</div></div>
+    </div>
+    <p class="lead" id="turnLabel" style="text-align:center;font-weight:800">点下面按钮开始，轮流答题，答对 +10 分，连对有奖励分！</p>
+    <div class="pk-q" id="pkQuestion">准备好了吗？<small>60 秒 · 轮流答 · 答对 +10</small></div>
+    <div class="opts" id="pkOpts"></div>
+    <div class="msg" id="pkMsg" style="text-align:center"></div>
+    <div class="row"><button class="btn red" id="startPk">▶ 开始 60 秒挑战</button></div>
+  </div>
+
+  <div class="card">
+    <h2>🧧 新年学霸奖状</h2>
+    <p class="lead">输入孩子名字，一键生成喜庆奖状图片，保存到手机发家族群，排面拉满。</p>
+    <div class="two">
+      <div class="field"><label for="certName">孩子名字</label><input id="certName" value="小明" maxlength="8"></div>
+      <div class="field"><label for="certTitle">荣誉称号</label>
+        <select id="certTitle">
+          <option>2027 新年学习小达人</option><option>数学小天才</option><option>古诗背诵小状元</option>
+          <option>口算闪电侠</option><option>英语单词小达人</option><option>全家最爱学习奖</option>
+        </select></div>
+    </div>
+    <div class="field"><label for="certScore">成绩寄语</label>
+      <input id="certScore" value="鸡兔同笼 · 古诗闯关 · 亲子PK 全部通关" maxlength="30"></div>
+    <canvas id="certCanvas" width="1080" height="1350" aria-label="奖状预览"></canvas>
+    <div class="row">
+      <button class="btn red" id="makeCert">🎨 生成奖状</button>
+      <button class="btn green" id="downloadCert">⬇ 保存图片</button>
+      <button class="btn blue" id="copyBless">📋 复制祝福语</button>
+    </div>
+    <div class="msg" id="certMsg" style="text-align:center"></div>
+  </div>
+</section>
+
+<div class="card">
+  <h2>👨‍👩‍👧 长辈陪玩指南（3 分钟上手）</h2>
+  <div class="tips">
+    <div class="tip"><span class="ic">🐔</span><div><b>先玩，再讲</b><p>让孩子自己拖滑块猜答案，猜错没关系——动画会告诉他为什么，印象比听讲深十倍。</p></div></div>
+    <div class="tip"><span class="ic">📜</span><div><b>古诗跟读一遍</b><p>点「朗读全诗」跟读，再开「遮字背诵」，最后填空闯关，三步就是一次完整复习。</p></div></div>
+    <div class="tip"><span class="ic">🏆</span><div><b>PK 输了也发奖状</b><p>奖状奖励的是「愿意挑战」，不是分数。发到家族群，孩子下次主动要求再来一局。</p></div></div>
+  </div>
+</div>
+
+<footer>
+  EduSpark · 纯前端离线可用 · 不收集任何数据，名字只在本机生成奖状<br>
+  祝全家 2027 新春快乐，孩子学习开挂 🧧
+</footer>
+</div>
+<button class="sound-fab" id="soundBtn" aria-label="音效开关">🔊</button>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+
+/* ---------- 音效（WebAudio，纯本地） ---------- */
+let soundOn=true,audioCtx=null;
+function beep(freq,dur,type){
+  if(!soundOn)return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type||"sine";o.frequency.value=freq;
+    g.gain.setValueAtTime(.16,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+(dur||.15));
+    o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+(dur||.15));
+  }catch(e){}
+}
+const sfx={
+  click:()=>beep(660,.08,"triangle"),
+  right:()=>{beep(784,.12);setTimeout(()=>beep(1047,.18),90);},
+  wrong:()=>beep(220,.22,"sawtooth"),
+  win:()=>[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>beep(f,.22,"triangle"),i*110))
+};
+$("soundBtn").addEventListener("click",()=>{
+  soundOn=!soundOn;$("soundBtn").textContent=soundOn?"🔊":"🔇";if(soundOn)sfx.click();
+});
+
+/* ---------- 烟花 ---------- */
+const fx=$("fx"),fctx=fx.getContext("2d");let parts=[],fxRunning=false;
+function fxResize(){fx.width=innerWidth;fx.height=innerHeight;}
+addEventListener("resize",fxResize);fxResize();
+function burst(x,y,n){
+  const colors=["#f5b921","#ff5a4e","#ffe29a","#7ee2b8","#8ec5ff","#ffb3d9"];
+  for(let i=0;i<(n||70);i++){
+    const a=Math.random()*Math.PI*2,sp=1.5+Math.random()*4.2;
+    parts.push({x:x??Math.random()*fx.width,y:y??fx.height*.32,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-1.4,
+      life:1,decay:.008+Math.random()*.012,c:colors[rand(0,colors.length-1)],r:1.6+Math.random()*2.4});
+  }
+  if(!fxRunning){fxRunning=true;requestAnimationFrame(fxTick);}
+}
+function fxTick(){
+  fctx.clearRect(0,0,fx.width,fx.height);
+  parts=parts.filter(p=>p.life>0);
+  for(const p of parts){
+    p.x+=p.vx;p.y+=p.vy;p.vy+=.045;p.life-=p.decay;
+    fctx.globalAlpha=Math.max(p.life,0);fctx.fillStyle=p.c;
+    fctx.beginPath();fctx.arc(p.x,p.y,p.r,0,7);fctx.fill();
+  }
+  fctx.globalAlpha=1;
+  if(parts.length){requestAnimationFrame(fxTick);}else{fxRunning=false;fctx.clearRect(0,0,fx.width,fx.height);}
+}
+$("fireBtn").addEventListener("click",()=>{sfx.win();burst();setTimeout(burst,220);setTimeout(burst,440);});
+
+/* ---------- 页签 ---------- */
+function showTab(name){
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
+  document.querySelectorAll("section.panel").forEach(p=>p.classList.toggle("on",p.id==="panel-"+name));
+}
+document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{sfx.click();showTab(b.dataset.tab);}));
+document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>{
+  showTab(b.dataset.goto);document.querySelector("nav.tabs").scrollIntoView({behavior:"smooth"});
+}));
+
+/* ---------- 模块一 A：鸡兔同笼 ---------- */
+let crStepShown=0,crRabbits=4;
+function solveCR(heads,feet){
+  const rabbits=(feet-2*heads)/2;
+  return {rabbits,chickens:heads-rabbits};
+}
+function renderCR(){
+  let heads=+$("heads").value,feet=+$("feet").value;
+  const feetEl=$("feet");
+  feetEl.min=heads*2;feetEl.max=heads*4;
+  feet=clamp(feet,heads*2,heads*4);
+  if(feet%2)feet+=1;
+  feetEl.value=feet;
+  const {rabbits,chickens}=solveCR(heads,feet);
+  crRabbits=rabbits;
+  $("headsVal").textContent=heads+" 只";
+  $("feetVal").textContent=feet+" 只";
+  let html="";
+  for(let i=0;i<chickens;i++)html+='<span style="animation-delay:'+(i*22)+'ms">🐔</span>';
+  for(let i=0;i<rabbits;i++)html+='<span style="animation-delay:'+((chickens+i)*22)+'ms">🐰</span>';
+  $("animalGrid").innerHTML=html;
+  $("chickenCount").textContent="🐔 鸡 × "+chickens+"（"+chickens*2+" 脚）";
+  $("rabbitCount").textContent="🐰 兔 × "+rabbits+"（"+rabbits*4+" 脚）";
+  $("crAnswer").textContent="✅ 答案：鸡 "+chickens+" 只，兔 "+rabbits+" 只（验算："+chickens+"×2 + "+rabbits+"×4 = "+feet+" 脚 ✔）";
+  const extra=feet-heads*2;
+  const steps=[
+    "<b>第 1 步 · 先假设：</b>假装 "+heads+" 只全是鸡，每只 2 脚，一共 "+heads+"×2 = "+(heads*2)+" 脚。",
+    "<b>第 2 步 · 找多出的脚：</b>实际有 "+feet+" 脚，多出 "+feet+" − "+(heads*2)+" = "+extra+" 脚。",
+    "<b>第 3 步 · 关键一想：</b>把一只鸡换成兔，脚多 2 只。多出的 "+extra+" 脚 ÷ 2 = "+rabbits+"，所以兔子有 <b>"+rabbits+" 只</b>！",
+    "<b>第 4 步 · 收尾：</b>鸡 = "+heads+" − "+rabbits+" = <b>"+chickens+" 只</b>。记住口诀：<b>假设全是鸡，多脚除以二，得兔</b>。"
+  ];
+  $("crSteps").innerHTML=steps.map((s,i)=>'<li class="'+(i<crStepShown?"show":"")+'">'+s+"</li>").join("");
+  $("crStepBtn").textContent=crStepShown>=4?"↺ 重新拆解":"👣 一步步拆解（"+crStepShown+"/4）";
+}
+$("heads").addEventListener("input",()=>{crStepShown=0;renderCR();});
+$("feet").addEventListener("input",()=>{crStepShown=0;renderCR();});
+$("crStepBtn").addEventListener("click",()=>{
+  crStepShown=crStepShown>=4?0:crStepShown+1;sfx.click();renderCR();
+  if(crStepShown===4)sfx.right();
+});
+$("crRandom").addEventListener("click",()=>{
+  const heads=rand(6,20),rabbits=rand(1,heads-1);
+  $("heads").value=heads;$("feet").value=heads*2+rabbits*2;
+  crStepShown=0;$("crQuizInput").value="";$("crQuizMsg").textContent="";
+  sfx.click();renderCR();
+});
+$("crQuizBtn").addEventListener("click",()=>{
+  const v=+$("crQuizInput").value,msg=$("crQuizMsg");
+  if(!$("crQuizInput").value){msg.className="msg bad";msg.textContent="先输入一个数字试试 🙂";return;}
+  if(v===crRabbits){msg.className="msg ok";msg.textContent="🎉 答对啦！兔子就是 "+crRabbits+" 只，你已经掌握假设法了！";sfx.win();burst();}
+  else{msg.className="msg bad";msg.textContent=v<crRabbits?"还差一点，兔子比你猜的多，再想想多出的脚 👀":"猜多啦，兔子没那么多，回到第 2 步算多出的脚 👀";sfx.wrong();}
+});
+
+/* ---------- 模块一 B：行程相遇/追及 ---------- */
+let travelMode="meet",travelT=0,playing=false,playTimer=null;
+function travelCalc(){
+  const S=+$("dist").value,v1=+$("v1").value,v2=+$("v2").value;
+  $("distVal").textContent=S+" km";$("v1Val").textContent=v1+" km/h";$("v2Val").textContent=v2+" km/h";
+  if(travelMode==="meet"){
+    const t=S/(v1+v2);
+    return {S,v1,v2,t,ok:true,
+      formula:"相遇时间 = 距离 ÷ 速度和 = "+S+" ÷ ("+v1+"+"+v2+") = "+t.toFixed(2)+" 小时",
+      pos:p=>({a:p*100*(v1/(v1+v2)),b:100-p*100*(v2/(v1+v2)),gap:S*(1-p)})};
+  }
+  const fast=Math.max(v1,v2),slow=Math.min(v1,v2);
+  if(fast<=slow)return {S,v1,v2,t:0,ok:false,
+    formula:"⚠️ 后车不比前车快，永远追不上！把红车速度调得比蓝车快试试。",
+    pos:p=>({a:6+p*30,b:56+p*30,gap:S})};
+  const t=S/(fast-slow);
+  return {S,v1,v2,t,ok:true,
+    formula:"追及时间 = 距离差 ÷ 速度差 = "+S+" ÷ ("+fast+"−"+slow+") = "+t.toFixed(2)+" 小时",
+    pos:p=>({a:8,b:50,gap:S*(1-p)})};
+}
+function renderTravel(){
+  const c=travelCalc(),p=travelT;
+  const pos=c.pos(p);
+  if(travelMode==="meet"){
+    $("carA").style.left=clamp(pos.a,4,96)+"%";
+    $("carB").style.left=clamp(pos.b,4,96)+"%";
+    $("carB").firstChild.textContent="🚙";
+  }else{
+    // 追及：红车在后追蓝车，两车同向
+    const meetX=88,startGap=42;
+    $("carA").style.left=clamp(8+(meetX-8)*p,4,96)+"%";
+    $("carB").style.left=clamp(8+startGap+(meetX-8-startGap)*p,4,96)+"%";
+  }
+  $("gapBar").style.width=(c.ok?(1-p)*100:100)+"%";
+  $("timeLabel").textContent=c.ok?(p*c.t).toFixed(2)+" 小时":"—";
+  $("tScrub").value=Math.round(p*1000);
+  let extra="";
+  if(c.ok&&p>=1)extra=travelMode==="meet"?"<br>🎉 相遇啦！两车一共走了 "+c.S+" km。":"<br>🎉 追上啦！速度差决定一切。";
+  else if(c.ok)extra="<br>还差 "+Math.round(c.S*(1-p))+" km"+(travelMode==="meet"?"相遇":"追上")+"，拖动时间进度或按播放看动画。";
+  $("travelInfo").innerHTML=c.formula+extra;
+}
+document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{
+  travelMode=b.dataset.mode;travelT=0;stopPlay();sfx.click();
+  document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("on",x===b));
+  renderTravel();
+}));
+["dist","v1","v2"].forEach(id=>$(id).addEventListener("input",()=>{travelT=0;stopPlay();renderTravel();}));
+$("tScrub").addEventListener("input",e=>{stopPlay();travelT=e.target.value/1000;renderTravel();});
+function stopPlay(){playing=false;clearInterval(playTimer);$("playBtn").textContent="▶ 播放动画";}
+$("playBtn").addEventListener("click",()=>{
+  if(playing){stopPlay();return;}
+  if(travelT>=1)travelT=0;
+  playing=true;$("playBtn").textContent="⏸ 暂停";sfx.click();
+  playTimer=setInterval(()=>{
+    travelT=Math.min(1,travelT+.008);renderTravel();
+    if(travelT>=1){stopPlay();sfx.win();burst();}
+  },30);
+});
+$("resetTravel").addEventListener("click",()=>{stopPlay();travelT=0;sfx.click();renderTravel();});
+</script>
+<script>
+"use strict";
+/* ---------- 模块二：古诗剧场 ---------- */
+const POEMS=[
+ {id:"yuandan",title:"元 日",author:"〔宋〕王安石 · 过年必背",emoji:"🧨",
+  scene:"linear-gradient(160deg,#8f1212,#c81e1e 55%,#f5b921)",cap:"爆竹声中一岁除，春风送暖入屠苏",
+  lines:[
+   {t:"爆竹声中一岁除",note:"<b>爆竹</b>：过年放的鞭炮。<b>一岁除</b>：旧的一年过去了。白话：在噼里啪啦的鞭炮声中，旧年过去了。"},
+   {t:"春风送暖入屠苏",note:"<b>屠苏</b>：古人过年喝的一种酒。白话：温暖的春风吹来，人们喝着屠苏酒迎新年。"},
+   {t:"千门万户曈曈日",note:"<b>曈曈</b>：太阳刚升起、亮堂堂的样子。白话：家家户户都被初升的太阳照得亮堂堂。"},
+   {t:"总把新桃换旧符",note:"<b>桃符</b>：挂在门上辟邪的桃木板，就是春联的老祖宗。白话：人们把旧桃符摘下，换上新的——就像我们贴新春联！"}],
+  quiz:[
+   {q:"爆竹声中一岁___",opts:["除","去","来","过"],a:"除"},
+   {q:"春风送暖入___",opts:["屠苏","春联","灯笼","饺子"],a:"屠苏"},
+   {q:"总把新桃换___",opts:["旧符","新符","春联","门神"],a:"旧符"}]},
+ {id:"jingyesi",title:"静夜思",author:"〔唐〕李白 · 小学必背第一诗",emoji:"🌕",
+  scene:"linear-gradient(160deg,#16265c,#2f4a8f 60%,#7ea6d8)",cap:"床前明月光，疑是地上霜",
+  lines:[
+   {t:"床前明月光",note:"白话：明亮的月光洒在床前。想象一下，夜里醒来，地上亮亮的一片。"},
+   {t:"疑是地上霜",note:"<b>疑</b>：怀疑、好像。白话：我还以为是地上结了一层白霜呢。月光白得像霜，比喻超形象！"},
+   {t:"举头望明月",note:"<b>举头</b>：抬起头。白话：抬头望着天上的明月。"},
+   {t:"低头思故乡",note:"<b>思故乡</b>：想念家乡。白话：低下头，想起了远方的家。过年和家人团圆，就不用像李白那样想家啦。"}],
+  quiz:[
+   {q:"床前明月___",opts:["光","亮","圆","明"],a:"光"},
+   {q:"疑是地上___",opts:["霜","雪","冰","光"],a:"霜"},
+   {q:"低头思___",opts:["故乡","家乡","亲人","月亮"],a:"故乡"}]},
+ {id:"lushan",title:"望庐山瀑布",author:"〔唐〕李白 · 画面感最强的诗",emoji:"🌊",
+  scene:"linear-gradient(160deg,#0d5c63,#1d9e75 55%,#bfe3ff)",cap:"飞流直下三千尺，疑是银河落九天",
+  lines:[
+   {t:"日照香炉生紫烟",note:"<b>香炉</b>：庐山的香炉峰。白话：阳光照着香炉峰，升起紫色的云雾，像仙境一样。"},
+   {t:"遥看瀑布挂前川",note:"<b>遥看</b>：远远地看。<b>川</b>：河流。白话：远远望去，瀑布像一条白布挂在山前。"},
+   {t:"飞流直下三千尺",note:"<b>三千尺</b>：夸张说法，形容特别高。白话：瀑布飞快地直冲下来，好像有三千尺那么高！"},
+   {t:"疑是银河落九天",note:"<b>九天</b>：最高的天空。白话：让人怀疑是天上的银河掉下来了。李白的想象力，绝了。"}],
+  quiz:[
+   {q:"日照香炉生___",opts:["紫烟","白烟","云雾","彩虹"],a:"紫烟"},
+   {q:"飞流直下___",opts:["三千尺","一千尺","三百尺","九千尺"],a:"三千尺"},
+   {q:"疑是银河落___",opts:["九天","人间","山间","九霄"],a:"九天"}]}
+];
+let poemIdx=0,hideMode=false,quizIdx=0,poemScore=0,quizLocked=false;
+function renderPoemChips(){
+  $("poemChips").innerHTML=POEMS.map((p,i)=>
+    '<button data-poem="'+i+'" class="'+(i===poemIdx?"on":"")+'">'+p.emoji+" "+p.title.replace(/ /g,"")+"</button>").join("");
+  document.querySelectorAll("[data-poem]").forEach(b=>b.addEventListener("click",()=>{
+    poemIdx=+b.dataset.poem;quizIdx=0;poemScore=0;sfx.click();renderPoem();
+  }));
+}
+function masked(t){return t.split("").map((c,i)=>i%2===1?"＿":c).join("");}
+function renderPoem(){
+  renderPoemChips();
+  const p=POEMS[poemIdx];
+  $("poemScene").style.background=p.scene;
+  $("sceneEmoji").textContent=p.emoji;
+  $("sceneCap").textContent=p.cap;
+  $("poemTitle").textContent="《"+p.title+"》";
+  $("poemAuthor").textContent=p.author;
+  $("poemLines").innerHTML=p.lines.map((l,i)=>
+    '<button data-line="'+i+'">'+(hideMode?masked(l.t):l.t)+"</button>").join("");
+  document.querySelectorAll("[data-line]").forEach(b=>b.addEventListener("click",()=>{
+    document.querySelectorAll("[data-line]").forEach(x=>x.classList.toggle("on",x===b));
+    $("poemNote").innerHTML="📖 <b>"+p.lines[+b.dataset.line].t+"</b><br>"+p.lines[+b.dataset.line].note;
+    sfx.click();
+  }));
+  $("poemNote").innerHTML="👆 点任意一句，这里会出现白话讲解和关键词。";
+  renderQuiz();
+}
+function renderQuiz(){
+  const p=POEMS[poemIdx],q=p.quiz[quizIdx%p.quiz.length];
+  quizLocked=false;
+  $("quizQ").textContent="第 "+(quizIdx%p.quiz.length+1)+" 题："+q.q+"（选正确的字词填进去）";
+  $("quizMsg").textContent="";
+  $("poemStars").textContent="★★★☆☆☆".slice(3-poemScore,6-poemScore)||"☆☆☆";
+  $("quizOpts").innerHTML=shuffle(q.opts.slice()).map(o=>'<button data-opt="'+o+'">'+o+"</button>").join("");
+  document.querySelectorAll("#quizOpts button").forEach(b=>b.addEventListener("click",()=>{
+    if(quizLocked)return;quizLocked=true;
+    if(b.dataset.opt===q.a){
+      b.classList.add("right");poemScore=Math.min(3,poemScore+1);
+      $("quizMsg").className="msg ok";$("quizMsg").textContent="🎉 答对啦！这句诗你记住了。";sfx.right();
+      if(poemScore>=3){$("quizMsg").textContent="🏆 三题全对！《"+p.title.replace(/ /g,"")+"》闯关成功，去领奖状吧！";sfx.win();burst();}
+    }else{
+      b.classList.add("wrong");
+      document.querySelectorAll("#quizOpts button").forEach(x=>{if(x.dataset.opt===q.a)x.classList.add("right");});
+      $("quizMsg").className="msg bad";$("quizMsg").textContent="差一点点，正确答案是「"+q.a+"」，读一遍再下一题 💪";sfx.wrong();
+    }
+    $("poemStars").textContent="★★★☆☆☆".slice(3-poemScore,6-poemScore)||"☆☆☆";
+  }));
+}
+$("nextQuiz").addEventListener("click",()=>{quizIdx++;sfx.click();renderQuiz();});
+$("hideBtn").addEventListener("click",()=>{
+  hideMode=!hideMode;$("hideBtn").textContent=hideMode?"👀 显示原文":"🙈 遮字背诵";sfx.click();renderPoem();
+});
+$("readBtn").addEventListener("click",()=>{
+  const p=POEMS[poemIdx];
+  if(!("speechSynthesis" in window)){$("poemNote").innerHTML="⚠️ 这个浏览器不支持语音朗读，可以请长辈领读一遍。";return;}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(p.title.replace(/ /g,"")+"。"+p.author.split("·")[0]+"。"+p.lines.map(l=>l.t).join("，")+"。");
+  u.lang="zh-CN";u.rate=.82;u.pitch=1.05;
+  const zh=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith("zh"));
+  if(zh)u.voice=zh;
+  speechSynthesis.speak(u);sfx.click();
+});
+$("stopReadBtn").addEventListener("click",()=>{if("speechSynthesis" in window)speechSynthesis.cancel();sfx.click();});
+
+/* ---------- 模块三：亲子 PK ---------- */
+const WORDS=[
+ ["apple","苹果"],["banana","香蕉"],["cat","小猫"],["dog","小狗"],["book","书"],["school","学校"],
+ ["friend","朋友"],["happy","开心的"],["water","水"],["family","家人"],["teacher","老师"],["red","红色"],
+ ["morning","早上"],["beautiful","美丽的"],["because","因为"],["important","重要的"],["journey","旅程"],
+ ["festival","节日"],["lantern","灯笼"],["dumpling","饺子"],["spring","春天"],["brave","勇敢的"],
+ ["clever","聪明的"],["together","一起"],["celebrate","庆祝"],["tradition","传统"],["memory","记忆"]
+];
+let pk={on:false,time:60,turn:0,scores:[0,0],streak:[0,0],timer:null,answer:null,locked:false};
+function pkNames(){return [$("p1Name").value.trim()||"选手一",$("p2Name").value.trim()||"选手二"];}
+function makeQuestion(){
+  const mode=$("pkMode").value,level=+$("pkLevel").value;
+  if(mode==="english"){
+    const pool=level===1?WORDS.slice(0,12):level===2?WORDS.slice(0,20):WORDS;
+    const w=pool[rand(0,pool.length-1)];
+    const wrongs=shuffle(pool.filter(x=>x[1]!==w[1])).slice(0,3).map(x=>x[1]);
+    return {q:w[0],hint:"这个单词是什么意思？",answer:w[1],opts:shuffle([w[1],...wrongs])};
+  }
+  let a,b,op,ans;
+  if(level===1){a=rand(3,30);b=rand(2,20);op=Math.random()<.5?"+":"−";if(op==="−"&&b>a)[a,b]=[b,a];ans=op==="+"?a+b:a-b;}
+  else if(level===2){
+    const r=Math.random();
+    if(r<.4){a=rand(15,99);b=rand(12,89);op="+";ans=a+b;}
+    else if(r<.7){a=rand(3,12);b=rand(3,9);op="×";ans=a*b;}
+    else{a=rand(30,120);b=rand(11,60);op="−";ans=a-b;}
+  }else{
+    const r=Math.random();
+    if(r<.4){a=rand(12,49);b=rand(3,19);op="×";ans=a*b;}
+    else if(r<.7){b=rand(3,15);ans=rand(4,25);a=b*ans;op="÷";}
+    else{a=rand(120,480);b=rand(65,299);op=Math.random()<.5?"+":"−";ans=op==="+"?a+b:a-b;}
+  }
+  const set=new Set([ans]);
+  while(set.size<4){const d=ans+rand(-12,12);if(d!==ans&&d>=0)set.add(d);}
+  return {q:a+" "+op+" "+b+" = ?",hint:"口算抢答，答对 +10 分",answer:String(ans),opts:shuffle([...set].map(String))};
+}
+function renderPkHead(){
+  const names=pkNames();
+  $("name1").textContent=names[0];$("name2").textContent=names[1];
+  $("score1").textContent=pk.scores[0];$("score2").textContent=pk.scores[1];
+  $("player1").classList.toggle("turn",pk.on&&pk.turn===0);
+  $("player2").classList.toggle("turn",pk.on&&pk.turn===1);
+  $("pkTimer").textContent=pk.time;
+  $("pkTimer").classList.toggle("low",pk.on&&pk.time<=10);
+  if(pk.on)$("turnLabel").textContent="👉 轮到 "+names[pk.turn]+" 答题"+(pk.streak[pk.turn]>=2?"（连对 "+pk.streak[pk.turn]+" 题，答对有奖励分🔥）":"");
+}
+function nextPkQuestion(){
+  const q=makeQuestion();pk.answer=q.answer;pk.locked=false;
+  $("pkQuestion").innerHTML="";
+  $("pkQuestion").appendChild(document.createTextNode(q.q));
+  const s=document.createElement("small");s.textContent=q.hint;$("pkQuestion").appendChild(s);
+  $("pkOpts").innerHTML=q.opts.map(o=>'<button data-pk="'+o+'">'+o+"</button>").join("");
+  document.querySelectorAll("#pkOpts button").forEach(b=>b.addEventListener("click",()=>answerPk(b)));
+  renderPkHead();
+}
+function answerPk(btn){
+  if(!pk.on||pk.locked)return;pk.locked=true;
+  const names=pkNames();
+  if(btn.dataset.pk===pk.answer){
+    btn.classList.add("right");pk.streak[pk.turn]++;
+    const gain=10+(pk.streak[pk.turn]>=3?5:0);
+    pk.scores[pk.turn]+=gain;
+    $("pkMsg").className="msg ok";$("pkMsg").textContent="🎉 "+names[pk.turn]+" 答对 +"+gain+" 分！";sfx.right();
+  }else{
+    btn.classList.add("wrong");pk.streak[pk.turn]=0;
+    document.querySelectorAll("#pkOpts button").forEach(x=>{if(x.dataset.pk===pk.answer)x.classList.add("right");});
+    $("pkMsg").className="msg bad";$("pkMsg").textContent="正确答案是 "+pk.answer+"，下一题加油 💪";sfx.wrong();
+  }
+  pk.turn=1-pk.turn;renderPkHead();
+  setTimeout(()=>{if(pk.on)nextPkQuestion();},850);
+}
+function endPk(){
+  pk.on=false;clearInterval(pk.timer);
+  const names=pkNames(),[s1,s2]=pk.scores;
+  const winner=s1===s2?null:(s1>s2?0:1);
+  $("pkQuestion").innerHTML=winner===null?"🤝 平局！":"🏆 "+names[winner]+" 获胜！";
+  const s=document.createElement("small");
+  s.textContent=names[0]+" "+s1+" 分 · "+names[1]+" "+s2+" 分";
+  $("pkQuestion").appendChild(s);
+  $("pkOpts").innerHTML="";
+  $("turnLabel").textContent=winner===null?"势均力敌，再来一局分胜负？":"太厉害了！快给孩子生成一张奖状吧 👇";
+  $("pkMsg").className="msg ok";$("pkMsg").textContent="挑战结束，奖状名字已自动填好。";
+  $("startPk").textContent="▶ 再来一局";
+  if(winner!==null)$("certName").value=names[winner];
+  $("certScore").value="亲子PK "+Math.max(s1,s2)+" 分 · "+$("pkMode").selectedOptions[0].textContent.replace(/^\S+\s/,"")+"挑战完成";
+  drawCert();renderPkHead();sfx.win();burst();setTimeout(burst,260);
+}
+$("startPk").addEventListener("click",()=>{
+  clearInterval(pk.timer);
+  pk={on:true,time:60,turn:0,scores:[0,0],streak:[0,0],timer:null,answer:null,locked:false};
+  $("pkMsg").textContent="";$("startPk").textContent="↺ 重新开始";
+  sfx.click();nextPkQuestion();
+  pk.timer=setInterval(()=>{
+    pk.time--;renderPkHead();
+    if(pk.time<=5&&pk.time>0)beep(880,.09,"triangle");
+    if(pk.time<=0)endPk();
+  },1000);
+});
+["p1Name","p2Name"].forEach(id=>$(id).addEventListener("input",renderPkHead));
+
+/* ---------- 奖状生成（Canvas，本地） ---------- */
+function drawCert(){
+  const cv=$("certCanvas"),c=cv.getContext("2d"),W=cv.width,H=cv.height;
+  const name=$("certName").value.trim()||"小朋友";
+  const title=$("certTitle").value,score=$("certScore").value.trim();
+  const g=c.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#fff8ec");g.addColorStop(1,"#ffe9c9");
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.strokeStyle="#c81e1e";c.lineWidth=26;c.strokeRect(28,28,W-56,H-56);
+  c.strokeStyle="#f5b921";c.lineWidth=6;c.strokeRect(66,66,W-132,H-132);
+  c.textAlign="center";
+  c.font="92px serif";c.fillText("🏮",150,180);c.fillText("🏮",W-150,180);
+  c.fillStyle="#8f1212";c.font="bold 54px 'PingFang SC','Microsoft YaHei',sans-serif";
+  c.fillText("🧧 荣 誉 奖 状 🧧",W/2,215);
+  c.fillStyle="#c81e1e";c.font="bold 40px 'PingFang SC','Microsoft YaHei',sans-serif";
+  c.fillText("— 2027 新春学习挑战 —",W/2,285);
+  c.fillStyle="#2b1a12";c.font="44px 'PingFang SC','Microsoft YaHei',sans-serif";
+  c.fillText("兹授予",W/2,410);
+  c.fillStyle="#c81e1e";c.font="bold 118px 'PingFang SC','Microsoft YaHei',sans-serif";
+  c.fillText(name,W/2,555);
+  c.strokeStyle="#f5b921";c.lineWidth=5;
+  c.beginPath();c.moveTo(W/2-260,600);c.lineTo(W/2+260,600);c.stroke();
+  c.fillStyle="#2b1a12";c.font="bold 62px 'PingFang SC','Microsoft YaHei',sans-serif";
+  c.fillText(title,W/2,715);
+  c.fillStyle="#7a5c4a";c.font="38px 'PingFang SC','Microsoft YaHei',sans-serif";
+  const lines=score.length>18?[score.slice(0,18),score.slice(18)]:[score];
+  lines.forEach((l,i)=>c.fillText(l,W/2,800+i*54));
+  c.font="40px 'PingFang SC','Microsoft YaHei',sans-serif";c.fillStyle="#2b1a12";
+  c.fillText("愿你新的一年：眼里有光，心里有梦，笔下有神！",W/2,965);
+  c.font="72px serif";c.fillText("🐔 📜 🏆",W/2,1085);
+  c.fillStyle="#7a5c4a";c.font="34px 'PingFang SC','Microsoft YaHei',sans-serif";
+  c.fillText("新年学霸实验室 · EduSpark 颁发",W/2,1185);
+  c.save();c.translate(W-225,H-205);c.rotate(-.16);
+  c.strokeStyle="#c81e1e";c.lineWidth=7;c.strokeRect(-92,-92,184,184);
+  c.fillStyle="#c81e1e";c.font="bold 52px 'PingFang SC','Microsoft YaHei',sans-serif";
+  c.fillText("学霸",0,-8);c.fillText("认证",0,58);c.restore();
+}
+$("makeCert").addEventListener("click",()=>{drawCert();sfx.win();burst();
+  $("certMsg").className="msg ok";$("certMsg").textContent="🎉 奖状生成啦，点「保存图片」发家族群！";});
+$("downloadCert").addEventListener("click",()=>{
+  drawCert();
+  const a=document.createElement("a");
+  a.download=($("certName").value.trim()||"孩子")+"-2027新年学霸奖状.png";
+  a.href=$("certCanvas").toDataURL("image/png");a.click();
+  $("certMsg").className="msg ok";$("certMsg").textContent="⬇ 已保存，长按图片也可以存到相册。";sfx.right();
+});
+$("copyBless").addEventListener("click",async()=>{
+  const name=$("certName").value.trim()||"孩子";
+  const text="🧧 恭喜"+name+"获得「"+$("certTitle").value+"」！鸡兔同笼、古诗闯关、亲子PK全部通关，2027学习开挂，全家为你骄傲！🏆";
+  try{await navigator.clipboard.writeText(text);
+    $("certMsg").className="msg ok";$("certMsg").textContent="📋 祝福语已复制，粘贴到家族群即可。";
+  }catch(e){$("certMsg").className="msg bad";$("certMsg").textContent=text;}
+  sfx.click();
+});
+["certName","certTitle","certScore"].forEach(id=>$(id).addEventListener("input",drawCert));
+
+/* ---------- 初始化 ---------- */
+renderCR();renderTravel();renderPoem();renderPkHead();drawCert();
+setTimeout(()=>burst(innerWidth/2,220,90),450);
+</script>
+</body>
+</html>

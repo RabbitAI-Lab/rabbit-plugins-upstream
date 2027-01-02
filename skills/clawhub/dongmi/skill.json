@@ -1,8 +1,8 @@
 {
   "name": "dongmi",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "display_name": "上市公司董事会秘书专家系统",
-  "description": "上市公司董事会秘书（董秘）四大职能领域全流程专家技能。覆盖信息披露合规、投资者关系与市值管理、公司治理与三会运作、资本运作全流程管理。已更新2026年《上市公司董事会秘书监管规则》及沪深北交所2026年配套规则。",
+  "description": "上市公司董事会秘书（董秘）四大职能领域全流程专家技能。覆盖信息披露合规、投资者关系与市值管理、公司治理与三会运作、资本运作全流程管理。已更新2026年《上市公司董事会秘书监管规则》及沪深北交所2026年配套规则。 含2026年12月新列报准则定期报告披露衔接。",
   "author": {
     "name": "Wang Dong Jie (Jack Wang)",
     "email": "Wdj_@163.com",
@@ -24,7 +24,11 @@
   ],
   "category": "finance-legal",
   "language": "zh-CN",
-  "platforms": ["openclaw", "workbuddy", "qclaw"],
+  "platforms": [
+    "openclaw",
+    "workbuddy",
+    "qclaw"
+  ],
   "skill_file": "SKILL.md",
   "homepage": "https://github.com/yjkj999999/board-secretary-skill",
   "repository": {

@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/cvss31-slsa-vuln-prioritizer",
+  "slug": "cvss31-slsa-vuln-prioritizer",
+  "ownerHandle": null,
+  "version": "1.0.0",
+  "updatedAt": 1798440868675,
+  "contentHash": "33d15c391596db38031f878a572eef27bb04f374a4c2d9cb3204001dd4e7d0c1",
+  "fetchedAt": "2027-01-02T14:48:28.720Z"
+}

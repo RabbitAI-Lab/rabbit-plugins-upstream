@@ -2,7 +2,7 @@
 name: csv-viz-craft
 version: 1.0.0
 description: CSV数据转可筛选、排序、搜索的交互式数据表格HTML
-author: wuwenbin-beijing-st
+author: wuwenbin
 homepage: https://github.com/wwbwin/clawhub-skills
 tags: [visualization, html, tool]
 ---
@@ -19,7 +19,7 @@ tags: [visualization, html, tool]
 
 > 将 CSV 数据转化为可筛选、排序、搜索的交互式数据表格 HTML。
 >
-> 作者：wuwenbin-beijing-st
+> 作者：wuwenbin
 
 ## 使用说明
 

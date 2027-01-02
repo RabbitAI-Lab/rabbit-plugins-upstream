@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "no-card-cloud-stack-skill"
+version = "0.1.0"
+description = "Free hosting and free database with no credit card: Cloudflare Pages/Workers/D1/KV, Railway, Neon Postgres, Turso, Supabase, GitHub Pages — Agent Skill + zero-dependency CLI for Claude Code, Cursor, Codex, OpenClaw"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+keywords = ["free-hosting", "no-credit-card", "free-tier", "cloudflare", "railway", "neon", "turso", "supabase", "github-pages", "agent-skills", "claude-code", "cursor", "codex", "deploy"]
+dependencies = []
+
+[project.scripts]
+no-card-cloud = "no_card_cloud:main"
+
+[tool.setuptools]
+py-modules = ["no_card_cloud"]
