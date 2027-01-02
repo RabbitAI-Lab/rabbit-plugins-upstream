@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/databases/drugbank-database",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/databases/drugbank-database",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/databases/drugbank-database",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "ea950384e8f0448f808789f6147870cc24d5ec0cad637678dcc33df27f08211e",
+  "fetchedAt": "2027-01-02T14:38:48.354Z"
+}

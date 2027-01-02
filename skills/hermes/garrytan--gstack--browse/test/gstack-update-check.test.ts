@@ -17,16 +17,24 @@ let gstackDir: string;
 let stateDir: string;
 
 function run(extraEnv: Record<string, string> = {}, args: string[] = []) {
+  // gstack-config (which this script shells out to for update_check) resolves
+  // state as GSTACK_STATE_ROOT > GSTACK_HOME > GSTACK_STATE_DIR > ~/.gstack.
+  // Strip the higher-precedence vars so harness-env leftovers can never
+  // outrank the per-test GSTACK_STATE_DIR isolation.
+  const env: Record<string, string | undefined> = {
+    ...process.env,
+    GSTACK_DIR: gstackDir,
+    GSTACK_STATE_DIR: stateDir,
+    GSTACK_REMOTE_URL: `file://${join(gstackDir, 'REMOTE_VERSION')}`,
+  };
+  delete env.GSTACK_STATE_ROOT;
+  delete env.GSTACK_HOME;
+  Object.assign(env, extraEnv); // per-test overrides always win, deliberately
   const result = Bun.spawnSync(['bash', SCRIPT, ...args], {
-    env: {
-      ...process.env,
-      GSTACK_DIR: gstackDir,
-      GSTACK_STATE_DIR: stateDir,
-      GSTACK_REMOTE_URL: `file://${join(gstackDir, 'REMOTE_VERSION')}`,
-      ...extraEnv,
-    },
+    env,
     stdout: 'pipe',
     stderr: 'pipe',
+    timeout: 30_000,
   });
   return {
     exitCode: result.exitCode,
@@ -42,6 +50,19 @@ beforeEach(() => {
   const binDir = join(gstackDir, 'bin');
   mkdirSync(binDir);
   symlinkSync(join(import.meta.dir, '..', '..', 'bin', 'gstack-config'), join(binDir, 'gstack-config'));
+  // v1.63+: the script sources bin/gstack-egress-lib.sh unconditionally
+  // (receipted fetch helpers). A real install always has it beside
+  // gstack-config; without this link every test failed at the source line —
+  // masked until the suite-truncation fix because the runner died first.
+  symlinkSync(
+    join(import.meta.dir, '..', '..', 'bin', 'gstack-egress-lib.sh'),
+    join(binDir, 'gstack-egress-lib.sh'),
+  );
+  // Same for the state-root twin every migrated bin sources (docs/state-root.md).
+  symlinkSync(
+    join(import.meta.dir, '..', '..', 'bin', 'gstack-state-root.sh'),
+    join(binDir, 'gstack-state-root.sh'),
+  );
 });
 
 afterEach(() => {
@@ -80,6 +101,7 @@ describe('gstack-update-check', () => {
   // ─── Path C: Just-upgraded marker ───────────────────────────
   test('outputs JUST_UPGRADED and deletes marker', () => {
     writeFileSync(join(gstackDir, 'VERSION'), '0.4.0\n');
+    writeFileSync(join(gstackDir, 'REMOTE_VERSION'), '0.4.0\n');
     writeFileSync(join(stateDir, 'just-upgraded-from'), '0.3.3\n');
 
     const { exitCode, stdout } = run();
@@ -194,7 +216,8 @@ describe('gstack-update-check', () => {
   });
 
   // ─── Path G: Invalid remote response ────────────────────────
-  test('treats invalid remote response as up to date', () => {
+  // #2786: an unreadable remote version is UNKNOWN, never cached as UP_TO_DATE.
+  test('caches an invalid remote response as CHECK_FAILED, silently', () => {
     writeFileSync(join(gstackDir, 'VERSION'), '0.3.3\n');
     writeFileSync(join(gstackDir, 'REMOTE_VERSION'), '<html>404 Not Found</html>\n');
 
@@ -202,11 +225,12 @@ describe('gstack-update-check', () => {
     expect(exitCode).toBe(0);
     expect(stdout).toBe('');
     const cache = readFileSync(join(stateDir, 'last-update-check'), 'utf-8');
-    expect(cache).toContain('UP_TO_DATE');
+    expect(cache).toStartWith('CHECK_FAILED 0.3.3 ');
+    expect(cache).not.toContain('UP_TO_DATE');
   });
 
   // ─── Path H: Curl fails (bad URL) ──────────────────────────
-  test('exits silently when remote URL is unreachable', () => {
+  test('caches CHECK_FAILED when the remote URL is unreachable, silently', () => {
     writeFileSync(join(gstackDir, 'VERSION'), '0.3.3\n');
 
     const { exitCode, stdout } = run({
@@ -215,7 +239,49 @@ describe('gstack-update-check', () => {
     expect(exitCode).toBe(0);
     expect(stdout).toBe('');
     const cache = readFileSync(join(stateDir, 'last-update-check'), 'utf-8');
-    expect(cache).toContain('UP_TO_DATE');
+    expect(cache).toBe('CHECK_FAILED 0.3.3 file:///nonexistent/path/VERSION\n');
+  });
+
+  test('a fresh CHECK_FAILED replays silently without re-fetching', () => {
+    writeFileSync(join(gstackDir, 'VERSION'), '0.3.3\n');
+    writeFileSync(join(stateDir, 'last-update-check'), 'CHECK_FAILED 0.3.3 file:///x/VERSION\n');
+    // A remote that WOULD report an upgrade proves no fetch happened.
+    writeFileSync(join(gstackDir, 'REMOTE_VERSION'), '0.4.0\n');
+
+    const { exitCode, stdout } = run();
+    expect(exitCode).toBe(0);
+    expect(stdout).toBe('');
+    expect(readFileSync(join(stateDir, 'last-update-check'), 'utf-8')).toStartWith('CHECK_FAILED');
+  });
+
+  test('an expired CHECK_FAILED (short TTL) re-fetches and can surface an upgrade', () => {
+    writeFileSync(join(gstackDir, 'VERSION'), '0.3.3\n');
+    const cachePath = join(stateDir, 'last-update-check');
+    writeFileSync(cachePath, 'CHECK_FAILED 0.3.3 file:///x/VERSION\n');
+    const old = new Date(Date.now() - 11 * 60 * 1000);
+    utimesSync(cachePath, old, old);
+    writeFileSync(join(gstackDir, 'REMOTE_VERSION'), '0.4.0\n');
+
+    const { exitCode, stdout } = run();
+    expect(exitCode).toBe(0);
+    expect(stdout).toBe('UPGRADE_AVAILABLE 0.3.3 0.4.0');
+  });
+
+  test('--force prints CHECK_FAILED with the failed URL, userinfo stripped', () => {
+    writeFileSync(join(gstackDir, 'VERSION'), '0.3.3\n');
+
+    const { exitCode, stdout } = run(
+      // Assembled at runtime so no credential-shaped URL literal is pushed.
+      { GSTACK_REMOTE_URL: ['https://bob', ':s3cr3t-token', '@127.0.0.1:9/VERSION'].join('') },
+      ['--force'],
+    );
+    expect(exitCode).toBe(0);
+    expect(stdout).toBe(
+      'CHECK_FAILED could not read the remote gstack version from https://127.0.0.1:9/VERSION — update status UNKNOWN, not up-to-date',
+    );
+    const cache = readFileSync(join(stateDir, 'last-update-check'), 'utf-8');
+    expect(cache).not.toContain('s3cr3t-token');
+    expect(cache).not.toContain('bob');
   });
 
   // ─── Path I: Corrupt cache file ─────────────────────────────
@@ -252,7 +318,6 @@ describe('gstack-update-check', () => {
     // Simulate agent context: real VERSION file, network unavailable
     const projectRoot = join(import.meta.dir, '..', '..');
     const versionFile = join(projectRoot, 'VERSION');
-    if (!existsSync(versionFile)) return; // skip if no VERSION
     const version = readFileSync(versionFile, 'utf-8').trim();
 
     // Copy VERSION into test dir
@@ -263,9 +328,10 @@ describe('gstack-update-check', () => {
       GSTACK_REMOTE_URL: 'file:///nonexistent/path/VERSION',
     });
     expect(exitCode).toBe(0);
-    // Should write UP_TO_DATE cache (not crash)
+    expect(stdout).toBe('');
+    // Should cache an unknown result (not crash, and not claim up-to-date: #2786)
     const cache = readFileSync(join(stateDir, 'last-update-check'), 'utf-8');
-    expect(cache).toContain('UP_TO_DATE');
+    expect(cache).toStartWith(`CHECK_FAILED ${version} `);
   });
 
   test('exits 0 when up to date (not exit 1)', () => {
@@ -432,6 +498,35 @@ describe('gstack-update-check', () => {
     expect(existsSync(join(stateDir, 'last-update-check'))).toBe(false);
   });
 
+  // Value: protects=someone who chose "Never ask again" still gets the newest version from /gstack-upgrade, and no reminder afterwards;
+  //   fails_when=--force prints nothing (#6026), or leaves a cache that a later session repeats; why_new=update_check: false ended the script
+  //   before it looked at --force; seam=the real script against VERSION files; no_claim=the upgrade itself
+  test('update_check: false: --force finds the new version, says when there is none, and skill starts stay silent', () => {
+    writeFileSync(join(gstackDir, 'VERSION'), '0.3.3\n');
+    writeFileSync(join(gstackDir, 'REMOTE_VERSION'), '0.4.0\n');
+    writeConfig('update_check: false\n');
+
+    expect(run({}, ['--force']).stdout).toBe('UPGRADE_AVAILABLE 0.3.3 0.4.0');
+    expect(existsSync(join(stateDir, 'last-update-check'))).toBe(false);
+    expect(run().stdout).toBe('');
+    expect(readFileSync(join(stateDir, 'config.yaml'), 'utf-8')).toBe('update_check: false\n');
+
+    writeFileSync(join(gstackDir, 'VERSION'), '0.4.0\n');
+    expect(run({}, ['--force']).stdout).toBe('UP_TO_DATE 0.4.0');
+
+    rmSync(join(gstackDir, 'REMOTE_VERSION'));
+    expect(run({}, ['--force']).stdout).toStartWith('CHECK_FAILED could not read the remote gstack version from ');
+    expect(existsSync(join(stateDir, 'last-update-check'))).toBe(false);
+  });
+
+  test('--force never ends in silence: a missing VERSION and lab mode say that nothing was checked', () => {
+    writeFileSync(join(gstackDir, 'REMOTE_VERSION'), '0.4.0\n');
+    expect(run({}, ['--force']).stdout).toStartWith('CHECK_FAILED could not read the installed version from ');
+    writeFileSync(join(gstackDir, 'VERSION'), '0.3.3\n');
+    expect(run({ GSTACK_LAB_ACTIVE: '1' }, ['--force']).stdout).toStartWith('CHECK_FAILED lab mode is on');
+    expect(run({ GSTACK_LAB_ACTIVE: '1' }).stdout).toBe('');
+  });
+
   test('missing config.yaml does not crash', () => {
     writeFileSync(join(gstackDir, 'VERSION'), '0.3.3\n');
     writeFileSync(join(gstackDir, 'REMOTE_VERSION'), '0.4.0\n');
@@ -471,7 +566,7 @@ describe('gstack-update-check', () => {
     // With --force: cache busted, re-fetches, now up to date
     const forced = run({}, ['--force']);
     expect(forced.exitCode).toBe(0);
-    expect(forced.stdout).toBe('');
+    expect(forced.stdout).toBe('UP_TO_DATE 0.3.3');
     const cache = readFileSync(join(stateDir, 'last-update-check'), 'utf-8');
     expect(cache).toContain('UP_TO_DATE');
   });

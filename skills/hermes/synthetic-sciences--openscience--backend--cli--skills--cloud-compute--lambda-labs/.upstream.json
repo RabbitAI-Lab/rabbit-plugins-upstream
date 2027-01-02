@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/cloud-compute/lambda-labs",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/cloud-compute/lambda-labs",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/cloud-compute/lambda-labs",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "1f9e0e31069ac68177229518e9c8fb63ef90a8b8861fa56749134d8d5d2364f2",
+  "fetchedAt": "2027-01-02T14:38:48.394Z"
+}

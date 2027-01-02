@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/nextflow",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/nextflow",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/nextflow",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "5020f3350e7cd38621b3030a000fa09ef0b7fc43006956a38b9e38361f8261f7",
+  "fetchedAt": "2027-01-02T14:38:48.422Z"
+}

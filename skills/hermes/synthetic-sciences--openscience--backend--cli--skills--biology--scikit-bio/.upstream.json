@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/scikit-bio",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/scikit-bio",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/scikit-bio",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "3554b31151c22efab12c9884d1eaa22ea28cb04d6b11628d149dba061d707266",
+  "fetchedAt": "2027-01-02T14:38:48.474Z"
+}

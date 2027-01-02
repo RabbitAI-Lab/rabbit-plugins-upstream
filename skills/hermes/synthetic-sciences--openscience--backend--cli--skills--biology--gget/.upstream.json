@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/gget",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/gget",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/gget",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "4d95a2e1022d1597e1b5efcf6a141aa94c9d0812d879150475f9b54c710e7ff3",
+  "fetchedAt": "2027-01-02T14:38:48.370Z"
+}

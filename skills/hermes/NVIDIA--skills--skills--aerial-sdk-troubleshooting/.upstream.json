@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/aerial-sdk-troubleshooting",
+  "identifier": "NVIDIA/skills/skills/aerial-sdk-troubleshooting",
+  "repo": "NVIDIA/skills",
+  "path": "skills/aerial-sdk-troubleshooting",
+  "branch": "main",
+  "pushedAt": "2026-12-31T18:39:16Z",
+  "contentHash": "42c74898d3f14e94fed600403c3619579b88740488e9ced04d9b3c30ba240c17",
+  "fetchedAt": "2027-01-02T14:38:55.148Z"
+}

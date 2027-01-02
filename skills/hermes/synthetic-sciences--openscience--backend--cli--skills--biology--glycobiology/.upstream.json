@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/glycobiology",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/glycobiology",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/glycobiology",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "5a52ba251c9196452c3a581f366eb9e8ccfb46d6d4da4e4401e463879d805cda",
+  "fetchedAt": "2027-01-02T14:38:48.372Z"
+}

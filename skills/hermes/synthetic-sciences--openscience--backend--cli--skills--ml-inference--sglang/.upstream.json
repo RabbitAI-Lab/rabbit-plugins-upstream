@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-inference/sglang",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-inference/sglang",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-inference/sglang",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "b80d9633f9a7487cd4a8a1ac047252f5f70ec004a70ddb38a2d69b57ccadc7a5",
+  "fetchedAt": "2027-01-02T14:38:48.479Z"
+}

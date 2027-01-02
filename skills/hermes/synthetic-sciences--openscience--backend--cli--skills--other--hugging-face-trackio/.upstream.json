@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/other/hugging-face-trackio",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/other/hugging-face-trackio",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/other/hugging-face-trackio",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "ecdfaa3bc94c7adfbb94a16136e1c8753472439452b4b93fccc1a0b1bb0086d2",
+  "fetchedAt": "2027-01-02T14:38:48.383Z"
+}

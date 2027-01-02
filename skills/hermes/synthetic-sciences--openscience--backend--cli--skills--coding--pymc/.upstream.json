@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/coding/pymc",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/coding/pymc",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/coding/pymc",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "83f0b6dc8a149a8d6039ee0171cfc8fccdefbd35a760b264edf97770a2ca67dd",
+  "fetchedAt": "2027-01-02T14:38:48.459Z"
+}

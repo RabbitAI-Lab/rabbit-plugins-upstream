@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/etetoolkit",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/etetoolkit",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/etetoolkit",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "a319242f90b6a97263358d66e81dcef9100aca16fc3141d3027538b937ea5d43",
+  "fetchedAt": "2027-01-02T14:38:48.357Z"
+}

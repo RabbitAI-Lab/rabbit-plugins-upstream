@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/verl",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/verl",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/verl",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "5c39c8c51cd5dc6de0070a5aac8ff1c30b37fe65c3377e64882cdbb6a5aa552f",
+  "fetchedAt": "2027-01-02T14:38:48.512Z"
+}

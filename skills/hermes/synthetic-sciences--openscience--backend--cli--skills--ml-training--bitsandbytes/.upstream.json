@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/bitsandbytes",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/bitsandbytes",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/bitsandbytes",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "2cf17eeae963012f3ef44a8c43143c5d35793ed17432eeb01f882bed6d402521",
+  "fetchedAt": "2027-01-02T14:38:48.466Z"
+}

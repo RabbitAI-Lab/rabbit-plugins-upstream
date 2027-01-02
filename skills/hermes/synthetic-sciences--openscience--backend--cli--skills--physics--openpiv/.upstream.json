@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/physics/openpiv",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/physics/openpiv",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/physics/openpiv",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "cd8f5a407075c2c17d7f8d069acdccf5bc40214320482d7d9ce31c092d95adc2",
+  "fetchedAt": "2027-01-02T14:38:48.428Z"
+}

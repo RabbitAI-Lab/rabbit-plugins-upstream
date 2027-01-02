@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/chemistry/molecular-dynamics",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/chemistry/molecular-dynamics",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/chemistry/molecular-dynamics",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "9f26693815fcdaba2e8565bcd0857e71dae5336ad3cc7e31c5482c871b2365da",
+  "fetchedAt": "2027-01-02T14:38:48.413Z"
+}

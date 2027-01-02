@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/biology/dnanexus-integration",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/biology/dnanexus-integration",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/biology/dnanexus-integration",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "ba1a1e85dd69af630587871691dbbca55627ad36df6c8306d60e6e8cf490a4a7",
+  "fetchedAt": "2027-01-02T14:38:48.348Z"
+}

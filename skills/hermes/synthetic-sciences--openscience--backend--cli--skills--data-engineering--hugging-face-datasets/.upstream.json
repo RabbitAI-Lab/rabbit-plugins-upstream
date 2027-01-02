@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/data-engineering/hugging-face-datasets",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/data-engineering/hugging-face-datasets",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/data-engineering/hugging-face-datasets",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "967408b13341799ff0c14bb3cbaf37b712ee2ea35087dddd607d661d91785189",
+  "fetchedAt": "2027-01-02T14:38:48.378Z"
+}

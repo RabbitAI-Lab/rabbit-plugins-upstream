@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/NVIDIA/skills/tree/main/skills/nvidia-ontology-query",
+  "identifier": "NVIDIA/skills/skills/nvidia-ontology-query",
+  "repo": "NVIDIA/skills",
+  "path": "skills/nvidia-ontology-query",
+  "branch": "main",
+  "pushedAt": "2026-12-31T18:39:16Z",
+  "contentHash": "53818c052f81259733c11781437357bb78a477798b0f86fa65e30e07c3aa8ccf",
+  "fetchedAt": "2027-01-02T14:38:55.643Z"
+}

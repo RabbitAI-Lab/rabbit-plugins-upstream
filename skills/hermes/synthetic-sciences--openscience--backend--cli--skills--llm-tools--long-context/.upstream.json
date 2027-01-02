@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/llm-tools/long-context",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/llm-tools/long-context",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/llm-tools/long-context",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "17ca591b3a7bcf74d33a2bf347e58816183c0bcf90fc04726ffcbcb55bfcff09",
+  "fetchedAt": "2027-01-02T14:38:48.400Z"
+}

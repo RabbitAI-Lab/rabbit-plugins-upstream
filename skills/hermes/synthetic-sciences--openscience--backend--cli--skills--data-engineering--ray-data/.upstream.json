@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/data-engineering/ray-data",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/data-engineering/ray-data",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/data-engineering/ray-data",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "a4dde6b0421f8d50989d4d286c389de70f1afbc11bd61dc4d378ac8a3ca4202d",
+  "fetchedAt": "2027-01-02T14:38:48.467Z"
+}

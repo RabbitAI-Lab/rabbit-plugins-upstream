@@ -1,0 +1,11 @@
+{
+  "source": "hermes",
+  "url": "https://github.com/synthetic-sciences/openscience/tree/main/backend/cli/skills/ml-training/rwkv",
+  "identifier": "synthetic-sciences/openscience/backend/cli/skills/ml-training/rwkv",
+  "repo": "synthetic-sciences/openscience",
+  "path": "backend/cli/skills/ml-training/rwkv",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:18:37Z",
+  "contentHash": "9e884fba2715ca93aa7b20cd7e52045fb99834bc96d5ce8f1647a603d37f9c8b",
+  "fetchedAt": "2027-01-02T14:38:48.472Z"
+}
