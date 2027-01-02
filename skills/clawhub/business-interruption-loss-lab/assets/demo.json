@@ -1,0 +1,24 @@
+{
+  "case": "虚构演练 · 配送平台订单中断",
+  "basis": "全部金额为演练假设。以同一中断窗口为口径，补回收入在后续观察期统计。",
+  "expected": 100000,
+  "actual": 40000,
+  "extra": 5000,
+  "scenarios": [
+    {
+      "name": "补回较多",
+      "recovered": 40000,
+      "avoided": 8000
+    },
+    {
+      "name": "基准",
+      "recovered": 20000,
+      "avoided": 16000
+    },
+    {
+      "name": "补回较少",
+      "recovered": 0,
+      "avoided": 24000
+    }
+  ]
+}

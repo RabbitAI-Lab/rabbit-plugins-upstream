@@ -1,0 +1,33 @@
+{
+  "title": "项目周会",
+  "slides": [
+    {
+      "layout": "L01",
+      "title": "本周交付",
+      "subtitle": "示例项目"
+    },
+    {
+      "layout": "L05",
+      "title": "进度与安排",
+      "content": [
+        {
+          "title": "已完成",
+          "description": "核对样表"
+        },
+        {
+          "title": "待确认",
+          "description": "复查两条记录"
+        },
+        {
+          "title": "下周",
+          "description": "安排试用"
+        }
+      ]
+    },
+    {
+      "layout": "L08",
+      "quote": "先核对原件，再确认变更。",
+      "author": "项目组"
+    }
+  ]
+}

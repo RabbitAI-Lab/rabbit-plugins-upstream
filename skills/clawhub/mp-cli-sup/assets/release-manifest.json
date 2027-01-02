@@ -4,7 +4,7 @@
   "skill": {
     "id": "skill.mp-cli-sup",
     "name": "mp-cli-sup",
-    "version": "0.2.0",
+    "version": "0.3.3",
     "owner": "Vince",
     "source_uri": "skills/mp-cli-sup",
     "artifact_uri": "skills/mp-cli-sup",
@@ -12,10 +12,10 @@
     "compatibility": ["Codex skill folder", "system npm package vince-mp-cli@0.2.0"]
   },
   "change": {
-    "change_type": "major",
-    "summary_zh": "固化本地 JSON CLI 后端和 attach-only 安全规则。",
-    "summary_en": "Locks the skill to the local JSON CLI backend and attach-only safety rules.",
-    "breaking_change": true,
+    "change_type": "patch",
+    "summary_zh": "拆开查询与截图，使用本次返回的 uid。快照、重连、换页和节点替换后重新查询。",
+    "summary_en": "Separate lookup and capture. Use current element IDs and refresh after map resets.",
+    "breaking_change": false,
     "public_behavior_contract_changed": true,
     "changelog_path": "CHANGELOG.md"
   },
@@ -38,7 +38,7 @@
     "task_success_rate": null,
     "activation_precision": null,
     "pass_k_all": null,
-    "policy_violation_rate": 0
+    "policy_violation_rate": null
   },
   "cost": {
     "entry_tokens": null,

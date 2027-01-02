@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """
 Magazine PPT Generator - Core Script
-Author: WuWenBin-BeiJing-ST
-Version: 1.0.0
+Author: wuwenbin
+Version: 2.1.0
 
 生成单文件 HTML 横向翻页 PPT
 """
@@ -216,201 +216,41 @@ body {{
 """
 
 
-def generate_html_slide(slide_data: Dict, slide_index: int) -> str:
-    """生成单个幻灯片 HTML"""
-    layout = slide_data.get("layout", "L01")
-    title = slide_data.get("title", "")
-    subtitle = slide_data.get("subtitle", "")
-    content = slide_data.get("content", [])
-    image = slide_data.get("image", "")
+from html import escape
 
-    # 根据布局生成不同结构
-    if layout == "L01":  # Hero 封面
-        return f"""
-<div class="slide" data-slide="{slide_index}">
-  <div style="text-align: center; max-width: 800px;">
-    <h1 class="title-hero">{title}</h1>
-    {f'<p class="body-large" style="margin-top: 24px;">{subtitle}</p>' if subtitle else ''}
-  </div>
-</div>
-"""
-    elif layout == "L02":  # 左图右文
-        return f"""
-<div class="slide" data-slide="{slide_index}">
-  <div style="display: flex; width: 100%; gap: 80px; align-items: center;">
-    <div style="flex: 1;">
-      {f'<img src="{image}" alt="{title}" style="width: 100%; border-radius: 16px;">' if image else ''}
-    </div>
-    <div style="flex: 1;">
-      <h2 class="title-page">{title}</h2>
-      {f'<p class="body-normal" style="margin-top: 24px;">{subtitle}</p>' if subtitle else ''}
-    </div>
-  </div>
-</div>
-"""
-    elif layout == "L05":  # 三栏并列
-        items = content if isinstance(content, list) else []
-        items_html = "".join(
-            [
-                f"""
-      <div style="flex: 1; text-align: center; padding: 40px;">
-        <h3 style="font-size: 24px; margin-bottom: 16px;">{item.get('title', '')}</h3>
-        <p class="body-normal" style="color: var(--text-light);">{item.get('description', '')}</p>
-      </div>
-    """
-                for item in items[:3]
-            ]
-        )
-        return f"""
-<div class="slide" data-slide="{slide_index}">
-  <div style="width: 100%;">
-    <h2 class="title-page" style="text-align: center; margin-bottom: 60px;">{title}</h2>
-    <div style="display: flex; gap: 40px;">
-      {items_html}
-    </div>
-  </div>
-</div>
-"""
-    else:  # 默认布局
-        return f"""
-<div class="slide" data-slide="{slide_index}">
-  <div style="max-width: 800px;">
-    <h2 class="title-page">{title}</h2>
-    {f'<p class="body-normal" style="margin-top: 24px;">{subtitle}</p>' if subtitle else ''}
-  </div>
-</div>
-"""
+def text(value):
+    return escape(str(value),quote=True)
 
-
-def generate_full_html(
-    outline: Dict, theme_name: str, output_path: str
-) -> str:
-    """生成完整 HTML 文件"""
-    theme = THEMES.get(theme_name, THEMES["ink-classic"])
-    slides = outline.get("slides", [])
-
-    # 生成 CSS
-    css = generate_css(theme)
-
-    # 生成所有幻灯片
-    slides_html = "\n".join(
-        [generate_html_slide(slide, i) for i, slide in enumerate(slides, 1)]
-    )
-
-    # 生成导航点
-    nav_dots = "".join(
-        [
-            f'<span class="nav-dot{" active" if i == 0 else ""}" data-slide="{i}"></span>'
-            for i in range(1, len(slides) + 1)
-        ]
-    )
-
-    # 完整 HTML
-    html = f"""<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{outline.get('title', '演示文稿')}</title>
-  <style>
-{css}
-  </style>
-</head>
-<body>
-{slides_html}
-
-  <!-- Navigation -->
-  <div class="nav-dots">
-    {nav_dots}
-  </div>
-
-  <!-- Page Number -->
-  <div class="page-number">
-    <span class="current">01</span>
-    <span class="separator">/</span>
-    <span class="total">{len(slides):02d}</span>
-  </div>
-
-  <script>
-    // Slide navigation
-    const slides = document.querySelectorAll('.slide');
-    const dots = document.querySelectorAll('.nav-dot');
-    const currentNum = document.querySelector('.page-number .current');
-    let currentIndex = 0;
-
-    // Keyboard navigation
-    document.addEventListener('keydown', (e) => {{
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {{
-        goToSlide(currentIndex + 1);
-      }} else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {{
-        goToSlide(currentIndex - 1);
-      }}
-    }});
-
-    // Dot navigation
-    dots.forEach((dot, index) => {{
-      dot.addEventListener('click', () => goToSlide(index));
-    }});
-
-    function goToSlide(index) {{
-      if (index < 0 || index >= slides.length) return;
-      currentIndex = index;
-      slides[index].scrollIntoView({{ behavior: 'smooth' }});
-
-      // Update dots
-      dots.forEach((dot, i) => {{
-        dot.classList.toggle('active', i === index);
-      }});
-
-      // Update page number
-      currentNum.textContent = String(index + 1).padStart(2, '0');
-    }}
-  </script>
-</body>
-</html>
-"""
-
-    # 写入文件
-    output_file = Path(output_path)
-    output_file.parent.mkdir(parents=True, exist_ok=True)
-    output_file.write_text(html, encoding="utf-8")
-
-    return str(output_file)
-
-
-def main():
-    parser = argparse.ArgumentParser(description="生成 HTML 横向翻页 PPT")
-    parser.add_argument("--content", required=True, help="PPT 主题/内容描述")
-    parser.add_argument("--outline", help="大纲 JSON 文件路径")
-    parser.add_argument(
-        "--theme", default="ink-classic", choices=THEMES.keys(), help="主题色"
-    )
-    parser.add_argument("--output", default="./output/presentation.html", help="输出路径")
-
-    args = parser.parse_args()
-
-    # 如果提供了大纲文件，使用大纲生成
-    if args.outline:
-        outline = parse_outline(args.outline)
+def generate_html_slide(slide, index):
+    title=text(slide.get('title',''))
+    layout=slide.get('layout','')
+    subtitle=text(slide.get('subtitle',''))
+    items=slide.get('content',[])
+    if layout=='L08':
+        title=text(slide.get('quote') or title)
+        subtitle=text(slide.get('author',''))
+    if layout=='L05':
+        content='<div class="columns">'+''.join(
+            '<article><h3>'+text(x.get('title',''))+'</h3><p>'+text(x.get('description',''))+'</p></article>'
+            for x in items[:3])+'</div>'
     else:
-        # 否则使用内容描述生成简单大纲
-        outline = {
-            "title": args.content,
-            "slides": [
-                {"layout": "L01", "title": args.content, "subtitle": "演示文稿"},
-                {"layout": "L05", "title": "核心要点", "content": []},
-                {"layout": "L01", "title": "感谢观看", "subtitle": ""},
-            ],
-        }
+        content=''.join('<p>'+text(x)+'</p>' for x in items)
+    style='title-hero' if layout=='L01' else 'title-page'
+    return f'<section id="s{index}" class="slide"><div><h1 class="{style}">{title}</h1><p>{subtitle}</p>{content}</div></section>'
 
-    # 生成 HTML
-    output_file = generate_full_html(outline, args.theme, args.output)
-    print(f"✅ PPT 已生成: {output_file}")
-
-    # 自动打开（macOS）
-    if sys.platform == "darwin":
-        os.system(f'open "{output_file}"')
-
-
-if __name__ == "__main__":
-    main()
+def generate_full_html(outline, theme_name, output_path):
+    slides=outline['slides']
+    css=generate_css(THEMES[theme_name])+"""
+body{overflow-y:auto}.slide{width:100vw;overflow-wrap:anywhere;padding:6vw}
+.slide>div{max-width:90vw}p,h3{margin:1em 0;font-size:clamp(18px,2vw,30px)}
+.columns{display:flex;gap:4vw}article{flex:1}
+nav{position:fixed;bottom:1em;left:5%;width:90%;overflow:auto;white-space:nowrap}
+nav a{padding:.5em;color:var(--primary)}
+@media print{body{display:block}.slide{break-after:page}nav{display:none}}
+"""
+    header="""<!doctype html><html lang="zh"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>"""
+    page=header+text(outline.get('title','演示'))+'</title><style>'+css+'</style><body>'
+    page+=''.join(generate_html_slide(slide,i) for i,slide in enumerate(slides,1))
+    page+='<nav>'+''.join(f'<a href="#s{i}">{i}</a>' for i in range(1,len(slides)+1))+'</nav></body></html>'
+    with Path(output_path).open('x',encoding='utf8') as f:f.write(page)
+    return str(output_path)

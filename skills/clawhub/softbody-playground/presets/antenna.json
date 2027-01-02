@@ -1,0 +1,15 @@
+{
+  "name": "antenna",
+  "type": "antenna",
+  "description": "Robot antenna / springy accessory: stiff short chain, low damping.",
+  "physics": {
+    "stiffness": 0.95,
+    "damping": 0.015,
+    "gravity": 4.0,
+    "wind": 0.3,
+    "iterations": 14,
+    "segments": 6,
+    "pressure": 0.0,
+    "segment_length": 0.07
+  }
+}

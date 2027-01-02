@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "free-llm-router-skill"
+version = "0.1.0"
+description = "Free LLM API failover router skill for Claude Code, Cursor, Codex and OpenClaw — no credit card, OpenAI-compatible"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+keywords = ["ai-agent", "agent-skills", "claude-code", "cursor", "codex", "free-llm-api", "llm-router", "openai-compatible", "no-credit-card", "free-tier"]
+dependencies = []
+
+[project.scripts]
+free-llm-router = "free_llm_router:main"
+
+[tool.setuptools]
+py-modules = ["free_llm_router"]

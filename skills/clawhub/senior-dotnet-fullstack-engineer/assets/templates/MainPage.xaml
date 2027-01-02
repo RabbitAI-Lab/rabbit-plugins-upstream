@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- .NET MAUI ContentPage 骨架（MAUI 10 主线；net8.0-android 等存量项目语法兼容）
+     要点：x:DataType 编译绑定、CollectionView 用 Grid 项模板 + 固定高度、RefreshView、空/错/加载态、
+           语义属性、仅绑定已预处理数据。 -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:MyApp.Client.ViewModels;assembly=MyApp.Client"
+             x:Class="MyApp.Mobile.Views.MainPage"
+             x:DataType="vm:MainViewModel"
+             Title="订单"
+             Shell.NavBarIsVisible="True">
+
+    <Grid RowDefinitions="Auto,*" Padding="16,8">
+
+        <VerticalStackLayout Grid.Row="0" Spacing="8">
+            <Label Text="订单列表" FontSize="22" FontAttributes="Bold"
+                   SemanticProperties.HeadingLevel="Level1" />
+            <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}"
+                               HeightRequest="24" SemanticProperties.Description="正在加载" />
+            <Label Text="{Binding ErrorMessage}" TextColor="#C62828" LineBreakMode="WordWrap"
+                   IsVisible="{Binding ErrorMessage, Converter={StaticResource IsNotNullConverter}}" />
+        </VerticalStackLayout>
+
+        <RefreshView Grid.Row="1"
+                     IsRefreshing="{Binding IsLoading}"
+                     Command="{Binding LoadCommand}"
+                     RefreshColor="{DynamicResource Primary}">
+            <!-- CollectionView：项模板必须写 x:DataType；项根用 Grid（不要用 StackPanel）；
+                 ItemSizingStrategy=MeasureFirstItem 仅适用于等高项。Windows 端务必实测滚动与回收。 -->
+            <CollectionView ItemsSource="{Binding Orders}"
+                            SelectionMode="None"
+                            ItemSizingStrategy="MeasureAllItems"
+                            ItemsUpdatingScrollMode="KeepItemsInView"
+                            SemanticProperties.Description="订单列表">
+                <CollectionView.EmptyView>
+                    <Label Text="暂无订单" HorizontalOptions="Center" VerticalOptions="Center"
+                           TextColor="{DynamicResource Gray400}" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:OrderItemViewModel">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="4,10">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                <Label Text="{Binding OrderNo}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding CustomerName}" FontSize="13"
+                                       TextColor="{DynamicResource Gray500}" LineBreakMode="TailTruncation" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="1" Text="{Binding AmountText}" VerticalOptions="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</ContentPage>

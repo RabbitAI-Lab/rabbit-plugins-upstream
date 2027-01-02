@@ -1,10 +1,21 @@
 {
   "name": "cpa-china-2026",
-  "version": "1.0.0",
-  "description": "中国注册会计师2026年考试全科专家 — 会计/审计/财务成本管理/公司战略与风险管理/经济法/税法",
+  "version": "1.1.0",
+  "description": "2026年注会六科知识问答与准则解读 + 2026年12月新列报准则高频问答",
   "author": "Wang Dongjie",
   "license": "MIT",
-  "tags": ["cpa", "china", "accounting", "audit", "finance", "tax", "law", "strategy", "risk-management", "注册会计师"],
+  "tags": [
+    "cpa",
+    "china",
+    "accounting",
+    "audit",
+    "finance",
+    "tax",
+    "law",
+    "strategy",
+    "risk-management",
+    "注册会计师"
+  ],
   "skills": [
     {
       "name": "cpa-china-2026",

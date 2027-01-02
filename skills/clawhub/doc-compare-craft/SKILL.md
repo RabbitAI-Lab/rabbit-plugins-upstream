@@ -2,7 +2,7 @@
 name: doc-compare-craft
 version: 1.0.0
 description: 双文档输入+智能差异分析，生成并排/内联/红线标注等交互式对比HTML
-author: wuwenbin-beijing-st
+author: wuwenbin
 homepage: https://github.com/wwbwin/clawhub-skills
 tags: [visualization, html, tool]
 ---
@@ -19,7 +19,7 @@ tags: [visualization, html, tool]
 
 > 对比两个版本的文档，生成高亮差异的交互式对比页面。
 >
-> 作者：wuwenbin-beijing-st
+> 作者：wuwenbin
 
 ## 使用说明
 

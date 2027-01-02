@@ -1,0 +1,44 @@
+name: WPF CI
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      # Replace with the solution containing the application and its tests.
+      SOLUTION: App.slnx
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: dotnet build "$env:SOLUTION" --configuration Release
+      # VSTest example. Adapt to the project's runner or omit for build-only CI.
+      - name: Test
+        shell: pwsh
+        run: |
+          $results = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+          dotnet test "$env:SOLUTION" --configuration Release --no-build --logger trx --results-directory "$results"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $reports = @(Get-ChildItem -LiteralPath $results -Filter *.trx -Recurse -File)
+          if (!$reports.Count) { throw 'No TRX reports' }
+          foreach ($report in $reports) {
+            $summary = ([xml](Get-Content -Raw -LiteralPath $report.FullName)).TestRun.ResultSummary
+            $counts = $summary.Counters
+            if ($summary.outcome -notin 'Completed','Passed' -or [int]$counts.executed -lt 1 -or
+                [int]$counts.passed -ne [int]$counts.executed) { throw "No passing test run in $report" }
+          }

@@ -1,19 +1,21 @@
-# course-study
+# course-study 5.1.1
 
-> Turn a course into complete-coverage, Feynman-explained, exam-ready revision notes — nothing dropped.
+Check each editor separately and keep the assumptions behind shortcuts. When only one edition is requested, derive every branch from that edition.
 
-**English** · [简体中文](README.md)
+Turn a course deck into a self-contained Chinese lesson. Start with a problem a learner can attempt, teach each prerequisite as it becomes useful, and return to the problem with a solution the learner can check.
 
-**What it does** — Turns a course's materials (PDF slides, a pasted topic list, or just a course name) into complete-coverage, Feynman-explained, exam-ready revision notes.
+Try “I missed this lecture. Teach me the whole thing, including the last diagram and quiz.” For problem sets, specify which questions should receive hints only.
 
-**Why it's good** —
-- **Completeness is enforced**: a coverage checklist is emitted first, then reconciled line by line — nothing extracted is ever silently dropped.
-- **Every concept gets a Feynman block**: capsule → intuition → formal → worked example → misconception; never lead with the formal definition.
-- **Deliberately lean**: dropped quizzing, spaced-repetition, and Anki export to stay a clean revision tool.
+A lesson can grow substantially when a definition, proof or boundary needs room. Hide the worked numbers and try to explain which condition drives the decision. The lesson should give you enough to do that. Repeated calculations can share a table, while each new choice still gets an explanation. Hints and quick references stay brief.
 
-**When to use** — "study/revise this course" · "revise these lecture slides" · "make a study guide / cheat sheet for my midterm/final/quiz" · "explain <course topic> simply"; or call `/course-study`.
-**Not for** — album/music review (→ album-review); open-ended tutoring conversation; solving or doing your graded homework / exam questions to submit; a course with no materials AND no identifiable standard syllabus.
+The course writer uses logic-pacer to fill missing inferences, then humanizer-academic to read the draft for voice and paragraph flow. It reads the relevant methods from trusted sibling skills when available. The [teaching guide](rules/teaching.md) includes both checks for standalone use. Neither a detector score nor a word count decides when the lesson is ready.
 
-**Install** — `npx skills add VincentJiang06/skills` (or `cp -R skills/course-study ~/.claude/skills/`).
+The skill inventories concepts, conditions, diagrams and exercises before reorganizing them. It preserves the course methods and problem data. Replay each example from the start, including short motivating examples. Check legal moves after each change and distinguish explored branches from the returned path. New writing uses topics and question identifiers without slide references. Existing records remain readable. Installing the skill does not rewrite any course material.
 
-Full spec: [SKILL.md](SKILL.md)
+The sole teaching reference is [CSCI3130 final review](https://vincejiang.com/study/2026T1/final/csci3130/), lectures L06–L10. The [teaching examples](rules/golden.md) distill its reasoning techniques for offline use. They include an original example from a different subject.
+
+[Lesson design](rules/teaching.md) · [Problems](rules/problems.md) · [Course files](rules/workflow.md) · [Presentation](rules/format.md)
+
+Unreadable figures and missing conditions limit what a lesson can establish. Structural checks alone cannot certify understanding. Review the lesson against its source and independently work through the exercises.
+
+[简体中文](README.md) · [Release history](CHANGELOG.md)

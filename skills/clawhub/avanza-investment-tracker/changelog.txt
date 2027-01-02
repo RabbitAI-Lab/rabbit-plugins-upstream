@@ -1,2 +1,1 @@
-- Fix native-currency prices to convert to SEK (#81)
-- Fix parent-to-virtual transfers to shift deposit column (#82)
+- Fix duplicate import of cash rows whose booking date Avanza revises (issue #87) (#88)

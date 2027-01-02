@@ -2,7 +2,7 @@
 name: insurance-viz-craft
 version: 1.0.0
 description: 保险条款转交互式知识图谱HTML，含保障责任/免责/理赔等7种视图
-author: wuwenbin-beijing-st
+author: wuwenbin
 homepage: https://github.com/wwbwin/clawhub-skills
 tags: [visualization, html, tool]
 ---
@@ -19,7 +19,7 @@ tags: [visualization, html, tool]
 
 > 将复杂的保险条款转化为可视化的交互式知识图谱，帮助理解保障范围、责任免除、理赔流程等。
 >
-> 作者：wuwenbin-beijing-st
+> 作者：wuwenbin
 
 ## 使用说明
 

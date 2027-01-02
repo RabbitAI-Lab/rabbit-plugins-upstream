@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-label="Agent Secret Guard — Secret Scanning Skill for AI Coding Agents">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#0b0620"/><stop offset="1" stop-color="#1b0f3a"/>
+</linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="1" y2="0">
+<stop offset="0" stop-color="#ff2ea6" stop-opacity="0"/>
+<stop offset="0.5" stop-color="#ff2ea6"/>
+<stop offset="1" stop-color="#00e5ff" stop-opacity="0"/>
+</linearGradient>
+</defs>
+<rect width="1200" height="480" fill="url(#bg)"/>
+<circle cx="516" cy="468" r="2.1" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="468;422;468" dur="5.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="5.6s" repeatCount="indefinite"/></circle>
+<circle cx="333" cy="466" r="1.8" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="466;420;466" dur="7.3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="7.3s" repeatCount="indefinite"/></circle>
+<circle cx="1138" cy="387" r="4.3" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="387;341;387" dur="7.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="7.8s" repeatCount="indefinite"/></circle>
+<circle cx="771" cy="403" r="3.6" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="403;357;403" dur="6.1s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="6.1s" repeatCount="indefinite"/></circle>
+<circle cx="240" cy="64" r="1.5" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="64;18;64" dur="8.0s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="8.0s" repeatCount="indefinite"/></circle>
+<circle cx="121" cy="80" r="1.6" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="80;34;80" dur="6.1s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="6.1s" repeatCount="indefinite"/></circle>
+<circle cx="462" cy="338" r="2.7" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="338;292;338" dur="5.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="5.2s" repeatCount="indefinite"/></circle>
+<circle cx="687" cy="296" r="4.2" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="296;250;296" dur="7.7s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="7.7s" repeatCount="indefinite"/></circle>
+<circle cx="396" cy="236" r="2.1" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="236;190;236" dur="8.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="8.6s" repeatCount="indefinite"/></circle>
+<circle cx="117" cy="372" r="4.2" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="372;326;372" dur="5.7s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="5.7s" repeatCount="indefinite"/></circle>
+<circle cx="1050" cy="92" r="1.5" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="92;46;92" dur="4.0s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="4.0s" repeatCount="indefinite"/></circle>
+<circle cx="827" cy="33" r="3.2" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="33;-13;33" dur="6.7s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="6.7s" repeatCount="indefinite"/></circle>
+<circle cx="280" cy="82" r="2.5" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="82;36;82" dur="7.0s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="7.0s" repeatCount="indefinite"/></circle>
+<circle cx="65" cy="369" r="2.0" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="369;323;369" dur="5.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="5.5s" repeatCount="indefinite"/></circle>
+<circle cx="1046" cy="60" r="4.1" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="60;14;60" dur="8.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="8.6s" repeatCount="indefinite"/></circle>
+<circle cx="727" cy="289" r="2.2" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="289;243;289" dur="6.7s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="6.7s" repeatCount="indefinite"/></circle>
+<circle cx="900" cy="420" r="1.5" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="420;374;420" dur="4.0s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="4.0s" repeatCount="indefinite"/></circle>
+<circle cx="1005" cy="257" r="3.0" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="257;211;257" dur="4.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="4.5s" repeatCount="indefinite"/></circle>
+<circle cx="706" cy="279" r="3.1" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="279;233;279" dur="4.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="4.6s" repeatCount="indefinite"/></circle>
+<circle cx="227" cy="311" r="3.2" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="311;265;311" dur="6.7s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="6.7s" repeatCount="indefinite"/></circle>
+<circle cx="512" cy="116" r="1.7" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="116;70;116" dur="5.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="5.2s" repeatCount="indefinite"/></circle>
+<circle cx="1081" cy="340" r="1.6" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="340;294;340" dur="7.1s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="7.1s" repeatCount="indefinite"/></circle>
+<circle cx="254" cy="222" r="2.9" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="222;176;222" dur="4.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="4.4s" repeatCount="indefinite"/></circle>
+<circle cx="767" cy="242" r="3.2" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="242;196;242" dur="5.7s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="5.7s" repeatCount="indefinite"/></circle>
+<circle cx="860" cy="28" r="3.5" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="28;-18;28" dur="5.0s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="5.0s" repeatCount="indefinite"/></circle>
+<circle cx="53" cy="344" r="3.8" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="344;298;344" dur="4.3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="4.3s" repeatCount="indefinite"/></circle>
+<circle cx="506" cy="54" r="4.1" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="54;8;54" dur="4.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="4.6s" repeatCount="indefinite"/></circle>
+<circle cx="667" cy="182" r="2.2" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="182;136;182" dur="5.7s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="5.7s" repeatCount="indefinite"/></circle>
+<circle cx="520" cy="287" r="2.5" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="287;241;287" dur="6.0s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="6.0s" repeatCount="indefinite"/></circle>
+<circle cx="1089" cy="194" r="2.4" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="194;148;194" dur="7.9s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="7.9s" repeatCount="indefinite"/></circle>
+<circle cx="326" cy="47" r="4.1" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="47;1;47" dur="6.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="6.6s" repeatCount="indefinite"/></circle>
+<circle cx="119" cy="325" r="4.4" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="325;279;325" dur="5.9s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="5.9s" repeatCount="indefinite"/></circle>
+<circle cx="196" cy="306" r="3.1" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="306;260;306" dur="8.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="8.6s" repeatCount="indefinite"/></circle>
+<circle cx="1053" cy="0" r="1.8" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="0;-46;0" dur="4.3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="4.3s" repeatCount="indefinite"/></circle>
+<circle cx="738" cy="401" r="3.3" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="401;355;401" dur="7.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="7.8s" repeatCount="indefinite"/></circle>
+<circle cx="659" cy="306" r="4.4" fill="#00e5ff" opacity="0.55"><animate attributeName="cy" values="306;260;306" dur="4.9s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.8;0.15" dur="4.9s" repeatCount="indefinite"/></circle>
+<rect x="-300" y="0" width="300" height="480" fill="url(#rim)" opacity="0.35">
+<animate attributeName="x" values="-300;1200" dur="5s" repeatCount="indefinite"/>
+</rect>
+<rect x="470" y="86" width="260" height="6" rx="3" fill="#ff2ea6">
+<animate attributeName="width" values="40;260;260" keyTimes="0;0.25;1" dur="4s" repeatCount="indefinite"/>
+<animate attributeName="x" values="580;470;470" keyTimes="0;0.25;1" dur="4s" repeatCount="indefinite"/>
+</rect>
+<text x="600" y="122" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="60" font-weight="800" fill="#ffffff">Agent Secret Guard —</text>
+<text x="600" y="190" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="60" font-weight="800" fill="#ffffff">Secret Scanning Skill for</text>
+<text x="600" y="258" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="60" font-weight="800" fill="#ffffff">AI Coding Agents</text>
+<text x="600" y="332" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="26" fill="#c9b8ff">Stop your AI coding agent from leaking API keys.</text>
+<text x="600" y="366" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="26" fill="#c9b8ff">Agent Secret Guard is a</text>
+<text x="600" y="438" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="20" letter-spacing="4" fill="#00e5ff">MADE WITH SHOWREEL · 15s · LOCAL · NO API KEY</text>
+</svg>

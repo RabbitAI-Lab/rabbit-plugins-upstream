@@ -1,0 +1,89 @@
+# Editing, forking, and maintaining playbooks
+
+Read this only when editing an existing private playbook, forking an official playbook, logging own experiment runs or project notes on an existing entry, rolling back, archiving, auditing library health, or syncing official updates.
+
+## Tools
+
+- `update_my_playbook`: edit (`evolve`), `fork`, `rollback`, or soft-`archive` an existing private playbook, or record that entries were compared with the official library (`mark_official_checked`). Accepts optional `my_notes` with `evolve` and `fork`. On a `proven` entry, content edits, forks, and raising it to that status return `pending_verification` (no `url` yet) and `VERIFY_PLAYBOOK`. Edits to any other entry, metadata-only updates (`tags`, `custom_tags`, `conditions`, `applies_to`, `my_notes`, `CHECK`), `archive`, and `rollback` return `saved` directly.
+- `verify_my_playbook`: run post-save verification via [reviewer-brief.md](reviewer-brief.md) whenever `update_my_playbook` or `get_my_playbooks` returns `VERIFY_PLAYBOOK`, applying any needed fixes in place without bumping `version_label` or `history`.
+- `save_my_playbook` (`action` `note`): attach or update personal notes (`my_notes`: `step_notes`, `first_test`, `runs`, `append_runs`) on an existing private playbook (`private_playbook_id`) or an official playbook (`playbook_id`) without touching the playbook body. When the user already has an active fork of that official playbook, notes attach to the active fork (`redirected_from_playbook_id`).
+
+## Evolving a private playbook (`evolve`)
+
+**Keep the entry in its own language.** Write everything you add or change in the language the entry is already in, even when you are chatting in another one, so that no entry ever mixes two. This covers `title`, `summary` and `change_reason` as well. Quotes stay in the language of their source, tags and ids stay as they are, and what you say to the user stays in the chat language. Only when the user asks for the entry in another language, rewrite all of it.
+
+1. Load the current entry via `get_my_playbooks` (`private_playbook_id`). If the read returns `VERIFY_PLAYBOOK`, verify it first per [reviewer-brief.md](reviewer-brief.md) and re-read it if `applied_fixes` is `true` before planning edits.
+2. Call `update_my_playbook` with `action` `evolve`, `private_playbook_id`, `base_version`, `evolution_action`, `change_type` (omit on `CHECK`), `change_reason`, and a partial `patch` (omit full `content`).
+3. Use `append_*` or section `set_*` inside `patch`: `set_tags`, `set_conditions`, `set_at_a_glance`, `set_basis`, `set_why_it_works`, `append_why_it_works_quotes`, `set_why_it_works_quotes`, `set_flow`, `set_proof`, `set_comparison_table`, `set_prerequisites`, `set_steps`, `update_proof` and `update_steps` (change single fields of a listed case or step), `set_claim_verdict`, `set_objections`, `set_related`, `set_notes`, `append_sources`, `update_sources`, `append_proof`, `append_related`, `append_objections`, `set_superseded`, `set_upstream`, `set_official_relations`, `mark_official_checked`.
+   - **Before you add or rewrite a case, step, source, table, or objection**, read what goes in each field ([playbook-rubric.md](playbook-rubric.md) §4 and §5): the server cannot tell a guessed `site`, a wrong `origin`, or a year that is only the article's date.
+   - Never mix `set_*` and `append_*` on the same field. When appending to `why_it_works` on a `proven` playbook, also pass new verbatim quotes in `append_why_it_works_quotes` (or an updated `set_why_it_works_quotes`).
+   - **Keep `basis` in step**: when you add or change cases or sources, send `set_basis` in the same call if the sentence no longer says who tried it, on what product, how it was measured and when ([basis-and-fit.md](basis-and-fit.md)). A `BASIS_NOT_UPDATED` warning in `quality_report` means it was left as it was. Read `best_for` and `skip_if` against the change too, and send `set_at_a_glance` (it replaces both) when a new case goes against them or shows a kind of product the move works against.
+   - **Em dashes in an English entry**: nothing you write has one (—): put a comma, a colon, parentheses, or two sentences instead, and leave quotes, source titles, names, and ranges (`2025–2026`) as they are. An `EM_DASHES` warning in `quality_report` names the fields that still have one ([playbook-rubric.md](playbook-rubric.md) §4). Fix the ones you just wrote, and leave older text to its next check against the sources.
+   - `append_related` with an id that is already linked replaces its `why`, and its `relation` when you send one.
+   - `set_flow` and `set_comparison_table` accept `null` to clear; to clear `why_it_works`, pass `set_why_it_works` `[]` together with `set_why_it_works_quotes` `null`.
+   - **Keep step `id`s stable**: every step carries a server-assigned `id` (such as `s1`, `s2`). When updating `set_steps`, carry back each unchanged or edited step's current `id` so existing `my_notes.step_notes` stay on the right step; omit `id` for new steps (passing unknown or previously deleted ids is rejected). Notes on removed steps fall back to playbook level (`step_id: null`).
+4. Pick `evolution_action`:
+   - `REINFORCE`: adds evidence, whichever way it points (`append_proof` + `append_sources`, or `my_notes.append_runs`). When it changes how far the tactic is proven, raise `patch.knowledge_status` in the same call: an `idea` with its first real site becomes `has_cases`, and an entry whose own result is now on record (a test, published before-and-after numbers, or the user's own run) becomes `proven` ([playbook-rubric.md](playbook-rubric.md) §2).
+   - `REFINE`: updates wording, steps, or scope, also when a new source argues against it or shows that it was wrong (see below).
+   - `SUPERSEDE`: retired tactic; sets `knowledge_status` `superseded` with `patch.set_superseded` (auto-filled if omitted).
+   - `CHECK`: records a review without changing content meaning (such as `mark_official_checked`, `set_upstream`, or `set_official_relations`); omit `change_type`.
+5. Pick `change_type` (required on every content change and `fork`; never with `CHECK`, `archive`, or `rollback`; choose the largest change):
+   - `wording`: phrasing only, same meaning.
+   - `addition`: new evidence, examples, or steps. A result from another product or situation is an addition, good or bad.
+   - `correction`: an earlier point does not hold where it was said to hold.
+   - `scope`: who it fits changed.
+6. Before saving, read the merged playbook for contradictions between old and new parts and run the read-back check ([playbook-rubric.md](playbook-rubric.md) §7).
+7. When `update_my_playbook` returns `pending_verification` (or `pending_verification_ids`), run verification per [reviewer-brief.md](reviewer-brief.md) before sharing the link. Checking against the source is part of saving: in your reply, give the result (the linked title), not the process: do not narrate the review, the reviewer subagent, or which entries were checked; if the user asks, say plainly that playbooks with a measured result are checked against their original source when they are saved, and that you can check any other one too.
+
+### When a new source found something else
+
+Settle the saved entry in the same intake, and put what the new source found there. A new entry with a link to the old one is not enough: whoever opens the old one still follows it. Read the old entry in full, then ask how the two relate:
+
+- **The same move, on another product or in another situation.** Neither is wrong. Add the new result as a case with its `product` and its own `outcome`, and give both results in `summary`, each with the kind of product (`REINFORCE`, `addition`). Example: an entry says a longer sign-up form brought a savings app 20% more paying users. A photo app added the same questions and lost 8%. The entry keeps its title and now says what the form did for each of the two.
+- **Two ways that cannot be done at the same time.** Both stand, for different products. Save the new one as an entry of its own, link the two to each other as `either_or`, each `why` saying which products should pick that one, and read the saved entry's `best_for` and `skip_if` against what the new source found.
+- **The saved entry was wrong where it was tried.** The page now says otherwise, or someone looked again at the same situation and the claim did not hold. Rewrite the entry around the part that holds, `title` and `summary` included, drop the part that fails, and add what the new source measured (`REFINE`, `correction`). Example: an entry says to keep links out of a post, because posts with a link and a sales pitch did badly. A new study of the same site looks at the two apart: posts with a link got a median of 2,100 views, those without 2,150, and a sales pitch cost a fifth of them. The entry becomes "Leave the sales pitch out of the post" and says a link makes little difference.
+- **Someone argues against it, with nothing tried.** Keep the entry and its status, and add who says it, what they say, and their own words to `objections` (`REFINE`, `addition`, with `append_objections`). Where you can tell for which products they are right, say so in `best_for` and `skip_if` as well.
+- **Two moves a builder can do together.** Keep both and link them both ways in `related`, with the `relation` that fits, if any ([playbook-rubric.md](playbook-rubric.md) §2). Each `why` gives what the other one found, with its number.
+
+Set `knowledge_status` by the strongest result the entry then holds. Only a belief held across a market or platform still gets its own `claim_check` ([playbook-rubric.md](playbook-rubric.md) §2), and a saved tactic that rests on that belief is settled all the same.
+
+Write every result as who measured what and the number, never as a line saying the evidence is thin ([playbook-rubric.md](playbook-rubric.md) §4).
+
+## Logging your own runs and small tests (`my_notes`)
+
+Keep user-specific notes, project examples, `first_test`, and first-party `runs` inside `my_notes`, never inside the shared playbook body.
+
+- **Log a run without editing the body**: call `save_my_playbook` (`action` `note`, `private_playbook_id` or `playbook_id`, `my_notes` with optional `project_id` and `append_runs` containing `date` (`YYYY-MM-DD`), `outcome`, `summary` (what they tried and what happened), and optional `source_note` (where the numbers come from, such as their analytics or a ticket)). `runs` replaces the whole list instead; never send both.
+- **Update step notes selectively**: `my_notes.step_notes` merges by `step_id`, with one note per step and one for the playbook as a whole (`step_id` null). Unmentioned steps and fields stay intact, and a `note` or `examples` you send replaces the one on that step, so include existing text you want to keep. Passing `{ step_id, note: null }` (with no `examples`) clears that step's note, null on both removes the step's entry, and `[]` clears all step notes.
+- **Log a run while updating the body** (such as raising `knowledge_status` to `proven`): pass `my_notes` alongside `patch` on `update_my_playbook` (`action` `evolve`).
+- **Write a first small test**: only when the user asks to try a tactic on their product; save it in `my_notes.first_test` (`experiment`: the one small piece to try first; optional `pass_signal`: a result they can see that justifies more; `kill_criteria`: the time, spend or metric line at which to stop) via `save_my_playbook` (`action` `note`).
+- **Project binding**: on hosted storage, saving non-empty `my_notes` with an existing `project_id` automatically attaches the playbook (or its active fork) to that project as `considering` if not already attached, leaving any existing status intact (clearing notes never attaches). The id of a deleted project still works for editing or clearing the notes it has. If the product does not exist in `get_my_projects` yet, do not silently call `save_my_project`; save with `project_id` `null` and ask in one line whether to create and attach it. When the user agrees, create the project (its name, plus the site address and a short pitch when you know them), save those notes again with the new `project_id`, and clear only the entries you just wrote under `project_id` `null` (leaving any earlier general notes intact) so the notes do not appear twice.
+- Offer to also record the run on the user's project via `save_my_project` (confirm first).
+
+## Forking an official playbook (`fork`)
+
+Find official playbooks with `search_playbooks` (`query`, or `mode` `catalog` -> `index`) and open them in full with `get_playbook` (`playbook_id` or `playbook_ids`, 1-10; `is_sample` `true` on any tier, others require Pro/Max).
+
+- **To use an official playbook as-is**: do not suggest a fork. Read it, attach personal notes or project examples directly via `save_my_playbook` (`action` `note`, `playbook_id`, `my_notes`), or log it on a project via `save_my_project`.
+- **When the user knows it is in the library and still asks for a copy of their own**, make it, without asking again or for a reason: `fork` it, and with nothing to change yet send `patch` with one line in `set_notes`, such as `My own copy, saved from the article on first users.`
+- **To change the playbook body itself**, add what a new source has, or make the copy a user asked for: say in one line what changes, get a yes, then call `update_my_playbook` (`action` `fork`, `source_playbook_id`, `change_type`, `change_reason`, the user's `language`) with only the additions and corrections as `patch`. That starts from the full official text and leaves every other step, caution, case and source in it. Send a full rebuilt `content` only when most of it changes, and carry over each official step and caution that the user did not ask to drop: their copy is what they are shown from then on. `official_comparison` in the reply counts both. Its two notices are reminders, never a refusal: on `COPY_THINNER_THAN_OFFICIAL`, put back what is missing; on `COPY_ADDS_NOTHING`, give the official link instead, unless the user asked for this copy. The server records `content.upstream` and back-links it in `content.related`.
+- **To record a judgment about an official playbook** (`official_relations`, with the official `version` you read and a `reason` that cites the evidence): `disproves` when it does not hold where it says it holds, `replaces` when the user's does the same thing better, shown in the same situation, `duplicates`, or `kept_separate` when it is the same tactic but the user chose to keep both: never raise that pair again. A different result on another product, or another way of making the same decision, is none of these: fork the official playbook and add it there.
+
+## Versions, rollback, and archive
+
+- Always name versions to the user by `version_label` (such as `v2.1`), never by integer `version` or `base_version`.
+- `correction` and `scope` raise the major number (`v2.1` -> `v3.0`), `addition` raises the minor (`v2.1` -> `v2.2`), and `wording` raises neither. New entries and forks start at `v1.0`; `CHECK`, `archive`, and restore keep the label; `rollback` adds a minor step within the same major version and a major step otherwise.
+- Confirm before `rollback` (`rollback_to_version`, `base_version`, `change_reason`) or `archive` (`archived` `true`/`false`, `base_version`, `change_reason`) unless the user just asked for it. Archiving is reversible (soft-archive only).
+
+## Health audit, local files, and conflicts
+
+- **Audit**: call `get_my_playbooks` (`mode` `audit`, read-only) to inspect validation `issues`, `stale_ids` (> 180 days), `superseded_ids`, `upstream_behind_ids`, `upstream_withdrawn_ids`, `align_candidate_ids`, and `relation_recheck_ids`. Summarize the status counts and what each list holds, propose targeted updates, and never edit in bulk without a yes. To find entries that repeat or oppose each other, follow [library-tidy.md](library-tidy.md). Use `fields` for trimmed detail reads and `include_revisions` `true` (up to 5 revisions) when reviewing history.
+- **ID prefix routing**: local Markdown/YAML files in `QUIETWINNERS_PLAYBOOKS_DIR` carry `local_pb_<slug>` (with personal notes stored separately in the local SQLite database `~/.quietwinners/quietwinners.db`, scoped by playbooks folder); hosted cloud entries carry UUIDs. Pass `import_key` on `save_my_playbook` (`action` `create`) for idempotent local-to-hosted imports.
+- **`HAND_EDITED_MARKDOWN_CONFLICT`**: read `body_markdown` via `get_my_playbooks`, fold the user's hand edits into `patch`, confirm, and retry `update_my_playbook` (`action` `evolve`) with `reconcile_markdown_sha256`. On `YAML_PARSE_ERROR` or `UNKNOWN_FIELD`, ask the user to fix the disk YAML first.
+- **`PRIVATE_PLAYBOOK_VERSION_CONFLICT`**: the playbook changed after you read it. Read it again with `get_my_playbooks`, compare, and use the new `base_version`:
+  - **You only add** (`append_*`, such as a case and its source): resend what the new version does not have yet, without asking the user again. If it has everything already, there is nothing to send.
+  - **You replace** (`set_*`, `update_*`) something that was changed in the meantime: tell the user what changed and let them decide before you send it. It may be their own edit on the website, which yours would wipe out. If that part is still as you read it, just resend.
+
+## Official updates, withdrawals, overlaps, and conflicts
+
+When a forked copy shows `upstream.behind` or `upstream.withdrawn`, when a result carries `ALIGN_WITH_OFFICIAL`, `OFFICIAL_WITHDRAWN`, or `RECHECK_OFFICIAL_RELATION`, or when the user's evidence contradicts an official playbook, follow [official-updates.md](official-updates.md). The user's own verified version comes first: advise from it, and note where an official playbook disagrees with their results.

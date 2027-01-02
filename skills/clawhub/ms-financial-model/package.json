@@ -1,0 +1,12 @@
+{
+  "name": "ms-financial-model",
+  "version": "1.1.1",
+  "description": "大摩风格 DCF/SOTP 财务模型 Excel+敏感性分析 + 2026年12月新列报准则口径提示",
+  "keywords": [
+    "DCF",
+    "SOTP",
+    "财务模型",
+    "估值",
+    "新列报准则"
+  ]
+}

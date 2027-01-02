@@ -1,0 +1,10 @@
+{
+  "source": "clawhub",
+  "url": "https://clawhub.ai/skills/terraform-aws-gcp-iam-least-privilege-blast-radius-auditor",
+  "slug": "terraform-aws-gcp-iam-least-privilege-blast-radius-auditor",
+  "ownerHandle": null,
+  "version": "0.1.0",
+  "updatedAt": 1798632712774,
+  "contentHash": "a33a9174b201b64cd7036efc2fbc0b4a028585bd4a5b3e0aeff050285f621d43",
+  "fetchedAt": "2027-01-02T14:43:18.898Z"
+}

@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-# SECURITY: This script makes NO network calls and spawns NO subprocesses.
+# SECURITY: Local-only. No network access and no child processes.
 # All I/O is local file operations only.
-# Base data directory is data/ (root) or data/<env>/ when NETWORK_AI_ENV or --env is set.
+# Base data directory is data/ (root) or data/<env>/ when NETWORK_AI_ENV or --env is set;
+# <env> must be one of dev|st|sit|qa|sandbox|preprod|prod (anything else is rejected).
+# Every read, write, delete, and mkdir stays inside data/ and never follows a symlink or junction - neither at the file nor at data/, data/<env>/, or any directory in between - and a file with extra hard links is refused before it is written.
 #   READS:  <data_dir>/swarm_budgets.json, <data_dir>/heartbeats.json,
 #           <data_dir>/audit_log.jsonl, <data_dir>/task_tracking.json,
 #           <data_dir>/agent_health.json, <data_dir>/budget_tracking.json
 #   WRITES: <data_dir>/swarm_budgets.json, <data_dir>/heartbeats.json,
 #           <data_dir>/audit_log.jsonl, <data_dir>/task_tracking.json,
-#           <data_dir>/agent_health.json, <data_dir>/budget_tracking.json
-# Imports used: argparse, json, os, sys, datetime, pathlib, typing
-# No imports of: requests, socket, subprocess, urllib, http, ssl, ftplib, smtplib
+#           <data_dir>/agent_health.json, <data_dir>/budget_tracking.json,
+#           <data_dir>/.swarm_guard.lock (one command at a time)
+# Imports used: argparse, errno, json, os, stat, sys, time, datetime, pathlib, typing, fcntl (Unix) / msvcrt (Windows) for the OS file lock only
+# Standard library only; no networking or process-spawning modules are imported.
 """
 Swarm Guard - Prevents Handoff Tax, Silent Failures, and Budget Overruns
 
@@ -36,24 +39,229 @@ Examples:
 """
 
 import argparse
+import errno
 import json
 import os
+import stat
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional, Union
 
+# OS file locks: fcntl on Unix, msvcrt on Windows (both standard library)
+_fcntl: Any = None
+_msvcrt: Any = None
+try:
+    import fcntl as _fcntl_import
+    _fcntl = _fcntl_import
+except ImportError:
+    try:
+        import msvcrt as _msvcrt_import
+        _msvcrt = _msvcrt_import
+    except ImportError:
+        pass  # _lock_data fails closed if neither is available
+
 # Configuration
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+_DATA_ROOT = _PROJECT_ROOT / "data"
+
+# The only environments a data/<env>/ directory is used for.
+_ENVIRONMENTS = ("dev", "st", "sit", "qa", "sandbox", "preprod", "prod")
+
+
 def _resolve_data_dir(env: str = "") -> Path:
-    """Return the active data directory, scoped to <env> when set."""
-    import re as _re
-    _env = env or os.environ.get("NETWORK_AI_ENV", "")
-    base = Path(__file__).parent.parent / "data"
-    if _env:
-        if not _re.match(r'^[a-zA-Z0-9_-]+$', _env):
-            raise ValueError(f"Invalid NETWORK_AI_ENV value: {_env!r}")
-        return base / _env
-    return base
+    """Return data/, or data/<env>/ for one of the documented environments."""
+    requested = env or os.environ.get("NETWORK_AI_ENV", "")
+    if not requested:
+        return _DATA_ROOT
+    for name in _ENVIRONMENTS:
+        if requested == name:
+            return _DATA_ROOT / name  # built from the fixed list, not the input
+    raise ValueError(
+        f"Unknown environment {requested!r}; expected one of: {', '.join(_ENVIRONMENTS)}"
+    )
+
+
+_O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+_O_BINARY = getattr(os, "O_BINARY", 0)
+_O_DIRECTORY = getattr(os, "O_DIRECTORY", 0)
+_O_NONBLOCK = getattr(os, "O_NONBLOCK", 0)  # a planted FIFO cannot stall the open
+# Where the OS supports it (Linux, macOS), every file operation walks each
+# directory from the project root with O_NOFOLLOW, so no directory on the way
+# can be swapped for a link between the check and the operation.
+_WALK_WITH_DIR_FD = bool(
+    _O_NOFOLLOW and _O_DIRECTORY
+    and all(f in os.supports_dir_fd for f in (os.open, os.mkdir, os.unlink, os.rename))
+)
+
+
+def _is_link(p: Path) -> bool:
+    """True for a symlink or a Windows junction; entries that cannot be inspected count as links."""
+    try:
+        if p.is_symlink():
+            return True
+        is_junction = getattr(p, "is_junction", None)  # Python 3.12+
+        return bool(is_junction and is_junction())
+    except OSError:
+        return True
+
+
+def _require_inside(directory: Path, root: Path) -> None:
+    """Refuse `directory` unless it lies under `root` and no directory from the
+    project root down to it is a symlink or junction. A redirected data/ (or
+    data/<env>/) is refused too: the check never resolves links to decide what
+    is inside."""
+    lexical = Path(os.path.abspath(directory))
+    try:
+        lexical.relative_to(os.path.abspath(root))
+        parts = lexical.relative_to(_PROJECT_ROOT).parts
+    except ValueError:
+        raise PermissionError(f"Refusing to access outside {root}: {directory}") from None
+    current = _PROJECT_ROOT
+    for part in parts:
+        current = current / part
+        if _is_link(current):
+            raise PermissionError(f"Refusing to go through a linked directory: {current}")
+    # Backstop for any other redirection (e.g. junctions on older Python versions).
+    if os.path.lexists(lexical) and os.path.normcase(os.path.realpath(lexical)) != os.path.normcase(str(lexical)):
+        raise PermissionError(f"Refusing to go through a redirected directory: {directory}")
+
+
+def _check_confined(path: Path, root: Path) -> None:
+    """Refuse `path` unless its directory passes `_require_inside` and it is not a link."""
+    _require_inside(path.parent, root)
+    if _is_link(path):
+        raise PermissionError(f"Refusing to follow a symlink: {path}")
+
+
+def _open_dir(name: str, dir_fd: int) -> int:
+    """Open one directory level below `dir_fd` without following a link."""
+    try:
+        return os.open(name, os.O_RDONLY | _O_DIRECTORY | _O_NOFOLLOW, dir_fd=dir_fd)
+    except OSError as exc:
+        if exc.errno in (errno.ELOOP, errno.ENOTDIR):
+            raise PermissionError(f"Refusing to go through a linked directory: {name}") from None
+        raise
+
+
+def _parent_fd(path: Path) -> "tuple[int, str]":
+    """Walk from the project root to the directory holding `path`; return (directory fd, name)."""
+    parts = Path(os.path.abspath(path)).relative_to(_PROJECT_ROOT).parts
+    dir_fd = os.open(_PROJECT_ROOT, os.O_RDONLY | _O_DIRECTORY)
+    try:
+        for part in parts[:-1]:
+            next_fd = _open_dir(part, dir_fd)
+            os.close(dir_fd)
+            dir_fd = next_fd
+    except BaseException:
+        os.close(dir_fd)
+        raise
+    return dir_fd, parts[-1]
+
+
+def _open_confined(path: Path, flags: int, root: Path = _DATA_ROOT) -> int:
+    """Open a regular file inside `root` without following a link at any level.
+    A file with other hard links is refused before anything is written: any
+    truncation happens only after that check."""
+    _check_confined(path, root)
+    truncate = bool(flags & os.O_TRUNC)
+    flags = (flags & ~os.O_TRUNC) | _O_NOFOLLOW | _O_BINARY | _O_NONBLOCK
+    try:
+        if _WALK_WITH_DIR_FD:
+            dir_fd, name = _parent_fd(path)
+            try:
+                fd = os.open(name, flags, 0o600, dir_fd=dir_fd)
+            finally:
+                os.close(dir_fd)
+        else:
+            fd = os.open(path, flags, 0o600)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise PermissionError(f"Refusing to follow a symlink: {path}") from None
+        raise
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise PermissionError(f"Refusing a path that is not a regular file: {path}")
+        if st.st_nlink > 1:
+            raise PermissionError(f"Refusing a file with other hard links: {path}")
+        if truncate:
+            os.ftruncate(fd, 0)
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def _read_confined(path: Path, root: Path = _DATA_ROOT) -> str:
+    """Read a UTF-8 text file inside `root` (same rules as `_open_confined`)."""
+    fd = _open_confined(path, os.O_RDONLY, root)
+    with os.fdopen(fd, "r", encoding="utf-8") as fh:
+        return fh.read()
+
+def _mkdir_confined(directory: Path, root: Path = _DATA_ROOT) -> None:
+    """Create `directory` and its parents one level at a time, never through a link."""
+    _require_inside(directory, root)
+    parts = Path(os.path.abspath(directory)).relative_to(_PROJECT_ROOT).parts
+    if _WALK_WITH_DIR_FD:
+        dir_fd = os.open(_PROJECT_ROOT, os.O_RDONLY | _O_DIRECTORY)
+        try:
+            for part in parts:
+                try:
+                    os.mkdir(part, dir_fd=dir_fd)
+                except FileExistsError:
+                    pass  # already there; _open_dir below refuses it unless it is a real directory
+                next_fd = _open_dir(part, dir_fd)
+                os.close(dir_fd)
+                dir_fd = next_fd
+        finally:
+            os.close(dir_fd)
+        return
+    current = _PROJECT_ROOT
+    for part in parts:
+        current = current / part
+        try:
+            os.mkdir(current)
+        except FileExistsError:
+            pass  # already there; _require_inside below refuses it if it is a link
+        _require_inside(current, _PROJECT_ROOT)
+    _require_inside(directory, root)
+
+
+def _write_confined(path: Path, text: str, append: bool = False) -> None:
+    """Write or append `text` inside data/ only, never through a link."""
+    flags = os.O_WRONLY | os.O_CREAT | (os.O_APPEND if append else os.O_TRUNC)
+    fd = _open_confined(path, flags)
+    with os.fdopen(fd, "a" if append else "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+def _lock_data(data_dir: Path, timeout: float = 10) -> Any:
+    """Take the lock of this script for the data directory, or raise TimeoutError. The OS releases it when the returned file is closed or the
+    process ends. Without it, two commands at once could lose each other's
+    spending, or read a half-written file as an empty one."""
+    if _fcntl is None and _msvcrt is None:
+        raise RuntimeError("No OS file-locking primitive is available on this platform")
+    deadline = time.monotonic() + timeout
+    while True:
+        fh = None
+        try:
+            fh = os.fdopen(_open_confined(data_dir / ".swarm_guard.lock", os.O_RDWR | os.O_CREAT), "r+", encoding="utf-8")
+            if _fcntl is not None:
+                _fcntl.flock(fh.fileno(), _fcntl.LOCK_EX | _fcntl.LOCK_NB)
+            else:
+                _msvcrt.locking(fh.fileno(), _msvcrt.LK_NBLCK, 1)
+            return fh
+        except OSError as exc:
+            if fh is not None:
+                fh.close()
+            if isinstance(exc, PermissionError) and exc.errno is None:
+                raise  # a confinement refusal (link, hard link), not lock contention
+            if time.monotonic() > deadline:
+                raise TimeoutError("Another command is using the data directory; try again.") from None
+            time.sleep(0.05)
+
 
 DATA_DIR = _resolve_data_dir()
 BLACKBOARD_PATH = DATA_DIR / "swarm-blackboard.md"
@@ -114,22 +322,27 @@ TOKEN_COSTS = {
 
 def log_audit(action: str, details: dict[str, Any]) -> None:
     """Append entry to audit log."""
-    AUDIT_LOG.parent.mkdir(exist_ok=True)
+    _mkdir_confined(AUDIT_LOG.parent)
     entry: dict[str, Any] = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "action": action,
         "details": details
     }
-    with open(AUDIT_LOG, "a") as f:
-        f.write(json.dumps(entry) + "\n")
+    _write_confined(AUDIT_LOG, json.dumps(entry) + "\n", append=True)
+
+
+def _is_token_count(value: Any) -> bool:
+    """A whole number above zero. A negative amount would give budget back."""
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
 
 class SwarmGuard:
     """Monitors swarm health, prevents common failure modes, and enforces budgets."""
     
-    def __init__(self):
+    def __init__(self, lock: Any = None):
+        self.lock = lock  # from _lock_data: held for as long as this object exists
         self.data_dir = DATA_DIR
-        self.data_dir.mkdir(exist_ok=True)
+        _mkdir_confined(self.data_dir)
         self.task_log_path = self.data_dir / "task_tracking.json"
         self.health_log_path = self.data_dir / "agent_health.json"
         self.budget_log_path = self.data_dir / "budget_tracking.json"
@@ -143,23 +356,41 @@ class SwarmGuard:
         
         if self.task_log_path.exists():
             try:
-                self.task_tracking = json.loads(self.task_log_path.read_text())
+                self.task_tracking = json.loads(_read_confined(self.task_log_path))
             except json.JSONDecodeError:
                 pass  # corrupt file — keep default empty dict
+        if self.health_log_path.exists():
             try:
-                self.agent_health = json.loads(self.health_log_path.read_text())
+                self.agent_health = json.loads(_read_confined(self.health_log_path))
             except json.JSONDecodeError:
                 pass  # corrupt file — keep default empty dict
+        if self.budget_log_path.exists():
+            # An empty dict here would give every task a new budget.
             try:
-                self.budget_tracking = json.loads(self.budget_log_path.read_text())
+                self.budget_tracking = json.loads(_read_confined(self.budget_log_path))
+                readable = isinstance(self.budget_tracking, dict)
             except json.JSONDecodeError:
-                pass  # corrupt file — keep default empty dict
+                readable = False
+            if not readable:
+                raise ValueError(
+                    f"{self.budget_log_path.name} cannot be read, so the budgets are unknown. "
+                    "A person has to restore or delete it."
+                )
+            self._undo_negative_spending()
+    
+    def _undo_negative_spending(self) -> None:
+        """Until 11.0.0, a negative amount raised a budget. Count only the real spending."""
+        for budget in self.budget_tracking.values():
+            spent = [entry.get("tokens", 0) for entry in budget.get("spending_log", [])]
+            if any(tokens < 0 for tokens in spent):
+                budget["used_tokens"] = sum(tokens for tokens in spent if tokens > 0)
+                budget["remaining_tokens"] = budget["max_tokens"] - budget["used_tokens"]
     
     def _save_state(self) -> None:
         """Persist tracking state to disk."""
-        self.task_log_path.write_text(json.dumps(self.task_tracking, indent=2))
-        self.health_log_path.write_text(json.dumps(self.agent_health, indent=2))
-        self.budget_log_path.write_text(json.dumps(self.budget_tracking, indent=2))
+        _write_confined(self.task_log_path, json.dumps(self.task_tracking, indent=2))
+        _write_confined(self.health_log_path, json.dumps(self.agent_health, indent=2))
+        _write_confined(self.budget_log_path, json.dumps(self.budget_tracking, indent=2))
     
     # ========================================================================
     # HANDOFF TAX PREVENTION
@@ -382,13 +613,18 @@ class SwarmGuard:
         if result.get("status") == "error":
             issues.append(f"ERROR_STATUS: Agent reported error: {result.get('error', 'unknown')}")
         
-        # Check confidence
-        confidence = result.get("confidence", 0)
-        if confidence < MIN_CONFIDENCE_THRESHOLD:
+        # Check confidence: a number in [0, 1]; below the threshold needs a human review
+        confidence = result.get("confidence")
+        needs_review = False
+        if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
+            if "confidence" in result:
+                issues.append("INVALID_CONFIDENCE: 'confidence' must be a number between 0 and 1")
+        elif confidence < MIN_CONFIDENCE_THRESHOLD:
+            needs_review = True
             warnings.append(
                 f"LOW_CONFIDENCE: Agent confidence is {confidence:.0%}, "
                 f"threshold is {MIN_CONFIDENCE_THRESHOLD:.0%}. "
-                "Consider supervisor review."
+                "A supervisor must review this result before other agents use it."
             )
         
         # Check for empty output
@@ -397,6 +633,7 @@ class SwarmGuard:
             issues.append("EMPTY_OUTPUT: Result contains no meaningful output")
         
         valid = len(issues) == 0
+        usable = valid and not needs_review
         
         # Record validation
         if task_id in self.task_tracking:
@@ -407,19 +644,28 @@ class SwarmGuard:
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "agent_id": agent_id,
                 "valid": valid,
-                "issues": issues
+                "needs_review": needs_review,
+                "issues": issues,
+                "warnings": warnings
             })
             self._save_state()
+        
+        if not valid:
+            recommendation = "BLOCKED - Do NOT propagate this result. Fix issues or restart task."
+        elif needs_review:
+            recommendation = "REVIEW REQUIRED - Low confidence. Do NOT propagate until a supervisor approves or the agent re-runs with higher confidence."
+        else:
+            recommendation = "APPROVED - Result can be used by other agents"
         
         return {
             "task_id": task_id,
             "agent_id": agent_id,
             "valid": valid,
-            "usable": valid,  # Other agents can use this result
+            "usable": usable,  # Other agents may use this result only when true
+            "needs_review": needs_review,
             "issues": issues,
             "warnings": warnings,
-            "recommendation": "APPROVED - Result can be used by other agents" if valid 
-                            else "BLOCKED - Do NOT propagate this result. Fix issues or restart task."
+            "recommendation": recommendation
         }
     
     def supervisor_review(self, task_id: str) -> dict[str, Any]:
@@ -465,6 +711,15 @@ class SwarmGuard:
             for v in failed_validations:
                 recommendations.append(f"Re-run or fix agent '{v['agent_id']}': {v['issues']}")
         
+        # Low-confidence results: an agent's latest validation decides whether it still needs review
+        latest_by_agent: dict[str, dict[str, Any]] = {}
+        for v in validations:
+            latest_by_agent[str(v.get("agent_id"))] = v
+        needs_review = [a for a, v in latest_by_agent.items() if v.get("needs_review") and v.get("valid")]
+        if needs_review:
+            issues.append(f"REVIEW_REQUIRED: low-confidence results from {sorted(needs_review)}")
+            recommendations.append("A human must review these results, or the agents must re-run with confidence at or above the threshold, before anything is committed")
+        
         # Check for participating agents' health
         participating_agents: set[str] = set()
         for h in handoffs:
@@ -489,7 +744,7 @@ class SwarmGuard:
         budget_status = self.check_budget(task_id)
         if budget_status.get("initialized"):
             usage_pct = budget_status.get("usage_percentage", 0)
-            if usage_pct >= 100:
+            if not budget_status.get("can_continue"):
                 issues.append(f"BUDGET_EXCEEDED: {usage_pct:.0f}% of budget used")
                 recommendations.append("Task must stop - budget exhausted")
             elif usage_pct >= 75:
@@ -500,7 +755,7 @@ class SwarmGuard:
         if len(issues) == 0:
             verdict = "APPROVED"
             status = "healthy"
-        elif any("VALIDATION_FAILURES" in i or "UNHEALTHY_AGENTS" in i or "BUDGET_EXCEEDED" in i for i in issues):
+        elif any("VALIDATION_FAILURES" in i or "UNHEALTHY_AGENTS" in i or "BUDGET_EXCEEDED" in i or "REVIEW_REQUIRED" in i for i in issues):
             verdict = "BLOCKED"
             status = "critical"
         else:
@@ -529,6 +784,13 @@ class SwarmGuard:
         Initialize a token budget for a task.
         This MUST be called before any work begins to enable cost tracking.
         """
+        if not _is_token_count(max_tokens):
+            return {
+                "initialized": False,
+                "valid": False,
+                "error": "The budget must be a whole number of tokens above zero."
+            }
+        
         if task_id in self.budget_tracking:
             return {
                 "initialized": False,
@@ -576,7 +838,8 @@ class SwarmGuard:
         usage_pct = (budget["used_tokens"] / budget["max_tokens"]) * 100 if budget["max_tokens"] > 0 else 0
         
         # Determine status
-        if usage_pct >= BUDGET_HARD_STOP_THRESHOLD * 100:
+        if (budget.get("status") == "exhausted" or budget["max_tokens"] <= 0
+                or usage_pct >= BUDGET_HARD_STOP_THRESHOLD * 100):
             status = "EXHAUSTED"
             can_continue = False
         elif usage_pct >= BUDGET_WARNING_THRESHOLD * 100:
@@ -607,7 +870,15 @@ class SwarmGuard:
         Returns:
         - allowed: True if spend was recorded
         - blocked: True if budget exceeded (HARD STOP triggered)
+        - valid: False if tokens is not a whole number above zero (nothing is recorded)
         """
+        if not _is_token_count(tokens):
+            return {
+                "allowed": False,
+                "valid": False,
+                "error": "The tokens to spend must be a whole number above zero."
+            }
+        
         if task_id not in self.budget_tracking:
             return {
                 "allowed": False,
@@ -703,7 +974,7 @@ class SwarmGuard:
         for spend in budget["spending_log"]:
             op = spend.get("operation", "unknown")
             agent = spend.get("agent_id", "unknown")
-            tokens = spend.get("tokens", 0)
+            tokens = max(0, spend.get("tokens", 0))  # negative ones never counted as spending
             
             by_operation[op] = by_operation.get(op, 0) + tokens
             by_agent[agent] = by_agent.get(agent, 0) + tokens
@@ -714,7 +985,7 @@ class SwarmGuard:
                 "max_tokens": budget["max_tokens"],
                 "used_tokens": budget["used_tokens"],
                 "remaining_tokens": budget["remaining_tokens"],
-                "usage_percentage": (budget["used_tokens"] / budget["max_tokens"]) * 100
+                "usage_percentage": (budget["used_tokens"] / budget["max_tokens"]) * 100 if budget["max_tokens"] > 0 else 0
             },
             "by_operation": by_operation,
             "by_agent": by_agent,
@@ -903,7 +1174,12 @@ Examples:
         DATA_DIR = _resolve_data_dir(args.env)
         AUDIT_LOG = DATA_DIR / "audit_log.jsonl"
 
-    guard = SwarmGuard()
+    try:
+        _mkdir_confined(DATA_DIR)
+        guard = SwarmGuard(lock=_lock_data(DATA_DIR))
+    except (TimeoutError, RuntimeError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
     
     if args.command == "check-handoff":
         if not args.task_id:
@@ -973,7 +1249,7 @@ Examples:
         result = guard.check_budget(args.task_id)
     
     elif args.command == "budget-spend":
-        if not args.task_id or not args.tokens or not args.reason:
+        if not args.task_id or args.tokens is None or not args.reason:
             print("Error: --task-id, --tokens, --reason required", file=sys.stderr)
             sys.exit(1)
         result = guard.spend_budget(
@@ -1000,7 +1276,7 @@ Examples:
     # Exit code based on result
     if result.get("blocked") or result.get("verdict") == "BLOCKED":
         sys.exit(2)
-    elif not result.get("healthy", True) or not result.get("valid", True):
+    elif not result.get("healthy", True) or not result.get("valid", True) or result.get("usable") is False or result.get("allowed") is False:
         sys.exit(1)
     sys.exit(0)
 
@@ -1049,8 +1325,13 @@ def _pretty_print(command: str, result: dict[str, Any]) -> None:
             print("   → Do NOT call sessions_send")
     
     elif command == "validate-result":
-        if result.get("valid"):
+        if result.get("usable"):
             print("✅ RESULT VALID")
+            print(f"   Task: {result['task_id']}")
+            print(f"   Agent: {result['agent_id']}")
+            print(f"   → {result['recommendation']}")
+        elif result.get("valid"):
+            print("⚠️  RESULT NEEDS REVIEW")
             print(f"   Task: {result['task_id']}")
             print(f"   Agent: {result['agent_id']}")
             print(f"   → {result['recommendation']}")

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>拍照变实验室 · EduSpark</title>
+<meta name="description" content="拍一道作业题或输入题目，秒变可拖拽互动实验室：鸡兔同笼、相遇、分数、比例、面积、方程、古诗、PK。">
+<style>
+:root{--red:#c81e1e;--red2:#8f1212;--gold:#f5b921;--gold2:#ffe29a;--ink:#2b1a12;--muted:#7a5c4a;--line:#f3ddba;--green:#1d9e75;--blue:#2f6fed}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);
+background:linear-gradient(180deg,#7f0d0d 0,#a31616 300px,#fff3df 301px,#fff8ec);overflow-x:hidden}
+.wrap{max-width:620px;margin:0 auto;padding:0 14px 70px}
+header{color:#fff;text-align:center;padding:28px 4px 18px}
+h1{margin:8px 0 6px;font-size:clamp(30px,8.5vw,42px)}h1 .gold{color:var(--gold2)}
+.sub{color:#ffe9c9;line-height:1.65;margin:0 auto;max-width:460px}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:20px;box-shadow:0 10px 30px rgba(143,18,18,.14);padding:18px 16px;margin-bottom:14px}
+.card h2{margin:0 0 6px;font-size:20px}.lead{color:var(--muted);font-size:14.5px;line-height:1.65;margin:0 0 12px}
+.btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:800;border-radius:999px;padding:13px 18px;min-height:50px;
+background:linear-gradient(135deg,#e33224,var(--red2));color:#fff;transition:transform .15s}
+.btn:active{transform:scale(.96)}.btn.blue{background:linear-gradient(135deg,#4a86ff,#2456c4)}
+.btn.green{background:linear-gradient(135deg,#25c48d,#12805c)}.btn.gold{background:linear-gradient(135deg,var(--gold),#ff8a00);color:#5b2600}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.row .btn{flex:1 1 auto}
+textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1.5px solid #e3cf9f;border-radius:14px;min-height:76px;background:#fffdf7}
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.examples button{appearance:none;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;border:1.5px solid var(--line);background:#fff6e5;border-radius:999px;padding:8px 12px;min-height:40px}
+#photoPreview{width:100%;border-radius:14px;display:none;margin-top:12px;border:1.5px solid var(--line)}
+.msg{min-height:24px;font-weight:800;margin-top:10px;line-height:1.6}.msg.ok{color:var(--green)}.msg.bad{color:var(--red)}
+.slider-row{margin:13px 0}.slider-row label{display:flex;justify-content:space-between;font-weight:800;margin-bottom:5px}
+.slider-row output{color:var(--red);font-size:18px}input[type=range]{width:100%;height:34px;accent-color:var(--red)}
+.stage{background:linear-gradient(180deg,#fff6e5,#ffeecb);border-radius:16px;padding:18px 10px;text-align:center;font-size:clamp(24px,7vw,34px);font-weight:900;line-height:1.5;word-break:break-word}
+.stage small{display:block;font-size:15px;color:var(--muted);font-weight:700}
+.answer{text-align:center;font-size:17px;font-weight:900;color:var(--red2);background:#fff1f1;border-radius:14px;padding:12px;margin-top:12px;line-height:1.65}
+.steps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.steps li{background:#f7fbff;border-left:5px solid var(--blue);border-radius:10px;padding:10px 12px;line-height:1.65;display:none}
+.steps li.show{display:block}.steps li.on{border-left-color:var(--gold);background:#fff6e5}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.opts button{appearance:none;font:inherit;font-weight:800;font-size:16px;cursor:pointer;background:#fff;border:2px solid var(--line);border-radius:14px;padding:13px 8px;min-height:54px}
+.opts button.right{background:#e6f9f0;border-color:var(--green)}.opts button.wrong{background:#ffecec;border-color:#f2a3a3}
+.templates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.templates button{appearance:none;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px 2px;min-height:56px}
+.templates button.on{background:var(--red);color:#fff;border-color:var(--red)}
+footer{text-align:center;color:var(--muted);font-size:13px;line-height:1.8}
+@media(max-width:380px){.templates{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div style="font-size:30px">🏮 🧧 🏮</div>
+  <h1>拍照变<span class="gold">实验室</span> 📸</h1>
+  <p class="sub">拍一道作业题，或把题目打出来——秒变能拖、能听、能闯关的互动实验室。免登录，作业照片识完即删。</p>
+</header>
+
+<div class="card">
+  <h2>📸 第一步：把题目给我</h2>
+  <p class="lead">拍照时请只拍题目，不要拍到姓名、学校和脸。照片在本机先压缩去定位信息；连上识别服务时识完即删，未连服务时请用文字输入或点示例。</p>
+  <div class="row">
+    <button class="btn gold" id="photoBtn">📷 拍一道题</button>
+    <a class="btn blue" href="index.html" style="text-decoration:none;text-align:center">🎆 春节演示页</a>
+  </div>
+  <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
+  <img id="photoPreview" alt="题目照片预览">
+  <textarea id="qtext" placeholder="或把题目打在这里，例如：笼子里鸡和兔一共12个头，34只脚，鸡兔各几只？"></textarea>
+  <div class="examples" id="examples"></div>
+  <div class="row"><button class="btn" id="makeBtn">✨ 生成互动实验室</button></div>
+  <div class="msg" id="msg"></div>
+</div>
+
+<div class="card">
+  <h2>🧪 或直接选一个实验室</h2>
+  <div class="templates" id="templates"></div>
+</div>
+
+<div class="card" id="labCard" style="display:none">
+  <h2 id="labTitle"></h2>
+  <p class="lead" id="labMeta"></p>
+  <div id="sliders"></div>
+  <div class="stage" id="stage"></div>
+  <div class="answer" id="answer" style="display:none"></div>
+  <ol class="steps" id="steps"></ol>
+  <div class="row">
+    <button class="btn blue" id="stepBtn">👣 一步步拆解</button>
+    <button class="btn green" id="speakBtn">🔊 语音讲解</button>
+    <button class="btn gold" id="revealBtn">👀 揭晓答案</button>
+  </div>
+  <div id="variantBox"></div>
+</div>
+
+<footer>EduSpark · 开源核心永久免费 · AI 生成内容请与课本/老师核对<br>打字输入全程在本机完成；只有用 ?api= 连接识别服务打开本页时，照片才会经该服务发送给 Google Gemini 识别，原图识完即删，不收集孩子个人信息</footer>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const POEMS=["元日","静夜思","望庐山瀑布"];
+const TEMPLATES={
+ "chicken-rabbit":{icon:"🐔",name:"鸡兔同笼",params:{heads:[4,24,1,"头数"],feet:[8,48,2,"脚数"]},def:{heads:12,feet:34}},
+ "meeting":{icon:"🚗",name:"行程相遇",params:{distance:[100,600,20,"距离 km"],v1:[20,120,5,"红车 km/h"],v2:[20,120,5,"蓝车 km/h"]},def:{distance:300,v1:60,v2:40}},
+ "fraction-add":{icon:"🍕",name:"分数加减",params:{a:[0,9,1,"分子 a"],b:[1,12,1,"分母 b"],c:[0,9,1,"分子 c"],d:[1,12,1,"分母 d"]},def:{a:1,b:2,c:1,d:3,sign:1}},
+ "ratio-share":{icon:"⚖️",name:"按比例分配",params:{total:[10,300,10,"总数"],p1:[1,9,1,"份数一"],p2:[1,9,1,"份数二"]},def:{total:90,p1:2,p2:1}},
+ "rectangle-area":{icon:"▭",name:"长方形面积",params:{length:[2,30,1,"长"],width:[2,30,1,"宽"]},def:{length:12,width:7}},
+ "equation-balance":{icon:"⚖️",name:"方程天平",params:{a:[1,12,1,"系数 a"],b:[-20,20,1,"常数 b"],c:[-20,60,1,"右边 c"]},def:{a:3,b:5,c:20}},
+ "poetry":{icon:"📜",name:"古诗剧场",params:{poem_index:[0,2,1,"选诗"]},def:{poem_index:0}},
+ "mental-pk":{icon:"🏆",name:"口算/英语PK",params:{level:[1,3,1,"难度"],seconds:[30,120,30,"秒数"]},def:{level:2,seconds:60}}
+};
+let cur=null,stepShown=0,revealed=false;
+function gcd(a,b){return b?gcd(b,a%b):Math.abs(a)||1;}
+function solve(t,p){
+  if(t==="chicken-rabbit"){const r=(p.feet-2*p.heads)/2;return{chickens:p.heads-r,rabbits:r};}
+  if(t==="meeting")return{hours:+(p.distance/(p.v1+p.v2)).toFixed(2)};
+  if(t==="fraction-add"){const s=p.sign<0?-1:1;let n=p.a*p.d+s*p.c*p.b,d=p.b*p.d;const g=gcd(n,d);n/=g;d/=g;
+    return{text:d===1?String(n):n+"/"+d};}
+  if(t==="ratio-share"){const s=p.p1+p.p2;return{share1:+(p.total*p.p1/s).toFixed(2),share2:+(p.total*p.p2/s).toFixed(2)};}
+  if(t==="rectangle-area")return{area:p.length*p.width,perimeter:2*(p.length+p.width)};
+  if(t==="equation-balance")return{x:+((p.c-p.b)/p.a).toFixed(2)};
+  if(t==="poetry")return{title:POEMS[p.poem_index]};
+  return{level:p.level,seconds:p.seconds};
+}
+function stepsFor(t,p,a){
+  if(t==="chicken-rabbit")return["先假设 "+p.heads+" 只全是鸡，一共 "+2*p.heads+" 只脚。",
+    "实际多出 "+(p.feet-2*p.heads)+" 只脚；把一只鸡换成兔，脚多 2 只。",
+    "多出的脚除以 2：兔子 "+a.rabbits+" 只，鸡 "+a.chickens+" 只。"];
+  if(t==="meeting")return["相向而行，每小时一共靠近 "+(p.v1+p.v2)+" 千米。",
+    "相遇时间 = 距离 ÷ 速度和 = "+p.distance+" ÷ "+(p.v1+p.v2)+"。",
+    "大约 "+a.hours+" 小时相遇。"];
+  if(t==="fraction-add")return["分母不同先通分，找最小公倍数。","通分后分子相加减，分母不变。","最后约分，答案 "+a.text+"。"];
+  if(t==="ratio-share")return["总份数 = "+(p.p1+p.p2)+" 份。","每份 = "+p.total+" ÷ "+(p.p1+p.p2)+"。","两份分别是 "+a.share1+" 和 "+a.share2+"。"];
+  if(t==="rectangle-area")return["面积 = 长 × 宽。","周长 =（长 + 宽）× 2。","面积 "+a.area+"，周长 "+a.perimeter+"。"];
+  if(t==="equation-balance")return["方程像天平，两边同时做同样的事。",
+    "把常数 "+p.b+" 移到右边，再同除以 "+p.a+"。","x = "+a.x+"，代回去验算。"];
+  if(t==="poetry")return["打开《"+a.title+"》：点句看讲解，听朗读，遮字背诵，填空闯关。"];
+  return["轮流答题，答对加分，连对有奖励，结束领奖状。"];
+}
+function stageHTML(t,p,a){
+  if(t==="chicken-rabbit")return "🐔".repeat(Math.max(0,a.chickens))+" "+"🐰".repeat(Math.max(0,a.rabbits))+
+    "<small>"+p.heads+" 个头 · "+p.feet+" 只脚，拖滑块看鸡兔变化</small>";
+  if(t==="meeting")return "🚗 💨&nbsp;&nbsp;← "+p.distance+" km →&nbsp;&nbsp;💨 🚙<small>红车 "+p.v1+" km/h · 蓝车 "+p.v2+" km/h 相向而行</small>";
+  if(t==="fraction-add")return p.a+"/"+p.b+" "+(p.sign<0?"−":"+")+" "+p.c+"/"+p.d+" = ?<small>先通分，再加减，最后约分</small>";
+  if(t==="ratio-share")return "🍬 "+p.total+" 按 "+p.p1+" : "+p.p2+" 分<small>先算总份数，再算每份</small>";
+  if(t==="rectangle-area")return "▭ 长 "+p.length+" × 宽 "+p.width+"<small>面积是铺满，周长是围一圈</small>";
+  if(t==="equation-balance")return p.a+"x "+(p.b<0?"− "+(-p.b):"+ "+p.b)+" = "+p.c+"<small>天平两边同时操作</small>";
+  if(t==="poetry")return "📜《"+POEMS[p.poem_index]+"》<small>去春节演示页的古诗剧场跟读闯关</small>";
+  return "🏆 "+p.seconds+" 秒 PK · 难度 "+p.level+"<small>去春节演示页亲子对决领奖状</small>";
+}
+function answerText(t,a){
+  if(t==="chicken-rabbit")return "✅ 鸡 "+a.chickens+" 只，兔 "+a.rabbits+" 只";
+  if(t==="meeting")return "✅ "+a.hours+" 小时相遇";
+  if(t==="fraction-add")return "✅ 答案 "+a.text;
+  if(t==="ratio-share")return "✅ 两份分别是 "+a.share1+" 和 "+a.share2;
+  if(t==="rectangle-area")return "✅ 面积 "+a.area+"，周长 "+a.perimeter;
+  if(t==="equation-balance")return "✅ x = "+a.x;
+  return "✅ 开始挑战吧！";
+}
+function renderLab(){
+  if(!cur)return;
+  const spec=TEMPLATES[cur.template],p=cur.params;
+  if(cur.template==="chicken-rabbit"){
+    p.feet=Math.min(4*p.heads,Math.max(2*p.heads,p.feet));if(p.feet%2)p.feet++;
+  }
+  const a=solve(cur.template,p);cur.answer=a;
+  $("labCard").style.display="block";
+  $("labTitle").textContent=spec.icon+" "+spec.name+"实验室";
+  $("labMeta").textContent=(cur.source?"题目："+cur.source+" · ":"")+
+    (cur.needsCheck?"⚠️ 识别置信度不高，请家长一起核对数字。":"先拖一拖、猜一猜，再揭晓答案。");
+  $("sliders").innerHTML=Object.entries(spec.params).map(([k,[lo,hi,st,label]])=>
+    '<div class="slider-row"><label>'+label+' <output>'+p[k]+'</output></label>'+
+    '<input type="range" data-param="'+k+'" min="'+lo+'" max="'+hi+'" step="'+st+'" value="'+p[k]+'"></div>').join("");
+  document.querySelectorAll("[data-param]").forEach(el=>el.addEventListener("input",()=>{
+    cur.params[el.dataset.param]=+el.value;revealed=false;renderLab();
+  }));
+  $("stage").innerHTML=stageHTML(cur.template,p,a);
+  $("answer").style.display=revealed?"block":"none";
+  $("answer").textContent=answerText(cur.template,a);
+  const steps=stepsFor(cur.template,p,a);cur.steps=steps;
+  $("steps").innerHTML=steps.map((s,i)=>'<li class="'+(i<stepShown?"show":"")+'">'+s+"</li>").join("");
+  document.querySelectorAll("#templates button").forEach(b=>b.classList.toggle("on",b.dataset.tpl===cur.template));
+  renderVariant();
+}
+function renderVariant(){
+  const box=$("variantBox");
+  if(!revealed){box.innerHTML="";return;}
+  const v=variantParams(cur.template,cur.params);
+  if(!v){box.innerHTML="";return;}
+  const va=solve(cur.template,v);
+  const correct=answerText(cur.template,va).replace("✅ ","");
+  const wrongs=shuffle([correct+"（再想想）",correct]).slice(0,1);
+  box.innerHTML='<p style="font-weight:900;margin:16px 0 0">🎯 举一反三：换一组数字，你还会吗？</p>'+
+    '<div class="stage" style="font-size:20px;margin-top:8px">'+stageHTML(cur.template,v,va)+"</div>"+
+    '<div class="opts"><button data-v="1">'+correct+'</button><button data-v="0">还不会，看讲解</button></div>'+
+    '<div class="msg" id="vmsg"></div>';
+  box.querySelectorAll("[data-v]").forEach(b=>b.addEventListener("click",()=>{
+    const ok=b.dataset.v==="1";b.classList.add(ok?"right":"wrong");
+    $("vmsg").className="msg "+(ok?"ok":"bad");
+    $("vmsg").textContent=ok?"🎉 举一反三成功，这个知识点过关！":"没关系，回到上面的步骤再拖一遍 💪";
+  }));
+}
+function variantParams(t,p){
+  const c={...p};
+  if(t==="chicken-rabbit"){c.heads+=2;const r=solve(t,p).rabbits+1;c.feet=2*c.heads+2*r;return c;}
+  if(t==="meeting"){c.distance=Math.round(p.distance*1.5);return c;}
+  if(t==="fraction-add")return{a:3,b:4,c:1,d:6,sign:1};
+  if(t==="ratio-share")return{total:120,p1:3,p2:2};
+  if(t==="rectangle-area")return{length:p.length+2,width:p.width+1};
+  if(t==="equation-balance")return{a:2,b:5,c:17};
+  return null;
+}
+function shuffle(a){return a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);}
+function openTemplate(tpl,params,source,needsCheck){
+  cur={template:tpl,params:{...TEMPLATES[tpl].def,...(params||{})},source:source||"",needsCheck:!!needsCheck};
+  stepShown=0;revealed=false;renderLab();
+  $("labCard").scrollIntoView({behavior:"smooth",block:"start"});
+}
+/* 离线文字解析（与 pipeline.py 同规则，浏览器内即时） */
+function parseText(text){
+  const t=(text||"").replace(/\s+/g,"");
+  for(let i=0;i<POEMS.length;i++)if(t.includes(POEMS[i]))return{tpl:"poetry",params:{poem_index:i}};
+  let m;
+  if(t.includes("鸡")&&t.includes("兔")&&(m=t.match(/(\d+)(?:个|只)?头/))&&(m2=t.match(/(\d+)(?:只)?脚/)))
+    return{tpl:"chicken-rabbit",params:{heads:+m[1],feet:+m2[1]}};
+  if(m=text.match(/(\d+)\/(\d+)\s*([+\-−])\s*(\d+)\/(\d+)/))
+    return{tpl:"fraction-add",params:{a:+m[1],b:+m[2],c:+m[4],d:+m[5],sign:m[3]==="+"?1:-1}};
+  if((t.includes("相遇")||t.includes("相向"))&&(m=t.match(/(\d+(?:\.\d+)?)(?:千米|公里|km)/))){
+    const sp=[...text.matchAll(/(\d+(?:\.\d+)?)(?:千米\/时|公里\/时|km\/h)/g)].map(x=>+x[1]);
+    if(sp.length>=2)return{tpl:"meeting",params:{distance:+m[1],v1:sp[0],v2:sp[1]}};
+  }
+  if(t.includes("长方形")&&(m=t.match(/长(\d+(?:\.\d+)?)/))&&(m2=t.match(/宽(\d+(?:\.\d+)?)/)))
+    return{tpl:"rectangle-area",params:{length:+m[1],width:+m2[1]}};
+  if(m=text.match(/(\d+(?:\.\d+)?)\s*[xX]\s*([+\-−])\s*(\d+(?:\.\d+)?)\s*=\s*(\d+(?:\.\d+)?)/))
+    return{tpl:"equation-balance",params:{a:+m[1],b:(m[2]==="+"?+m[3]:-m[3]),c:+m[4]}};
+  if((t.includes("比例")||/\d+\s*[:：]\s*\d+/.test(text))&&(m=t.match(/(?:共|一共|总共|有)(\d+(?:\.\d+)?)/))&&(m2=text.match(/(\d+(?:\.\d+)?)\s*[:：]\s*(\d+(?:\.\d+)?)/)))
+    return{tpl:"ratio-share",params:{total:+m[1],p1:+m2[1],p2:+m2[2]}};
+  return null;
+}
+let m2=null;
+const EXAMPLES=[
+ "笼子里鸡和兔一共12个头，34只脚，鸡兔各几只？",
+ "两地相距300千米，红车60千米/时，蓝车40千米/时，相向而行几小时相遇？",
+ "计算 1/2 + 1/3",
+ "长方形长12宽7，面积和周长是多少？",
+ "解方程 3x + 5 = 20",
+ "一共90颗糖，按比例 2:1 分给两个人",
+ "背诵《静夜思》"
+];
+$("examples").innerHTML=EXAMPLES.map(e=>'<button>'+e.slice(0,16)+"…</button>").join("");
+document.querySelectorAll("#examples button").forEach((b,i)=>b.addEventListener("click",()=>{
+  $("qtext").value=EXAMPLES[i];makeFromText();
+}));
+$("templates").innerHTML=Object.entries(TEMPLATES).map(([k,v])=>
+  '<button data-tpl="'+k+'">'+v.icon+"<br>"+v.name+"</button>").join("");
+document.querySelectorAll("#templates button").forEach(b=>b.addEventListener("click",()=>openTemplate(b.dataset.tpl)));
+function makeFromText(){
+  const text=$("qtext").value.trim(),msg=$("msg");
+  const parsed=parseText(text);
+  if(!parsed){msg.className="msg bad";
+    msg.textContent="没认出题型：补充数字（如「12个头34只脚」），或直接选下面的实验室模板。";return;}
+  msg.className="msg ok";msg.textContent="✨ 实验室生成啦，先拖一拖猜一猜！";
+  openTemplate(parsed.tpl,parsed.params,text,false);
+}
+$("makeBtn").addEventListener("click",makeFromText);
+$("stepBtn").addEventListener("click",()=>{
+  if(!cur)return;stepShown=stepShown>=cur.steps.length?0:stepShown+1;renderLab();
+});
+$("revealBtn").addEventListener("click",()=>{revealed=true;stepShown=cur?cur.steps.length:0;renderLab();});
+$("speakBtn").addEventListener("click",()=>{
+  if(!cur||!("speechSynthesis" in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(cur.steps.join("。"));
+  u.lang="zh-CN";u.rate=.88;speechSynthesis.speak(u);
+  stepShown=cur.steps.length;renderLab();
+});
+/* 拍照：本机压缩+去EXIF（canvas重编码），配置了识别API才上传，识完即删 */
+$("photoBtn").addEventListener("click",()=>$("photoInput").click());
+$("photoInput").addEventListener("change",async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const msg=$("msg");msg.className="msg";msg.textContent="正在本机压缩照片…";
+  try{
+    const bmp=await createImageBitmap(file);
+    const scale=Math.min(1,1280/Math.max(bmp.width,bmp.height));
+    const cv=document.createElement("canvas");
+    cv.width=Math.round(bmp.width*scale);cv.height=Math.round(bmp.height*scale);
+    cv.getContext("2d").drawImage(bmp,0,0,cv.width,cv.height);
+    const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",.82));
+    $("photoPreview").src=URL.createObjectURL(blob);$("photoPreview").style.display="block";
+    const api=new URLSearchParams(location.search).get("api");
+    if(!api){msg.className="msg bad";
+      msg.textContent="照片已在本机压缩预览。识别服务尚未连接（部署 Worker 后用 ?api= 地址打开），先把题目打字输入或点示例，实验室一样生成。";return;}
+    msg.textContent="正在识别题目（原图识完即删）…";
+    const fd=new FormData();fd.append("image",blob,"question.jpg");
+    const resp=await fetch(api.replace(/\/$/,"")+"/api/recognize",{method:"POST",body:fd});
+    const data=await resp.json();
+    if(!resp.ok||!data.template)throw new Error(data.error||"recognize failed");
+    msg.className="msg ok";msg.textContent="✨ 认出来啦，实验室生成！";
+    openTemplate(data.template,data.params,data.source_text||"",data.needs_parent_check);
+  }catch(err){msg.className="msg bad";
+    msg.textContent="没看清这道题：换个角度重拍，或把题目打字输入。";}
+  e.target.value="";
+});
+openTemplate("chicken-rabbit");
+</script>
+</body>
+</html>

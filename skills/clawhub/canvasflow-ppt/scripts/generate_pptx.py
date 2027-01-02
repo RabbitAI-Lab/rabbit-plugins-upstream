@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """
 Magazine PPT Generator - PPTX Export
-Author: WuWenBin-BeiJing-ST
-Version: 1.0.0
+Author: wuwenbin
+Version: 2.1.0
 
 生成可编辑的 PPTX 格式演示文稿
 """
@@ -18,7 +18,7 @@ from typing import Dict, List, Optional
 try:
     from pptx import Presentation
     from pptx.util import Inches, Pt
-    from pptx.dml.color import RgbColor
+    from pptx.dml.color import RGBColor
     from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 except ImportError:
     print("❌ 缺少依赖: python-pptx")
@@ -60,9 +60,9 @@ THEMES = {
 }
 
 
-def rgb_to_rgbcolor(rgb_tuple: tuple) -> RgbColor:
-    """将 RGB 元组转换为 RgbColor"""
-    return RgbColor(rgb_tuple[0], rgb_tuple[1], rgb_tuple[2])
+def rgb_to_rgbcolor(rgb_tuple: tuple) -> RGBColor:
+    """将 RGB 元组转换为 RGBColor"""
+    return RGBColor(rgb_tuple[0], rgb_tuple[1], rgb_tuple[2])
 
 
 def create_presentation(theme_name: str = "ink-classic") -> Presentation:
@@ -197,12 +197,12 @@ def add_three_column_slide(
 
     # 三栏内容
     col_width = Inches(3.5)
-    col_height = Inches(4)
+    col_height = Inches(3.5)
     col_top = Inches(2.5)
-    gap = Inches(0.9)
+    gap = Inches(0.6)
 
     for i, col in enumerate(columns[:3]):
-        col_left = Inches(1) + (col_width + gap) * i
+        col_left = Inches(0.8) + (col_width + gap) * i
 
         # 栏标题
         col_title_box = slide.shapes.add_textbox(col_left, col_top, col_width, Inches(0.8))
@@ -249,7 +249,7 @@ def add_quote_slide(prs: Presentation, quote: str, author: str, theme: dict = No
     quote_mark_para = quote_mark_frame.paragraphs[0]
     quote_mark_para.alignment = PP_ALIGN.CENTER
     quote_mark_para.font.size = Pt(120)
-    quote_mark_para.font.color.rgb = RgbColor(200, 200, 200)
+    quote_mark_para.font.color.rgb = RGBColor(200, 200, 200)
 
     # 引用文字
     quote_left = Inches(1)
@@ -346,54 +346,8 @@ def generate_pptx(outline: Dict, theme_name: str, output_path: str) -> str:
     # 写入文件
     output_file = Path(output_path)
     output_file.parent.mkdir(parents=True, exist_ok=True)
-    prs.save(str(output_file))
+    with output_file.open('xb') as f: prs.save(f)
 
     return str(output_file)
 
 
-def main():
-    parser = argparse.ArgumentParser(description="生成 PPTX 格式演示文稿")
-    parser.add_argument("--content", required=True, help="PPT 主题/内容描述")
-    parser.add_argument("--outline", help="大纲 JSON 文件路径")
-    parser.add_argument(
-        "--theme", default="ink-classic", choices=THEMES.keys(), help="主题色"
-    )
-    parser.add_argument(
-        "--output", default="./output/presentation.pptx", help="输出路径"
-    )
-
-    args = parser.parse_args()
-
-    # 如果提供了大纲文件，使用大纲生成
-    if args.outline:
-        outline = parse_outline(args.outline)
-    else:
-        # 否则使用内容描述生成简单大纲
-        outline = {
-            "title": args.content,
-            "slides": [
-                {"layout": "L01", "title": args.content, "subtitle": "演示文稿"},
-                {
-                    "layout": "L05",
-                    "title": "核心要点",
-                    "content": [
-                        {"title": "要点一", "description": "详细说明"},
-                        {"title": "要点二", "description": "详细说明"},
-                        {"title": "要点三", "description": "详细说明"},
-                    ],
-                },
-                {"layout": "L01", "title": "感谢观看"},
-            ],
-        }
-
-    # 生成 PPTX
-    output_file = generate_pptx(outline, args.theme, args.output)
-    print(f"✅ PPTX 已生成: {output_file}")
-
-    # 自动打开（macOS）
-    if sys.platform == "darwin":
-        os.system(f'open "{output_file}"')
-
-
-if __name__ == "__main__":
-    main()

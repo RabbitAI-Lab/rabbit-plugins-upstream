@@ -1,0 +1,9 @@
+name = "edu-spark-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Secrets (never commit values): GEMINI_API_KEY is stored only in the
+# Worker's server-side secret store, configured by the repository owner.
+# Optional vars:
+# [vars]
+# GEMINI_MODEL = "gemini-3.5-flash-lite"

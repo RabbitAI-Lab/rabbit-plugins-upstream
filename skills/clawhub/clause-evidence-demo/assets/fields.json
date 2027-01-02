@@ -1,0 +1,19 @@
+{
+  "issuer": "保险人",
+  "product": "产品",
+  "version": "版本",
+  "term": "保险期间",
+  "pay": "缴费期间",
+  "age": "投保年龄",
+  "benefit": "保障责任",
+  "trigger": "给付触发",
+  "definition": "疾病定义",
+  "wait": "等待期天数",
+  "start": "起算事件",
+  "exception": "等待期例外",
+  "amount": "给付基数及比例",
+  "count": "给付上限次数",
+  "interval": "再次给付间隔",
+  "exclusion": "责任免除",
+  "rider": "特别约定"
+}

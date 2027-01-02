@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>Table Doctor Report — messy-sales.csv</title>
+<style>body{font-family:system-ui,sans-serif;margin:2rem;color:#222}
+table{border-collapse:collapse;margin:1rem 0}th,td{border:1px solid #ccc;padding:.4rem .6rem;text-align:left}
+th{background:#f3f4f6}</style></head><body>
+<h1>表格体检报告 / Table Health Report</h1>
+<p>File: messy-sales.csv | Encoding: utf-8-sig | Delimiter: &#x27;,&#x27;</p>
+<p>Rows: 9 | Columns: 6 | Blank rows: 1 |
+Duplicate rows: 1</p>
+<table><tr><th>Column</th><th>Type</th><th>Empty</th><th>Unique</th><th>Examples</th><th>Notes</th></tr>
+<tr><td>订单号</td><td>text</td><td>11.1%</td><td>7</td><td>A001, A002, A003</td><td></td></tr><tr><td>日期</td><td>date</td><td>22.2%</td><td>6</td><td>2026/1/5, 2026-01-06, 2026年1月7日</td><td>Date formats: {&#x27;YYYY/MM/DD&#x27;: 1, &#x27;YYYY-MM-DD&#x27;: 4, &#x27;YYYY年M月D日&#x27;: 1, &#x27;YYYY.MM.DD&#x27;: 1}</td></tr><tr><td>产品</td><td>text</td><td>11.1%</td><td>4</td><td>入门课程, 进阶课程, 工具包</td><td></td></tr><tr><td>金额</td><td>amount</td><td>22.2%</td><td>6</td><td>¥1,299.00, 899, ￥1,299</td><td>IQR outliers: 1 [99999.0]; Amount formats: {&#x27;currency-symbol&#x27;: 4, &#x27;plain&#x27;: 3}</td></tr><tr><td>渠道</td><td>text</td><td>22.2%</td><td>3</td><td>自然搜索, 分享链接, 活动</td><td></td></tr><tr><td>客户</td><td>text</td><td>11.1%</td><td>7</td><td>张三, 李四, 王五</td><td></td></tr></table>
+<h2>Preview (first 10 rows)</h2>
+<table><tr><th>订单号</th><th>日期</th><th>产品</th><th>金额</th><th>渠道</th><th>客户</th></tr><tr><td>A001</td><td>2026/1/5</td><td> 入门课程 </td><td>¥1,299.00</td><td>自然搜索</td><td>张三</td></tr><tr><td>A002</td><td>2026-01-06</td><td>进阶课程</td><td>899</td><td>分享链接</td><td>李四</td></tr><tr><td>A003</td><td>2026年1月7日</td><td>入门课程</td><td>￥1,299</td><td>自然搜索</td><td>王五</td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>A002</td><td>2026-01-06</td><td>进阶课程</td><td>899</td><td>分享链接</td><td>李四</td></tr><tr><td>A004</td><td>2026.1.8</td><td>工具包</td><td>¥16.90</td><td>活动</td><td>赵六</td></tr><tr><td>A005</td><td>2026-01-09</td><td>工具包</td><td>16.9</td><td></td><td>钱七</td></tr><tr><td>A006</td><td>2026-01-10</td><td>&lt;script&gt;alert(1)&lt;/script&gt;</td><td>¥99,999.00</td><td>自然搜索</td><td>孙八</td></tr><tr><td>A007</td><td></td><td>入门课程</td><td></td><td>自然搜索</td><td>周九</td></tr></table>
+<p>Generated locally by table_doctor.py. No data was uploaded.</p>
+</body></html>

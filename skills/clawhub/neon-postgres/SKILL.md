@@ -1,186 +1,149 @@
 ---
 name: neon-postgres
-description: Guides and best practices for working with Neon Serverless Postgres. Covers getting started, local development with Neon, choosing a connection method, Neon features, authentication (@neondatabase/auth), PostgREST-style data API (@neondatabase/neon-js), Neon CLI, and Neon's Platform API/SDKs. Use for any Neon-related questions.
+description: >-
+  Lakebase Postgres on Neon: connections, pooled vs direct, schema migrations,
+  branching (reset-from-parent), autoscaling, scale-to-zero, instant restore,
+  read replicas, IP allow lists, logical replication, egress optimization,
+  Postgres roles, and Lakebase Search. Use when the work is an existing
+  DATABASE_URL, SQL, schema, inspect, or search. New backends, Auth, files,
+  Functions, and LLM calls go to the parent `neon` skill. Live queries,
+  reactive UIs, and realtime data go to `neon-realtime`. Also use for
+  "@neondatabase/serverless", "@neon/neon-js", "slow queries", "neon inspect db", "neon
+  postgres computes", "Neon branch", "schema-only branch", "reset branch",
+  "branch per PR", "least-privilege role", "CREATE ROLE", high database bills,
+  network transfer or egress, Free plan limits or compute suspended over quota
+  (SQLSTATE 53000, HTTP 402), SELECT * optimization, query overfetching,
+  "semantic search", "vector search", "full-text search", "BM25", or "hybrid
+  search". Don't use for SQLite or MySQL.
+metadata:
+  parent: neon
+  source: https://github.com/neondatabase/agent-skills/tree/main/skills/neon-postgres
 ---
 
-# Neon Serverless Postgres
+**Read the `neon` skill first.** It covers where code runs and how to link a project. If it's missing, ask the user, then run `neon skills -s neon -y`, or read https://neon.com/docs/ai/skills/neon/SKILL.md.
 
-Neon is a serverless Postgres platform that separates compute and storage to offer autoscaling, branching, instant restore, and scale-to-zero. It's fully compatible with Postgres and works with any language, framework, or ORM that supports Postgres.
+# Lakebase Postgres
 
-## Neon Documentation
+Lakebase Postgres is the database at the core of Neon. It works with any language, framework, or ORM that supports Postgres.
 
-The Neon documentation is the source of truth for all Neon-related information. Always verify claims against the official docs before responding. Neon features and APIs evolve, so prefer fetching current docs over relying on training data.
+Login, users, sessions, and `@neon/auth` belong in `neon-auth`. Live queries, reactive UIs, and realtime data belong in `neon-realtime`.
 
-### Fetching Docs as Markdown
+## Setup Flow
 
-Any Neon doc page can be fetched as markdown in two ways:
+### 1. Select the organization and project
 
-1. **Append `.md` to the URL** (simplest): https://neon.com/docs/introduction/branching.md
-2. **Request `text/markdown`** on the standard URL: `curl -H "Accept: text/markdown" https://neon.com/docs/introduction/branching`
+If a `DATABASE_URL` is already supplied (prompt, environment, or repo) or a `.neon` file points at a project, use it. Do not list organizations or create a second project for schema work.
 
-Both return the same markdown content. Use whichever method your tools support.
+Otherwise use the CLI (default) or MCP server to list organizations and projects. Let the user select an existing project or create a new one.
 
-### Finding the Right Page
+### 2. Get the connection string
 
-The docs index lists every available page with its URL and a short description:
+If a `DATABASE_URL` is already supplied, use it. Otherwise run `neon env pull`, which writes both strings to the env file without printing them:
 
-```
-https://neon.com/docs/llms.txt
-```
+- **Pooled (`DATABASE_URL`, hostname with `-pooler`):** the app's normal queries, especially from serverless functions. It runs through PgBouncer in transaction mode, which doesn't support session state.
+- **Direct (`DATABASE_URL_UNPOOLED`):** schema migrations, `pg_dump` and `pg_restore`, logical replication, `LISTEN`/`NOTIFY`, temp tables, and anything that relies on `SET`.
 
-Common doc URLs are organized in the topic links below. If you need a page not listed here, search the docs index: https://neon.com/docs/llms.txt — don't guess URLs.
+Using the pooled string for the second group fails with errors that never mention pooling:
 
-## What Is Neon
+- `prepared statement "s0" already exists` from Prisma Migrate
+- `relation "mytable" does not exist`, because `SET search_path` didn't last past its transaction
+- `SQLSTATE 25006` on some writes, because an earlier client left the connection read-only
 
-Use this for architecture explanations and terminology (organizations, projects, branches, endpoints) before giving implementation advice.
+Give a migration tool the direct string as a second setting, such as Prisma's `directUrl`, and keep `DATABASE_URL` pooled for the app. See [connection pooling](https://neon.com/docs/connect/connection-pooling.md).
 
-Link: https://neon.com/docs/ai/skills/neon-postgres/references/what-is-neon.md
+### 3. Pick the connection method and driver
 
-## Getting Started
+Preserve the existing ORM and driver. For new TypeScript schema work with no established choice, Drizzle is a suggestion: https://neon.com/docs/guides/drizzle.md. Refer to the connection methods guide to pick the correct driver based on how the runtime treats your code: https://neon.com/docs/connect/choose-connection.md.
 
-Use this for first-time setup: org/project selection, connection strings, driver installation, optional auth, and initial schema setup.
+Driver notes:
 
-Link: https://neon.com/docs/ai/skills/neon-postgres/references/getting-started.md
+- On Vercel, use `node-postgres` (`npm install pg`) with Vercel Fluid compute and `import { attachDatabasePool } from "@vercel/functions";`
+- On Cloudflare, use `node-postgres` with Cloudflare Hyperdrive
+- On Neon Functions, use `node-postgres` as the `neon-functions` skill shows
+- For other serverless and edge environments (such as Netlify), use the [`@neondatabase/serverless` driver](https://neon.com/docs/serverless/serverless-driver.md) with HTTP for one-shot queries or WebSocket for transactions.
 
-## Connection Methods & Drivers
+### 4. Set up the schema
 
-Use this when you need to pick the correct transport and driver based on runtime constraints (TCP, HTTP, WebSocket, edge, serverless, long-running).
-
-Link: https://neon.com/docs/ai/skills/neon-postgres/references/connection-methods.md
-
-### Serverless Driver
-
-Use this for `@neondatabase/serverless` patterns, including HTTP queries, WebSocket transactions, and runtime-specific optimizations.
-
-Link: https://neon.com/docs/ai/skills/neon-postgres/references/neon-serverless.md
-
-### Neon JS SDK
-
-Use this for combined Neon Auth + Data API workflows with PostgREST-style querying and typed client setup.
-
-Link: https://neon.com/docs/ai/skills/neon-postgres/references/neon-js.md
-
-## Developer Tools
-
-Use this for local development enablement with `npx neonctl@latest init`, VSCode extension setup, and Neon MCP server configuration.
-
-Link: https://neon.com/docs/ai/skills/neon-postgres/references/devtools.md
-
-### Neon CLI
-
-Use this for terminal-first workflows, scripts, and CI/CD automation with `neonctl`.
-
-Link: https://neon.com/docs/ai/skills/neon-postgres/references/neon-cli.md
-
-## Neon Admin API
-
-The Neon Admin API can be used to manage Neon resources programmatically. It is used behind the scenes by the Neon CLI and MCP server, but can also be used directly for more complex automation workflows or when embedding Neon in other applications.
-
-### Neon REST API
-
-Use this for direct HTTP automation, endpoint-level control, API key auth, rate-limit handling, and operation polling.
-
-Link: https://neon.com/docs/ai/skills/neon-postgres/references/neon-rest-api.md
-
-### Neon TypeScript SDK
-
-Use this when implementing typed programmatic control of Neon resources in TypeScript via `@neondatabase/api-client`.
-
-Link: https://neon.com/docs/ai/skills/neon-postgres/references/neon-typescript-sdk.md
-
-### Neon Python SDK
-
-Use this when implementing programmatic Neon management in Python with the `neon-api` package.
-
-Link: https://neon.com/docs/ai/skills/neon-postgres/references/neon-python-sdk.md
-
-## Neon Auth
-
-Use this for managed user authentication setup, UI components, auth methods, and Neon Auth integration pitfalls in Next.js and React apps.
-
-Link: https://neon.com/docs/ai/skills/neon-postgres/references/neon-auth.md
-
-Neon Auth is also embedded in the Neon JS SDK - so depending on your use case, you may want to use the Neon JS SDK instead of Neon Auth. See https://neon.com/docs/ai/skills/neon-postgres/references/connection-methods.md for more details.
+Change the schema only through the app's migration tool, with no ad hoc changes. Test a migration on a branch of production before you apply it to production.
 
 ## Branching
 
-Use this when the user is planning isolated environments, schema migration testing, preview deployments, or branch lifecycle automation.
+For normal and schema-only branches, reset from parent, and one branch per PR or CI run, read [branching.md](references/branching.md).
 
-Key points:
+## Egress Optimization
 
-- Branches are instant, copy-on-write clones (no full data copy).
-- Each branch has its own compute endpoint.
-- Use the neonctl CLI or MCP server to create, inspect, and compare branches.
+For a [network transfer spike](https://neon.com/docs/introduction/network-transfer.md), identify the source first. Postgres, Neon Functions, and Object Storage share the project's public transfer allowance.
 
-Link: https://neon.com/docs/ai/skills/neon-postgres/references/branching.md
+For query traffic, read [Egress optimization](references/egress-optimization.md). Audit all five patterns: unused columns, missing pagination, repeated static reads, application-side aggregation, and JOIN duplication. Do not stop after fixing `SELECT *`.
 
-## Autoscaling
+## Free Plan Limits
 
-Use this when the user needs compute to scale automatically with workload and wants guidance on CU sizing and runtime behavior.
+When a Free plan project runs out of CU-hours or public network transfer, its compute is suspended until the next monthly billing period or an upgrade. No data is deleted, but nothing can connect: Postgres connections, including `pg_dump`, fail with SQLSTATE `53000` ("Your account or project has exceeded the quota"), and the serverless driver's HTTP queries return `402`. See the [plan limits](https://neon.com/docs/introduction/plans.md).
 
-Link: https://neon.com/docs/introduction/autoscaling.md
+To restore service now and stay on Free, upgrade the organization to Launch (**Billing** > **Change plan** in the Neon Console), run any `pg_dump` export, then downgrade to Free. The plan change resets the Free allowances. Offer this even when the user says they can't pay: Launch has no minimum monthly fee, and invoices under $0.50 aren't collected ([Price](https://neon.com/docs/introduction/plans.md#price)), so it usually costs nothing. It's also faster than asking Neon for a temporary increase, which rarely lands before the reset.
 
-## Scale to Zero
+If network transfer ran out, [find the source](#egress-optimization) before the next reset.
 
-Use this when optimizing idle costs and discussing suspend/resume behavior, including cold-start trade-offs.
+## Troubleshooting and Performance
 
-Key points:
+Use `neon inspect db <check>` or the MCP tool `inspect_database` before you write catalog queries. Both are read-only.
 
-- Idle computes suspend automatically (default 5 minutes, configurable) (unless disabled - launch & scale plan only)
-- First query after suspend typically has a cold-start penalty (around hundreds of ms)
-- Storage remains active while compute is suspended.
+| Symptom or question                            | Checks                               |
+| ---------------------------------------------- | ------------------------------------ |
+| Which relations consume storage?               | `table-sizes`, `index-sizes`         |
+| Is an index unused or a table scanned heavily? | `unused-indexes`, `seq-scans`        |
+| What has run for 5+ minutes or holds locks?    | `long-running-queries`, `locks`      |
+| Which queries consume the most total time?     | `outliers`                           |
+| Which queries run most often?                  | `calls`                              |
+| Does the active data fit in compute cache?     | `lfc-hit-rate`, `working-set`        |
+| Is autovacuum behind or is space wasted?       | `vacuum-stats`, `bloat`              |
+| Is logical replication healthy?                | `replication-slots`, `subscriptions` |
 
-Link: https://neon.com/docs/introduction/scale-to-zero.md
+1. Reproduce the symptom and note its time window.
+2. Run the smallest check that fits on the branch with the problem, usually production: `neon inspect db outliers --branch <branch>`. Without `--branch`, it checks the branch you're working on.
+3. Find the specific query before you change the schema or the compute.
+4. For rewriting queries, choosing indexes, or changing the schema, use the [`postgres-best-practices`](https://github.com/neondatabase/postgres-skills/tree/main/skills/postgres-best-practices) skill and bring the results along.
+5. Run the same check and workload again to confirm the change.
 
-## Instant Restore
+**Before you act on a result, read [diagnostics.md](references/diagnostics.md).** `unused-indexes` isn't permission to drop an index, and statistics reset when the compute restarts.
 
-Use this when the user needs point-in-time recovery or wants to restore data state without traditional backup restore workflows.
+### Postgres logs
 
-Key points:
+`neon logs query --source pg_endpoint` returns Postgres and PgBouncer logs. An empty result doesn't mean there were no errors: Postgres telemetry has to be on for the project. Turning it on or off restarts all of the project's computes, so ask first. Setup, filters, and slow-query logging are in the `neon` skill's [logs reference](https://neon.com/docs/ai/skills/neon/references/logs-loki.md).
 
-- Restore windows depend on plan limits.
-- Users can create branches from historical points-in-time.
-- Time Travel queries can be used for historical inspection workflows.
+## Compute Size, Scaling, and Suspension
 
-Link: https://neon.com/docs/introduction/branch-restore.md
+```bash
+neon postgres computes list                                       # the branch in .neon; --all-branches for the project
+neon postgres computes update <compute-id> --cu 0.25-2            # autoscaling range; --cu 2 for a fixed size
+neon postgres computes update <compute-id> --suspend-timeout 300  # seconds; 0 is the plan default, -1 never suspends
+neon postgres computes restart <compute-id>                       # also get, start, suspend, delete
+```
 
-## Read Replicas
+An idle compute suspends after 5 minutes by default, and the next query waits a few hundred milliseconds while it starts. Storage is still billed. Free can't change the timeout, Launch can only turn suspension on or off, and Scale can set 60 to 604800 seconds.
 
-Use this for read-heavy workloads where the user needs dedicated read-only compute without duplicating storage.
+See [autoscaling](https://neon.com/docs/introduction/autoscaling.md) and [scale to zero](https://neon.com/docs/introduction/scale-to-zero.md).
 
-Key points:
+## More Neon Features
 
-- Replicas are read-only compute endpoints sharing the same storage.
-- Creation is fast and scaling is independent from primary compute.
-- Typical use cases: analytics, reporting, and read-heavy APIs.
+| Feature | When to use it | Before you start |
+| --- | --- | --- |
+| [Instant restore](https://neon.com/docs/introduction/branch-restore.md) | Recover data from a point in time, or query the past with Time Travel | How far back you can go depends on the plan |
+| [Read replicas](https://neon.com/docs/introduction/read-replicas.md) | Analytics, reporting, and read-heavy APIs | Add one with `neon branches add-compute <branch>`. It shares the storage of the primary |
+| [IP Allow](https://neon.com/docs/introduction/ip-allow.md) | Restrict who can connect to Postgres | It breaks Functions, Neon Auth, and Realtime on the branches it covers. Read `references/network-controls.md` in the `neon` skill and tell the user first |
+| [Logical replication](https://neon.com/docs/guides/logical-replication-guide.md) | CDC, or syncing with another Postgres | Use the direct connection string |
 
-Link: https://neon.com/docs/introduction/read-replicas.md
+## Lakebase Search
 
-## Connection Pooling
+For vector search on Neon, use `lakebase_vector` with a `USING lakebase_ann` index instead of pgvector's `hnsw` or `ivfflat`, unless the user asks for pgvector, the code must run outside Neon, or the project is on Postgres 15 or older.
 
-Use this when the user is in serverless or high-concurrency environments and needs safe, scalable Postgres connection management.
+- Semantic search, including embeddings from the Neon AI Gateway: [Vector search](references/vector-search.md)
+- Full-text search with BM25 ranking: [Full-text search](references/full-text-search.md)
+- Semantic and full-text results combined, with fusion or reranking: [Hybrid search](references/hybrid-search.md)
+- Any of these with Drizzle ORM: [Managing Lakebase Search with Drizzle](references/lakebase-search-drizzle.md)
 
-Key points:
+## Roles and Privileges
 
-- Neon pooling uses PgBouncer.
-- Add `-pooler` to endpoint hostnames to use pooled connections.
-- Pooling is especially important in serverless runtimes with bursty concurrency.
+Create an app role with `neon roles create --name app_user --access read_write` or `read_only`. Roles from the Console and API get `neon_superuser`, and so do roles from an old CLI, which ignores `--access` without a warning. Run `npm i -g neon@latest` first.
 
-Link: https://neon.com/docs/connect/connection-pooling.md
-
-## IP Allow Lists
-
-Use this when the user needs to restrict database access by trusted networks, IPs, or CIDR ranges.
-
-Link: https://neon.com/docs/introduction/ip-allow.md
-
-## Logical Replication
-
-Use this when integrating CDC pipelines, external Postgres sync, or replication-based data movement.
-
-Key points:
-
-- Neon supports native logical replication workflows.
-- Useful for replicating to/from external Postgres systems.
-
-Link: https://neon.com/docs/guides/logical-replication-guide.md
+Before you write custom grants, revoke privileges, delete another role's Large Objects, manage roles on a branch without a compute, or touch `neon_auth`, read [roles.md](references/roles.md).

@@ -2,7 +2,7 @@
 name: chart-to-image
 version: 1.0.0
 description: 交互式图表转PNG/JPG/SVG图片，支持批量导出和多尺寸预设
-author: wuwenbin-beijing-st
+author: wuwenbin
 homepage: https://github.com/wwbwin/clawhub-skills
 tags: [visualization, html, tool]
 ---
@@ -19,7 +19,7 @@ tags: [visualization, html, tool]
 
 > 将交互式图表/表格/甘特图等转换为可下载的 PNG / JPG / SVG 图片。
 >
-> 作者：wuwenbin-beijing-st
+> 作者：wuwenbin
 
 ## 使用说明
 

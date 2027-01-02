@@ -2,7 +2,7 @@
 name: tree-view-craft
 version: 1.0.0
 description: 目录结构转可折叠、可搜索、可点击的交互式HTML目录树
-author: wuwenbin-beijing-st
+author: wuwenbin
 homepage: https://github.com/wwbwin/clawhub-skills
 tags: [visualization, html, tool]
 ---
@@ -19,7 +19,7 @@ tags: [visualization, html, tool]
 
 > 将项目目录结构转化为可折叠、可搜索、可点击的交互式目录树 HTML。
 >
-> 作者：wuwenbin-beijing-st
+> 作者：wuwenbin
 
 ## 使用说明
 

@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "showreel-skill"
+version = "0.1.0"
+description = "One command turns any repo/photo/idea into a 15s vertical promo reel + animated README hero + share card. Local, zero API keys."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+showreel = "showreel:main"
+
+[tool.setuptools]
+py-modules = ["showreel"]

@@ -16,6 +16,8 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = ROOT / "schemas" / "product-truth.schema.json"
+sys.path.insert(0, str(ROOT / "scripts"))
+from truth_references import iter_references, iter_truth_ids
 
 
 def load_document(path: Path) -> Any:
@@ -25,32 +27,10 @@ def load_document(path: Path) -> Any:
     return yaml.safe_load(text)
 
 
-def walk(value: Any):
-    if isinstance(value, dict):
-        yield value
-        for child in value.values():
-            yield from walk(child)
-    elif isinstance(value, list):
-        for child in value:
-            yield from walk(child)
-
-
-def collect_ids(document: Any) -> tuple[set[str], list[str]]:
-    values = [node["id"] for node in walk(document) if "id" in node and isinstance(node["id"], str)]
-    values += [document["truth_id"]] if isinstance(document, dict) and document.get("truth_id") else []
+def collect_ids(document: dict[str, Any]) -> tuple[set[str], list[str]]:
+    values = list(iter_truth_ids(document))
     duplicates = [item for item, count in Counter(values).items() if count > 1]
     return set(values), duplicates
-
-
-def collect_references(document: Any) -> list[tuple[str, str]]:
-    references: list[tuple[str, str]] = []
-    for node in walk(document):
-        for key, value in node.items():
-            if key.endswith("_ref") and isinstance(value, str):
-                references.append((key, value))
-            elif key.endswith("_refs") and isinstance(value, list):
-                references.extend((key, item) for item in value if isinstance(item, str))
-    return references
 
 
 def semantic_failures(document: dict[str, Any]) -> list[str]:
@@ -59,9 +39,13 @@ def semantic_failures(document: dict[str, Any]) -> list[str]:
     if duplicates:
         failures.append("duplicate stable IDs: " + ", ".join(sorted(duplicates)))
 
-    for key, reference in collect_references(document):
-        if reference not in identifiers:
-            failures.append(f"unresolved {key}: {reference}")
+    for ref in iter_references(document, document.get("truth_id"),
+                               on_error=lambda error: failures.append(f"malformed {error.field} at {error.path}")):
+        if ref.external:
+            if not ref.valid_locator:
+                failures.append(f"invalid external locator at {ref.path}")
+        elif ref.target not in identifiers:
+            failures.append(f"unresolved {ref.field}: {ref.target} at {ref.path}")
 
     actions = {item["id"]: item for item in document.get("actions", [])}
     events = {item["id"]: item for item in document.get("events", [])}
@@ -180,6 +164,10 @@ def validate(path: Path) -> int:
         f"schema {'.'.join(str(part) for part in error.path) or '<root>'}: {error.message}"
         for error in schema_errors
     ]
+    if failures:
+        for item in failures:
+            print(f"FAIL: {item}")
+        return 1
     if isinstance(document, dict):
         failures.extend(semantic_failures(document))
     else:
@@ -192,11 +180,14 @@ def validate(path: Path) -> int:
 
     identifiers, _ = collect_ids(document)
     print(
-        "PASS: Product Truth is schema-valid and reference-closed "
+        "PASS: Product Truth is schema-valid and its local references are closed "
         f"({len(identifiers)} stable IDs, {len(document.get('requirements', []))} requirements, "
         f"{len(document.get('features', []))} features, "
         f"{len(document.get('acceptance', []))} acceptance paths)"
     )
+    external_count = sum(ref.external for ref in iter_references(document))
+    if external_count:
+        print(f"INFO: {external_count} external locators are unverified")
     return 0
 
 
