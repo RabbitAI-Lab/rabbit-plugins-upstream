@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/openclaw/openclaw/sherpa-onnx-tts",
+  "repo": "openclaw/openclaw",
+  "skillId": "sherpa-onnx-tts",
+  "branch": "main",
+  "pushedAt": "2027-01-02T14:39:05Z",
+  "contentHash": "f15dd9e3e46590636f150fa76ba3b9360fae27697ea7cfd00641cdec942121bc",
+  "fetchedAt": "2027-01-02T14:40:35.261Z"
+}

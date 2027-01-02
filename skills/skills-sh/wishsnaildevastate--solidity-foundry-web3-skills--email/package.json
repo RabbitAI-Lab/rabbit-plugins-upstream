@@ -1,0 +1,15 @@
+{
+  "name": "email-skill-tools",
+  "version": "2.4.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-email.mjs --json",
+    "check:strict": "node scripts/check-email.mjs --strict",
+    "check:schema": "node scripts/check-email.mjs --schema"
+  },
+  "dependencies": {
+    "minimist": "^1.2.8"
+  }
+}

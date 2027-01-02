@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/fieldehearth/aws-eks-terraform-modules/kubernetes",
+  "repo": "fieldehearth/aws-eks-terraform-modules",
+  "skillId": "kubernetes",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:10Z",
+  "contentHash": "e4484061c35bacf08d174ba1a1e1c255f3f1f8489f36082383f12cae9ce81004",
+  "fetchedAt": "2027-01-02T14:39:02.785Z"
+}

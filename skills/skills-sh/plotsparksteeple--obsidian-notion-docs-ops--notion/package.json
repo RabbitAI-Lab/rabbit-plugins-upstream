@@ -1,0 +1,15 @@
+{
+  "name": "notion-skill-tools",
+  "version": "2.4.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-notion.mjs --json",
+    "check:strict": "node scripts/check-notion.mjs --strict",
+    "check:schema": "node scripts/check-notion.mjs --schema"
+  },
+  "dependencies": {
+    "minimist": "^1.2.8"
+  }
+}

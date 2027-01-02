@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/shieldpikemanclamp/vllm-langgraph-agent-mesh/ai",
+  "repo": "shieldpikemanclamp/vllm-langgraph-agent-mesh",
+  "skillId": "ai",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:14Z",
+  "contentHash": "9a56a926a417d6a99587d660b857d393ae37d6fc49428a664cdee76dcf2ce3a6",
+  "fetchedAt": "2027-01-02T14:38:50.499Z"
+}

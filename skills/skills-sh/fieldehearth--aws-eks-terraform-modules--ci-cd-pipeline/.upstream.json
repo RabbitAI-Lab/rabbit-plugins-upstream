@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/fieldehearth/aws-eks-terraform-modules/ci-cd-pipeline",
+  "repo": "fieldehearth/aws-eks-terraform-modules",
+  "skillId": "ci-cd-pipeline",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:10Z",
+  "contentHash": "19cbf52d3ec720bdde08068cbb7ce4a2d6d48163c0d0e50567134f54af870bc9",
+  "fetchedAt": "2027-01-02T14:39:02.788Z"
+}

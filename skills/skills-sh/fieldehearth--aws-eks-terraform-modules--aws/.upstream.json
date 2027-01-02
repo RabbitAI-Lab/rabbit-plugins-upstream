@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/fieldehearth/aws-eks-terraform-modules/aws",
+  "repo": "fieldehearth/aws-eks-terraform-modules",
+  "skillId": "aws",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:10Z",
+  "contentHash": "a1542a147e2962d6ff82f43e937dd5ab0235a983dbbcb770b03b87d9b816e8ed",
+  "fetchedAt": "2027-01-02T14:39:02.786Z"
+}

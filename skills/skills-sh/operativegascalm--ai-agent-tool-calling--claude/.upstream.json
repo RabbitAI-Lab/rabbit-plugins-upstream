@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/operativegascalm/ai-agent-tool-calling/claude",
+  "repo": "operativegascalm/ai-agent-tool-calling",
+  "skillId": "claude",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:09Z",
+  "contentHash": "0e9b52482e76a68ec60fbbfb49999c414d4399f8b3cdd62876332b8eb95e3a8c",
+  "fetchedAt": "2027-01-02T14:38:49.049Z"
+}

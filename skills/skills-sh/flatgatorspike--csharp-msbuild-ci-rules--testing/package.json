@@ -1,0 +1,15 @@
+{
+  "name": "testing-skill-tools",
+  "version": "2.4.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-testing.mjs --json",
+    "check:strict": "node scripts/check-testing.mjs --strict",
+    "check:schema": "node scripts/check-testing.mjs --schema"
+  },
+  "dependencies": {
+    "minimist": "^1.2.8"
+  }
+}

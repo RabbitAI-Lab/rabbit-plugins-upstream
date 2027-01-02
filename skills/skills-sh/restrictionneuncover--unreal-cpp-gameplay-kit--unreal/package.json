@@ -1,0 +1,15 @@
+{
+  "name": "unreal-skill-tools",
+  "version": "2.4.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-unreal.mjs --json",
+    "check:strict": "node scripts/check-unreal.mjs --strict",
+    "check:schema": "node scripts/check-unreal.mjs --schema"
+  },
+  "dependencies": {
+    "minimist": "^1.2.8"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/quantumbisondominate/claude-mcp-agent-skills/anthropic",
+  "repo": "quantumbisondominate/claude-mcp-agent-skills",
+  "skillId": "anthropic",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:52:42Z",
+  "contentHash": "61dc50fccae9bbeae2db5343aa742a0ce073cea9d2fab56575b295db13f0275f",
+  "fetchedAt": "2027-01-02T14:38:45.863Z"
+}

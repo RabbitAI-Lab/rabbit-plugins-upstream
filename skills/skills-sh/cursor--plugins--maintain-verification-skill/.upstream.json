@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/cursor/plugins/maintain-verification-skill",
+  "repo": "cursor/plugins",
+  "skillId": "maintain-verification-skill",
+  "branch": "main",
+  "pushedAt": "2027-01-02T08:17:48Z",
+  "contentHash": "11cf460ea255afb7a61852dfc82c974540f2fe4664b5c1aa949d5b4590eb42f6",
+  "fetchedAt": "2027-01-02T14:38:51.524Z"
+}

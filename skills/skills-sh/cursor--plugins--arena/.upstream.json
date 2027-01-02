@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/cursor/plugins/arena",
+  "repo": "cursor/plugins",
+  "skillId": "arena",
+  "branch": "main",
+  "pushedAt": "2027-01-02T08:17:48Z",
+  "contentHash": "e4425ddf1a8e95edf274747ec89f8d638c65ac562a6be970d47e90efcc031095",
+  "fetchedAt": "2027-01-02T14:38:51.407Z"
+}

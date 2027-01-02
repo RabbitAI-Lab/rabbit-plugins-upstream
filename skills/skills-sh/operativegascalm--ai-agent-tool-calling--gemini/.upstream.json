@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/operativegascalm/ai-agent-tool-calling/gemini",
+  "repo": "operativegascalm/ai-agent-tool-calling",
+  "skillId": "gemini",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:09Z",
+  "contentHash": "db7f38f7202d9dce656465c5a03f9d251d5caba0537cd7693dfaadb7b0509ed1",
+  "fetchedAt": "2027-01-02T14:38:49.053Z"
+}

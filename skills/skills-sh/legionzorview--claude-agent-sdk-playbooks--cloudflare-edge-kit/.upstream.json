@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/legionzorview/claude-agent-sdk-playbooks/cloudflare-edge-kit",
+  "repo": "legionzorview/claude-agent-sdk-playbooks",
+  "skillId": "cloudflare-edge-kit",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:12Z",
+  "contentHash": "a1baed190c6f7d566a30c1aa9a1b055658f3675af79ac8cd74aaa843b5d44045",
+  "fetchedAt": "2027-01-02T14:39:08.561Z"
+}

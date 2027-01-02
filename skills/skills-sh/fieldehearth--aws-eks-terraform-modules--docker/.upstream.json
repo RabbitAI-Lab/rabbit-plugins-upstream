@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/fieldehearth/aws-eks-terraform-modules/docker",
+  "repo": "fieldehearth/aws-eks-terraform-modules",
+  "skillId": "docker",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:10Z",
+  "contentHash": "36b85d2f7c7088dceb7e7340b3633bd98641d4ab10b97e6c3723b3af307f8d3f",
+  "fetchedAt": "2027-01-02T14:39:02.784Z"
+}

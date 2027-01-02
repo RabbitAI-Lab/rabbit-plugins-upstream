@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/cursor/plugins/show-me-your-work",
+  "repo": "cursor/plugins",
+  "skillId": "show-me-your-work",
+  "branch": "main",
+  "pushedAt": "2027-01-02T08:17:48Z",
+  "contentHash": "e0f5218dad00e112543ac7cc83d112bb09c7f2d7b99b79ffa3c07f8900238ccc",
+  "fetchedAt": "2027-01-02T14:38:51.681Z"
+}

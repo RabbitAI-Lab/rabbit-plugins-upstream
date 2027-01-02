@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/legionzorview/claude-agent-sdk-playbooks/anthropic",
+  "repo": "legionzorview/claude-agent-sdk-playbooks",
+  "skillId": "anthropic",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:12Z",
+  "contentHash": "e5f3d82e2884f8d70e0e8202d7a819e443fb732115cb35349725b92cfcc35553",
+  "fetchedAt": "2027-01-02T14:39:08.559Z"
+}

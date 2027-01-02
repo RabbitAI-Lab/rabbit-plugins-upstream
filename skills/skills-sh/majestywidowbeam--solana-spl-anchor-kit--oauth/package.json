@@ -1,0 +1,15 @@
+{
+  "name": "oauth-skill-tools",
+  "version": "2.4.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/check-oauth.mjs --json",
+    "check:strict": "node scripts/check-oauth.mjs --strict",
+    "check:schema": "node scripts/check-oauth.mjs --schema"
+  },
+  "dependencies": {
+    "minimist": "^1.2.8"
+  }
+}

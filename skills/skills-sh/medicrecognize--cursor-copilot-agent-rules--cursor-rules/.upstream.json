@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/medicrecognize/cursor-copilot-agent-rules/cursor-rules",
+  "repo": "medicrecognize/cursor-copilot-agent-rules",
+  "skillId": "cursor-rules",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:14Z",
+  "contentHash": "1d9cdddb18a4154e7ce67586a9703ffeec589ea9d0529ac4964c9244ae81a596",
+  "fetchedAt": "2027-01-02T14:38:48.457Z"
+}

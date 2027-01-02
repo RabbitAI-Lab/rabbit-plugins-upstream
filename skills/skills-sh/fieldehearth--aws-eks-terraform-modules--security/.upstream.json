@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/fieldehearth/aws-eks-terraform-modules/security",
+  "repo": "fieldehearth/aws-eks-terraform-modules",
+  "skillId": "security",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:10Z",
+  "contentHash": "a55d71ff29f135aaadb57834f8bac37477591d6e37422b79b63b322a4331ab96",
+  "fetchedAt": "2027-01-02T14:39:02.788Z"
+}

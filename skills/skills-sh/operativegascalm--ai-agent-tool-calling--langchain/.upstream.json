@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/operativegascalm/ai-agent-tool-calling/langchain",
+  "repo": "operativegascalm/ai-agent-tool-calling",
+  "skillId": "langchain",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:09Z",
+  "contentHash": "6e2142af7148f4d8a5edfafcbc5aec09c8e89467b26ec55810c8d7aec0911ef8",
+  "fetchedAt": "2027-01-02T14:38:49.058Z"
+}

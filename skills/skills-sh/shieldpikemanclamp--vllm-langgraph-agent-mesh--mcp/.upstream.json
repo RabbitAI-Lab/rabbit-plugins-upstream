@@ -1,0 +1,10 @@
+{
+  "source": "skills-sh",
+  "url": "https://www.skills.sh/shieldpikemanclamp/vllm-langgraph-agent-mesh/mcp",
+  "repo": "shieldpikemanclamp/vllm-langgraph-agent-mesh",
+  "skillId": "mcp",
+  "branch": "main",
+  "pushedAt": "2027-01-02T13:58:14Z",
+  "contentHash": "3080c87a6400fc445d5a850443aaf05f0631b9d81ed468cd47c684159af68466",
+  "fetchedAt": "2027-01-02T14:38:50.497Z"
+}
